@@ -4,6 +4,7 @@
 /public/build/
 /public/hot
 /public/storage
+/public/fonts-manifest.dev.json
 /storage/*.key
 /storage/pail
 /storage/framework/cache/*
@@ -13,11 +14,20 @@
 /storage/logs/*
 !/storage/**/.gitignore
 /bootstrap/cache/*
+/bootstrap/ssr
 !/bootstrap/cache/.gitignore
 .phpunit.result.cache
 .phpunit.cache/
 /.php-cs-fixer.cache
 /auth.json
+.phpactor.json
+Homestead.json
+Homestead.yaml
+
+# ---- Laravel Wayfinder (generated route/action helpers) ----
+/resources/js/actions
+/resources/js/routes
+/resources/js/wayfinder
 
 # ---- Environment & secrets ----
 .env
