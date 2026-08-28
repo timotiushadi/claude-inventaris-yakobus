@@ -1,0 +1,83 @@
+# ADR-0003: Laravel-Native Tenant-Aware RBAC (revisi 2)
+
+- **Status**: Accepted (revisi 2)
+- **Terkait**: [ADR-0001](0001-single-database-tenant-isolation.md), [ADR-0002](0002-one-role-per-tenant.md), BR-152, BR-167, UIB §7 (matriks akses ✓/L/—), SCR-M04
+- **Sumber**: Rekonstruksi dari `docs/design/DESIGN_HISTORY.md` §6, diratifikasi user (28 Agustus 2026)
+
+## Context
+
+Dengan isolasi tenant sebagai query scope ([ADR-0001](0001-single-database-tenant-isolation.md))
+dan satu role per user per tenant ([ADR-0002](0002-one-role-per-tenant.md)), sistem
+butuh mekanisme otorisasi yang: (1) sadar tenant aktif per-request, (2) mendukung
+matriks akses tiga-nilai UIB (✓ render+mutasi / L render-saja / — tidak dirender),
+dan (3) membedakan kegagalan wewenang (item tidak pernah dirender) dari kegagalan
+aturan bisnis (item dirender nonaktif dengan alasan, S-01/ST-P4).
+
+Package permission pihak ketiga (`spatie/laravel-permission`) dipertimbangkan dan
+ditolak — lihat Consequences.
+
+## Decision
+
+**Tidak memakai package permission pihak ketiga.** RBAC dibangun native di atas
+skema dan komponen berikut:
+
+```
+user_tenant_roles → role → role_permissions → permissions
+  → AbilityResolver → Gate/Policy · MenuBuilder · Inertia abilities
+```
+
+- **Session hanya menyimpan `active_tenant_id`.** Role dan ability **tidak**
+  disimpan di session — dihitung ulang setiap request oleh `AbilityResolver`
+  dari `user_tenant_roles` + tenant aktif. Konsekuensinya: pencabutan role
+  berlaku **seketika**, tidak menunggu re-login atau expiry session.
+- **Ability adalah domain capability**, bukan screen ID — contoh: `asset.view`,
+  `audit.execute`, `po.upload-signed`. Perkiraan awal ~30 ability, bukan ratusan;
+  tidak dipetakan satu-satu ke SCR-*.
+- **Dua lapis otorisasi:**
+  1. **Ability** — cek kepemilikan capability lewat role (lapis pertama, cukup
+     untuk sebagian besar kasus).
+  2. **Gate/Policy** — untuk aturan yang bergantung tenant atau state objek,
+     yang tidak bisa dijawab oleh ability saja. Contoh yang butuh ini: BR-152
+     (Master Mitra hanya bisa dikelola Admin tenant SY) — `master.manage` saja
+     tidak cukup, perlu Policy yang juga mengecek tenant aktif = SY.
+- **Matriks akses tiga-nilai** (UIB §7) dipetakan langsung ke perilaku:
+  **✓** = screen + aksi mutasi dirender · **L** = screen dirender, aksi mutasi
+  tidak dirender · **—** = screen dan entri menu tidak dirender sama sekali,
+  akses URL langsung berakhir 403 (SCR-A06).
+- **`MenuBuilder`** menyusun navigasi di server side; item yang tidak berwenang
+  **tidak pernah dikirim ke client** — bukan dikirim lalu disembunyikan CSS.
+  Middleware route `can:` menegakkan independen dari menu, sehingga akses URL
+  langsung tetap tertutup meski suatu item tidak tampil di menu.
+- **Kegagalan wewenang ≠ kegagalan aturan bisnis.** Kegagalan wewenang: kontrol
+  tidak pernah dirender. Kegagalan aturan bisnis: kontrol dirender **nonaktif
+  disertai alasan** yang dinyatakan (S-01, ST-P4). Dua state UI yang berbeda,
+  tidak boleh disatukan.
+- **`user_tenant_role_events` append-only** (event: granted / revoked /
+  reactivated / role_changed). Re-grant terhadap user yang pernah dicabut
+  aksesnya me-reaktivasi baris current-state, bukan menimpanya — kalau ditimpa,
+  riwayat yang dibutuhkan SCR-M04 (Log Perubahan Hak Akses) hilang.
+
+## Consequences
+
+### Yang ditolak, dan alasannya
+| Ditolak | Alasan |
+|---|---|
+| `spatie/laravel-permission` | Membawa kosakata kedua di atas ground yang sudah didefinisikan dokumen requirement sendiri; model team-scope package ini fit lebih longgar dibanding `user_tenant_roles` yang sudah dirancang match dengan FR-21/BR-167. |
+| `stancl/tenancy` | Membawa seluruh model tenancy (termasuk opsi multi-DB); yang dibutuhkan sistem ini hanya query scope — lihat [ADR-0001](0001-single-database-tenant-isolation.md). |
+| Breeze / Jetstream / Fortify | Semuanya membawa alur registrasi publik, yang dilarang FR-21 (akun hanya dibuat Admin). |
+
+### Implikasi implementasi
+- `AbilityResolver` adalah satu-satunya titik komputasi ability — dipertahankan
+  agar keputusan [ADR-0002](0002-one-role-per-tenant.md) (satu role per tenant)
+  bisa dibalik kelak tanpa menyentuh call site lain.
+- Tidak ada state ability/role di client (Redux/Zustand/dsb.) — abilities,
+  menu, dan tenant aktif dikirim ulang dari server setiap kunjungan halaman
+  lewat Inertia props.
+- Setiap tabel data induk yang butuh wewenang tulis eksplisit (bekas cakupan
+  BR-179, lihat [ADR-0001](0001-single-database-tenant-isolation.md) §Consequences)
+  ditegakkan lewat Ability + Gate/Policy yang sama, bukan mekanisme terpisah.
+
+## Referensi
+- `docs/design/DESIGN_HISTORY.md` §6 (ADR-003), §7
+- UIB §7 — matriks akses role
+- [ADR-0001](0001-single-database-tenant-isolation.md), [ADR-0002](0002-one-role-per-tenant.md)

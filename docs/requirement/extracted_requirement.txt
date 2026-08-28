@@ -1,0 +1,3847 @@
+
+MASTER REQUIREMENT DOCUMENT
+Sistem Inventaris Aset — Paroki St. Yakobus
+Paroki St. Yakobus (SY) · Kapel John Paul II (JP) · Stasi Agustinus (AG)
+Versi 9.5 — CONSOLIDATED CURRENT (Master Requirement v9.4 + Patch Set Traceability & Coverage terintegrasi)
+Dokumen ini MENGGANTIKAN seluruh dokumen requirement sebelumnya (v1.0 s/d v9.4). Dokumen ini adalah CURRENT DEVELOPMENT BASELINE dan merupakan sumber tunggal untuk seluruh tahap perancangan berikutnya.
+Bagian bertanda [BELUM FINAL] memerlukan keputusan sebelum implementasi
+
+Ringkasan Perubahan dari Versi 9.4
+Versi 9.5 menutup temuan Requirement Traceability & Coverage Check (Step 6). Dua di antaranya adalah pertentangan aturan yang sudah lama ada namun baru terlihat saat penelusuran menyeluruh; sisanya memperkuat penjagaan yang hilang akibat satu keputusan arsitektur.
+
+Area
+Perubahan
+
+Satuan Hitung
+BR-07 DICABUT. Satuan Hitung tidak lagi diketik bebas melainkan dipilih dari daftar tertutup (BR-177 baru, DD-51 baru). Menutup pertentangan lama antara BR-07 dan NFR-01
+
+Barang habis pakai
+BR-16 mendapat penegak. Sistem memberi peringatan lunak — bukan larangan — bila nama barang cocok dengan daftar kata kunci habis pakai (BR-178 baru)
+
+Tahun tidak masuk akal
+BR-14 ditegaskan sebagai SATU-SATUNYA definisi, dipakai baik saat validasi masukan maupun saat penerbitan nomor aset. BR-14 dan BR-173 diperjelas
+
+Penulisan ke Central DB
+AD-08 diubah mendasar. Central DB kini terbuka untuk ditulis dari konteks tenant, bukan hanya untuk satu tabel. Penjagaan yang semula dijamin struktur database dipindahkan ke aturan yang wajib ditegakkan: BR-179, BR-180, BR-181 baru, DD-52 baru
+
+Section 6 — AD-05
+Diberi catatan. Alasan pemusatan data induk tetap berlaku, namun penjaganya berpindah dari struktur ke kode
+
+Section 5 — NFR-01
+Tidak lagi berlubang. Satu-satunya pengecualian yang tersisa adalah field yang memang unik per unit
+
+Section 10
+Dua action item lapangan baru: seed daftar Satuan Hitung dan seed daftar kata kunci barang habis pakai
+
+Yang TIDAK berubah: seluruh struktur Kategori & Lokasi, nilai seed penyusutan, model multi-tenant, matriks kewenangan, dan seluruh keputusan v9.2 s/d v9.4 di luar daftar di atas.
+Tidak ada Open Question tersisa.
+Peringatan penting. Perubahan AD-08 melepas satu penjaga struktural. Sebelum v9.5, tidak ada satu pun tenant yang secara teknis mampu mengubah data induk bersama — dijamin oleh database, bukan oleh kode. Sesudah v9.5, kemampuan itu ada, dan yang mencegahnya hanyalah BR-179 s/d BR-181. Ketiganya bukan anjuran.
+1. Project Overview
+1.1 Latar Belakang
+Pencatatan aset Paroki St. Yakobus dilakukan manual menggunakan Excel. Analisis atas file rekap inventaris eksisting (“Rekap Data Inventaris per 11 April 2026”, 3 sheet, ±1.635 baris data utama) membuktikan permasalahan berikut:
+
+Masalah
+Bukti dari Data Eksisting
+
+Kategorisasi terlalu general
+686 variasi nama barang untuk ±1.635 baris (647 nama unik setelah normalisasi — lihat Section 9). Contoh: “Kursi Misdinar” vs “Kursi misdinar, bantal” vs “Kursi misdinar bantal kuning” merujuk barang serupa
+
+Status tidak sinkron dengan kejadian riil
+ID 153 & 160 (Kursi Roda) tertulis lokasi “- DIHIBAHKAN -” namun Status tetap “Baik”. Info penghapusan hanya di teks bebas
+
+Data ganda antar salinan kerja
+Sheet “Copy” berisi 1.755 baris (vs 1.635 di sheet utama) dengan 218 ID terduplikasi, disertai catatan manual “Duplikat” dan “Sudah diganti baru”
+
+Tidak ada validasi input
+Mobilitas tertulis 4 variasi (Permanen/PERMANEN/Mobile/MOBILE). Tahun Perolehan berisi nilai mustahil: “214”, “13”, “2908”, “20010”, “0”
+
+Pencatatan terlewat
+99 ID terduplikasi & 100 baris tanpa ID di sheet utama; terdapat gap ID tanpa keterangan
+
+Data teknis tergabung dalam satu kolom
+Aset IT: “IP,Hixvision, 192.168.1.160, Dalam Pos satpam” digabung di kolom Deskripsi, tidak dapat difilter
+
+Nominal jarang terisi
+Hanya 162 dari 1.635 baris (±10%) memiliki nominal — mayoritas aset donasi/lama tanpa invoice
+
+1.2 Tujuan Produk
+●  Mendigitalisasi seluruh siklus hidup aset: pencatatan, pemindahan, pemeliharaan, penyusutan, penggantian, penghapusan.
+●  Menjamin setiap perubahan/transaksi aset tertelusuri penuh (full traceability), menutup celah data ganda dan status tidak sinkron.
+●  Menghilangkan penamaan bebas sebagai akar masalah kualitas data, melalui master data berjenjang tiga tingkat.
+●  Mempercepat audit & stock opname tahunan melalui QR code, dengan penutupan periode yang terkontrol.
+●  Mendukung struktur organisasi multi-tenant (Paroki mengawasi Stasi & Kapel) dengan isolasi data yang jelas.
+●  Mengelola pengadaan jasa vendor pemeliharaan melalui Purchase Order yang terdokumentasi.
+1.3 Ruang Lingkup Tenant
+
+Kode
+Nama Tenant
+Jenis
+Karakteristik
+
+SY
+Paroki St. Yakobus
+Paroki (Induk)
+Set divisi lengkap. Penggunanya DAPAT DIBERI role pada tenant JP dan AG sehingga dapat melihat & beraksi atas datanya — hak tersebut tidak otomatis, wajib diberikan eksplisit (BR-59, BR-167)
+
+JP
+Kapel John Paul II
+Kapel
+Struktur sederhana — hanya 2 divisi: Liturgi dan Admin
+
+AG
+Stasi Agustinus
+Stasi
+Set divisi lengkap sama seperti Paroki (berpotensi berkembang menjadi Paroki)
+
+1.4 Pemangku Kepentingan (Role)
+
+Role
+Peran Utama
+
+Admin
+Kelola master data, user, role, kategori, lokasi, status, vendor. Dapat membuka Periode Stock Opname
+
+Inventaris
+Operator pelaksana harian. Satu-satunya role yang membuka sesi kerja vendor, menyetujui usulan status vendor, serta menindak & menutup Daftar Tindak Lanjut dan Daftar Temuan Audit
+
+Sie Sarpras
+Kepala yang menugaskan Inventaris (administratif, bukan approval sistem). Penandatangan wajib PO dan Draft Konfirmasi Pemeliharaan
+
+Bendahara
+Lihat dashboard & laporan keuangan aset
+
+Sekretariat
+Lihat dashboard & laporan; penerima notifikasi utama
+
+Romo (Kepala Paroki)
+Penandatangan wajib BA Penghapusan, PO, dan BA Rekap Audit di SELURUH tenant
+
+Auditor
+Internal per tenant. Menjalankan audit/stock opname, mengubah status aset saat audit, dan menandatangani BA Rekap Audit
+
+Vendor (bukan role sistem)
+Pihak eksternal. Akses via token sesi kerja, tanpa akun login
+
+1.5 Di Luar Lingkup (Out of Scope)
+●  Pemeliharaan/perbaikan ruangan dan komponen bangunan (lampu mati, kloset bocor) — diurus di luar sistem.
+●  Proses keuangan lanjutan setelah pencatatan status bayar & invoice PO — ditangani sistem terpisah.
+●  Perbandingan/tender beberapa penawaran vendor — dilakukan di luar sistem.
+●  Tanda tangan digital — seluruh dokumen resmi ditandatangani fisik lalu di-scan.
+●  Approval berjenjang dalam sistem untuk pemindahan, pemeliharaan, dan penghapusan.
+●  (v9.2) Migrasi otomatis dari sistem lama si.parokisaya.com — berkas Excel ditetapkan sebagai SATU-SATUNYA sumber migrasi resmi (keputusan lingkup, menutup OQ-08). Bila pemeriksaan tim menemukan foto barang atau riwayat perubahan yang tidak tersimpan di Excel, temuan tersebut diangkat sebagai permintaan perubahan tersendiri dan TIDAK menghambat migrasi utama. Dasar: aset hasil impor memang diizinkan tanpa foto (BR-125) dan ditandai khusus (BR-126), sehingga ketiadaan foto tidak menghalangi sistem berjalan.
+2. Current Requirements — Status Keputusan
+
+Modul
+Status
+Catatan
+
+Master Kategori (3 level)
+FINAL
+Level 3 (Jenis Barang) ditambahkan v4.0. Daftar final 14 Kategori Induk & 25 Sub-kategori ditetapkan v9.2 dari data inventaris riil
+
+Master Lokasi & Ruangan
+FINAL
+Ruangan menjadi entitas berdata v4.0. Kode Lokasi Utama final ditetapkan v9.2; kode 2 digit per ruangan menunggu finalisasi daftar ruangan (action item lapangan)
+
+Karakteristik Ruangan
+FINAL
+Ditambahkan v4.0
+
+Custom Field per Kategori
+FINAL
+Opsi A (dinamis) dipilih v2.0
+
+Penomoran Aset, Ruangan, PO
+FINAL
+Format nomor aset diubah v9.0 — kode lokasi dihapus; digit urut 5→6 di v9.1. Skema kode kategori/lokasi (blocked numbering) ditetapkan v9.1; angka kode final ditetapkan v9.2 (BR-162)
+
+Master Status Aset
+FINAL
+8 status bawaan dienumerasi v9.3 beserta 3 penanda perilaku; tetap dapat ditambah Admin (FR-20, BR-164, BR-165)
+
+Jadwal Pemeliharaan Aset
+FINAL
+BARU v9.3 — konsep terpisah dari Item Anak Tipe A, interval pada tingkat aset (BR-168, DD-47)
+
+Soft Delete Master
+FINAL
+Dua lapis: is_active + deleted_at
+
+Perolehan Aset (input, massal, draft, impor)
+FINAL
+Dirombak menyeluruh v8.0
+
+QR Aset & QR Ruangan
+FINAL
+Sengaja berbeda format
+
+Item Anak Tipe A (Berjadwal)
+FINAL
+Direvisi v6.0
+
+Item Anak Tipe B (Komponen Fisik)
+FINAL
+BARU di v6.0
+
+Penanda Benda Sendiri / Wadah-Set
+FINAL
+BARU di v6.0
+
+Pemindahan Aset (4 bentuk)
+FINAL
+Dirombak menyeluruh v9.0. Mekanisme Pinjam Antar Tenant & penandatangan BA Hibah Antar Tenant diperjelas v9.1
+
+Penggantian & Penghapusan
+FINAL
+BA 4 penandatangan, TTD fisik
+
+Master Peminjam & Alasan Pemindahan
+FINAL
+BARU di v9.0
+
+Penyusutan (Pembukuan & Pajak)
+FINAL
+Dirombak menyeluruh v7.0. Tahun buku (kalender) & perilaku default Kelompok Pajak ditetapkan v9.1. Pemetaan Kelompok Pajak & umur ekonomis per kategori ditetapkan v9.2; validasi Bendahara dilacak via tax_group_reviewed (DD-41)
+
+Modul Audit & Periode Stock Opname
+FINAL
+Dirombak menyeluruh v6.0. Status antara “Ditindaklanjuti — Proses Terpisah” ditambahkan v9.1
+
+Daftar Temuan Audit
+FINAL
+BARU di v6.0
+
+Master Mitra (Vendor+Supplier), PO, Sesi Kerja
+FINAL
+Vendor & Supplier digabung v8.0
+
+Master Donatur
+FINAL
+BARU di v8.0
+
+Usulan Status Vendor & Daftar Tindak Lanjut
+FINAL
+Ditetapkan v3.0
+
+Traceability
+FINAL
+Append-only, tabel riwayat terpisah
+
+Dashboard
+FINAL
+Ditambah komponen audit v6.0
+
+Laporan Export
+FINAL
+Laporan rekap pengeluaran (PDF ringkasan + XLSX detail) ditetapkan v9.1
+
+Role & Hak Akses
+FINAL
+Matriks Auditor diubah v6.0. Mekanisme scope tenant ditetapkan v9.3: baris eksplisit user_tenant_roles, satu sesi satu tenant aktif (BR-167)
+
+Migrasi Data Lama
+FINAL
+13 langkah cleansing. Sumber migrasi resmi ditetapkan v9.2: berkas Excel (satu-satunya)
+
+Skema Database
+DRAFT
+Masih v2.0 — belum memuat satu pun keputusan v3.0 s/d v9.4. Bukan sumber rujukan; Section 7.2 (DD-01 s/d DD-50) yang berlaku
+
+Format Nomor Aset
+FINAL
+Segmen tahun ditetapkan v9.4: tahun perolehan, jatuh ke tahun pencatatan bila kosong (BR-173)
+
+Perpindahan Antar Tenant
+FINAL
+Buku Perpindahan di Central DB ditetapkan v9.4 (BR-175, DD-50)
+
+Satuan Hitung
+FINAL
+Daftar tertutup sejak v9.5; BR-07 dicabut (BR-177, DD-51)
+
+Penulisan ke Central DB
+FINAL
+Terbuka sejak v9.5, dengan penjagaan BR-179 s/d BR-181 (AD-08)
+
+3. Business Rules
+Nomor BR bersifat STABIL — aturan yang direvisi tetap memakai nomor lama agar referensi tidak putus. Aturan yang dicabut ditandai jelas. Aturan baru ditambahkan mulai BR-63.
+3.1 Master Data & Penamaan
+
+No
+Aturan
+
+BR-01
+Nama aset TIDAK boleh diisi sebagai teks bebas. Wajib dipilih dari master Jenis Barang (Level 3). Keterangan tambahan boleh berupa teks bebas terpisah
+
+BR-02
+Nama Jenis Barang sebaiknya mengandung pembeda fungsi/bentuk/bahan (mis. “Kursi Lipat Besi”). Nama terlalu umum (“Kursi”, “Peralatan”) dihindari. Bersifat HIMBAUAN, bukan validasi ketat
+
+BR-03
+Kode kategori numerik 3 digit hanya dimiliki Kategori Induk (Level 1)
+
+BR-04
+Kategori Pengerjaan Vendor diketik bebas, NAMUN sistem wajib menawarkan autocomplete dari entri yang sudah ada
+
+BR-05
+Nama Item Anak diketik bebas per aset (tidak dari master), karena kebutuhan tiap unit berbeda
+
+BR-06
+Jenis Pekerjaan Pemeliharaan wajib dipilih dari dropdown master
+
+BR-07
+DICABUT v9.5. Aturan lama: “Satuan Hitung diketik bebas”. Digantikan BR-177. Aturan lama bertentangan dengan NFR-01, karena Satuan Hitung justru contoh khas field berisiko variasi penulisan — Unit, unit, Buah, buah, Pcs, pcs, Set, set
+
+BR-177
+(BARU v9.5) Satuan Hitung WAJIB dipilih dari daftar tertutup yang dikelola Admin (DD-51), bukan diketik bebas. Nilainya melekat pada Kategori Induk maupun Sub-kategori mengikuti pola pewarisan BR-174. Penambahan satuan baru adalah tindakan Admin, bukan tindakan petugas input. Dengan tercabutnya BR-07, satu-satunya pengecualian NFR-01 yang tersisa adalah field yang secara sifat unik per unit — misalnya nomor rangka dan nomor seri
+
+BR-08
+Master data TIDAK PERNAH dihapus permanen. Dua mekanisme: is_active=false (nonaktif sementara) dan deleted_at (dibuang, namun data lama tetap terbaca)
+
+BR-09
+Sistem MENOLAK penghapusan status yang sedang dipakai alur sistem maupun data aset. Perubahan nama tetap diperbolehkan
+
+BR-10
+Jenis Barang bersifat per tenant; rekapitulasi per tenant, tidak digabung lintas tenant
+
+BR-162
+(BARU v9.2) Kategori Induk memakai kode tiga digit kelipatan sepuluh (010, 020, …). Lokasi Utama memakai kode dua digit kelipatan sepuluh (10, 20, …). Kode 99 pada Lokasi Utama dicadangkan untuk placeholder “Tidak Diketahui” (BR-159). Celah antar kode menyediakan ruang penambahan master baru tanpa merusak urutan
+
+3.2 Aset & Penomoran
+
+No
+Aturan
+
+BR-11
+Nomor aset unik per UNIT FISIK, bukan per batch. 10 kursi = 10 nomor berbeda
+
+BR-12
+Nomor urut aset (6 digit, direvisi dari 5 digit di v9.1 — lihat Section 11.2 baris “Nomor urut aset 5 digit”; rujukan ke BR-150 pada v9.2 keliru dan diperbaiki v9.3) unik per KATEGORI dan TIDAK PERNAH reset. Sejak v9.0 tidak lagi terikat pada lokasi, karena kode lokasi telah dihapus dari nomor aset
+
+BR-13
+Nomor urut aset bersumber dari tabel counter terpisah (satu counter per kategori) dengan penguncian baris, mencegah tabrakan saat input bersamaan
+
+BR-14
+Tanggal Perolehan wajib divalidasi: tidak lebih awal dari 1 Januari 1950 dan tidak melewati tanggal hari ini. (Ditegaskan v9.5) Batas ini adalah SATU-SATUNYA definisi “tahun tidak masuk akal” dalam sistem, dan berlaku pada DUA saat berbeda: menolak tanggal buruk saat pencatatan, dan mengenali tanggal buruk warisan migrasi saat nomor aset diterbitkan (BR-173). Tidak ada bagian sistem yang boleh menyusun definisi sendiri
+
+BR-15
+Barang yang menempel permanen ke bangunan (wastafel, kloset, keran, lampu) BUKAN aset. Dicatat sebagai Karakteristik Ruangan
+
+BR-16
+Percetakan/blanko habis pakai, alat kebersihan murah, dan ATK kecil TIDAK dicatat sebagai aset. (Diperkuat v9.5) Penegakannya diatur BR-178
+
+BR-178
+(BARU v9.5) Sistem memberi peringatan lunak — bukan larangan — bila nama Jenis Barang yang dipilih cocok dengan daftar kata kunci barang habis pakai. Peringatan muncul pada pencatatan tunggal maupun impor massal; pada impor, peringatan dirangkum per berkas dan tidak menghentikan prosesnya. Keputusan akhir tetap pada manusia, karena BR-16 bersandar pada penilaian yang tidak dapat diotomatiskan sepenuhnya. Daftar kata kunci dikelola Admin dan bersifat seed awal yang dapat ditambah
+
+BR-17
+Field “Mobilitas” (Permanen/Mobile) dari sistem lama TIDAK dipakai
+
+3.3 Perolehan Aset — BARU v8.0
+
+No
+Aturan
+
+BR-109
+Status awal aset baru ditetapkan otomatis “Baik”. Seleksi kondisi fisik dilakukan MANUAL sebelum pencatatan, sehingga barang yang diinput dipastikan berfungsi baik. Lecet ringan yang tidak mengganggu fungsi tetap dikategorikan Baik. Berlaku juga untuk aset donasi
+
+BR-110
+Sistem menyediakan fitur INPUT MASSAL: satu pengisian dapat menghasilkan sejumlah record aset sekaligus. Prinsip satu unit fisik satu nomor (BR-11) tetap berlaku
+
+BR-111
+Input massal dapat menyebarkan unit ke ruangan berbeda. Sejak v9.0 nomor yang dihasilkan tetap BERURUTAN, karena counter hanya terikat pada kategori
+
+BR-157
+(BARU v9.1) Input Massal dibatasi maksimal 100 unit per satu kali submit. Kebutuhan lebih dari 100 unit dilakukan melalui beberapa kali proses input massal terpisah
+
+BR-112
+Pada input massal, satu foto dapat dipakai untuk seluruh unit yang dihasilkan
+
+BR-113
+Nomor Seri boleh dikosongkan, karena sebagian jenis aset memang tidak memiliki nomor seri
+
+BR-114
+Nilai Perolehan aset = harga barang + biaya lain-lain. Biaya lain (ongkos kirim, pemasangan, dan sejenisnya) dicatat pada field terpisah dan dijumlahkan otomatis oleh sistem saat submit
+
+BR-115
+Bila satu pembelian memuat beberapa barang, biaya lain-lain DIBAGI RATA ke seluruh barang. Sisa pembulatan dibebankan pada aset pertama agar total tetap sama persis
+
+BR-116
+File invoice disalin untuk setiap aset yang dihasilkan dari invoice tersebut
+
+BR-117
+Hasil mentah OCR TIDAK disimpan. Pencegahan kesalahan bertumpu pada konfirmasi manual saat submit
+
+BR-118
+Bila OCR gagal membaca, sistem menampilkan form kosong dan mengisi sebisanya; pencatatan dilanjutkan secara manual
+
+BR-119
+Tanggal Perolehan disimpan sebagai TIGA KOLOM TERPISAH (tanggal, bulan, tahun) agar data lama yang hanya diketahui tahunnya tetap dapat dicatat. Bila bulan kosong, perhitungan pro-rata (BR-97) menganggapnya Januari
+
+BR-120
+Nomor aset tetap memakai TAHUN saja pada segmen terakhir, tidak memakai tanggal lengkap, agar nomor tidak terlalu panjang. (Diperjelas v9.4) Tahun mana yang dipakai ditetapkan BR-173
+
+BR-173
+(BARU v9.4) Segmen tahun pada nomor aset memakai TAHUN PEROLEHAN. Bila tahun perolehan kosong atau tidak masuk akal — kondisi yang berlaku pada sebagian besar data migrasi — dipakai tahun pencatatan. (Diperjelas v9.5) Yang dimaksud “tidak masuk akal” adalah persis batas BR-14: sebelum 1 Januari 1950 atau melewati tanggal hari ini. Tidak ada definisi lain. Konsekuensi yang diterima: nomor aset TIDAK dapat dibaca sebagai penanda tahun perolehan, karena dua sebab berbeda menghasilkan tahun yang sama. Setiap laporan yang membutuhkan tahun perolehan WAJIB membacanya dari kolom tanggal perolehan (BR-119), dan DILARANG menguraikannya dari nomor aset. Bila tahun perolehan dikoreksi kemudian, nomor aset TIDAK ikut berubah — nomor bersifat permanen (BR-12) dan stiker QR sudah tertempel (BR-130)
+
+BR-121
+Kewajiban foto mengikuti saklar “Wajib Foto” pada master kategori. Bila saklar aktif, pencatatan tanpa foto DITOLAK. Bila tidak aktif, aset boleh dicatat tanpa foto
+
+BR-122
+Pencatatan dapat disimpan sebagai DRAFT. Draft BELUM memiliki nomor aset maupun QR, sehingga tidak muncul pada statistik dan tidak masuk audit. Nomor aset baru terbit saat draft difinalkan — dengan demikian draft yang dibatalkan tidak menyebabkan nomor terbuang
+
+BR-123
+Draft yang tidak difinalkan lebih dari satu bulan memicu notifikasi
+
+BR-124
+Impor data dari berkas Excel merupakan fitur PERMANEN (tidak terbatas pada migrasi awal), dan hanya dapat dilakukan oleh Admin
+
+BR-125
+Impor mengikuti SELURUH ketentuan validasi sistem sebagaimana input manual. Hanya kewajiban foto yang dilonggarkan. Baris yang gagal validasi ditampilkan kepada Admin dan TIDAK dipaksa masuk
+
+BR-126
+Aset hasil impor yang belum berfoto ditandai khusus, agar dapat ditelusuri dan dilengkapi kemudian melalui proses edit
+
+BR-127
+Master Vendor dan Supplier DIGABUNG menjadi satu master MITRA dengan penanda peran (Supplier, Vendor, atau keduanya), karena satu badan usaha dapat menjual barang sekaligus melayani jasa pemeliharaan
+
+BR-128
+Sesi kerja dan token akses hanya berlaku bagi Mitra berperan VENDOR. Mitra berperan Supplier saja tidak memperoleh akses sistem
+
+BR-129
+Donatur dicatat sebagai MASTER DATA (nama, nomor telepon, alamat) agar penamaan seragam. Pengisian donatur BOLEH DIKOSONGKAN, karena donasi anonim merupakan hal lazim
+
+3.4 Traceability (Aturan Inti Sistem)
+
+No
+Aturan
+
+BR-18
+Tabel master aset hanya menyimpan kondisi TERKINI (lokasi, status, nilai buku saat ini)
+
+BR-19
+Kolom lokasi, status, dan nilai buku HANYA boleh berubah melalui proses transaksi resmi. Tidak ada edit manual langsung di luar proses tersebut
+
+BR-20
+Seluruh tabel riwayat bersifat APPEND-ONLY. Data lama tidak pernah ditimpa maupun dihapus
+
+BR-21
+Setiap perubahan status aset wajib tercatat di riwayat beserta transaksi pemicunya
+
+BR-22
+Setiap perubahan karakteristik ruangan dicatat LENGKAP (sebelum → sesudah), termasuk perubahan penamaan
+
+3.5 Siklus Hidup Aset
+
+No
+Aturan
+
+BR-23
+Pemindahan, pemeliharaan, dan penghapusan dicatat LANGSUNG oleh petugas berwenang, tanpa approval berjenjang di sistem
+
+BR-24
+Saat penghapusan dicatat, status aset otomatis menjadi “Dalam Proses Penghapusan” dan dikecualikan dari audit
+
+BR-25
+BA Penghapusan terbit otomatis berstatus DRAFT tanpa tanda tangan. Final hanya setelah scan ber-tanda tangan diunggah
+
+BR-26
+BA Penghapusan wajib ditandatangani 4 pihak: Pelaksana, Inventaris, Sie Sarpras, Romo Kepala Paroki
+
+BR-27
+Romo Kepala Paroki penandatangan wajib BA di SELURUH tenant, karena Stasi dan Kapel diketuai Romo Paroki
+
+BR-28
+Aset yang keluar karena hibah memakai status “Dihibahkan”, tetap melalui proses BA yang sama
+
+BR-29
+Pada penggantian aset, aset lama berstatus “Nonaktif (Diganti)” dan tertaut ke aset baru untuk histori
+
+3.6 Pemindahan Aset — BARU v9.0
+
+No
+Aturan
+
+BR-130
+Nomor aset TIDAK BERUBAH saat aset dipindahkan. Stiker QR cukup ditempel sekali seumur hidup aset dan tidak perlu dicetak ulang
+
+BR-131
+Terdapat dua jenis pemindahan: PERMANEN (lokasi tercatat berubah) dan SEMENTARA/peminjaman (lokasi tercatat TIDAK berubah)
+
+BR-132
+Pada pemindahan SEMENTARA, aset diberi PENANDA “sedang dipinjamkan” tanpa mengubah lokasi tercatatnya, sehingga aset tetap dapat ditelusuri sebagai milik ruangan asalnya
+
+BR-133
+Pemindahan sementara wajib mencatat Peminjam (dari master) dan tanggal rencana pengembalian
+
+BR-134
+Peminjaman yang melewati tanggal rencana pengembalian memicu notifikasi, masuk daftar peringatan, dan diberi penanda keterlambatan
+
+BR-135
+Pengembalian aset dicatat melalui tombol khusus disertai data pihak pengembali, dan menutup catatan peminjaman tersebut
+
+BR-136
+Sistem menyediakan PEMINDAHAN MASSAL. Satu proses boleh memuat tujuan ruangan yang berbeda-beda
+
+BR-137
+Aset yang sedang berada dalam Purchase Order aktif DILARANG dipindahkan. Bila pekerjaan mengharuskan aset dibawa vendor, pemindahan baru dapat dilakukan setelah PO selesai — posisi fisik aset harus tetap konsisten selama PO berjalan. (Diperjelas v9.3) Larangan ini merupakan KONDISI TRANSAKSI, bukan turunan status, sehingga dicek terpisah dari penanda status (BR-165). Berlaku sama untuk pengecualian audit karena PO aktif (BR-87) dan penanda “sedang dipinjamkan” (BR-147, DD-33) — ketiganya ortogonal terhadap status aset, konsisten dengan BR-44
+
+BR-138
+(Direvisi v9.3) Larangan pemindahan yang bersumber dari STATUS digerakkan penanda mengunci_transaksi (BR-165), bukan nama status. Status “Dalam Proses Penghapusan” bernilai mengunci_transaksi = ya karena Berita Acara yang telah dicetak memuat lokasi aset; status Hilang, Dihapus, Dihibahkan, dan Nonaktif (Diganti) juga bernilai ya (matriks FR-20)
+
+BR-139
+Ruangan yang nonaktif atau telah dibuang TIDAK dapat dijadikan tujuan pemindahan
+
+BR-140
+Divisi Pengelola TIDAK ikut berubah saat aset dipindahkan
+
+BR-141
+Alasan pemindahan wajib dipilih dari MASTER ALASAN PEMINDAHAN, tidak diketik bebas
+
+BR-142
+Pemindahan yang dilakukan saat Periode Stock Opname sedang berjalan memerlukan konfirmasi petugas, dan dicatat dengan PENANDA khusus. Dengan penanda ini, aset yang kemudian ditemukan di ruangan tujuan dikenali sebagai pemindahan sah dan TIDAK menjadi temuan audit
+
+BR-143
+Koreksi pemindahan yang keliru dilakukan melalui BARIS PEMBATALAN, bukan penghapusan riwayat (konsisten dengan BR-20)
+
+BR-144
+PINJAM ANTAR TENANT: data aset tetap berada di tenant asal. Tenant peminjam TIDAK dapat melihat aset tersebut; konfirmasi keberadaan fisik dilakukan di luar sistem
+
+BR-145
+HIBAH ANTAR TENANT: aset pada tenant asal diberi status “Dihibahkan” dan seluruh riwayatnya TETAP TERSIMPAN di tenant asal sebagai arsip. Tenant tujuan mencatat aset baru dengan nomor tenant tujuan, ditautkan ke nomor aset lama sebagai rujukan
+
+BR-146
+Hibah antar tenant wajib disertai Berita Acara
+
+BR-154
+(BARU v9.1) Berita Acara Hibah Antar Tenant ditandatangani 3 pihak: Inventaris tenant asal, Sie Sarpras tenant asal, dan Romo Kepala Paroki. Tenant tujuan tidak menjadi penandatangan, karena pencatatan aset baru di tenant tujuan mengikuti alur Perolehan Aset standar tanpa kewajiban BA
+
+BR-147
+Aset berpenanda “sedang dipinjamkan” dikecualikan dari kewajiban scan saat audit, namun WAJIB DITANDAI oleh auditor
+
+BR-148
+Peminjam dicatat sebagai MASTER DATA: nama, instansi/paroki asal, nomor telepon, alamat
+
+BR-149
+Item Anak Tipe B ikut berpindah otomatis bersama aset induknya, sesuai BR-66 (wajib tetap satu kesatuan)
+
+BR-155
+(BARU v9.1) Pinjam Antar Tenant (BR-144) dicatat melalui mekanisme Peminjaman Sementara (BR-131 s/d BR-135). Tenant tujuan dicatat sebagai entry Master Peminjam dengan format Instansi “Internal — Tenant [Kode]”. Tidak ada tabel data baru; notifikasi keterlambatan (BR-134/BR-158) berlaku sama
+
+BR-158
+(BARU v9.1) Notifikasi keterlambatan peminjaman (BR-134) dikirim ke Inventaris & Sie Sarpras tenant terkait sebagai penerima utama (actionable), dengan CC ke Sekretariat. Reminder tambahan opsional dikirim langsung ke kontak Peminjam (telepon/email dari BR-148) via jalur notifikasi provider-agnostic (NFR-10)
+
+3.7 Item Anak
+Aturan BR-30 s/d BR-35 direvisi menyeluruh. Sebelumnya seluruh Item Anak diperlakukan sebagai kewajiban berjadwal — pemahaman ini keliru.
+
+No
+Aturan
+
+BR-30
+Item Anak adalah komponen anak dari aset induk. Bersifat OPSIONAL dan didefinisikan bebas per aset, bukan template per kategori
+
+BR-31
+Terdapat DUA TIPE Item Anak: Tipe A (Kewajiban Berjadwal) dan Tipe B (Komponen Fisik). Satu aset dapat memiliki kedua tipe sekaligus
+
+BR-32
+Item Anak — kedua tipe — TIDAK memiliki nomor aset maupun QR sendiri. Identitasnya melekat pada aset induk
+
+BR-33
+Secara pendataan Item Anak berdiri sendiri; secara tampilan muncul mengikuti aset induknya
+
+BR-34
+Item Anak Tipe A: biaya dicatat sebagai PENGELUARAN saja, TIDAK menambah nilai buku aset induk. Penuntasan dicatat langsung, TIDAK melalui Purchase Order
+
+BR-35
+Item Anak Tipe A memiliki dua basis perhitungan. Basis Tenggat: tenggat berikutnya = tenggat lama + interval (siklus tidak bergeser walau telat). Basis Tanggal: tenggat berikutnya = tanggal penuntasan aktual + interval
+
+BR-63
+Item Anak Tipe B (Komponen Fisik) TIDAK memiliki jadwal maupun tenggat. Yang dimiliki: jumlah, satuan, status sendiri, dan riwayat status
+
+BR-64
+Item Anak Tipe B memakai daftar status yang SAMA dengan master status aset
+
+BR-65
+Riwayat perubahan status Item Anak Tipe B mengikuti aturan yang sama dengan aset (BR-21) — wajib tercatat, append-only
+
+BR-66
+Item Anak Tipe B WAJIB tetap satu kesatuan dengan induknya. Tidak dapat dipindahkan sendiri ke ruangan lain, tidak dapat dijadikan aset terpisah
+
+BR-67
+Nilai perolehan dan nilai buku Item Anak Tipe B melekat pada aset induk, tidak dipecah per komponen
+
+BR-68
+Item Anak Tipe B yang rusak permanen diberi status “Dihapus” pada level komponen. Jumlah pada set berkurang, riwayat tercatat, TANPA Berita Acara. Alasan: nilai buku melekat di induk sehingga pelepasan komponen tidak mengubah angka pembukuan
+
+BR-69
+Item Anak Tipe A TIDAK dapat dinaikkan menjadi aset, karena bukan benda fisik (STNK adalah kewajiban, oli adalah pekerjaan)
+
+BR-70
+Perbaikan Item Anak Tipe B melalui vendor dilakukan dengan mencantumkan ASET INDUK pada Purchase Order, disertai catatan yang menyebut komponen yang dikerjakan
+
+BR-71
+Vendor hanya dapat mengusulkan perubahan status ASET INDUK, tidak dapat mengusulkan perubahan status Item Anak Tipe B
+
+BR-72
+PANDUAN PEMILIHAN: gunakan Item Anak bila objek dapat rusak sendiri atau memerlukan status sendiri. Gunakan Custom Field bila hanya berupa keterangan mati (warna, ukuran, alamat IP). Panduan ini mencegah dua cara pencatatan berbeda untuk objek sama
+
+3.8 Penanda Aset
+
+No
+Aturan
+
+BR-73
+Setiap aset memiliki penanda: “Benda Sendiri” atau “Wadah/Set”. Penanda ini menentukan cara perhitungan statistik
+
+BR-74
+Aset berpenanda “Benda Sendiri” (mis. Mobil) dihitung sebagai 1 unit, ditambah jumlah Item Anak Tipe B-nya. Aset berpenanda “Wadah/Set” (mis. 1 Set Meja Makan) TIDAK dihitung sebagai unit tersendiri — yang dihitung hanya komponen di dalamnya
+
+BR-75
+Dashboard menampilkan DUA ANGKA: jumlah per set (jumlah record aset) dan jumlah per biji (perhitungan sesuai BR-74)
+
+3.9 Mitra, PO & Pemeliharaan
+
+No
+Aturan
+
+BR-36
+SELURUH nominal PO memerlukan persetujuan, tanpa batas minimum. Approval fisik: PO dicetak, ditandatangani Sie Sarpras dan Romo, di-scan, diunggah
+
+BR-37
+PO sah dikirim ke vendor SETELAH scan PO ber-tanda tangan diunggah (status menjadi Terbit)
+
+BR-38
+Nomor PO reset setiap awal tahun, dibedakan Rutin (R) dan Insidental (I)
+
+BR-39
+Vendor TIDAK memiliki akun login. Akses hanya melalui token sesi kerja yang dibuka Inventaris
+
+BR-40
+Sesi kerja HANYA dapat dibuka oleh Inventaris
+
+BR-41
+Satu SPK setara satu sesi kerja. Bila satu SPK dipakai beberapa hari berturut dengan scope sama, tetap dihitung SATU sesi kerja panjang
+
+BR-153
+(BARU v9.1) Sesi kerja vendor ditutup manual oleh Inventaris. Sebagai jaring pengaman, sesi yang tidak ada aktivitas selama 30 hari berturut-turut otomatis ditutup sistem, token dinonaktifkan
+
+BR-42
+SPK diterbitkan VENDOR, bukan sistem. Sistem hanya mencatat nomornya
+
+BR-43
+Vendor hanya dapat MENGUSULKAN perubahan status aset, HANYA untuk aset yang sedang dikerjakan pada sesi tersebut. Berubah setelah disetujui Inventaris
+
+BR-44
+Aset yang tidak sedang dalam pemeliharaan dapat diubah statusnya LANGSUNG oleh petugas Paroki
+
+BR-45
+Usulan vendor yang DITOLAK tetap berada di Daftar Tindak Lanjut sampai ada tindakan nyata
+
+BR-46
+Crosscheck memvalidasi: aset yang discan terdaftar di PO, seluruh aset PO sudah ditangani, tiap aset memiliki data + foto sebelum/sesudah. TIDAK memvalidasi nominal
+
+BR-47
+Bila vendor menyelesaikan sebagian aset, PO TETAP TERBUKA dan dilanjutkan pada sesi kerja berikutnya
+
+BR-48
+Draft Konfirmasi Penyelesaian ditandatangani 3 pihak: Vendor, petugas M&E yang mengerjakan (cukup ditulis namanya), dan Sie Sarpras
+
+BR-49
+Foto pemeliharaan (sebelum & sesudah) disimpan sebagai lampiran riwayat, TIDAK menggantikan foto utama aset
+
+BR-50
+Jam mulai dan jam selesai dicatat PER ASET, bukan per sesi kerja
+
+BR-51
+Pemeliharaan yang dikerjakan sendiri oleh petugas Paroki dicatat langsung tanpa PO
+
+BR-52
+Purchase Order hanya memuat ASET, tidak memuat Karakteristik Ruangan. Perbaikan Item Anak Tipe B dicantumkan melalui aset induknya (lihat BR-70)
+
+BR-168
+(BARU v9.3) Jadwal Pemeliharaan Aset merupakan konsep TERPISAH dari Item Anak Tipe A. Interval jadwal disimpan pada tingkat ASET, bukan pada master kategori. Jadwal ini menjadi sumber rekomendasi PO Jalur A (FR-12), pengingat dashboard (FR-18), dan laporan jadwal bulanan (FR-19). Item Anak Tipe A tetap menangani kewajiban/dokumen milik aset (STNK, KIR, ganti oli) melalui mekanismenya sendiri (BR-34, BR-35); keduanya tidak saling menggantikan. (Diperjelas v9.4) Pola perhitungan intervalnya ditetapkan BR-169
+
+BR-169
+(BARU v9.4) Interval Jadwal Pemeliharaan Aset memakai ulang pola perhitungan Item Anak Tipe A (BR-35), yaitu dua basis — Basis Tenggat dan Basis Tanggal — beserta tipe interval yang sama. Alasannya menghindari dua mesin penanggalan berbeda dalam satu sistem, yang akan memberi hasil berbeda untuk tanggal yang sama. Yang dipakai ulang adalah POLA perhitungannya, bukan entitasnya: jadwal tetap melekat pada aset (DD-47), Item Anak Tipe A tetap catatan anak tersendiri
+
+3.10 Penyusutan
+BR-53 direvisi dan diperluas. BR-95 s/d BR-108 merupakan aturan baru yang melengkapi modul penyusutan.
+
+No
+Aturan
+
+BR-53
+Penyusutan memakai metode Garis Lurus (Straight-Line) dan dihitung TAHUNAN. Berlaku untuk kedua jalur perhitungan (pembukuan dan pajak)
+
+BR-54
+Biaya pemeliharaan maupun Item Anak TIDAK menambah nilai buku aset, KECUALI memenuhi BR-150
+
+BR-95
+Sistem menjalankan DUA PERHITUNGAN PARALEL atas aset yang sama: penyusutan Pembukuan (untuk laporan nilai aset gereja dan pelaporan Keuskupan) dan penyusutan Pajak (untuk kesiapan pelaporan pajak). Keduanya disimpan sebagai baris terpisah
+
+BR-96
+Nilai residu Pembukuan ditetapkan Rp 1 sebagai nilai memorandum, agar aset yang telah habis masa manfaatnya tetap tercatat di pembukuan. Nilai residu Pajak ditetapkan Rp 0
+
+BR-97
+Penyusutan tahun pertama dihitung PRO-RATA BULANAN sesuai bulan perolehan, tidak disusutkan penuh satu tahun
+
+BR-98
+Perhitungan penyusutan dieksekusi pada AWAL TAHUN BERIKUTNYA, menghitung tahun buku yang baru berakhir — sehingga seluruh data tahun tersebut sudah lengkap saat dihitung
+
+BR-99
+(Direvisi v9.3) DILEBUR ke BR-166. Ketentuan lama — aset bernominal 0 termasuk donasi tanpa nilai perolehan tidak disusutkan dan tidak menghasilkan baris penyusutan — TETAP BERLAKU untuk sisi “tidak disusutkan”. Penetapan nilai bukunya kini mengikuti BR-166, menutup pertentangan dengan BR-100 dan BR-107
+
+BR-100
+Aset yang nilai perolehannya TIDAK DIKETAHUI langsung ditetapkan bernilai buku sama dengan nilai residu, tanpa pengisian riwayat penyusutan mundur. Aturan ini berlaku berdasarkan ada/tidaknya nilai perolehan, BUKAN berdasarkan tahun perolehan. (Diperjelas v9.3) Perlakuannya kini disatukan dengan aset bernominal 0 melalui aturan tunggal BR-166
+
+BR-101
+Nilai perolehan asli tetap disimpan walaupun nilai buku ditetapkan sebesar nilai residu, agar total nilai perolehan aset gereja tetap dapat dilaporkan
+
+BR-102
+Koreksi nilai perolehan maupun perubahan masa manfaat TIDAK menimpa riwayat penyusutan yang sudah ada. Sistem membuat BARIS PENYESUAIAN BARU; riwayat lama tetap tersimpan (konsisten dengan BR-20)
+
+BR-103
+Aset berstatus “Dalam Proses Penghapusan” TETAP DISUSUTKAN selama proses Berita Acara berjalan
+
+BR-104
+Aset yang dihapus menghasilkan BARIS PENGHENTIAN pada riwayat penyusutan, memuat sisa nilai buku, tanggal penghentian, dan nomor Berita Acara terkait
+
+BR-105
+Nilai buku tersimpan (cache) pada tabel aset WAJIB dihitung ulang setiap kali nilai perolehan, masa manfaat, atau kelompok pajak diubah — tidak menunggu eksekusi tahunan berikutnya
+
+BR-106
+Kelompok Pajak memiliki nilai DEFAULT PER KATEGORI yang dapat di-override per aset, sehingga petugas lapangan tidak perlu menguasai ketentuan pengelompokan pajak. (Diperluas v9.2) Urutan prioritas nilai yang berlaku: Override per aset > Sub-kategori > Kategori Induk (BR-161). (Diperjelas v9.4) Urutan prioritas ini diselesaikan SEKALI saat aset dibuat dan hasilnya disalin ke aset; sesudah itu aset tidak pernah membaca master kategori lagi (BR-171)
+
+BR-107
+Pada migrasi data lama, aset yang tidak memiliki nilai perolehan langsung ditetapkan bernilai buku sebesar nilai residu; riwayat penyusutan dimulai dari tahun migrasi, tanpa pengisian mundur. (Diperjelas v9.3) Mengikuti aturan tunggal BR-166
+
+BR-108
+Aset yang nilai bukunya telah mencapai nilai residu hanya muncul pada laporan bersifat pasif, dan TIDAK memicu proses otomatis apa pun (tidak memicu usulan penghapusan maupun penilaian ulang)
+
+BR-161
+(BARU v9.2, diperjelas v9.4) Kolom default_tax_group dan default_useful_life_years tersedia pada tingkat Kategori Induk MAUPUN Sub-kategori. Nilai pada Sub-kategori, bila diisi, mengungguli nilai Kategori Induk. Override per aset tetap mengungguli keduanya (BR-106). Penyelesaian urutan ini bersifat SEKALI JALAN saat aset dibuat, bukan pembacaan berulang saat penyusutan dihitung (BR-171)
+
+BR-171
+(BARU v9.4) Nilai umur ekonomis dan Kelompok Pajak yang berlaku bagi sebuah aset ditetapkan dengan menyelesaikan urutan prioritas BR-106/BR-161 satu kali, pada saat aset dibuat, lalu DISALIN ke aset tersebut. Nilai perolehan asli tetap tidak tersentuh (BR-101). Konsekuensi yang disengaja: mengubah nilai default pada master kategori TIDAK berpengaruh pada aset yang sudah ada — hanya aset baru sesudahnya yang memakai nilai baru. Perubahan atas aset lama hanya terjadi melalui BR-172
+
+BR-172
+(BARU v9.4) Tersedia tindakan Penerapan Ulang Klasifikasi Finansial dengan ketentuan: (a) wewenang Admin; (b) lingkup maksimal satu Sub-kategori per pelaksanaan, dengan pratinjau jumlah aset terdampak sebelum dijalankan; (c) aset yang nilainya sudah di-override manual DILEWATI — override selalu menang; (d) hasilnya berupa baris penyesuaian melalui mekanisme BR-102, tidak pernah menimpa riwayat penyusutan; (e) setiap pelaksanaan dicatat pelaku dan waktunya, dan Bendahara diberi tahu. Pemberitahuan bersifat informatif, bukan persetujuan. Ketentuan (c) hanya dapat dijalankan bila aset menyimpan penanda asal nilai (DD-49)
+
+BR-176
+(BARU v9.4) Aset yang nilai perolehannya DIKETAHUI namun tahun perolehannya TIDAK DIKETAHUI mulai disusutkan dari tahun pencatatan, dengan bulan mengikuti BR-119 (Januari bila kosong). Ketentuan ini melengkapi BR-107 yang hanya mengatur aset tanpa nilai perolehan, dan sejalan dengan BR-173
+
+BR-150
+(BARU v9.1) Biaya pemeliharaan bernilai ≥75% dari Nilai Perolehan asli aset dikapitalisasi sebagai baris penyesuaian nilai perolehan (mekanisme BR-102), bukan dicatat sebagai Pengeluaran murni. Di bawah threshold ini tetap berlaku BR-54 standar
+
+BR-166
+(BARU v9.3) Aset yang nilai perolehannya bernilai 0 MAUPUN kosong/tidak diketahui diperlakukan SAMA: nilai buku ditetapkan sebesar NILAI RESIDU PER JALUR (Pembukuan Rp 1, Pajak Rp 0), TIDAK menghasilkan baris penyusutan sama sekali, dan tidak diisi mundur. Nilai perolehan asli tetap disimpan apa adanya (BR-101) dan TIDAK ikut diubah menjadi 1. Konsekuensi yang disengaja: aset semacam ini bernilai buku lebih besar dari nilai perolehannya — itulah fungsi nilai memorandum (BR-96), bukan kekeliruan perhitungan. Aset ini tetap menerbitkan baris penghentian saat dihapus (BR-104)
+
+BR-156
+(BARU v9.1, diperluas v9.2) Saat seed/tambah Kategori Induk maupun Sub-kategori, sistem otomatis mengisi default_tax_group berdasar tabel nilai seed FR-17 sebagai nilai sementara. Bendahara wajib mereview & mengoreksi sebelum Kelompok Pajak dianggap final; nilai default tetap dapat dipakai perhitungan penyusutan pajak walau belum direview
+
+Catatan v9.1: tahun buku penyusutan (BR-98) ditetapkan mengikuti kalender Januari-Desember, menutup OQ-14. Job penyusutan tahunan dieksekusi 1 Januari, menghitung tahun buku Jan-Des yang baru berakhir.
+3.11 Audit & Stock Opname
+
+No
+Aturan
+
+BR-55
+DICABUT. Aturan lama: “satu sesi audit dijalankan oleh satu auditor”. Digantikan BR-79 — sesi boleh dilanjutkan petugas berbeda
+
+BR-56
+Aset yang tidak ditemukan atau kondisinya berubah dicatat sebagai TEMUAN pada DAFTAR TEMUAN AUDIT, tidak langsung memicu penghapusan otomatis
+
+BR-57
+(Direvisi v9.3) Aset dikecualikan dari kewajiban audit berdasarkan penanda wajib_diaudit pada status yang sedang disandangnya (BR-165), BUKAN berdasarkan daftar nama status. Nilai seed FR-20 menghasilkan empat status keluar yang dikecualikan: Dalam Proses Penghapusan, Dihapus, Dihibahkan, dan Nonaktif (Diganti). Status tambahan buatan Admin ikut berperilaku benar tanpa perubahan kode
+
+BR-58
+Scan QR ruangan TIDAK otomatis memulai sesi audit. Petugas wajib menekan tombol “Mulai Audit” secara sengaja
+
+BR-76
+Audit dinaungi entitas PERIODE STOCK OPNAME. Periode dibuka oleh Admin atau Inventaris, dengan daftar ruangan yang wajib diaudit DIPILIH MANUAL. Ruangan boleh dikecualikan dari suatu periode
+
+BR-77
+Satu sesi audit mencakup satu ruangan
+
+BR-78
+Sesi audit ditutup MANUAL oleh auditor, tidak otomatis. Sesi boleh digantung dan dilanjutkan pada hari berikutnya
+
+BR-79
+Sesi audit yang tergantung boleh dilanjutkan oleh petugas BERBEDA (menggantikan BR-55)
+
+BR-80
+Bila suatu ruangan hendak diaudit ulang sedangkan masih ada sesi lama yang belum ditutup, sistem meminta konfirmasi terlebih dahulu; bila sesi lama masih dapat dilanjutkan, sesi tersebut yang diteruskan
+
+BR-81
+Auditor Paroki BOLEH mengaudit ruangan milik Stasi dan Kapel. (Diperjelas v9.3) Berlaku sepanjang auditor tersebut memiliki baris role Auditor pada tenant yang diaudit (BR-167); tidak ada hak audit yang melekat otomatis karena berasal dari tenant induk
+
+BR-82
+Aset yang tidak discan hingga sesi ditutup TIDAK otomatis dianggap hilang. Auditor wajib MENANDAI MANUAL status tiap aset yang tidak ditemukan
+
+BR-83
+Aset yang ditemukan di ruangan berbeda dari catatan sistem TIDAK otomatis berpindah lokasi. Lokasi tetap pada ruangan lama sampai ada transaksi pemindahan resmi (konsisten dengan BR-19)
+
+BR-84
+Bila satu aset menghasilkan dua temuan bertentangan — tercatat hilang di ruangan asal dan ditemukan di ruangan lain — sistem OTOMATIS MENGGABUNGKAN keduanya menjadi satu temuan
+
+BR-85
+Aset yang kondisinya berbeda dari catatan dimasukkan sebagai TEMUAN beserta catatan TERLEBIH DAHULU, baru kemudian status aset diperbarui
+
+BR-86
+Barang fisik yang ditemukan namun sama sekali tidak terdaftar di sistem dicatat sebagai TEMUAN, tidak langsung didaftarkan sebagai aset
+
+BR-87
+Aset yang sedang berada dalam Purchase Order aktif (dibawa/dikerjakan vendor) DIKECUALIKAN dari kewajiban scan, namun informasi keberadaannya tetap ditampilkan kepada auditor
+
+BR-88
+Item Anak Tipe B (Komponen Fisik) diverifikasi dengan cara dihitung manual di layar. Selisih jumlah dicatat sebagai temuan
+
+BR-89
+Item Anak Tipe A (Kewajiban Berjadwal) diperiksa pada dua hal: keberadaan dokumen fisiknya, dan status tenggatnya (lewat/tidak). Penyimpangan pada salah satunya dicatat sebagai temuan
+
+BR-90
+Karakteristik Ruangan diverifikasi saat audit. Auditor HANYA boleh mencatat temuan, TIDAK boleh mengubah data karakteristik
+
+BR-91
+Temuan audit ditindak dan ditutup oleh INVENTARIS, secara MANUAL disertai catatan. Temuan tidak hilang otomatis walaupun aset terkait sudah diproses
+
+BR-92
+(Direvisi v9.1) Periode Stock Opname hanya dapat ditutup bila SELURUH ruangan dalam periode tersebut telah selesai diaudit DAN seluruh temuan telah ditutup ATAU berstatus “Ditindaklanjuti — Proses Terpisah” (BR-160)
+
+BR-93
+Berita Acara Rekap Audit terbit setelah periode ditutup. Berbentuk SATU dokumen rekap untuk seluruh ruangan dalam periode (bukan per ruangan), ditandatangani sekali
+
+BR-94
+BA Rekap Audit ditandatangani 3 pihak: Auditor, Inventaris, dan Romo Kepala Paroki. Untuk periode pada tenant Stasi/Kapel, penandatangan Inventaris adalah Inventaris tenant tersebut, sedangkan Romo Paroki tetap
+
+BR-160
+(BARU v9.1) Temuan audit yang tindak lanjutnya memerlukan proses administratif panjang (mis. BA Penghapusan) dapat diberi status “Ditindaklanjuti — Proses Terpisah” oleh Inventaris, disertai link ke transaksi/proses terkait. Status ini memenuhi syarat penutupan Periode Stock Opname (BR-92), namun temuan tetap termonitor sampai proses aslinya benar-benar tuntas
+
+3.12 Multi-Tenant
+
+No
+Aturan
+
+BR-59
+(Direvisi v9.3) Pengguna Paroki (SY) DAPAT DIBERI role pada tenant Stasi/Kapel sehingga dapat MELIHAT dan MELAKUKAN AKSI atas datanya — termasuk input, edit, pemindahan, pemeliharaan, audit, dan approve BA. Hak tersebut TIDAK OTOMATIS: wajib ada baris eksplisit pada user_tenant_roles (BR-167). Rumusan v9.2 terbaca seolah hak melekat pada tenant induk; pembacaan itu tidak berlaku
+
+BR-60
+Stasi dan Kapel TIDAK dapat melihat data tenant lain maupun tenant di atasnya
+
+BR-61
+Format penomoran dan struktur kategori seragam di seluruh tenant. Pembeda hanya kode tenant
+
+BR-62
+Divisi Pengelola: Paroki dan Stasi memakai set lengkap yang sama. Kapel hanya memiliki 2 divisi: Liturgi dan Admin
+
+BR-151
+(BARU v9.1) Visibilitas Master Donatur mengikuti prinsip BR-59/BR-60: Paroki (SY) dapat melihat seluruh donatur lintas tenant; Stasi dan Kapel hanya dapat melihat donatur yang tercatat pernah menyumbang ke tenant mereka sendiri
+
+BR-167
+(BARU v9.3) Hak akses atas suatu tenant lahir HANYA dari baris eksplisit pada user_tenant_roles. TIDAK ADA pewarisan hak dari hierarki tenant. Ketentuan ini berlaku seragam untuk SELURUH role tanpa kecuali. Satu sesi pengguna memiliki SATU tenant aktif; seluruh query di-scope ke tenant aktif tersebut, dan perpindahan tenant merupakan aksi sadar pengguna. Konsekuensi: tidak tersedia dashboard maupun laporan agregat lintas tenant dalam satu tampilan — “laporan gabungan” pada AD-08 berarti JOIN tabel tenant dengan tabel central, bukan agregasi antar tenant
+
+BR-179
+(BARU v9.5) Kewenangan MENULIS ke setiap tabel Central DB wajib ditetapkan eksplisit per tabel, tidak boleh diandaikan dari kewenangan membaca. Pembatasan yang selama ini dijamin oleh struktur database — misalnya BR-152 yang membatasi pengelolaan Master Mitra pada Admin tenant SY — kini WAJIB ditegakkan sebagai aturan aplikasi. Tabel Central tanpa daftar kewenangan tulis yang tertulis diperlakukan sebagai tidak dapat ditulis
+
+BR-180
+(BARU v9.5) Seluruh penulisan ke Central DB dari konteks tenant WAJIB melalui satu gerbang tunggal, dan setiap penulisan WAJIB mencatat tenant asal serta pelakunya. Tidak ada jalur tulis samping. Terbukanya Central DB (AD-08) BUKAN berarti bebas: yang berubah hanya letak penjaganya, dari struktur database menjadi aturan yang ditegakkan aplikasi
+
+BR-181
+(BARU v9.5) Tabel data induk pada Central DB WAJIB mengikuti pola riwayat append-only yang sama dengan tabel tenant (BR-18 s/d BR-22, NFR-08), agar penulisan yang keliru dari tenant mana pun dapat ditelusuri dan dikembalikan. Sebelum v9.5 pola ini tidak diperlukan karena tenant tidak mampu menulis ke Central
+
+BR-175
+(BARU v9.4) Setiap perpindahan aset antar tenant — hibah maupun pinjam — WAJIB tercatat pada Buku Perpindahan Antar Tenant yang disimpan di Central DB (DD-50). Buku ini mencatat tenant asal, tenant tujuan, nomor aset di kedua sisi, ruangan asal dan tujuan (disalin sebagai teks, bukan rujukan lintas database), dokumen yang menyertai, serta pelaku dan waktu tiap langkah. Status perpindahan memiliki nilai Tertahan yang wajib tampil pada dashboard kedua tenant bila salah satu langkah gagal atau belum dijalankan. Tanpa buku ini, perpindahan yang gagal separuh jalan tidak terlihat oleh siapa pun sampai stock opname berikutnya, dan asetnya hilang dari kedua tenant sekaligus
+
+BR-152
+(BARU v9.1) Wewenang kelola Master Mitra (Vendor/Supplier) terbatas pada Admin tenant Paroki (SY). Admin tenant Stasi/Kapel tidak dapat menambah, mengubah, atau menonaktifkan Mitra; permintaan Mitra baru diajukan ke Admin Paroki
+
+3.13 Migrasi Data Lama — BARU v9.1
+
+No
+Aturan
+
+BR-159
+Baris data lama dengan nilai Lokasi rusak/tidak dapat dipulihkan setelah proses cleansing manual (Section 9) tetap dimigrasikan dengan Lokasi placeholder “Tidak Diketahui” per tenant, ditandai khusus untuk pelengkapan lokasi via edit manual kemudian (mengikuti pola BR-126). (Diperjelas v9.2) Placeholder hadir pada dua tingkat: Lokasi Utama berkode 99 sebagai wadah, dan satu Ruangan placeholder di dalamnya per tenant sebagai tempat melekatnya aset (FR-03, BR-162, DD-44)
+
+BR-174
+(BARU v9.4) Kolom Satuan Hitung, Wajib Foto, Perlu Jadwal Maintenance, dan definisi Custom Field tersedia pada tingkat Kategori Induk MAUPUN Sub-kategori. Nilai pada Sub-kategori, bila diisi, mengungguli nilai Kategori Induk — pola pewarisan yang sama persis dengan BR-161, sehingga sistem hanya memiliki SATU aturan pewarisan kolom kategori. Berbeda dengan BR-171, nilai-nilai ini dibaca saat dibutuhkan dan TIDAK disalin ke aset, karena tidak menjadi dasar perhitungan keuangan
+
+BR-163
+(BARU v9.2) Pada migrasi dan impor Excel, baris dengan nama barang yang terlalu umum (mis. “kursi”, “meja”, “lampu”) TIDAK boleh diimpor apa adanya menjadi satu Jenis Barang. Baris tersebut wajib dipilah manual terlebih dahulu, atau ditahan pada daftar tertunda hingga jenis barangnya dipastikan. Untuk input harian di luar migrasi tetap berlaku BR-02 sebagai himbauan
+
+3.14 Master Status Aset — BARU v9.3
+
+No
+Aturan
+
+BR-164
+(BARU v9.3) Master Status Aset memiliki DELAPAN status bawaan: Baik, Rusak Ringan, Rusak Berat, Hilang, Dalam Proses Penghapusan, Dihapus, Dihibahkan, dan Nonaktif (Diganti). Admin tetap dapat menambah status baru (BR-09 berlaku atas penghapusannya). Setiap status — bawaan maupun tambahan — WAJIB memiliki nilai untuk tiga penanda perilaku: dihitung_aset_aktif, wajib_diaudit, dan mengunci_transaksi. Rincian dan matriksnya pada FR-20
+
+BR-170
+(BARU v9.4) Tiga kondisi transaksi yang bukan status memiliki pemilik yang tegas, dan seluruh pihak lain WAJIB menanyakannya kepada pemilik tersebut alih-alih membaca datanya sendiri: sedang dalam PO aktif dimiliki proses Purchase Order (BR-36 s/d BR-38); sedang dipinjamkan dimiliki proses Peminjaman (BR-132, DD-33); draft belum difinalkan dimiliki proses Draft Perolehan (BR-122, DD-25). Ketentuan ini mencegah aturan yang sama ditulis ulang di banyak tempat lalu memberi jawaban berbeda atas aset yang sama
+
+BR-165
+(BARU v9.3) Seluruh perilaku sistem yang bergantung pada status aset digerakkan oleh PENANDA, bukan oleh daftar nama status: pengecualian audit dibaca dari wajib_diaudit (BR-57), larangan transaksi dibaca dari mengunci_transaksi (BR-138), perhitungan statistik dibaca dari dihitung_aset_aktif (BR-74, BR-75). Dengan begitu status tambahan buatan Admin ikut berperilaku benar tanpa perubahan kode. PENGECUALIAN MUTLAK: penanda mengunci_transaksi TIDAK PERNAH memblokir pencatatan penghapusan maupun hibah — tanpa pengecualian ini aset berstatus Hilang atau Rusak Berat akan terperangkap, tidak dapat dipindahkan sekaligus tidak dapat dikeluarkan dari pembukuan
+
+Ketiga penanda berlaku pula pada Item Anak Tipe B, karena Tipe B memakai daftar status yang sama dengan aset (BR-64). Komponen berstatus “Dihapus” bernilai dihitung_aset_aktif = tidak, sehingga otomatis berkurang dari hitungan “per biji” (BR-68, BR-74).
+4. Functional Requirements
+FR-01 — Master Data Kategori (3 Level)
+
+Level
+Sifat
+Contoh
+
+Level 1 — Kategori Induk
+Memiliki kode numerik 3 digit
+Furnitur
+
+Level 2 — Sub-kategori
+Pengelompokan
+Kursi
+
+Level 3 — Jenis Barang
+Dropdown saat input aset
+Kursi Kantor Beroda, Kursi Lipat Besi
+
+Wewenang tambah Jenis Barang: Admin dan Inventaris.
+Struktur Final Kategori Induk & Sub-kategori
+Daftar berikut diturunkan dari seluruh 647 nama barang unik pada berkas inventaris lama setelah normalisasi: 504 nama (1.180 baris) terpetakan sebagai aset, 143 nama (355 baris) dikecualikan sesuai BR-15 & BR-16, dan 0 nama tidak terpetakan. Total: 14 Kategori Induk, 25 Sub-kategori.
+
+Kode
+Kategori Induk
+Sub-kategori
+Baris (indikatif)
+
+010
+Furnitur
+Kursi
+81
+
+
+
+Meja
+91
+
+
+
+Lemari, Rak & Penyimpanan
+115
+
+
+
+Tempat Tidur & Kasur
+21
+
+020
+Tekstil & Perlengkapan
+Tekstil Ruangan
+15
+
+030
+Elektronik
+Audio & Sound System
+98
+
+
+
+Visual & Proyeksi
+57
+
+
+
+Pendingin & Sirkulasi
+71
+
+
+
+Komputer & Peripheral
+35
+
+
+
+Telekomunikasi
+14
+
+040
+IT & Keamanan
+CCTV & Jaringan
+111
+
+050
+Multimedia & Produksi
+Peralatan Produksi Konten
+30
+
+060
+Alat Musik
+Alat Musik Liturgi
+17
+
+070
+Peralatan Liturgi
+Perlengkapan Altar & Ibadat
+166
+
+
+
+Dekorasi & Devosionalia
+44
+
+
+
+Buku Liturgi & Arsip Sakramen
+33
+
+
+
+Jubah & Kain Liturgi
+15
+
+080
+Peralatan Kantor
+Perlengkapan Kantor & Ruang
+67
+
+090
+Peralatan Dapur
+Peralatan Dapur & Rumah Tangga
+28
+
+100
+Alat Kesehatan & Keselamatan
+Alat Keselamatan
+31
+
+
+
+Alat Kesehatan
+2
+
+110
+Alat Kerja & Taman
+Peralatan Kerja
+12
+
+120
+Alat Olahraga
+Alat Olahraga
+6
+
+130
+Kendaraan
+Kendaraan & Alat Angkut
+12
+
+140
+Bangunan & Instalasi
+Instalasi Listrik & Mekanikal
+12
+
+Kolom Baris bersifat INDIKATIF — menunjukkan seberapa sibuk suatu kategori dipakai pada data lama, bukan angka normatif. Terdapat selisih kecil yang sengaja tidak direkonsiliasi (jumlah kolom 1.184 vs rekap 1.180; kursi roda tercatat pada Kursi maupun Alat Kesehatan). Angka final ditetapkan saat migrasi.
+Kode Kategori Induk mengikuti BR-162 (tiga digit, kelipatan sepuluh). Rentang di antara dua kode berurutan berfungsi sebagai SLOT CADANGAN untuk kategori baru — misalnya 011-019 tersedia di bawah Furnitur — sehingga penambahan kategori tidak merusak urutan.
+Level 3 — Jenis Barang
+Level 3 belum berupa daftar final. Berkas lama memuat banyak varian penamaan untuk barang yang sama (mis. “kursi misdinar”, “kursi misdinar bantal”, “kursi misdinar bantal kuning” seluruhnya merujuk satu Jenis Barang “Kursi Misdinar Berbantal”). Konsolidasi Level 3 dikerjakan sebagai bagian pekerjaan migrasi dan tunduk pada BR-163 — bukan sebagai Open Question. Berkas pendamping pemetaan_jenis_barang.csv memuat seluruh 647 nama beserta kategori dan sub-kategorinya, dipakai sebagai lembar kerja validasi sekaligus tabel pemetaan migrasi.
+Kolom Master Kategori
+
+Kolom
+Fungsi
+
+Kode Kategori (3 digit)
+Dipakai pada format nomor aset. Hanya dimiliki Level 1 (BR-03, BR-162)
+
+Satuan Hitung
+Dipilih dari daftar tertutup — Unit, Set, Pasang, dll (BR-177, DD-51). Tersedia di Level 1 DAN Level 2 dengan pewarisan BR-174. (v9.5) Tidak lagi diketik bebas
+
+Wajib Foto
+Menentukan apakah aset kategori ini wajib difoto. (v9.4) Tersedia di Level 1 DAN Level 2 (BR-174)
+
+Default Umur Ekonomis
+Dasar penyusutan jalur PEMBUKUAN. Tersedia di Level 1 DAN Level 2; dapat di-override per aset (BR-161). (v9.4) Nilainya DISALIN ke aset saat aset dibuat (BR-171)
+
+Default Kelompok Pajak
+Dasar penyusutan jalur PAJAK. Tersedia di Level 1 DAN Level 2; dapat di-override per aset (BR-161). (v9.4) Nilainya DISALIN ke aset saat aset dibuat (BR-171)
+
+Penanda Review Kelompok Pajak
+Menandai kategori/sub-kategori yang telah ditinjau Bendahara (tax_group_reviewed, DD-41)
+
+Perlu Jadwal Maintenance
+(Diperjelas v9.3) Penanda PENGINGAT: memaksa form input aset menawarkan pengisian jadwal pemeliharaan untuk kategori ini. Kolom ini TIDAK menyimpan interval — interval berada pada tingkat aset (BR-168, DD-47), dengan pola perhitungan mengikuti BR-169. (v9.4) Tersedia di Level 1 DAN Level 2 (BR-174)
+
+Custom Field per Kategori
+Definisi field dinamis (FR-02). (v9.4) Dapat didefinisikan di Level 1 DAN Level 2; definisi Sub-kategori mengungguli definisi Kategori Induk (BR-174)
+
+Daftar Dikecualikan (BR-15 & BR-16)
+
+Alasan
+Nama
+Baris
+Contoh dari Data
+
+Menempel bangunan → Karakteristik Ruangan
+73
+222
+Lampu segala jenis (±80 baris tersebar di beberapa penamaan), wastafel (18), kloset (5), toilet (5), exhaust fan, panel penerangan, gorden, sekat ruangan, cermin dinding
+
+Kebersihan & perlengkapan murah
+21
+65
+Tempat sampah (28), gayung, ember, keset, handuk, tempat tisu, dispenser sabun, piring, gelas, sendok
+
+ATK kecil & aksesori
+32
+51
+Kalkulator, stapler, pembolong kertas, mouse, keyboard komputer, kabel, adaptor, HDMI
+
+Percetakan & habis pakai
+17
+17
+Blanko kartu, cetakan buku pembaptisan, kertas HVS, amplop, flashdisk, SD card
+
+222 baris (14% data) berupa barang menempel bangunan — seluruhnya pindah ke Karakteristik Ruangan dan tidak menjadi aset ber-nomor. Ini memangkas beban penempelan stiker QR secara berarti.
+Keputusan v9.2 (gorden): gorden diperlakukan sebagai KARAKTERISTIK RUANGAN (BR-15), bukan aset kategori 020. Kategori 020 Tekstil & Perlengkapan mencakup tekstil lepas seperti seprei, karpet, selimut, dan sarung bantal.
+Batas kategori 140 Bangunan & Instalasi terhadap BR-15 (barang menempel bangunan bukan aset) DITETAPKAN PADA TINGKAT JENIS BARANG SAAT SEEDING, tidak diatur sebagai aturan tersendiri.
+Daftar Kategori Induk & Sub-kategori di atas berstatus FINAL sebagai keputusan desain, namun wajib dibacakan ulang bersama Sie Sarpras/Inventaris sebelum seeding — struktur ini disusun dari data, bukan dari pemeriksaan fisik. Perbedaan dengan v9.1: pengurus tidak lagi diminta menyusun dari nol, melainkan tinggal mengoreksi.
+FR-02 — Custom Field Dinamis per Kategori
+●  Admin mendefinisikan field tambahan per kategori: nama field, tipe data, wajib/opsional, urutan tampil.
+●  Form input aset otomatis menampilkan field sesuai kategori terpilih.
+●  Contoh: CCTV → Alamat IP, Arah Sorot; Kendaraan → Plat Nomor, Nomor Rangka; Jubah Liturgi → Warna, Bahan.
+FR-03 — Master Lokasi & Modul Ruangan
+
+Tingkat
+Sifat
+
+Lokasi Utama
+Pengelompokan saja. TIDAK memiliki karakteristik, foto, maupun QR
+
+Sub-lokasi (Ruangan)
+Entitas berdata: nomor resmi, karakteristik, foto, QR code, riwayat perubahan
+
+Kode Lokasi Utama
+Diturunkan dari nilai Lokasi pada data riil, disesuaikan dengan struktur dua tingkat. Mengikuti BR-162 (dua digit, kelipatan sepuluh).
+
+Kode
+Lokasi Utama
+Tenant
+Baris data lama (indikatif)
+
+10
+Sekretariat
+SY
+162
+
+20
+Balai Paroki
+SY
+347
+
+30
+Gereja
+SY
+365 + 32 (Kapel Adorasi)
+
+40
+Pastoran
+SY
+530
+
+50
+Outdoor
+SY
+71 (gabungan sub-lokasi)
+
+60
+Menganti
+AG
+26
+
+70
+Kapel John Paul II
+JP
+belum ada data
+
+99
+Tidak Diketahui (placeholder migrasi, BR-159)
+semua
+102
+
+Deret kode Lokasi Utama bersifat global lintas tenant — tiap tenant hanya memakai subset yang menjadi miliknya, sehingga penambahan tenant baru tidak menabrak kode yang sudah terpakai.
+Placeholder “Tidak Diketahui” hadir pada DUA tingkat: Lokasi Utama berkode 99 sebagai wadah, dan satu Ruangan placeholder di dalamnya per tenant sebagai tempat melekatnya aset — karena aset selalu melekat pada Ruangan, bukan pada Lokasi Utama (BR-159, BR-162, DD-44).
+Penyesuaian Lokasi dari Data Lama
+Berkas lama memperlakukan beberapa tempat sebagai lokasi utama. Sesuai struktur dua tingkat, keenam tempat berikut menjadi sub-lokasi:
+
+Nilai Lama
+Baris
+Menjadi Sub-lokasi dari
+
+KAPEL ADORASI
+32
+Gereja (30)
+
+POS SECURITY
+31
+Outdoor (50)
+
+GOA MARIA
+17
+Outdoor (50)
+
+GENSET
+15
+Outdoor (50)
+
+PARKIR MOBIL
+5
+Outdoor (50)
+
+PARKIR MOTOR
+3
+Outdoor (50)
+
+Kosong / False / “Stasi”
+102
+Tidak Diketahui (99) — penanda verifikasi migrasi, BR-159
+
+Sub-lokasi (Ruangan)
+Kolom Deskripsi Lokasi pada berkas lama memuat 456 nilai unik — jauh lebih banyak dari jumlah ruangan sebenarnya, karena diketik bebas. Contoh varian untuk ruangan yang sama: “Sakristi kanan altar” (32), “Sakristi, kanan Altar” (10), “Sakristi kiri, altar” (27); serta “Ruang Sakristi Benny” (15) dan “Ruang Sakristisi benny” (15) yang jelas satu ruangan dengan dua ejaan. Konsolidasi menjadi bagian cleansing migrasi (Section 9).
+Ruangan yang sudah teridentifikasi jelas dari data — dapat langsung di-seed:
+
+Lokasi Utama
+Contoh Ruangan Teridentifikasi
+
+Balai Paroki
+Ruang Podcast, Ruang Komsos, Ruang OMK, Ruang Katekis, Ruang Musik, Lobby, Ruang Satgas
+
+Gereja
+Sakristi Kanan Altar, Sakristi Kiri Altar, Ruang Ganti Romo, Balkon/Ruang Audio, Ruang Kolekte, Kapel Adorasi, Koridor
+
+Pastoran
+Lantai 1 Dapur, Ruang Tamu Lantai 1, Lantai 3 Kamar 1/2/3, Kamar Tamu, Dapur Lantai 3, Ruang Santai/TV, Kapel Lantai 3, Gudang Besar
+
+Sekretariat
+Ruang Yohanes, Ruang Klemens, Ruang Pius, Ruang PLH BGKP, Meja Kerja Reseption, Ruang Doa & Makan
+
+Outdoor
+Pos Security, Goa Maria, Ruang Genset, Parkir Mobil, Parkir Motor
+
+Menganti
+Stasi Menganti (rincian ruangan menyusul)
+
+Penetapan kode 2 digit per ruangan (10, 20, 30, …) baru dapat dilakukan setelah daftar ruangan difinalkan pengurus. Ini action item lapangan yang TIDAK menghambat implementasi, karena kode ruangan tidak dipakai pada nomor aset sejak v9.0.
+Karakteristik Ruangan: dibuat bebas per ruangan (Nama + Jumlah + Satuan + Keterangan). Contoh Ruang Podcast: 2 titik Lampu Downlight; Ukuran 4x3; 1 unit Pintu Sliding. Wewenang kelola: Admin, Inventaris, Sie Sarpras. Riwayat perubahan dicatat lengkap termasuk perubahan nama.
+FR-04 — Penomoran
+
+Objek
+Format
+Contoh
+
+Nomor Aset
+[TENANT]-[KATEGORI]-[URUT 6 digit]-[TAHUN]
+SY-070-000015-2026
+
+Nomor Ruangan
+[TENANT]-[LOKASI UTAMA]-[SUB-LOKASI]
+SY-30-10
+
+Nomor PO Rutin
+[TENANT]/PO/R/[URUT 4 digit]/[TAHUN]
+SY/PO/R/0001/2026
+
+Nomor PO Insidental
+[TENANT]/PO/I/[URUT 4 digit]/[TAHUN]
+SY/PO/I/0001/2026
+
+PERUBAHAN v9.0: kode lokasi dihapus dari nomor aset. Sebelumnya nomor memuat kode lokasi (mis. SY-0102-015-00007-2026), namun kode tersebut menjadi keliru begitu aset dipindahkan ke ruangan lain — sementara stiker QR sudah tertempel permanen. Lokasi aset tetap tersimpan pada field tersendiri dan selalu akurat, sehingga tidak ada informasi yang hilang. Nomor ruangan TIDAK berubah.
+PERUBAHAN v9.1: segmen urut naik dari 5 digit menjadi 6 digit (kapasitas 999.999/kategori), menutup OQ-18 (BR-12 revisi). Skema kode numerik Kategori Induk & Lokasi Utama ditetapkan blocked/spaced numbering (kelipatan 10 — mis. 010, 020, 030), menyisakan slot untuk penambahan master baru tanpa merusak urutan.
+PERUBAHAN v9.2: angka kode final ditetapkan — Kategori Induk 010-140 (FR-01) dan Lokasi Utama 10-70 beserta 99 sebagai placeholder (FR-03), dikukuhkan BR-162. Menutup OQ-06. Contoh nomor aset: SY-070-000015-2026 (Sibori, kategori 070 Peralatan Liturgi). Kode 2 digit per ruangan menyusul finalisasi daftar ruangan dan tidak dipakai pada nomor aset.
+FR-05 — Perolehan Aset — DIROMBAK v8.0
+Tiga Jalur Pencatatan
+
+Jalur
+Kapan Dipakai
+Ketentuan
+
+Input Tunggal
+Aset satuan, dengan atau tanpa invoice
+Satu form satu aset
+
+Input Massal
+Pembelian beberapa unit sejenis sekaligus
+Satu pengisian menghasilkan banyak record. Boleh tersebar ke ruangan berbeda
+
+Impor Excel
+Migrasi data lama & penambahan batch
+Hanya Admin. Validasi penuh, hanya foto yang dilonggarkan
+
+Alur Pencatatan
+
+Tahap
+Ketentuan
+
+1. Seleksi fisik
+Barang diperiksa MANUAL terlebih dahulu di luar sistem. Hanya barang yang berfungsi baik yang dicatat. Jumlah dihitung sebelum input agar tidak terjadi kelebihan pengambilan nomor
+
+2. Unggah invoice (opsional)
+Gambar atau PDF. OCR membaca nama, deskripsi, dan nominal. Bila OCR gagal, form ditampilkan kosong dan diisi manual
+
+3. Pemilahan item invoice
+Satu invoice dapat memuat banyak baris. Petugas memilih baris mana yang menjadi aset — baris seperti ongkos kirim, pajak, atau jasa pasang dicatat sebagai biaya lain-lain, bukan aset
+
+4. Konfirmasi manual
+Hasil OCR WAJIB dikonfirmasi/diedit petugas sebelum tersimpan. Tidak ada penyimpanan otomatis
+
+5. Pengisian data
+Jenis Barang (dropdown master), lokasi, divisi, merek, nomor seri (boleh kosong), tanggal perolehan, sumber perolehan, penanda Benda Sendiri/Wadah-Set, custom field. Umur ekonomis & Kelompok Pajak terisi otomatis dari kategori dan dapat diubah
+
+6. Foto
+Mengikuti saklar Wajib Foto pada kategori. Pada input massal, satu foto dapat dipakai untuk seluruh unit
+
+7. Simpan draft (opsional)
+Pencatatan dapat digantung. Draft belum memiliki nomor aset maupun QR
+
+8. Finalisasi
+Nomor aset terbit dari counter (dengan penguncian baris), QR dibuat, stiker dicetak dan ditempel. Status awal otomatis “Baik”
+
+Perhitungan Nilai Perolehan
+Nilai Perolehan = Harga Barang + Biaya Lain-lain. Biaya lain dicatat pada field terpisah dan dijumlahkan otomatis saat submit.
+
+Kasus
+Perlakuan
+
+Satu barang, ada biaya lain
+Seluruh biaya lain dibebankan pada barang tersebut
+
+Beberapa barang, ada biaya lain
+Biaya lain DIBAGI RATA ke seluruh barang
+
+Pembagian menghasilkan pecahan
+Sisa pembulatan dibebankan pada aset PERTAMA, agar total tetap sama persis dengan nilai pada invoice
+
+Contoh: 3 kursi @ Rp 500.000 dengan ongkos kirim Rp 100.000. Pembagian rata menghasilkan Rp 33.333,33 per unit. Sistem membebankan Rp 33.334 pada kursi pertama dan Rp 33.333 pada dua kursi lainnya, sehingga total ongkos kirim tetap Rp 100.000.
+Sumber Perolehan
+
+Sumber
+Data Pendukung
+
+Pembelian
+Nomor nota, tanggal pembelian, Mitra (peran Supplier) — dipilih dari master
+
+Donasi
+Donatur — dipilih dari master Donatur. BOLEH DIKOSONGKAN untuk donasi anonim
+
+Mekanisme Draft
+●  Pencatatan dapat disimpan setengah jalan, misalnya saat nomor seri belum diketahui.
+●  Draft BELUM memiliki nomor aset maupun QR — dengan demikian draft yang dibatalkan tidak menyebabkan nomor aset terbuang.
+●  Draft ditampilkan pada segmen terpisah, TIDAK dihitung dalam statistik, dan TIDAK masuk audit.
+●  Draft yang tidak difinalkan lebih dari satu bulan memicu notifikasi.
+Impor Excel
+
+Aspek
+Ketentuan
+
+Sifat
+Fitur permanen, bukan hanya untuk migrasi awal
+
+Wewenang
+Admin saja
+
+Validasi
+Mengikuti seluruh ketentuan sistem sebagaimana input manual — Jenis Barang wajib dari master, tanggal wajib valid, kategori wajib terdaftar
+
+Pelonggaran
+HANYA kewajiban foto. Aset tanpa foto ditandai khusus agar dapat dilengkapi kemudian
+
+Baris gagal
+Ditampilkan kepada Admin beserta alasannya, TIDAK dipaksa masuk ke sistem
+
+Pembatasan ini penting: tanpanya, impor dapat menjadi jalan pintas yang melewati seluruh pertahanan kualitas data yang dibangun sistem — mengulang persis pola kerja lama di mana data disusun bebas di Excel lalu dipindahkan apa adanya.
+Catatan Operasional
+●  Nomor aset yang telah terbit namun batal dipakai (mis. barang datang kurang dari perkiraan) menjadi nomor kosong permanen — sesuai BR-12 nomor tidak pernah dipakai ulang. Pencegahannya bersifat prosedural: jumlah barang dihitung terlebih dahulu sebelum pencatatan.
+●  Penempelan stiker QR menjadi tanggung jawab Inventaris. Sistem tidak menyediakan penanda “sudah ditempel”.
+FR-06 — QR Code
+
+Aspek
+QR Aset
+QR Ruangan
+
+Isi
+Nomor aset polos
+Link/URL menuju halaman ruangan
+
+Alasan
+Dapat dibaca alat pemindai apa pun, tanpa bergantung koneksi
+Sekali scan langsung membuka halaman beserta aksinya
+
+Bentuk fisik
+Stiker cetak ±2x2 cm, ditempel di aset
+TIDAK dicetak. Dapat diunduh bila diperlukan
+
+Kegunaan
+Pemeliharaan, pemindahan, audit, penghapusan, lihat detail
+Membuka halaman ruangan
+
+QR ruangan mengarah ke HALAMAN WEB, bukan endpoint API — karena QR umumnya discan kamera ponsel yang membuka browser, endpoint terbuka di media publik berisiko dipanggil pihak tak berkepentingan, dan halaman web memungkinkan pemeriksaan login lebih dulu.
+Isi halaman QR ruangan: detail karakteristik, daftar aset, tombol aksi (tambah aset, pindahkan aset, mulai audit).
+FR-07 — Item Anak (Dua Tipe) — DIROMBAK v6.0
+Item Anak adalah komponen anak dari aset induk. Terdapat dua tipe dengan sifat berbeda; satu aset dapat memiliki keduanya sekaligus (mis. Mobil memiliki STNK sebagai Tipe A dan Ban Serep sebagai Tipe B).
+
+Aspek
+Tipe A — Kewajiban Berjadwal
+Tipe B — Komponen Fisik
+
+Contoh
+STNK, KIR, Pajak, Ganti Oli
+2 Kursi Bar, 1 Meja Makan, Ban Serep
+
+Sifat objek
+Kewajiban / pekerjaan berulang
+Benda fisik bagian dari satu kesatuan
+
+Jadwal & tenggat
+Ada (3 field tanggal, interval, basis)
+Tidak ada
+
+Jumlah & satuan
+Tidak ada
+Ada
+
+Status sendiri
+Tidak ada
+Ada (memakai master status yang sama)
+
+Riwayat
+Riwayat penuntasan
+Riwayat perubahan status
+
+Nomor & QR sendiri
+Tidak ada
+Tidak ada
+
+Nilai
+Biaya = pengeluaran, tidak menambah nilai buku
+Nilai melekat pada aset induk
+
+Dapat dipisah
+—
+Tidak. Wajib tetap satu kesatuan
+
+Dapat jadi aset
+Tidak — bukan benda fisik
+Tidak
+
+Saat audit
+Diperiksa dokumen fisik & status tenggat
+Dihitung manual di layar
+
+Bila rusak permanen
+—
+Status “Dihapus” di level komponen, jumlah berkurang, TANPA BA
+
+Notifikasi
+Ada, dengan CC email opsional
+Tidak ada
+
+Tipe A — Struktur Tanggal
+
+Field
+Arti
+Contoh (STNK)
+
+Tenggat Pembayaran
+Batas waktu seharusnya dituntaskan periode berjalan
+17 Maret 2026
+
+Tanggal Pembayaran
+Kapan aktualnya dituntaskan
+25 Maret 2026
+
+Tenggat Berikutnya
+Jatuh tempo periode berikutnya (otomatis)
+17 Maret 2027
+
+Tipe A — Pola Interval
+
+Tipe Interval
+Contoh Penggunaan
+
+Setiap N hari
+Pengecekan rutin jangka pendek
+
+Setiap N minggu
+Perawatan ringan berkala
+
+Setiap N bulan
+KIR (6 bulan), ganti oli (6 bulan), servis (3 bulan)
+
+Setiap N tahun
+STNK (1 tahun), plat nomor (5 tahun)
+
+Tanggal tetap tiap bulan
+Kewajiban jatuh di tanggal sama tiap bulan
+
+Tanggal tetap tiap tahun
+Dokumen dengan jatuh tempo terkunci
+
+Sekali saja
+Kewajiban non-rutin, cukup dicatat satu kali
+
+Panduan Pemilihan: Item Anak atau Custom Field
+Saat mencatat objek yang menempel pada aset, pengguna diberi pilihan menambahkannya sebagai Item Anak atau sebagai Custom Field. Agar pencatatan seragam, berlaku panduan berikut:
+
+Gunakan Item Anak bila…
+Gunakan Custom Field bila…
+
+Objek dapat rusak sendiri
+Hanya berupa keterangan mati
+
+Objek memerlukan status sendiri
+Tidak memiliki kondisi yang berubah
+
+Contoh: 2 Kursi Bar, Ban Serep
+Contoh: Warna, Ukuran, Alamat IP, Nomor Rangka
+
+Tanpa panduan ini, objek yang sama dapat dicatat dengan dua cara berbeda oleh petugas berbeda — mengulang persis akar masalah kualitas data pada sistem lama.
+FR-08 — Penanda Aset & Perhitungan Statistik — BARU v6.0
+
+Penanda
+Arti
+Perhitungan “per biji”
+
+Benda Sendiri
+Aset merupakan benda utuh yang berdiri sendiri
+1 (aset induk) + jumlah Item Anak Tipe B
+
+Wadah/Set
+Aset merupakan wadah/kesatuan, bukan benda tersendiri
+Hanya jumlah Item Anak Tipe B (induk tidak dihitung)
+
+Contoh: Mobil (Benda Sendiri) dengan 1 Ban Serep → per set = 1, per biji = 2. 1 Set Meja Makan (Wadah/Set) dengan 2 Kursi Bar + 1 Meja → per set = 1, per biji = 3.
+Dashboard menampilkan kedua angka berdampingan.
+FR-09 — Siklus Hidup Aset
+
+Proses
+Alur
+
+Pemindahan
+Lihat FR-10 — dirombak menyeluruh pada v9.0
+
+Penggantian
+Aset lama → status “Nonaktif (Diganti)”. Aset baru mendapat nomor baru, keduanya tertaut
+
+Penghapusan
+Catat → status “Dalam Proses Penghapusan” → BA draft → cetak → TTD 4 pihak → scan → unggah → status “Dihapus”
+
+Hibah
+Alur sama dengan penghapusan, status akhir “Dihibahkan”
+
+Pelepasan Komponen (Tipe B)
+Status komponen → “Dihapus”, jumlah set berkurang, riwayat tercatat, TANPA BA
+
+FR-10 — Pemindahan Aset — DIROMBAK v9.0
+Pemindahan tetap dicatat langsung oleh petugas berwenang tanpa approval berjenjang, namun kini memiliki beberapa bentuk dengan ketentuan berbeda.
+Empat Bentuk Pemindahan
+
+Bentuk
+Ketentuan
+
+Permanen
+Lokasi tercatat berubah. Nomor aset TIDAK berubah. Item Anak Tipe B ikut berpindah. Divisi Pengelola tetap
+
+Sementara (Peminjaman)
+Lokasi tercatat TIDAK berubah. Aset diberi penanda “sedang dipinjamkan”, disertai data Peminjam dan tanggal rencana kembali
+
+Massal
+Banyak aset dalam satu proses. Tujuan ruangan BOLEH berbeda-beda antar aset
+
+Antar Tenant
+Dua bentuk: Pinjam (data tetap di tenant asal) dan Hibah (aset asal ditutup, tenant tujuan mencatat aset baru)
+
+Alur Pemindahan Permanen
+
+Tahap
+Kegiatan
+
+1. Mulai
+Petugas membuka menu pemindahan, atau menekan tombol “pindahkan aset” pada halaman QR ruangan
+
+2. Pilih aset
+Scan QR aset. Untuk pemindahan massal, beberapa aset dapat dikumpulkan sekaligus
+
+3. Pilih tujuan
+Ruangan tujuan dipilih. Ruangan nonaktif/dibuang tidak muncul sebagai pilihan
+
+4. Pilih alasan
+Dipilih dari Master Alasan Pemindahan
+
+5. Pemeriksaan larangan
+Sistem menolak bila aset sedang dalam PO aktif atau berstatus Dalam Proses Penghapusan
+
+6. Konfirmasi periode audit
+Bila Periode Stock Opname sedang berjalan, sistem meminta konfirmasi dan menandai pemindahan tersebut
+
+7. Simpan
+Lokasi aset diperbarui, riwayat pemindahan tercatat, Item Anak Tipe B ikut berpindah
+
+Peminjaman (Pemindahan Sementara)
+●  Aset yang dibawa keluar kompleks Paroki dicatat sebagai peminjaman, bukan pemindahan permanen.
+●  Lokasi tercatat TIDAK diubah — aset tetap dikenali sebagai milik ruangan asalnya, hanya diberi penanda sedang dipinjamkan. Dengan begitu aset tetap mudah dilacak balik.
+●  Wajib mencatat Peminjam (dari master) dan tanggal rencana pengembalian.
+●  Melewati tenggat: sistem mengirim notifikasi, memasukkan aset ke daftar peringatan, dan memberi penanda keterlambatan.
+●  Pengembalian dicatat melalui tombol khusus disertai data pihak pengembali, sekaligus menutup catatan peminjaman.
+●  Saat audit, aset berpenanda dipinjamkan dikecualikan dari kewajiban scan, namun WAJIB ditandai oleh auditor.
+Larangan Pemindahan
+
+Kondisi
+Alasan
+
+Aset sedang dalam Purchase Order aktif
+Posisi fisik aset harus tetap konsisten selama PO berjalan. Bila pekerjaan mengharuskan aset dibawa vendor, pemindahan menunggu PO selesai
+
+Aset berstatus Dalam Proses Penghapusan
+Berita Acara yang telah dicetak memuat lokasi aset
+
+Ruangan tujuan nonaktif atau telah dibuang
+Ruangan tersebut tidak lagi dipakai
+
+Pemindahan saat Periode Audit Berjalan
+Tanpa penanganan khusus, aset yang sah dipindahkan di tengah periode audit akan terbaca ganda: hilang di ruangan asal, muncul di ruangan tujuan. Mekanismenya:
+●  Sistem mendeteksi adanya Periode Stock Opname yang sedang berjalan dan meminta konfirmasi petugas.
+●  Pemindahan tetap dicatat, dengan PENANDA bahwa kejadian berlangsung selama periode audit.
+●  Saat ruangan tujuan diaudit dan aset ditemukan di sana, sistem mengenalinya sebagai pemindahan sah — TIDAK dicatat sebagai temuan.
+Mekanisme ini berbeda dari penggabungan temuan bertentangan (BR-84), yang menangani aset NYASAR — bukan aset yang sah dipindahkan.
+Pemindahan Antar Tenant
+
+Aspek
+Pinjam Antar Tenant
+Hibah Antar Tenant
+
+Kepemilikan data
+Tetap di tenant asal
+Berpindah ke tenant tujuan
+
+Nomor aset
+Tidak berubah
+Tenant tujuan menerbitkan nomor baru, tertaut ke nomor lama
+
+Riwayat lama
+Tetap di tenant asal
+TETAP di tenant asal sebagai arsip, tidak disalin
+
+Status aset asal
+Tetap aktif, berpenanda dipinjamkan
+Menjadi “Dihibahkan”
+
+Dokumen
+Tidak ada
+WAJIB Berita Acara
+
+Keterlihatan oleh tenant tujuan
+TIDAK dapat melihat aset; konfirmasi di luar sistem
+Melihat sebagai aset barunya sendiri
+
+Pendekatan hibah ini sengaja dipilih yang ringan — mengikuti pola penggantian aset yang sudah ada (aset lama ditutup, aset baru tertaut). Menyalin seluruh riwayat lintas database berisiko gagal separuh jalan dan tidak sebanding manfaatnya, sementara riwayat tetap dapat ditelusuri di tenant asal.
+Koreksi Pemindahan
+Pemindahan yang keliru dikoreksi melalui BARIS PEMBATALAN pada riwayat, bukan penghapusan data. Riwayat lama tetap tersimpan sesuai prinsip append-only (BR-20).
+Master Alasan Pemindahan
+Alasan dipilih dari master agar dapat direkap. Isi awal yang disarankan:
+
+Alasan
+Alasan
+
+Kebutuhan Acara
+Realokasi Divisi
+
+Penataan Ulang
+Pengembalian ke Lokasi Asal
+
+Perbaikan
+Perubahan Fungsi Ruangan
+
+Peminjaman
+Konsolidasi Penyimpanan
+
+Penambahan Fasilitas Ruangan
+Lainnya
+
+FR-11 — Master Mitra, Donatur & Peminjam
+Master Mitra (gabungan Vendor & Supplier)
+Master Vendor dan Supplier digabung menjadi satu, karena satu badan usaha dapat menjual barang sekaligus melayani jasa pemeliharaan — pemisahan akan menghasilkan dua record untuk pihak yang sama.
+
+Field
+Ketentuan
+
+Nama Perusahaan
+Wajib
+
+Peran
+Supplier / Vendor / Keduanya
+
+Kategori Pengerjaan
+Diketik bebas dengan autocomplete (BR-04). Wajib hanya bila berperan Vendor
+
+Nomor Rekening
+Wajib
+
+Kontak PIC & Alamat
+Wajib
+
+Hanya Mitra berperan VENDOR yang memperoleh sesi kerja dan token akses. Mitra berperan Supplier saja tidak memiliki akses ke sistem. Sistem tidak menggunakan mekanisme rating/penilaian.
+Master Donatur
+
+Field
+Ketentuan
+
+Nama
+Wajib
+
+Nomor Telepon
+Opsional
+
+Alamat
+Opsional
+
+Pengisian donatur pada aset boleh dikosongkan, karena donasi anonim merupakan hal lazim. Master ini bertujuan menjaga keseragaman penamaan donatur yang menyumbang lebih dari satu kali.
+Master Peminjam — BARU v9.0
+
+Field
+Ketentuan
+
+Nama
+Wajib
+
+Instansi / Paroki Asal
+Wajib
+
+Nomor Telepon
+Wajib
+
+Alamat
+Wajib
+
+Dipakai pada pemindahan sementara, terutama saat aset dibawa keluar kompleks Paroki.
+FR-12 — Pemeliharaan: Jalur A (Rutin) & Jalur B (Insidental)
+Jalur A — Rutin
+●  Sistem memunculkan rekomendasi aset yang sudah masuk jadwal pemeliharaan. (Diperjelas v9.3) Sumber rekomendasi adalah Jadwal Pemeliharaan Aset — entitas tersendiri dengan interval pada tingkat aset (BR-168, DD-47), BUKAN Item Anak Tipe A dan bukan kolom kategori.
+●  Inventaris/Sie Sarpras memilih aset yang akan dikerjakan.
+●  Aset terlewat jadwal memunculkan pengingat terpisah.
+●  Aset tanpa jadwal terisi tidak pernah muncul sebagai rekomendasi. Kategori berpenanda “Perlu Jadwal Maintenance” hanya memaksa form input menawarkan pengisiannya.
+●  Aset terpilih dibuatkan PO ke vendor terdaftar (detail aset, nominal per pcs, nominal total).
+Jalur B — Insidental
+●  Gereja mengidentifikasi masalah → menghubungi vendor → vendor mengirim penawaran.
+●  Inventaris/Sie Sarpras membuka PO insidental, mengisi data vendor dan penawaran final.
+●  Sistem menyimpan SATU penawaran final. Nominal per pcs diketik manual.
+FR-13 — Purchase Order
+
+Status
+Arti
+
+Draft
+PO dibuat, belum dicetak/ditandatangani
+
+Terbit
+Scan PO ber-TTD sudah diunggah, PO sah dikirim ke vendor
+
+Dalam Pengerjaan
+Vendor sudah memulai sesi kerja pertama
+
+Selesai
+Seluruh aset dalam PO dituntaskan & lolos crosscheck
+
+Ditutup
+Draft Konfirmasi ber-TTD sudah diunggah, PO diarsipkan
+
+Dibatalkan
+PO dibatalkan sebelum/selama pengerjaan
+
+Pembayaran: sistem melacak status pembayaran dan menyimpan file invoice vendor.
+Satu PO memuat aset dari SATU tenant saja. Ini konsekuensi paksa dari AD-04 (database terpisah per tenant), bukan pembatasan tambahan; dicatat eksplisit pada v9.3 karena sebelumnya hanya tersirat. Satu PO tetap satu vendor (OQ-03).
+Nomor PO bersumber dari counter tersendiri per tenant, per jenis (Rutin/Insidental), per tahun — lihat DD-48.
+FR-14 — Sesi Kerja & Eksekusi Vendor
+●  Inventaris membuka sesi kerja (mencatat nomor SPK dari vendor) → sistem menerbitkan token akses terbatas.
+●  Vendor membuka PO. Tampilan berbentuk keranjang — aset ditambahkan dengan scan QR.
+●  Vendor membuka menu “Mulai Pengerjaan”, scan QR aset, mengisi data, menekan tombol mulai.
+●  Sistem mencatat jam mulai & jam selesai PER ASET.
+●  Vendor mengambil foto SEBELUM dan SESUDAH (1 foto masing-masing per aset).
+●  Aset tak dapat diperbaiki tetap diselesaikan, disertai catatan URGENT.
+●  Vendor mengirim data → sistem crosscheck → riwayat tersimpan.
+●  Bila jumlah aset sesuai PO, terbit Draft Konfirmasi yang dapat dicetak.
+Kewenangan Vendor
+
+Vendor DAPAT
+Vendor TIDAK DAPAT
+
+Membuka PO terkait sesi kerjanya
+Membuka sesi kerja sendiri
+
+Scan QR aset yang terdaftar di PO
+Mengakses aset di luar PO terkait
+
+Mengisi data pemeliharaan & waktu
+Mengubah status aset secara langsung
+
+Mengunggah foto sebelum & sesudah
+Melihat data aset/tenant lain
+
+Mengusulkan perubahan status aset induk
+Mengusulkan perubahan status Item Anak
+
+FR-15 — Usulan Status Vendor & Daftar Tindak Lanjut
+●  Vendor mengusulkan perubahan status hanya untuk aset induk yang sedang dikerjakan pada sesi tersebut.
+●  Hanya INVENTARIS yang dapat menyetujui. Data aset berubah setelah persetujuan.
+●  Aset dari usulan disetujui masuk Daftar Tindak Lanjut, ditutup melalui penghapusan/pemindahan/penggantian.
+●  Usulan ditolak tetap berada di daftar sampai ada tindakan nyata.
+FR-16 — Audit & Stock Opname
+Struktur Tiga Tingkat
+
+Tingkat
+Isi
+
+Periode Stock Opname
+Entitas induk (mis. “Stock Opname 2026”). Dibuka Admin atau Inventaris. Memuat daftar ruangan yang wajib diaudit, dipilih manual
+
+Sesi Audit Ruangan
+Satu sesi = satu ruangan. Ditutup manual oleh auditor. Boleh digantung & dilanjutkan hari lain oleh petugas berbeda
+
+Hasil Scan Aset
+Catatan per aset dalam satu sesi
+
+Alur Proses
+
+Tahap
+Kegiatan
+
+1. Buka periode
+Admin/Inventaris membuka Periode Stock Opname, memilih ruangan yang wajib diaudit (ruangan tertentu boleh dikecualikan)
+
+2. Mulai sesi ruangan
+Auditor membuka halaman audit dan memilih ruangan, ATAU scan QR ruangan lalu menekan tombol “Mulai Audit”. Bila masih ada sesi lama yang tergantung, sistem meminta konfirmasi dan meneruskan sesi tersebut
+
+3. Scan aset
+Auditor melakukan scan QR aset satu per satu di ruangan tersebut
+
+4. Verifikasi komponen
+Item Anak Tipe B dihitung manual di layar
+
+5. Verifikasi kewajiban
+Item Anak Tipe A diperiksa: dokumen fisik ada/tidak, tenggat lewat/tidak
+
+6. Verifikasi ruangan
+Karakteristik ruangan diverifikasi. Auditor hanya mencatat temuan, tidak mengubah data
+
+7. Tandai aset tak ditemukan
+Auditor menandai MANUAL aset yang tidak ditemukan — tidak ada penandaan otomatis
+
+8. Tutup sesi
+Auditor menutup sesi secara manual
+
+9. Tindak temuan
+Inventaris menindak seluruh temuan, menutupnya manual dengan catatan
+
+10. Tutup periode
+(Diselaraskan v9.3) Periode ditutup setelah seluruh ruangan selesai DAN seluruh temuan tertutup ATAU berstatus “Ditindaklanjuti — Proses Terpisah” (BR-92 revisi v9.1, BR-160). Rumusan v9.2 belum memuat pengecualian ini
+
+11. BA Rekap
+Satu BA Rekap terbit untuk seluruh periode → cetak → TTD Auditor, Inventaris, Romo → scan → unggah
+
+Penanganan Enam Skenario
+
+Skenario
+Tindakan Sistem
+
+Aset ditemukan sesuai catatan
+Tercatat cocok, tidak menghasilkan temuan
+
+Aset ditemukan di ruangan berbeda
+Konfirmasi auditor. Lokasi TETAP di ruangan lama sampai ada pemindahan resmi. Dicatat sebagai temuan
+
+Aset tidak ditemukan
+Ditandai manual oleh auditor → temuan
+
+Satu aset menghasilkan dua temuan bertentangan (hilang di ruangan A, ditemukan di ruangan B)
+Sistem OTOMATIS menggabungkan menjadi satu temuan
+
+Kondisi aset berbeda dari catatan
+Masuk temuan beserta catatan TERLEBIH DAHULU, baru status aset diperbarui
+
+Barang fisik ada namun tidak terdaftar sama sekali
+Dicatat sebagai temuan. Tidak langsung didaftarkan sebagai aset
+
+Pengecualian dari Kewajiban Scan
+●  Aset berstatus keluar: Dalam Proses Penghapusan, Dihapus, Dihibahkan, Nonaktif (Diganti).
+●  Aset yang sedang berada dalam Purchase Order aktif (dibawa/dikerjakan vendor) — dikecualikan, namun informasi keberadaannya tetap ditampilkan kepada auditor agar tidak disangka hilang.
+Daftar Temuan Audit
+
+Aspek
+Ketentuan
+
+Sumber
+Hasil sesi audit: aset hilang, salah ruangan, kondisi berbeda, selisih komponen, kewajiban menyimpang, karakteristik ruangan tidak sesuai, barang tak terdaftar
+
+Penindak
+Inventaris
+
+Penutupan
+Manual, wajib disertai catatan. Tidak hilang otomatis walaupun aset terkait sudah diproses
+
+Pembeda dari Daftar Tindak Lanjut
+Daftar Tindak Lanjut bersumber dari usulan vendor saat pemeliharaan; Daftar Temuan Audit bersumber dari stock opname
+
+Audit Lintas Tenant
+Auditor Paroki boleh mengaudit ruangan milik Stasi dan Kapel. Pada BA Rekap untuk periode tenant Stasi/Kapel, penandatangan Inventaris adalah Inventaris tenant tersebut, sedangkan Romo Paroki tetap menjadi penandatangan.
+FR-17 — Penyusutan Nilai Aset
+Modul penyusutan melayani tiga kebutuhan: pelaporan nilai aset gereja oleh Bendahara, pelaporan kepada Keuskupan, dan kesiapan pelaporan pajak.
+Dua Jalur Perhitungan Paralel
+
+Aspek
+Jalur Pembukuan
+Jalur Pajak
+
+Tujuan
+Laporan nilai aset gereja & Keuskupan
+Kesiapan pelaporan pajak
+
+Metode
+Garis Lurus
+Garis Lurus
+
+Dasar masa manfaat
+Umur ekonomis (default per kategori, override per aset)
+Kelompok Pajak (default per kategori, override per aset)
+
+Nilai residu
+Rp 1 (nilai memorandum)
+Rp 0
+
+Frekuensi
+Tahunan
+Tahunan
+
+Tahun pertama
+Pro-rata bulanan
+Pro-rata bulanan
+
+Kedua jalur dihitung atas aset yang sama dan disimpan sebagai baris terpisah pada riwayat penyusutan.
+Referensi Kelompok Pajak
+Nilai default ditetapkan Admin pada master kategori. Daftar berikut merupakan acuan umum dan wajib dikonfirmasi ulang dengan ketentuan perpajakan yang berlaku serta pihak yang berwenang:
+
+Kelompok
+Masa Manfaat
+Contoh Jenis Aset
+
+Kelompok I
+4 tahun
+Komputer, printer, perlengkapan kantor ringan, furnitur non-permanen
+
+Kelompok II
+8 tahun
+Mebel berat, AC, kendaraan bermotor, peralatan elektronik besar
+
+Kelompok III
+16 tahun
+Mesin berat, instalasi tetap berskala besar
+
+Kelompok IV
+20 tahun
+Konstruksi berat / bangunan permanen
+
+Nilai seed per kategori ditetapkan v9.2 — lihat tabel berikut.
+Nilai Seed per Kategori Induk
+Nilai berikut mengisi kolom default_useful_life_years (jalur pembukuan) dan default_tax_group (jalur pajak) pada master kategori saat seeding, sesuai BR-156.
+
+Kode
+Kategori Induk
+Umur Ekonomis (Pembukuan)
+Kelompok Pajak
+Dasar Pertimbangan
+
+010
+Furnitur
+5 tahun
+Kelompok I
+Furnitur non-permanen
+
+020
+Tekstil & Perlengkapan
+3 tahun
+Kelompok I
+Masa pakai pendek
+
+030
+Elektronik
+5 tahun
+Kelompok II
+Elektronik besar & pendingin
+
+040
+IT & Keamanan
+5 tahun
+Kelompok I
+Perangkat elektronik ringan
+
+050
+Multimedia & Produksi
+4 tahun
+Kelompok I
+Perangkat elektronik ringan, cepat usang
+
+060
+Alat Musik
+8 tahun
+Kelompok II
+Instrumen berumur panjang
+
+070
+Peralatan Liturgi
+10 tahun
+Kelompok II
+Umumnya logam/bahan awet, dipakai puluhan tahun
+
+080
+Peralatan Kantor
+5 tahun
+Kelompok I
+Perlengkapan kantor ringan
+
+090
+Peralatan Dapur
+5 tahun
+Kelompok II
+Peralatan elektronik besar
+
+100
+Alat Kesehatan & Keselamatan
+5 tahun
+Kelompok I
+Peralatan ringan
+
+110
+Alat Kerja & Taman
+5 tahun
+Kelompok I
+Peralatan ringan
+
+120
+Alat Olahraga
+5 tahun
+Kelompok I
+Peralatan ringan
+
+130
+Kendaraan
+8 tahun
+Kelompok II
+Kendaraan bermotor
+
+140
+Bangunan & Instalasi
+16 tahun
+Kelompok III
+Instalasi tetap berskala besar
+
+Pengecualian pada Tingkat Sub-kategori
+
+Sub-kategori
+Induk
+Kelompok Pajak
+Alasan
+
+Komputer & Peripheral
+Elektronik (030)
+Kelompok I (bukan II)
+Komputer dan printer termasuk kelompok masa manfaat 4 tahun, berbeda dari AC dan elektronik besar yang menjadi default induknya
+
+Konsekuensi desain: kolom default_tax_group tersedia pada tingkat Sub-kategori, tidak hanya Kategori Induk (BR-161, DD-17). Tanpa itu, seluruh aset komputer harus di-override satu per satu — pekerjaan berulang yang mudah terlewat. Urutan prioritas nilai yang berlaku: Override per aset > Sub-kategori > Kategori Induk (BR-106).
+WAJIB DIVALIDASI BENDAHARA. Pemetaan di atas disusun berdasarkan tabel referensi Kelompok Pajak dan sifat fisik barang, bukan oleh penasihat pajak. Ketentuan perpajakan dapat berubah dan penggolongan sebenarnya bergantung pada penafsiran yang berlaku. Kolom tax_group_reviewed (DD-41) dipakai menandai kategori/sub-kategori yang telah ditinjau Bendahara; nilai default tetap dapat dipakai perhitungan penyusutan pajak walau belum direview (BR-156).
+Alur Perhitungan
+
+Tahap
+Ketentuan
+
+1. Penentuan kelayakan
+(Diselaraskan v9.3) Aset bernilai perolehan 0 MAUPUN kosong/tidak diketahui diperlakukan sama (BR-166): TIDAK disusutkan sama sekali, tidak menghasilkan baris penyusutan, dan nilai bukunya langsung ditetapkan sebesar nilai residu per jalur — Rp 1 pada jalur Pembukuan, Rp 0 pada jalur Pajak. Tanpa riwayat mundur. Nilai perolehan asli tetap disimpan apa adanya
+
+2. Penentuan dasar
+Jalur pembukuan memakai umur ekonomis; jalur pajak memakai masa manfaat sesuai Kelompok Pajak
+
+3. Tahun pertama
+Dihitung pro-rata bulanan sesuai bulan perolehan
+
+4. Eksekusi
+Perhitungan dijalankan pada awal tahun berikutnya, atas tahun buku yang baru berakhir
+
+5. Penyimpanan
+Dua baris riwayat tersimpan (pembukuan & pajak): tahun buku, nilai awal, jumlah penyusutan, nilai akhir, masa manfaat yang berlaku
+
+6. Pembaruan cache
+Nilai buku pada tabel aset diperbarui. Cache juga dihitung ulang setiap kali nilai perolehan, masa manfaat, atau kelompok pajak diubah
+
+Perlakuan Kasus Khusus
+
+Kasus
+Perlakuan
+
+Nilai perolehan dikoreksi (mis. kesalahan pembacaan OCR)
+Sistem membuat baris penyesuaian baru. Riwayat lama TIDAK ditimpa. Pencegahan utama tetap pada konfirmasi manual saat submit hasil OCR
+
+Masa manfaat diubah di tengah masa pakai
+Sama seperti koreksi nilai — baris penyesuaian baru, riwayat lama tetap
+
+Aset berstatus “Dalam Proses Penghapusan”
+Tetap disusutkan selama proses Berita Acara berjalan
+
+Aset dihapus
+Terbit baris penghentian: sisa nilai buku, tanggal penghentian, nomor Berita Acara
+
+Nilai buku mencapai residu
+Muncul pada laporan pasif. Tidak memicu proses otomatis apa pun
+
+Aset lama saat migrasi tanpa nilai perolehan
+Nilai buku langsung ditetapkan sebesar residu per jalur (BR-166); riwayat dimulai dari tahun migrasi. Berlaku pada ±90% data migrasi
+
+FR-18 — Dashboard
+●  Total nilai aset: total nilai perolehan vs total nilai buku (jalur pembukuan)
+●  Penurunan nilai buku TAHUNAN (mengikuti frekuensi perhitungan; tampilan bulanan ditiadakan pada v7.0)
+●  Jumlah aset yang tidak disusutkan (bernominal 0 / nilai perolehan tidak diketahui)
+●  Jumlah aset DUA ANGKA: per set dan per biji (BR-75)
+●  Aset yang harus di-maintenance bulan berjalan; rekomendasi aset untuk PO rutin; pengingat aset melewati batas waktu pemeliharaan
+●  Tenggat Item Anak Tipe A yang mendekati/melewati jatuh tempo
+●  Daftar PO aktif per status; usulan status vendor menunggu persetujuan; Daftar Tindak Lanjut belum ditangani
+●  Progres Periode Stock Opname berjalan: jumlah ruangan sudah/belum diaudit
+●  Daftar Temuan Audit yang belum ditutup
+●  Daftar aset sedang dipinjamkan, beserta peringatan peminjaman yang melewati tenggat
+●  Jumlah aset per kategori, per Jenis Barang, per ruangan; distribusi status; aset bernilai buku 0; aset baru per bulan
+FR-19 — Laporan & Dokumen
+
+Format
+Isi
+
+.pdf
+Jadwal maintenance bulanan
+
+.pdf
+Jumlah & total nominal aset baru per bulan
+
+.xlsx
+List data aset lengkap (kondisi, nilai buku) — filterable seluruh field
+
+.pdf
+Aset dengan nilai buku sudah 0
+
+Cetak
+Purchase Order (kolom TTD Sarpras & Romo)
+
+Cetak
+Draft Konfirmasi Penyelesaian Pemeliharaan (TTD Vendor, M&E, Sarpras)
+
+Cetak
+Berita Acara Penghapusan draft (TTD Pelaksana, Inventaris, Sarpras, Romo)
+
+Cetak
+Berita Acara Rekap Audit per periode (TTD Auditor, Inventaris, Romo)
+
+Cetak
+Berita Acara Hibah Antar Tenant
+
+Unduh
+QR Code Ruangan
+
+.pdf (BARU v9.1)
+Rekap Pengeluaran Pemeliharaan & Item Anak Tipe A — ringkasan per bulan/kategori
+
+.xlsx (BARU v9.1)
+Detail Pengeluaran Pemeliharaan & Item Anak Tipe A — filterable per periode/tenant/kategori/jenis pekerjaan. Sumber data gabungan asset_maintenances + asset_child_item_histories
+
+FR-20 — Master Status Aset — BARU v9.3
+Bagian ini menuliskan keputusan yang sejak v4.0 dinyatakan FINAL namun tidak pernah dijabarkan isinya. Tidak ada keputusan baru di sini selain enumerasi dan pendefinisian penanda; seluruh perilaku diturunkan dari Business Rule yang sudah ada.
+Delapan Status Bawaan
+
+#
+Status
+Arti
+Dasar di dokumen
+
+1
+Baik
+Aset berfungsi normal. Lecet ringan yang tidak mengganggu fungsi tetap Baik
+BR-109 (status awal otomatis)
+
+2
+Rusak Ringan
+Aset masih berfungsi namun memerlukan perbaikan
+BR-85, BR-43 (usulan vendor)
+
+3
+Rusak Berat
+Aset tidak berfungsi dan tidak dapat diperbaiki
+FR-14 (catatan URGENT), Daftar Tindak Lanjut
+
+4
+Hilang
+Aset tidak ditemukan dan ditandai manual oleh auditor
+BR-82, BR-84
+
+5
+Dalam Proses Penghapusan
+Berita Acara Penghapusan sedang berjalan
+BR-24
+
+6
+Dihapus
+Aset keluar dari pembukuan, BA final terunggah
+BR-25, FR-09
+
+7
+Dihibahkan
+Aset keluar melalui hibah, BA final terunggah
+BR-28, BR-145
+
+8
+Nonaktif (Diganti)
+Aset digantikan unit baru, tertaut untuk histori
+BR-29
+
+Admin tetap dapat menambah status baru (BR-164). Status yang sedang dipakai alur sistem maupun data aset tidak dapat dihapus (BR-09).
+“Dalam Perbaikan” sengaja TIDAK dijadikan status. Keberadaan aset di vendor sudah terlacak melalui Purchase Order aktif, dan BR-44 menegaskan status aset ortogonal terhadap proses pemeliharaan. Menjadikannya status akan menciptakan dua sumber kebenaran untuk fakta yang sama.
+Tiga Penanda Perilaku
+
+Penanda
+Arti
+Menggerakkan
+
+dihitung_aset_aktif
+Aset/komponen berstatus ini ikut dihitung pada statistik dan dashboard
+BR-74, BR-75, FR-18
+
+wajib_diaudit
+Aset berstatus ini masuk kewajiban scan pada Periode Stock Opname
+BR-57
+
+mengunci_transaksi
+Aset berstatus ini tidak dapat dipindahkan, dipelihara, maupun diganti
+BR-138
+
+Matriks Nilai Seed
+
+Status
+dihitung_aset_aktif
+wajib_diaudit
+mengunci_transaksi
+
+Baik
+✓
+✓
+–
+
+Rusak Ringan
+✓
+✓
+–
+
+Rusak Berat
+✓
+✓
+–
+
+Hilang
+✓
+✓
+✓
+
+Dalam Proses Penghapusan
+✓
+–
+✓
+
+Dihapus
+–
+–
+✓
+
+Dihibahkan
+–
+–
+✓
+
+Nonaktif (Diganti)
+–
+–
+✓
+
+Pemeriksaan silang: baris bernilai wajib_diaudit = – menghasilkan persis empat status keluar yang disebut BR-57, tanpa selisih.
+Catatan pembacaan matriks:
+●  Hilang tetap wajib diaudit. Aset hilang perlu dikonfirmasi ulang pada periode berikutnya — barang yang tidak ditemukan tahun ini bisa muncul kembali. Yang terkunci hanyalah transaksinya.
+●  Dalam Proses Penghapusan tetap dihitung aktif, karena aset tersebut masih disusutkan selama proses Berita Acara berjalan (BR-103) sehingga masih memiliki nilai buku yang harus tampil pada laporan.
+●  Rusak Berat tidak mengunci transaksi, agar aset tetap dapat dipindahkan ke gudang sambil menunggu proses penghapusan.
+Batas Penanda
+Penanda mengunci_transaksi TIDAK PERNAH memblokir pencatatan penghapusan maupun hibah (BR-165). Tanpa pengecualian ini aset berstatus Hilang atau Rusak Berat akan terperangkap: tidak dapat dipindahkan sekaligus tidak dapat dikeluarkan dari pembukuan.
+Tiga kondisi berikut BUKAN status dan BUKAN turunan penanda — seluruhnya dicek terpisah sebagai kondisi transaksi:
+
+Kondisi
+Pemilik (v9.4)
+Sumber
+Aturan
+
+Sedang dalam Purchase Order aktif
+Proses Purchase Order
+Relasi ke PO
+BR-137 (larangan pindah), BR-87 (pengecualian scan audit), BR-170
+
+Sedang dipinjamkan
+Proses Peminjaman
+Penanda tersendiri pada aset (DD-33)
+BR-132, BR-147 (pengecualian scan, wajib ditandai auditor), BR-170
+
+Berupa draft belum difinalkan
+Proses Draft Perolehan
+Tabel terpisah (DD-25)
+BR-122 (tidak masuk statistik maupun audit), BR-170
+
+Pemisahan ini disengaja. Menggabungkannya ke dalam status akan membuat satu aset memerlukan dua status sekaligus — misalnya “Baik” dan “Di Vendor” — dan itu tepat pola kekacauan data sistem lama yang hendak dihapus (Section 1.1).
+Penerapan pada Item Anak Tipe B
+Item Anak Tipe B memakai daftar status yang sama dengan aset (BR-64), sehingga ketiga penanda berlaku pula di tingkat komponen. Komponen yang rusak permanen diberi status “Dihapus” (BR-68); karena status tersebut bernilai dihitung_aset_aktif = –, jumlah “per biji” pada set otomatis berkurang tanpa perhitungan tambahan (BR-74).
+Wewenang
+Perubahan status mengikuti matriks Section 8: Admin, Inventaris, dan Sie Sarpras di luar audit; Admin, Inventaris, dan Auditor saat audit. Vendor hanya dapat MENGUSULKAN perubahan status aset induk (BR-43, BR-71).
+FR-21 — Pengelolaan Pengguna, Role & Akses — BARU v9.4
+Menutup OQ-21. Kewenangan sudah lengkap pada Section 8 dan entitasnya sudah tercatat pada Section 7.1 sejak v9.1; yang belum pernah ditulis hanya alurnya.
+Prinsip
+Hak akses atas sebuah tenant lahir HANYA dari baris pemberian role yang eksplisit (BR-167). Tidak ada pewarisan dari hierarki tenant, dan tidak ada role yang berlaku otomatis di tenant lain.
+Alur Pembuatan Pengguna
+
+Tahap
+Keterangan
+
+1. Admin membuat akun
+Nama, email, dan status aktif. Akun yang baru dibuat belum memiliki akses ke tenant mana pun
+
+2. Admin memberi role per tenant
+Satu baris per pasangan pengguna–tenant–role. Pengguna yang perlu bekerja di tiga tenant menerima tiga baris terpisah
+
+3. Pengguna masuk
+Sistem menampilkan daftar tenant tempat ia memiliki role
+
+4. Pengguna memilih tenant aktif
+Satu sesi memiliki satu tenant aktif. Seluruh data yang ditampilkan dan seluruh aksi yang tersedia mengikuti tenant tersebut
+
+5. Pindah tenant
+Aksi sadar pengguna. Tidak pernah terjadi otomatis, dan tidak ada tampilan gabungan lintas tenant (BR-167)
+
+Pencabutan
+
+Tindakan
+Akibat
+
+Cabut satu role
+Akses pengguna ke tenant tersebut hilang. Akses ke tenant lain tidak terpengaruh
+
+Nonaktifkan akun
+Seluruh akses hilang sekaligus. Akun tidak dihapus, agar jejak riwayat tetap terbaca (BR-08, BR-18)
+
+Hapus pengguna
+TIDAK tersedia. Pengguna yang pernah melakukan transaksi atau menandatangani dokumen wajib tetap terbaca namanya
+
+Batasan
+●  Role yang tersedia adalah tujuh role pada Section 8. Penambahan role baru tidak termasuk lingkup sistem ini.
+●  Vendor tidak memiliki akun dan tidak memiliki role. Akses vendor berjalan melalui token per Purchase Order (BR-39 s/d BR-42), dan tidak pernah menyentuh pengelolaan pengguna.
+●  Kewenangan mengelola pengguna dan role ada pada Admin. Untuk Master Mitra berlaku pembatasan tambahan BR-152 (Admin tenant SY saja).
+Kewenangan Khusus
+Tindakan Penerapan Ulang Klasifikasi Finansial (BR-172) berwewenang Admin, dengan lingkup maksimal satu Sub-kategori per pelaksanaan, dan Bendahara diberi tahu setiap kali dijalankan.
+5. Non-Functional Requirements
+
+No
+Kebutuhan
+Ketentuan
+
+NFR-01
+Kualitas Data
+Field berisiko variasi penulisan wajib memakai master/dropdown/autocomplete. Teks bebas hanya untuk field yang secara sifat unik per unit. (v9.5) Pengecualian Satuan Hitung dicabut bersama BR-07; kini dipilih dari daftar tertutup (BR-177)
+
+NFR-02
+Validasi Input
+Tahun Perolehan wajib date-picker/validasi rentang 1950–tahun berjalan
+
+NFR-03
+Kompresi Gambar
+Foto aset & foto pemeliharaan dikompresi otomatis: resolusi terbaca, ukuran kecil
+
+NFR-04
+Kompatibilitas QR
+QR aset wajib terbaca berbagai alat pemindai, tanpa bergantung koneksi internet
+
+NFR-05
+Keamanan Akses Vendor
+Akses dibatasi lingkup satu PO/sesi kerja. Token berakhir bersama sesi. Tanpa akun permanen
+
+NFR-06
+Konkurensi
+Penomoran aset aman dari race condition (penguncian baris pada tabel counter)
+
+NFR-07
+Portabilitas Penyimpanan
+Path file relatif melalui abstraksi filesystem, dapat pindah local disk → server/object storage tanpa ubah skema
+
+NFR-08
+Skalabilitas Riwayat
+Tabel riwayat status dipartisi per tahun; query lintas tahun tetap transparan
+
+NFR-09
+Biaya Perangkat Lunak
+OCR memakai library open-source & gratis, menghindari biaya berlangganan API komersial
+
+NFR-10
+Kesiapan Integrasi Notifikasi
+Modul notifikasi provider-agnostic. Kolom konfigurasi disediakan kosong; sistem tetap berjalan dengan Email
+
+NFR-11
+Integritas Penutupan Periode
+(Diselaraskan v9.3) Sistem wajib mencegah penutupan Periode Stock Opname bila masih ada ruangan belum diaudit, atau masih ada temuan yang belum ditutup DAN belum berstatus “Ditindaklanjuti — Proses Terpisah” (BR-92 revisi, BR-160)
+
+NFR-12
+Konsistensi Temuan
+Sistem wajib mendeteksi & menggabungkan temuan bertentangan atas aset yang sama secara otomatis (BR-84)
+
+NFR-13
+Ketertelusuran Penyusutan
+Riwayat penyusutan tidak boleh ditimpa. Koreksi wajib menghasilkan baris penyesuaian baru sehingga jejak perhitungan lama tetap dapat diaudit (BR-102)
+
+NFR-14
+Kesegaran Nilai Buku
+Nilai buku tersimpan wajib dihitung ulang seketika saat nilai perolehan, masa manfaat, atau kelompok pajak diubah — tidak menunggu eksekusi tahunan (BR-105)
+
+NFR-15
+Integritas Impor
+Impor tidak boleh menjadi jalan pintas yang melewati validasi. Seluruh ketentuan input manual tetap berlaku kecuali kewajiban foto; baris gagal dilaporkan dan ditolak, tidak dipaksa masuk (BR-125)
+
+NFR-16
+Ketepatan Pembagian Biaya
+Pembagian biaya lain-lain wajib menghasilkan total yang sama persis dengan nilai pada invoice; sisa pembulatan dibebankan pada aset pertama (BR-115)
+
+6. Architecture Decisions
+
+No
+Keputusan
+Alasan
+
+AD-01
+Backend Laravel 13, Frontend React + Shadcn, HTTP client Axios
+Ditetapkan pemilik proyek
+
+AD-02
+Database PostgreSQL
+Dipilih pada tahap desain teknis
+
+AD-03
+Primary key UUID pada seluruh tabel
+Lebih aman untuk multi-tenant; ID tidak mudah ditebak
+
+AD-04
+Multi-tenant dengan database TERPISAH per tenant
+Isolasi data lebih kuat antar Paroki/Stasi/Kapel
+
+AD-05
+Hybrid: Central DB + Tenant DB
+Data yang wajib seragam dipusatkan agar tidak terjadi masalah sinkronisasi antar salinan — persis akar masalah sistem Excel lama. (Catatan v9.5) Alasan pemusatan ini TETAP berlaku, namun penjaganya berpindah: sampai v9.4 keseragaman dijamin oleh struktur database yang tidak mengizinkan tenant menulis; sejak v9.5 keseragaman dijamin oleh BR-179 s/d BR-181
+
+AD-06
+Struktur Tenant DB identik untuk seluruh tenant
+Yang berbeda hanya ISI datanya, bukan strukturnya
+
+AD-07
+Referensi lintas-DB: validasi di application layer
+PostgreSQL tidak mendukung foreign key antar database
+
+AD-08
+postgres_fdw sebagai pelengkap untuk reporting
+Tabel central di-mount read-only di tenant DB untuk JOIN laporan gabungan. (Diubah v9.5, menggantikan rumusan v9.4) Central DB TERBUKA untuk ditulis dari konteks tenant. Mount postgres_fdw tetap dipakai untuk JOIN laporan; penulisan berjalan melalui gerbang tunggal (BR-180), bukan melalui mount. Rumusan v9.4 yang membatasi penulisan hanya pada Buku Perpindahan TIDAK BERLAKU LAGI. Konsekuensi yang diterima sadar: pembatasan yang semula dijamin struktur database kini bergantung sepenuhnya pada penegakan aplikasi — BR-179 (kewenangan tulis per tabel), BR-180 (gerbang tunggal dan pencatatan pelaku), dan BR-181 (riwayat append-only pada data induk Central). Ketiga aturan tersebut adalah pengganti penjaga yang dilepas, bukan tambahan yang bersifat anjuran
+
+AD-09
+Penyimpanan file: path relatif via abstraksi filesystem Laravel
+Mulai local disk, dapat pindah ke server/object storage tanpa ubah skema
+
+AD-10
+OCR menggunakan library open-source dari GitHub
+Kandidat Tesseract OCR / PaddleOCR
+
+AD-11
+Notifikasi: Email utama, WhatsApp cadangan
+API WhatsApp belum pasti hingga 1 tahun ke depan
+
+AD-12
+Akses vendor berbasis token per sesi kerja
+Menghindari beban pengelolaan akun & akun menganggur
+
+AD-13
+Periode Stock Opname sebagai entitas induk audit
+Tanpa entitas ini, progres audit tidak dapat dihitung dan penutupan tidak dapat dikontrol
+
+7. Database / Entity Decisions
+7.1 Peta Letak Entitas
+
+Entitas
+Letak
+Alasan
+
+tenants, users, roles, permissions, role_permissions, user_tenant_roles
+Central
+Satu akun lintas tenant; Romo memegang role di 3 tenant
+
+master_categories (Level 1 & 2), category_custom_fields
+Central
+Kode kategori dipakai di nomor aset, wajib seragam
+
+master_statuses
+Central
+Perilaku sistem wajib seragam lintas tenant. Memuat tiga kolom penanda perilaku (DD-46)
+
+mitra (gabungan Vendor & Supplier)
+Central
+Satu badan usaha dapat melayani beberapa tenant — dipusatkan agar riwayat utuh dan tidak terduplikasi
+
+donors
+Central
+Donatur dapat menyumbang ke lebih dari satu tenant; dipusatkan agar penamaan seragam
+
+notification_settings
+Central
+Konfigurasi provider terpusat
+
+locations, location_characteristics, location_characteristic_histories
+Tenant
+Kondisi fisik berbeda tiap tenant
+
+master_items (Jenis Barang / Level 3)
+Tenant
+Tiap tenant mengelola daftarnya sendiri (BR-10)
+
+divisions
+Tenant
+Paroki & Stasi set lengkap; Kapel hanya Liturgi dan Admin
+
+master_work_types
+Tenant
+Kebutuhan pekerjaan menyesuaikan tiap tenant
+
+borrowers (Peminjam)
+Tenant
+Peminjaman umumnya bersifat lokal per tenant
+
+master_transfer_reasons
+Tenant
+Alasan pemindahan menyesuaikan kebiasaan tiap tenant
+
+asset_number_counters
+Tenant
+Counter urut per KATEGORI saja (kode lokasi dihapus dari counter sejak v9.0 — entri ini dikoreksi v9.1 agar sinkron dengan BR-12/13/DD-27)
+
+asset_maintenance_schedules
+Tenant
+(BARU v9.3) Jadwal pemeliharaan melekat pada aset, dan aset berada di Tenant DB (BR-168, DD-47)
+
+po_number_counters
+Tenant
+(BARU v9.3) Counter nomor PO per jenis & per tahun; nomor PO memuat kode tenant sehingga counter wajib per tenant (BR-38, DD-48)
+
+master_units (Satuan Hitung)
+Central
+(BARU v9.5) Daftar tertutup satuan, melekat pada master kategori yang wajib seragam (BR-177, DD-51)
+
+Jejak Penulisan Central
+Central
+(BARU v9.5) Mencatat tenant asal dan pelaku setiap penulisan ke Central DB (BR-180, DD-52)
+
+Buku Perpindahan Antar Tenant
+Central
+(BARU v9.4) Satu-satunya tabel transaksi di Central DB. Diletakkan di sana karena kedua tenant wajib melihat kebenaran yang sama saat salah satu langkah gagal (BR-175, DD-50). Perkecualian tercatat, bukan pola
+
+assets + seluruh tabel transaksi/riwayat/audit
+Tenant
+Data operasional utama, terisolasi per tenant
+
+7.2 Keputusan Entitas Kunci
+
+No
+Keputusan
+
+DD-01
+Tabel master aset menyimpan kondisi terkini; seluruh perubahan melalui tabel transaksi terpisah
+
+DD-02
+Nomor urut aset bersumber dari tabel counter terpisah dengan penguncian baris dalam satu transaksi
+
+DD-03
+Custom field disimpan pada struktur terpisah dari tabel aset utama
+
+DD-04
+Riwayat perubahan status aset dipartisi per tahun, tetap terbaca lintas tahun via tabel induk
+
+DD-05
+Seluruh master data memiliki kolom is_active DAN deleted_at
+
+DD-06
+Kolom file menyimpan path relatif, bukan URL absolut
+
+DD-07
+Item Anak disimpan pada satu tabel dengan kolom penanda tipe (A/B). Kolom jadwal hanya terisi untuk Tipe A; kolom jumlah & status hanya terisi untuk Tipe B
+
+DD-08
+Item Anak Tipe B memiliki tabel riwayat status tersendiri, mengikuti pola asset_status_history
+
+DD-09
+Karakteristik ruangan disimpan pada tabel terpisah dengan tabel riwayat perubahan tersendiri
+
+DD-10
+Purchase Order memiliki tabel header dan tabel detail item
+
+DD-11
+Sesi kerja vendor merupakan entitas tersendiri yang menjembatani PO dengan record pemeliharaan; token melekat pada sesi kerja
+
+DD-12
+Aset memiliki kolom penanda “Benda Sendiri / Wadah-Set” untuk perhitungan statistik dua angka
+
+DD-13
+Audit memiliki tiga tingkat entitas: stock_opname_periods → audit_sessions → asset_audit_logs
+
+DD-14
+Temuan audit disimpan pada tabel audit_findings terpisah, dengan kolom penaut untuk penggabungan temuan bertentangan (BR-84)
+
+DD-15
+Tabel asset_depreciations memiliki kolom penanda JALUR (pembukuan / pajak). Satu aset menghasilkan dua baris per tahun buku
+
+DD-16
+Tabel asset_depreciations memiliki kolom penanda JENIS BARIS: normal, penyesuaian (koreksi), atau penghentian. Baris penghentian menyimpan sisa nilai buku, tanggal, dan nomor Berita Acara
+
+DD-17
+Master kategori memiliki kolom default_useful_life_years (pembukuan) dan default_tax_group (pajak). Tabel aset memiliki kolom override untuk keduanya. (Diperluas v9.2) Kedua kolom tersedia pada tingkat Kategori Induk MAUPUN Sub-kategori; nilai Sub-kategori bila diisi mengungguli nilai Induk, dan override per aset mengungguli keduanya (BR-161)
+
+DD-18
+Tabel aset menyimpan nilai perolehan asli secara permanen, terpisah dari nilai buku berjalan (BR-101)
+
+DD-19
+Keunikan baris penyusutan tidak lagi cukup berdasarkan aset + tahun buku, karena satu aset menghasilkan baris pembukuan, baris pajak, serta kemungkinan baris penyesuaian pada tahun yang sama
+
+DD-20
+Tabel vendors DIGANTI menjadi tabel mitra dengan kolom penanda peran (supplier / vendor / keduanya). Seluruh relasi Purchase Order dan sesi kerja menunjuk ke tabel ini
+
+DD-21
+Tabel donors merupakan master baru pada Central DB. Tabel aset memiliki kolom penaut opsional ke donatur
+
+DD-22
+Tabel aset memiliki kolom pembelian: nomor nota, tanggal pembelian, dan penaut ke Mitra berperan Supplier
+
+DD-23
+Tanggal Perolehan disimpan sebagai TIGA KOLOM terpisah (tanggal, bulan, tahun) — bukan satu kolom date — agar bulan dan tanggal dapat dikosongkan untuk data lama
+
+DD-24
+Tabel aset memiliki kolom terpisah untuk harga barang dan biaya lain-lain, di samping kolom nilai perolehan hasil penjumlahan
+
+DD-25
+Draft aset disimpan pada struktur terpisah dari tabel aset final, karena draft belum memiliki nomor aset. Nomor baru diambil dari counter saat finalisasi
+
+DD-26
+Tabel aset memiliki penanda “hasil impor tanpa foto” untuk penelusuran kelengkapan data (BR-126)
+
+DD-27
+Counter nomor aset terikat pada KATEGORI saja. Kolom lokasi pada tabel counter dihapus, menyusul penghapusan kode lokasi dari nomor aset
+
+DD-28
+Tabel asset_transfers diperluas dengan kolom: jenis pemindahan (permanen/sementara), penanda terjadi saat periode audit beserta penaut ke periodenya, dan penanda baris pembatalan
+
+DD-29
+Tabel asset_loans mencatat peminjaman: aset, peminjam, tanggal pinjam, tanggal rencana kembali, tanggal kembali aktual, data pihak pengembali, dan status keterlambatan
+
+DD-30
+Tabel borrowers merupakan master Peminjam. Ditempatkan pada Tenant DB karena peminjaman umumnya bersifat lokal
+
+DD-31
+Tabel master_transfer_reasons merupakan master Alasan Pemindahan, ditempatkan pada Tenant DB
+
+DD-32
+Tabel aset memiliki kolom penaut opsional ke nomor aset asal pada tenant lain, untuk kasus hibah antar tenant (BR-145)
+
+DD-33
+Aset memiliki penanda “sedang dipinjamkan” yang terpisah dari kolom status, karena peminjaman bersifat sementara dan tidak mengubah kondisi aset
+
+DD-34
+(BARU v9.1, rujukan dikoreksi v9.3) Kolom code pada master_categories & locations mengikuti skema blocked/spaced numbering (kelipatan 10), ditetapkan saat seeding. Aturan yang mengikat adalah BR-162; rujukan ke BR-12 pada v9.1/v9.2 keliru — BR-12 mengatur nomor urut aset, bukan skema kode master
+
+DD-35
+(BARU v9.1) asset_maintenances dibandingkan terhadap nilai perolehan asli aset saat submit; jika ≥75% memicu baris penyesuaian di asset_depreciations (jenis baris = penyesuaian, DD-16), sesuai BR-150
+
+DD-36
+(BARU v9.1) Visibilitas donors (Central DB) di-scope via query layer berdasar riwayat donasi per tenant, bukan perubahan struktur tabel (BR-151)
+
+DD-37
+(BARU v9.1) Permission layer membatasi create/update/delete pada tabel mitra ke Admin dengan tenant_id = SY (BR-152), tanpa perubahan skema
+
+DD-38
+(BARU v9.1) work_sessions (DD-11) mendapat kolom last_activity_at untuk mekanisme idle-timeout 30 hari (BR-153)
+
+DD-39
+(BARU v9.1) asset_disposals (dipakai pola Hibah, DD-16) menyimpan penandatangan eksplisit dari tenant asal (BR-154)
+
+DD-40
+(BARU v9.1) borrowers (DD-30) dapat berisi entry bertipe “internal tenant” dengan konvensi Instansi “Internal — Tenant [Kode]”, dipakai untuk Pinjam Antar Tenant (BR-155) — tanpa tabel baru
+
+DD-41
+(BARU v9.1, diperluas v9.2) master_categories.default_tax_group diisi seed value dari tabel nilai seed FR-17 saat seeding (bukan NULL), pada baris Kategori Induk MAUPUN Sub-kategori; kolom opsional tax_group_reviewed untuk tracking review Bendahara (BR-156, BR-161)
+
+DD-42
+(BARU v9.1) Endpoint Input Massal memvalidasi maksimal 100 unit per submit (BR-157) — validasi business logic, tanpa perubahan skema
+
+DD-43
+(BARU v9.1) Notifikasi keterlambatan peminjaman multi-recipient (Inventaris, Sarpras, CC Sekretariat, opsional Peminjam) via notification_settings (Central, BR-158)
+
+DD-44
+(BARU v9.1, diperluas v9.2) Placeholder “Tidak Diketahui” di-seed pada DUA tingkat: Lokasi Utama berkode 99 sebagai wadah, dan satu Ruangan placeholder di dalamnya per tenant sebagai tempat melekatnya aset. Ditambah kolom penanda verifikasi lokasi migrasi pada tabel assets, untuk baris residual migrasi (BR-159, BR-162)
+
+DD-45
+(BARU v9.1) audit_findings (DD-14) mendapat kolom status tambahan “Ditindaklanjuti — Proses Terpisah” + kolom penaut ke transaksi terkait (mis. asset_disposals.id), sesuai BR-160
+
+DD-46
+(BARU v9.3) master_statuses mendapat TIGA kolom penanda perilaku bertipe boolean: dihitung_aset_aktif, wajib_diaudit, mengunci_transaksi. Ketiganya WAJIB terisi pada setiap baris, termasuk status tambahan buatan Admin. Seluruh modul membaca kolom ini; TIDAK ADA modul yang boleh menyimpan daftar nama status di dalam kodenya (BR-164, BR-165)
+
+DD-47
+(BARU v9.3) Tabel asset_maintenance_schedules pada Tenant DB menyimpan jadwal pemeliharaan PER ASET: interval, basis perhitungan, tanggal pemeliharaan terakhir, dan tenggat berikutnya. Terpisah dari asset_child_items yang menangani Item Anak Tipe A (BR-168)
+
+DD-48
+(BARU v9.3) Tabel po_number_counters pada Tenant DB menyimpan counter nomor Purchase Order per jenis (Rutin/Insidental) dan per tahun, dengan penguncian baris mengikuti pola DD-02. Counter di-reset tiap awal tahun (BR-38). Entitas ini disyaratkan BR-38 sejak v3.0 namun tidak pernah tercatat pada peta entitas
+
+DD-49
+(BARU v9.4) Aset menyimpan penanda asal nilai untuk umur ekonomis dan Kelompok Pajak — dua penanda terpisah, masing-masing bernilai “dari default kategori” atau “override manual”. Tanpa penanda ini, ketentuan BR-172(c) mustahil dijalankan: aset hanya menyimpan angka polos, sehingga sistem tidak dapat membedakan nilai warisan default dari nilai yang sengaja diketik petugas
+
+DD-50
+(BARU v9.4) Tabel Buku Perpindahan Antar Tenant pada Central DB mencatat setiap perpindahan aset antar tenant (BR-175). Kolomnya: nomor perpindahan, jenis (Hibah/Pinjam/Pengembalian Pinjam), tenant asal, tenant tujuan, nomor aset asal, nomor aset tujuan (kosong sampai langkah kedua berhasil), ruangan asal dan ruangan tujuan disalin sebagai teks, status perpindahan, tanggal & pelaku tiap langkah, nomor dokumen, dan catatan. Kedua kolom ruangan sengaja tidak ditautkan lintas database agar buku ini tetap terbaca meski salah satu tenant DB tidak terjangkau — justru itu keadaan yang harus dilayaninya. Status perpindahan: Diajukan → Ditutup di Asal → Terbit di Tujuan → Selesai, dengan Tertahan sebagai status pemulihan. Untuk pinjam: Diajukan → Berjalan → Dikembalikan → Selesai
+
+DD-51
+(BARU v9.5) Master Satuan Hitung pada Central DB menyimpan daftar tertutup satuan (BR-177). Diletakkan di Central karena melekat pada master kategori yang wajib seragam lintas tenant. Mengikuti penghapusan lunak dua lapis (DD-05): satuan yang pernah dipakai tidak dapat dihapus
+
+DD-52
+(BARU v9.5) Setiap penulisan ke Central DB dari konteks tenant menyimpan tenant asal, pelaku, waktu, dan tabel sasaran (BR-180). Jejak ini terpisah dari riwayat isi tabelnya (BR-181): yang satu menjawab “siapa menulis dari mana”, yang lain menjawab “apa yang berubah”
+
+7.3 Daftar Tabel Riwayat & Transaksi (Append-Only)
+
+Tabel
+Mencatat
+
+asset_transfers
+Pemindahan aset: lokasi asal → tujuan, jenis (permanen/sementara), alasan dari master, penanda periode audit, penanda pembatalan
+
+asset_loans
+Peminjaman aset: peminjam, tanggal pinjam & rencana kembali, tanggal kembali aktual, pengembali, status keterlambatan
+
+asset_maintenances
+Pemeliharaan: PO & sesi kerja, jam mulai/selesai per aset, jenis pekerjaan, biaya, kondisi & foto sebelum/sesudah
+
+asset_disposals
+Penghapusan/hibah: alasan, status BA, file BA scan, 4 penandatangan
+
+asset_replacements
+Penggantian: aset lama ↔ aset baru, tanggal, alasan
+
+asset_depreciations
+Penyusutan tahunan: nilai buku per tahun, metode, masa manfaat
+
+asset_status_history
+Perubahan status aset: status lama → baru, pelaku, transaksi pemicu
+
+asset_child_items
+Definisi Item Anak Tipe A & B beserta atribut masing-masing
+
+asset_child_item_histories
+Riwayat penuntasan Tipe A dan riwayat perubahan status Tipe B
+
+location_characteristic_histories
+Perubahan karakteristik ruangan: sebelum → sesudah, termasuk perubahan nama
+
+purchase_orders / purchase_order_items
+PO rutin & insidental beserta detail aset dan nominal
+
+work_sessions
+Sesi kerja vendor: nomor SPK, PO terkait, token, waktu, pembuka sesi
+
+vendor_status_proposals
+Usulan perubahan status dari vendor & status persetujuannya
+
+follow_up_items
+Daftar Tindak Lanjut (bersumber usulan vendor)
+
+asset_drafts
+Pencatatan aset yang belum difinalkan; belum memiliki nomor aset maupun QR
+
+import_batches
+Riwayat impor Excel: pelaksana, waktu, jumlah baris berhasil & gagal beserta alasannya
+
+stock_opname_periods
+Periode audit: ruangan yang wajib diaudit, status periode, pembuka periode
+
+audit_sessions
+Sesi audit per ruangan: auditor, waktu mulai/tutup, status
+
+asset_audit_logs
+Hasil scan per aset dalam satu sesi
+
+audit_findings
+Daftar Temuan Audit: jenis temuan, catatan, penaut penggabungan, status & catatan penutupan
+
+[BELUM FINAL] Skema Database masih pada versi 2.0 dan belum memuat satu pun keputusan v3.0 s/d v9.3. Skema tersebut BUKAN sumber rujukan — yang berlaku adalah Section 7.1 dan 7.2 dokumen ini. Belum mengakomodasi: Item Anak (dua tipe), Purchase Order, Vendor, Sesi Kerja, Jenis Barang Level 3, Karakteristik Ruangan, soft delete dua lapis, status dinamis, penanda aset, seluruh entitas audit, dua jalur penyusutan, master Mitra, Donatur, draft, impor, seluruh entitas pemindahan dan peminjaman, penanda perilaku status, jadwal pemeliharaan aset, serta counter nomor PO. Format nomor aset pada skema juga masih memuat kode lokasi yang telah dihapus pada v9.0.
+8. Role & Hak Akses
+
+Aksi
+Admin
+Inventaris
+Sarpras
+Bendahara
+Sekretariat
+Romo
+Auditor
+
+Input & edit aset
+✓
+✓
+✓
+-
+-
+-
+-
+
+Tambah master Jenis Barang
+✓
+✓
+-
+-
+-
+-
+-
+
+Input massal aset
+✓
+✓
+✓
+-
+-
+-
+-
+
+Simpan & finalkan draft aset
+✓
+✓
+✓
+-
+-
+-
+-
+
+Impor data dari Excel
+✓
+-
+-
+-
+-
+-
+-
+
+Kelola master Mitra (Admin tenant SY saja)
+✓
+-
+-
+-
+-
+-
+-
+
+Kelola master Donatur
+✓
+-
+-
+-
+-
+-
+-
+
+Terapkan ulang klasifikasi finansial (BR-172)
+✓
+-
+-
+-
+-
+-
+-
+
+Kelola karakteristik ruangan
+✓
+✓
+✓
+-
+-
+-
+-
+
+Kelola Item Anak (Tipe A & B)
+✓
+✓
+✓
+-
+-
+-
+-
+
+Pemindahan aset (permanen & massal)
+✓
+✓
+✓
+-
+-
+-
+-
+
+Catat peminjaman & pengembalian
+✓
+✓
+✓
+-
+-
+-
+-
+
+Hibah antar tenant
+✓
+✓
+-
+-
+-
+-
+-
+
+Tanda tangan BA Hibah Antar Tenant
+-
+✓
+✓
+-
+-
+✓
+-
+
+Catat pemeliharaan tanpa vendor
+✓
+✓
+✓
+-
+-
+-
+-
+
+Buat PO (rutin & insidental)
+✓
+✓
+✓
+-
+-
+-
+-
+
+Tanda tangan PO (fisik)
+-
+-
+✓
+-
+-
+✓
+-
+
+Upload PO ber-TTD
+✓
+✓
+-
+-
+-
+-
+-
+
+Buka sesi kerja vendor
+-
+✓
+-
+-
+-
+-
+-
+
+Setujui usulan status vendor
+-
+✓
+-
+-
+-
+-
+-
+
+Kelola Daftar Tindak Lanjut
+-
+✓
+-
+-
+-
+-
+-
+
+Buka Periode Stock Opname
+✓
+✓
+-
+-
+-
+-
+-
+
+Jalankan sesi audit
+✓
+✓
+-
+-
+-
+-
+✓
+
+Ubah status aset SAAT audit
+✓
+✓
+-
+-
+-
+-
+✓
+
+Ubah status aset di luar audit
+✓
+✓
+✓
+-
+-
+-
+-
+
+Tindak & tutup Temuan Audit
+-
+✓
+-
+-
+-
+-
+-
+
+Tutup Periode Stock Opname
+✓
+✓
+-
+-
+-
+-
+-
+
+Tanda tangan BA Rekap Audit
+-
+✓
+-
+-
+-
+✓
+✓
+
+Catat penghapusan (BA draft)
+✓
+✓
+-
+-
+-
+-
+-
+
+Tanda tangan BA Penghapusan
+-
+✓
+✓
+-
+-
+✓
+-
+
+Upload BA final
+✓
+✓
+-
+-
+-
+-
+-
+
+Penggantian aset
+✓
+✓
+✓
+-
+-
+-
+-
+
+Scan QR (aksi operasional)
+✓
+✓
+✓
+-
+-
+-
+✓
+
+Lihat Dashboard
+✓
+✓
+✓
+✓
+✓
+✓
+✓
+
+Export Laporan
+✓
+✓
+✓
+✓
+✓
+✓
+✓
+
+Kelola master lain
+✓
+-
+-
+-
+-
+-
+-
+
+Kelola user & role
+✓
+-
+-
+-
+-
+-
+-
+
+Perubahan v6.0 pada Auditor: mendapat wewenang mengubah status aset SAAT audit (tidak berlaku di luar audit), scan QR operasional, dan menandatangani BA Rekap Audit. Auditor TETAP tidak boleh mengedit field aset lain, mengubah karakteristik ruangan, membuka periode, maupun menutup temuan.
+(Diselaraskan v9.3) Baris “Kelola master Mitra & Donatur” dipecah menjadi dua baris terpisah, agar pembatasan BR-152 terbaca langsung dari matriks dan tidak hanya dari catatan di bawahnya.
+Seluruh kewenangan pada matriks di atas berlaku DALAM LINGKUP SATU TENANT AKTIF. Pengguna hanya memegang kewenangan pada tenant tempat ia memiliki baris role eksplisit (BR-167). Tidak ada kewenangan yang menembus batas tenant secara otomatis. (Ditambahkan v9.3)
+Perubahan v9.1 pada baris “Kelola master Mitra & Donatur”: wewenang kelola Master Mitra dipersempit menjadi Admin tenant Paroki (SY) saja (BR-152). Admin tenant Stasi/Kapel tidak lagi memiliki akses kelola Mitra — kolom “Admin” pada baris ini kini berarti “Admin tenant SY” khusus untuk Master Mitra. Kelola Master Donatur tidak berubah, tetap seluruh Admin dapat mengelola sesuai visibilitas ter-scope (BR-151).
+8.1 Akses Vendor (Bukan Role Sistem)
+
+Vendor DAPAT
+Vendor TIDAK DAPAT
+
+Membuka PO terkait sesi kerjanya
+Membuka sesi kerja sendiri
+
+Scan QR aset yang terdaftar di PO
+Mengakses aset di luar PO terkait
+
+Mengisi data pemeliharaan & waktu
+Mengubah status aset secara langsung
+
+Mengunggah foto sebelum & sesudah
+Melihat data aset/tenant lain
+
+Mengusulkan perubahan status aset induk
+Mengusulkan perubahan status Item Anak
+
+9. Migrasi Data Lama
+Sumber migrasi resmi: berkas rekap inventaris Excel (“Rekap Data Inventaris per 11 April 2026”) ditetapkan sebagai SATU-SATUNYA sumber migrasi. Sistem lama si.parokisaya.com berada di luar lingkup migrasi otomatis (Section 1.5) dan BUKAN dependency migrasi utama. Berkas pendamping pemetaan_jenis_barang.csv memuat seluruh 647 nama barang beserta kategori dan sub-kategorinya, dipakai sebagai lembar kerja validasi sekaligus tabel pemetaan migrasi.
+Cleansing wajib sebelum impor:
+●  Deduplikasi ID — 99 ID terduplikasi di sheet utama, 218 di sheet salinan kerja.
+●  Normalisasi nama barang ke master Jenis Barang — 647 nama unik setelah normalisasi (686 varian mentah, lihat Section 1.1). Pekerjaan cleansing terbesar.
+●  (v9.2) Pemilahan manual baris bernama terlalu umum — kursi (27), meja (46), lampu (47), rak (23), almari (16), lemari (5), salib (12), patung (4), jam (3); total ±190 baris. Tidak dapat diotomatiskan: barangnya harus dilihat langsung karena nama di berkas tidak cukup membedakan. Tunduk pada BR-163.
+●  Perbaikan Tahun Perolehan tidak valid (“214”, “13”, “2908”, “20010”, “0”).
+●  Pemetaan status lama ke status resmi, termasuk aset bercatatan “dihibahkan” agar diberi status resmi “Dihibahkan”.
+●  (v9.2) Konsolidasi 456 nilai unik kolom Deskripsi Lokasi menjadi daftar ruangan resmi (FR-03).
+●  Pemisahan data teknis di kolom deskripsi (IT: alamat IP, merek, arah sorot) ke custom field.
+●  Pemindahan item menempel bangunan dari daftar aset ke Karakteristik Ruangan — 73 nama / 222 baris (14% data), terbesar berupa lampu (±80 baris tersebar di beberapa penamaan). Rincian pada daftar dikecualikan FR-01.
+●  Penetapan penanda “Benda Sendiri / Wadah-Set” untuk tiap aset lama.
+●  Identifikasi aset lama berbentuk set, untuk dipecah menjadi induk + Item Anak Tipe B.
+●  Kelompok Pajak & umur ekonomis per kategori sudah tersedia sebagai nilai seed (FR-17); yang tersisa hanya validasi Bendahara, bukan penyusunan dari nol.
+●  Aset lama tanpa nilai perolehan (±90% data) ditetapkan bernilai buku sebesar nilai residu; riwayat penyusutan dimulai dari tahun migrasi tanpa pengisian mundur (BR-107).
+●  Barang yang termasuk kategori dikecualikan (143 nama / 355 baris) tidak diikutsertakan sebagai aset (BR-15, BR-16).
+(v9.1) Baris dengan nilai Lokasi yang tidak dapat dipulihkan meski sudah diusahakan cleansing manual di atas TETAP dimigrasikan, bukan dikecualikan — memakai Lokasi placeholder “Tidak Diketahui” per tenant dan penanda khusus untuk pelengkapan lokasi belakangan (BR-159). Ini menghindari pengulangan masalah “pencatatan terlewat” yang menjadi akar masalah data lama (Section 1.1).
+9.1 Daftar Periksa Sistem Lama (action item, non-blocking)
+Temuan dari data: 1.633 dari 1.635 baris memiliki tautan ke halaman detail sistem lama, dan nilai idBarang pada tautan sama persis dengan kolom ID pada berkas Excel — menunjukkan kedua sistem memakai identitas yang sama. Dua kolom “Update per Juni 2023” dan “Update per 8 Desember 2023” kosong seluruhnya, menandakan pemutakhiran berkala yang direncanakan tidak pernah berjalan. Kesimpulan sementara: sistem lama kemungkinan besar merupakan tampilan web atas data yang sama, bukan sumber data terpisah.
+Pemeriksaan berikut dilakukan tim Paroki dan TIDAK menghambat pekerjaan lain. Temuan yang membuktikan adanya data di luar Excel diangkat sebagai permintaan perubahan tersendiri.
+●  Apakah halaman detail barang menampilkan FOTO? Bila ya, apakah dapat diunduh massal?
+●  Apakah tersimpan riwayat perubahan (pemindahan, perbaikan, penghapusan) yang tidak ada di Excel?
+●  Apakah ada barang ber-ID yang tidak muncul di Excel — menandakan Excel bukan salinan lengkap?
+●  Apakah tersimpan nominal, tanggal pembelian, atau data pemasok yang lebih lengkap dari Excel?
+●  Siapa yang masih memegang akses administratif, dan apakah basis datanya dapat diekspor?
+10. Open Questions
+
+No
+Status
+Pertanyaan
+Dampak Bila Tidak Diputuskan
+
+OQ-01
+CLOSED v9.1
+Siapa berwenang mengelola Master Vendor di Central DB — Admin Paroki saja, atau Admin tiap tenant?
+Diputuskan: Admin Paroki (SY) saja (BR-152)
+
+OQ-02
+CLOSED v9.1
+Masa berlaku token sesi kerja: otomatis tertutup setelah jangka waktu tertentu, atau ditutup manual?
+Diputuskan: idle-timeout 30 hari + manual (BR-153)
+
+OQ-03
+CLOSED v9.1
+Apakah satu PO dapat memuat aset dari lebih dari satu vendor? (asumsi: satu PO = satu vendor)
+Diputuskan: dikonfirmasi tetap satu PO = satu vendor
+
+OQ-04
+CLOSED v9.1
+Format laporan rekap pengeluaran pemeliharaan & Item Anak Tipe A
+Diputuskan: PDF ringkasan + XLSX detail (FR-19)
+
+OQ-05
+CLOSED v9.2
+Validasi & pelengkapan daftar kategori, sub-kategori, dan Jenis Barang sesuai inventaris riil
+Diputuskan: 14 Kategori Induk & 25 Sub-kategori diturunkan dari 647 nama barang riil, 100% terpetakan (FR-01). Pembacaan ulang bersama Sie Sarpras/Inventaris sebelum seeding tetap dilakukan sebagai VALIDASI, bukan keputusan desain. Konsolidasi Jenis Barang (Level 3) menjadi pekerjaan migrasi yang diatur BR-163
+
+OQ-06
+CLOSED v9.2
+Penetapan kode numerik final untuk lokasi utama, ruangan, dan kategori induk
+Diputuskan: Kategori Induk 010-140 (FR-01) dan Lokasi Utama 10-70 beserta 99 (FR-03), dikukuhkan BR-162. Kode 2 digit per ruangan menyusul finalisasi daftar ruangan — action item lapangan yang tidak menghambat, karena kode ruangan tidak dipakai pada nomor aset
+
+OQ-07
+CLOSED v9.1
+Penanganan nilai lokasi rusak pada data lama (False, kosong, kemungkinan typo) saat migrasi
+Diputuskan: manual cleansing dulu, sisa residual pakai placeholder “Tidak Diketahui” (BR-159)
+
+OQ-08
+CLOSED v9.2 — keputusan lingkup
+Apakah sistem lama (si.parokisaya.com) menyimpan data yang perlu ikut dimigrasi?
+Diputuskan: berkas Excel adalah SATU-SATUNYA sumber migrasi resmi; sistem lama di luar lingkup migrasi otomatis dan bukan dependency migrasi utama (Section 1.5). Pemeriksaan tim dijalankan sebagai daftar periksa non-blocking (Section 9.1); temuan di luar Excel diangkat sebagai permintaan perubahan tersendiri
+
+OQ-09
+CLOSED v7.0
+— aset bernominal 0 tidak disusutkan sama sekali (BR-99)
+—
+
+OQ-10
+CLOSED v7.0
+— aset dalam proses penghapusan tetap disusutkan (BR-103); aset dihapus menghasilkan baris penghentian (BR-104)
+—
+
+OQ-11
+CLOSED v9.1
+Perlakuan biaya pemeliharaan bernilai besar (mis. penggantian mesin kendaraan). BR-54 menyatakan seluruh biaya pemeliharaan tidak menambah nilai buku — apakah tetap berlaku untuk penggantian komponen bernilai besar?
+Diputuskan: threshold 75% Nilai Perolehan asli dikapitalisasi (BR-150)
+
+OQ-12
+CLOSED v9.1
+Aturan “periode hanya dapat ditutup bila seluruh temuan tertutup” (BR-92) berpotensi mengunci periode berbulan-bulan bila satu temuan memerlukan proses BA Penghapusan yang panjang. Apakah perlu status antara seperti “Ditindaklanjuti di proses terpisah”?
+Diputuskan: status “Ditindaklanjuti — Proses Terpisah” ditambahkan (BR-92 revisi, BR-160)
+
+OQ-13
+CLOSED v9.2
+Pemetaan kategori aset Paroki ke Kelompok Pajak (Kelompok I s/d IV) belum ditetapkan
+Diputuskan: nilai seed umur ekonomis & Kelompok Pajak untuk 14 kategori, beserta pengecualian sub-kategori Komputer & Peripheral (FR-17). Validasi Bendahara dilacak lewat kolom tax_group_reviewed (DD-41), bukan sebagai Open Question
+
+OQ-14
+CLOSED v9.1
+Apakah tahun buku Paroki mengikuti tahun kalender (Januari–Desember), atau memakai periode lain?
+Diputuskan: kalender Januari-Desember (BR-98 diperjelas)
+
+OQ-15
+CLOSED v9.1
+Master Donatur berada di Central DB, sehingga daftar donatur beserta nama, nomor telepon, dan alamat dapat dilihat lintas tenant oleh Paroki. Apakah perlu pembatas agar tiap tenant hanya melihat donaturnya sendiri, mengingat ini merupakan data pribadi umat dan bukan data aset?
+Diputuskan: visibilitas di-scope ikut pola BR-59/60 (BR-151)
+
+OQ-16
+CLOSED v9.1
+Batas jumlah unit pada satu kali input massal (mis. maksimal 100 unit sekali proses)?
+Diputuskan: maksimal 100 unit (BR-157)
+
+OQ-17
+CLOSED v9.1
+Siapa saja penandatangan Berita Acara Hibah Antar Tenant? Apakah mengikuti pola BA Penghapusan (4 pihak), atau cukup Inventaris kedua tenant ditambah Romo?
+Diputuskan: 3 pihak — Inventaris & Sarpras tenant asal + Romo (BR-154)
+
+OQ-18
+CLOSED v9.1
+Counter nomor aset kini hanya per kategori. Untuk kategori yang sangat banyak dipakai (mis. Furnitur), 5 digit menampung 99.999 unit — apakah memadai untuk jangka panjang mengingat nomor tidak pernah dipakai ulang?
+Diputuskan: dinaikkan ke 6 digit (BR-12 revisi)
+
+| OQ-19 | CLOSED v9.4 | Segmen [TAHUN] pada nomor aset | Tahun perolehan, jatuh ke tahun pencatatan bila kosong atau tidak masuk akal. Tahun perolehan sebenarnya tidak pernah dibaca dari nomor aset (BR-173). Penyusutan aset bernilai namun tak bertahun mengikuti BR-176 |
+| OQ-20 | CLOSED v9.4 | Level kepemilikan kolom Master Kategori selain penyusutan | Keempatnya tersedia di Kategori Induk MAUPUN Sub-kategori, dengan pewarisan mengikuti pola BR-161 sehingga sistem hanya punya satu aturan pewarisan kolom kategori (BR-174) |
+| OQ-21 | CLOSED v9.4 | FR untuk modul User, Role & Permission | Ditulis sebagai FR-21, mencakup alur pembuatan akun, pemberian role per tenant, pemilihan tenant aktif, pencabutan, dan batasan akses vendor |
+Status v9.5: SELURUH Open Question (OQ-01 s/d OQ-21) TERTUTUP. Tidak ada Open Question tersisa.
+Tujuh action item non-desain berjalan tanpa menghambat implementasi:
+1.  Pembacaan ulang daftar kategori bersama Sie Sarpras/Inventaris sebelum seeding.
+2.  Finalisasi daftar & kode 2 digit ruangan.
+3.  Validasi Kelompok Pajak oleh Bendahara.
+4.  Daftar periksa sistem lama (Section 9.1).
+5.  (v9.3) Penetapan set Divisi Pengelola untuk Paroki & Stasi — BR-62 hanya menyebut “set lengkap” tanpa merincinya; hanya Kapel yang tertulis konkret (Liturgi, Admin). Data seed, tabel divisions sudah ada.
+6.  (v9.3) Penetapan pola interval Jadwal Pemeliharaan Aset — memakai ulang pola BR-35 (Basis Tenggat / Basis Tanggal beserta tujuh tipe interval Tipe A) atau menyusun pola sendiri. Memakai ulang lebih disarankan agar tidak ada dua mesin penjadwalan berbeda dalam satu sistem.
+7.  (v9.3) Seed daftar Jenis Pekerjaan Pemeliharaan (BR-06 mensyaratkan dropdown master; isinya belum ditetapkan) dan konfirmasi daftar awal Master Alasan Pemindahan (usulan sudah tersedia di FR-10).
+8.  (v9.5) Seed daftar tertutup Satuan Hitung (BR-177). Dapat diturunkan dari nilai yang sudah dipakai pada data inventaris, lalu dirapikan bersama Sie Sarpras.
+9.  (v9.5) Seed daftar kata kunci barang habis pakai untuk peringatan lunak BR-178. Cukup dimulai dari kelompok yang sudah disebut BR-16: blanko, ATK, alat kebersihan.
+Gap arsitektur tambahan yang ditutup v9.1 (tanpa nomor OQ formal): struktur data Pinjam Antar Tenant (BR-155) dan penerima notifikasi keterlambatan peminjaman BR-134 (BR-158).
+11. Change Log
+11.1 Riwayat Versi
+
+Versi
+Fokus Perubahan
+
+v1.0
+Requirement awal: kategori, lokasi, penomoran, siklus hidup aset, penyusutan, audit, dashboard, role
+
+v2.0
+Revisi berdasarkan analisis data eksisting: custom field dinamis, status resmi, traceability, rencana migrasi
+
+v3.0
+Modul Item Anak; perombakan Pemeliharaan menjadi berbasis PO & vendor; sesi kerja SPK; usulan status vendor
+
+v4.0
+Master Jenis Barang (Level 3); modul Ruangan; status dinamis; soft delete dua lapis; peta letak master data
+
+v5.0
+Konsolidasi seluruh keputusan menjadi satu master requirement terstruktur
+
+v6.0
+Perombakan Item Anak menjadi dua tipe; penanda aset; perombakan menyeluruh modul Audit; Daftar Temuan Audit; matriks Auditor diubah
+
+v7.0
+Perombakan modul Penyusutan: dua jalur paralel (pembukuan & pajak), nilai residu, pro-rata bulanan, waktu eksekusi, perlakuan koreksi & aset bernominal 0
+
+v8.0
+Perombakan modul Perolehan: input massal, draft, impor Excel permanen, master Mitra gabungan, master Donatur, perhitungan nilai perolehan, tanggal tiga kolom
+
+v9.0
+Perombakan modul Pemindahan; format nomor aset diubah (kode lokasi dihapus); peminjaman aset; pemindahan antar tenant; master Peminjam & Alasan Pemindahan
+
+v9.1
+Change Set refinement backlog P0-P3: kapasitas nomor aset, skema kode kategori/lokasi, tahun buku, kapitalisasi biaya besar, visibilitas donatur, wewenang Mitra, token vendor, BA Hibah Antar Tenant, Pinjam Antar Tenant, default Kelompok Pajak, batas input massal, notifikasi peminjaman, migrasi lokasi rusak, status antara temuan audit, laporan rekap pengeluaran — 16 keputusan, 11 BR baru
+
+v9.2
+Konsolidasi Adendum v9.2 ke dalam Master Requirement: struktur Kategori (14 Induk, 25 Sub) & Lokasi final diturunkan dari data inventaris riil, kode numerik final, nilai seed Kelompok Pajak & umur ekonomis, keputusan lingkup sumber migrasi — 3 BR baru (BR-161 s/d BR-163), seluruh Open Question tertutup
+
+v9.5
+Patch Set Traceability & Coverage: BR-07 dicabut dan Satuan Hitung menjadi daftar tertutup, penegak BR-16 lewat peringatan lunak, BR-14 ditegaskan sebagai definisi tunggal tahun tidak masuk akal, dan Central DB dibuka untuk ditulis dengan tiga aturan penjaga pengganti — 5 BR baru (BR-177 s/d BR-181), 1 BR dicabut, 2 DD baru (DD-51, DD-52), AD-05 diberi catatan, AD-08 diubah mendasar
+
+v9.4
+Patch Set Domain & Module Mapping: segmen tahun nomor aset, level kolom Master Kategori, FR modul User/Role, penyalinan sekali klasifikasi finansial beserta tombol penerapan ulang, pola interval jadwal pemeliharaan, pemilik tiga kondisi transaksi, Buku Perpindahan Antar Tenant di Central DB — 8 BR baru (BR-169 s/d BR-176), 2 DD baru (DD-49, DD-50), FR-21 baru, seluruh Open Question tertutup
+
+v9.3
+Development Readiness Check: enumerasi Master Status Aset & tiga penanda perilaku, perilaku berbasis penanda menggantikan daftar nama status, aturan tunggal aset tanpa nilai perolehan, mekanisme akses lintas tenant, Jadwal Pemeliharaan Aset sebagai konsep terpisah — 5 BR baru (BR-164 s/d BR-168), 3 DD baru (DD-46 s/d DD-48), FR-20 baru, perbaikan dokumentasi
+
+11.2 Keputusan yang DIGANTIKAN
+
+Keputusan Lama
+Versi
+Keputusan Pengganti
+Versi
+
+Nomor aset format SY-PST2-KKO-0007-2026 (kode huruf)
+v1.0 draft
+Kode numerik: SY-0102-015-00007-2026
+v1.0 final
+
+Nomor urut aset 4 digit
+v1.0
+5 digit, menghindari kehabisan nomor
+v1.0 final
+
+Nama aset berupa teks bebas
+v1.0–v3.0
+Wajib dari master Jenis Barang (Level 3)
+v4.0
+
+Kategori hanya 2 level
+v1.0–v3.0
+3 level, Jenis Barang sebagai level ke-3
+v4.0
+
+Field “Mobilitas” dari data lama
+v2.0 usulan
+TIDAK dipakai — tidak representatif
+v2.0 final
+
+Sub-lokasi hanya label dropdown
+v1.0–v3.0
+Ruangan menjadi entitas berdata
+v4.0
+
+Barang menempel bangunan sekadar dikecualikan
+v2.0
+Dicatat sebagai Karakteristik Ruangan
+v4.0
+
+Status aset terkunci 8 item
+v2.0–v3.0
+Dapat ditambah Admin, 3 penanda perilaku
+v4.0
+
+Penghapusan master data (hard delete)
+belum diatur
+Soft delete dua lapis
+v4.0
+
+Jadwal pemeliharaan langsung dieksekusi petugas
+v1.0–v2.0
+Melalui Purchase Order ke vendor
+v3.0
+
+Vendor memiliki akun login sendiri
+v3.0 usulan
+Token per sesi kerja, tanpa akun login
+v3.0 final
+
+Aset gagal diperbaiki → status berubah OTOMATIS
+v3.0 awal
+Vendor mengusulkan; berubah setelah disetujui Inventaris
+v3.0 final
+
+Item Anak: riwayat terkumpul di modul Pemeliharaan
+v3.0 awal
+Pendataan berdiri sendiri; hanya tampilan mengikuti induk
+v3.0 final
+
+Item Anak: tenggat dari penuntasan aktual (seragam)
+v3.0 awal
+Dua basis: Basis Tenggat & Basis Tanggal
+v3.0 final
+
+Vendor disimpan di Tenant DB
+v3.0
+Dipindah ke Central DB agar riwayat utuh
+v4.0
+
+Jenis pekerjaan pemeliharaan teks bebas
+v3.0
+Dropdown master (Tenant DB)
+v4.0
+
+QR seragam: hanya nomor polos
+v1.0–v3.0
+QR Aset polos; QR Ruangan link (sengaja berbeda)
+v4.0
+
+Konsep dasar pemeliharaan ruangan di skema
+v4.0 usulan
+DIBATALKAN — di luar lingkup sistem
+v4.0 final
+
+Item Anak seluruhnya “kewajiban berkala”
+v3.0–v5.0
+Dua tipe: A (Kewajiban Berjadwal) & B (Komponen Fisik)
+v6.0
+
+Item Anak tidak memiliki status sendiri
+v3.0–v5.0
+Tipe B memiliki status & riwayat status sendiri
+v6.0
+
+BR-55: satu sesi audit satu auditor
+v5.0
+DICABUT — sesi boleh dilanjutkan petugas berbeda (BR-79)
+v6.0
+
+Audit hanya berupa sesi per ruangan
+v1.0–v5.0
+Tiga tingkat: Periode → Sesi Ruangan → Hasil Scan
+v6.0
+
+Temuan audit “ditindaklanjuti terpisah” tanpa kejelasan
+v1.0–v5.0
+Daftar Temuan Audit sebagai modul tersendiri
+v6.0
+
+Audit tidak menghasilkan dokumen apa pun
+v1.0–v5.0
+BA Rekap per periode, TTD Auditor + Inventaris + Romo
+v6.0
+
+Auditor tidak boleh mengubah data aset
+v1.0–v5.0
+Auditor boleh mengubah status aset SAAT audit
+v6.0
+
+Penyusutan hanya satu perhitungan (pembukuan)
+v1.0–v6.0
+Dua jalur paralel: Pembukuan dan Pajak
+v7.0
+
+Nilai residu tidak diatur (dianggap 0)
+v1.0–v6.0
+Residu pembukuan Rp 1; residu pajak Rp 0
+v7.0
+
+Tahun pertama disusutkan penuh (tidak diatur)
+v1.0–v6.0
+Pro-rata bulanan sesuai bulan perolehan
+v7.0
+
+Dashboard menampilkan penurunan nilai buku bulanan & tahunan
+v1.0–v6.0
+Tahunan saja, mengikuti frekuensi perhitungan
+v7.0
+
+Masa manfaat default hanya per kategori (satu jenis)
+v2.0–v6.0
+Dua default per kategori: Umur Ekonomis & Kelompok Pajak
+v7.0
+
+Perlakuan aset bernominal 0 belum diatur
+v1.0–v6.0
+Tidak disusutkan sama sekali
+v7.0
+
+Master Vendor dan Supplier terpisah
+v3.0–v7.0
+Digabung menjadi master Mitra dengan penanda peran
+v8.0
+
+Tanggal perolehan hanya berupa TAHUN
+v1.0–v7.0
+Tiga kolom terpisah: tanggal, bulan, tahun
+v8.0
+
+Seluruh aset wajib difoto tanpa kecuali
+v8.0 awal
+Kewajiban foto mengikuti saklar per kategori
+v8.0 final
+
+Impor Excel hanya untuk migrasi awal
+v2.0–v7.0
+Fitur permanen, wewenang Admin, validasi penuh
+v8.0
+
+Pencatatan aset harus lengkap sekali jalan
+v1.0–v7.0
+Dapat disimpan sebagai draft tanpa membakar nomor aset
+v8.0
+
+Sumber perolehan hanya dua pilihan tanpa data pendukung
+v1.0–v7.0
+Dilengkapi master Donatur dan data pembelian (nota, tanggal, Supplier)
+v8.0
+
+Nilai perolehan hanya satu angka
+v1.0–v7.0
+Harga barang + biaya lain-lain, dijumlah otomatis & dibagi rata
+v8.0
+
+Nomor aset memuat kode lokasi (SY-0102-015-00007-2026)
+v1.0–v8.0
+Kode lokasi dihapus: SY-015-00007-2026
+v9.0
+
+Counter nomor aset per kombinasi Lokasi + Kategori
+v1.0–v8.0
+Counter per Kategori saja
+v9.0
+
+Nomor input massal lintas ruangan tidak berurutan
+v8.0
+Tetap berurutan, karena counter tidak lagi terpecah per lokasi
+v9.0
+
+Pemindahan hanya satu bentuk (permanen, satu per satu)
+v1.0–v8.0
+Empat bentuk: permanen, sementara, massal, antar tenant
+v9.0
+
+Pemindahan tanpa larangan lintas modul
+v1.0–v8.0
+Dilarang saat PO aktif, proses penghapusan, atau tujuan ruangan mati
+v9.0
+
+Alasan pemindahan berupa teks bebas
+v1.0–v8.0
+Dipilih dari Master Alasan Pemindahan
+v9.0
+
+Nomor urut aset 5 digit
+v1.0–v9.0
+6 digit, kapasitas 999.999/kategori
+v9.1
+
+BR-92 tanpa pengecualian (wajib SELURUH temuan tutup total)
+v6.0–v9.0
+Boleh ditutup dengan status “Ditindaklanjuti — Proses Terpisah” (BR-160)
+v9.1
+
+BR-54 tanpa pengecualian (seluruh biaya pemeliharaan tidak menambah nilai buku)
+v1.0–v9.0
+Pengecualian threshold 75% Nilai Perolehan asli dikapitalisasi (BR-150)
+v9.1
+
+Daftar 9 Kategori Induk (draft, belum divalidasi)
+v1.0–v9.1
+14 Kategori Induk & 25 Sub-kategori final, diturunkan dari 647 nama barang riil
+v9.2
+
+Kategori “Alat Kebersihan & Taman”
+v4.0–v9.1
+“Alat Kerja & Taman” — mayoritas alat kebersihan justru dikecualikan BR-16
+v9.2
+
+Kode numerik kategori/lokasi: skema ditetapkan, angka menunggu validasi pengurus
+v9.1
+Angka final ditetapkan: Kategori Induk 010-140, Lokasi Utama 10-70 & 99 (BR-162)
+v9.2
+
+Kapel Adorasi, Pos Security, Goa Maria, Genset, Parkir sebagai lokasi utama (warisan data lama)
+data lama
+Menjadi sub-lokasi dari Gereja (30) dan Outdoor (50)
+v9.2
+
+default_useful_life_years & default_tax_group hanya pada tingkat Kategori Induk
+v7.0–v9.1
+Tersedia juga pada Sub-kategori dan mengungguli nilai Induk (BR-161, DD-17 diperluas)
+v9.2
+
+Pemetaan kategori ke Kelompok Pajak belum ditetapkan
+v7.0–v9.1
+Nilai seed 14 kategori + pengecualian Komputer & Peripheral ditetapkan (FR-17)
+v9.2
+
+Kemungkinan migrasi data dari si.parokisaya.com (OQ-08 terbuka)
+v2.0–v9.1
+Berkas Excel satu-satunya sumber migrasi; sistem lama di luar lingkup migrasi otomatis
+v9.2
+
+Status aset: “8 bawaan + 3 penanda perilaku” tanpa enumerasi
+v4.0–v9.2
+Delapan status & tiga penanda dijabarkan lengkap beserta matriksnya (FR-20, BR-164)
+v9.3
+
+Pengecualian audit & larangan pindah memakai daftar nama status (BR-57, BR-138)
+v4.0–v9.2
+Digerakkan penanda perilaku, sehingga status tambahan Admin ikut berperilaku benar (BR-165)
+v9.3
+
+Aset bernominal 0 tidak menghasilkan apa pun (BR-99) vs nilai buku sebesar residu (BR-100/BR-107)
+v7.0–v9.2
+Aturan tunggal BR-166: keduanya bernilai buku sebesar residu per jalur, tanpa baris penyusutan
+v9.3
+
+Hak Paroki atas data Stasi/Kapel terbaca melekat pada tenant induk (BR-59)
+v1.0–v9.2
+Wajib baris eksplisit user_tenant_roles; satu sesi satu tenant aktif (BR-167)
+v9.3
+
+Jadwal pemeliharaan tanpa aturan, interval, maupun entitas
+v1.0–v9.2
+Konsep terpisah dari Item Anak Tipe A, interval pada tingkat aset (BR-168, DD-47)
+v9.3
+
+Kolom kategori “Perlu Jadwal Maintenance” dianggap menyimpan jadwal
+v4.0–v9.2
+Turun menjadi penanda pengingat pada form input; interval ada di aset
+v9.3
+
+Segmen tahun nomor aset tidak ditetapkan tahun apa
+v1.0–v9.3
+Tahun perolehan, jatuh ke tahun pencatatan bila kosong; tahun perolehan tidak pernah dibaca dari nomor (BR-173)
+v9.4
+
+Rantai prioritas BR-106/BR-161 terbaca sebagai pembacaan berulang saat menghitung
+v7.0–v9.3
+Diselesaikan sekali saat aset dibuat, hasilnya disalin ke aset (BR-171)
+v9.4
+
+Level kepemilikan empat kolom Master Kategori tidak ditetapkan
+v4.0–v9.3
+Tersedia di Kategori Induk maupun Sub-kategori, pewarisan mengikuti BR-161 (BR-174)
+v9.4
+
+Pola interval jadwal pemeliharaan tidak ditetapkan
+v9.3
+Memakai ulang pola Item Anak Tipe A (BR-35), bukan pola tersendiri (BR-169)
+v9.4
+
+Tiga kondisi transaksi bukan-status tanpa pemilik yang tegas
+v9.3
+PO aktif milik Purchase Order, dipinjamkan milik Peminjaman, draft milik Draft Perolehan (BR-170)
+v9.4
+
+Perpindahan antar tenant tanpa catatan bersama
+v1.0–v9.3
+Buku Perpindahan Antar Tenant di Central DB, dengan status Tertahan sebagai jalur pemulihan (BR-175, DD-50)
+v9.4
+
+Central DB hanya berisi data induk
+v1.0–v9.3
+Menerima SATU tabel transaksi (DD-50) sebagai perkecualian tercatat; AD-08 diperluas
+v9.4
+
+Central DB hanya dapat ditulis untuk Buku Perpindahan
+v9.4
+Central DB terbuka untuk ditulis dari konteks tenant, dengan penjagaan BR-179 s/d BR-181 sebagai pengganti penjaga struktural
+v9.5
+
+Mount Central bersifat baca-saja sebagai penjaga keseragaman
+v1.0–v9.4
+Penjaga berpindah dari struktur database ke aturan aplikasi (AD-05, AD-08)
+v9.5
+
+Satuan Hitung diketik bebas (BR-07)
+v1.0–v9.4
+Dipilih dari daftar tertutup (BR-177, DD-51). Pengecualian NFR-01 dicabut
+v9.5
+
+BR-16 tanpa penegak apa pun
+v1.0–v9.4
+Peringatan lunak berbasis kata kunci pada pencatatan tunggal maupun impor (BR-178)
+v9.5
+
+“Tahun tidak masuk akal” pada BR-173 tanpa definisi
+v9.4
+BR-14 ditegaskan sebagai satu-satunya definisi, berlaku pada validasi masukan maupun penerbitan nomor
+v9.5
+
+Baris arsip pada tabel ini memuat contoh nomor aset berformat lama (5 digit, atau memuat kode lokasi). Contoh tersebut historis — format yang berlaku hanya yang tertera pada FR-04.
+11.3 Keputusan Baru pada v9.5
+Seluruhnya menutup temuan Requirement Traceability & Coverage Check (Step 6).
+●  BR-07 DICABUT, digantikan BR-177. Satuan Hitung tidak lagi diketik bebas melainkan dipilih dari daftar tertutup (DD-51 baru). Pertentangan BR-07 ↔ NFR-01 sudah ada sejak v1.0 namun baru terlihat saat penelusuran menyeluruh: Satuan Hitung justru contoh khas field berisiko variasi penulisan, tepat jenis yang NFR-01 wajibkan memakai kosakata terkendali.
+●  BR-16 mendapat penegak (BR-178 baru). Peringatan lunak berbasis kata kunci, bukan larangan, karena penilaian “layak dicatat sebagai aset atau tidak” tidak dapat diotomatiskan sepenuhnya. Berlaku pada pencatatan tunggal maupun impor massal — impor justru jalur paling rawan karena tidak ada mata yang memeriksa satu per satu.
+●  BR-14 ditegaskan sebagai satu-satunya definisi “tahun tidak masuk akal”. Batas yang sama dipakai pada dua saat berbeda: menolak tanggal buruk saat pencatatan, dan mengenali tanggal buruk warisan migrasi saat nomor aset diterbitkan (BR-173). Tidak ada bagian sistem yang boleh menyusun definisi sendiri.
+●  AD-08 diubah mendasar: Central DB terbuka untuk ditulis dari konteks tenant. Rumusan v9.4 yang hanya mengizinkan penulisan Buku Perpindahan tidak berlaku lagi. Ini melepas satu penjaga struktural — sampai v9.4, tidak ada tenant yang secara teknis mampu mengubah data induk bersama, dan itu dijamin oleh database, bukan oleh kode.
+●  Tiga aturan pengganti penjaga yang dilepas. BR-179: kewenangan tulis ditetapkan eksplisit per tabel Central, dan tabel tanpa daftar kewenangan diperlakukan tidak dapat ditulis. BR-180: seluruh penulisan melalui satu gerbang tunggal yang mencatat tenant asal dan pelakunya (DD-52 baru). BR-181: tabel data induk Central mengikuti pola riwayat append-only, agar penulisan keliru dapat ditelusuri dan dikembalikan.
+●  AD-05 diberi catatan. Alasan pemusatan data induk tetap berlaku; yang berpindah adalah penjaganya, dari struktur database ke penegakan aplikasi. Catatan ini sengaja ditulis agar pembaca berikutnya tidak menyimpulkan bahwa alasan pemusatan ikut gugur.
+●  Dua action item lapangan baru: seed daftar Satuan Hitung, dan seed daftar kata kunci barang habis pakai.
+11.4 Keputusan Baru pada v9.4
+Seluruhnya lahir selama Domain & Module Mapping (Step 3 s/d Step 5) dan telah disetujui pemilik proses. Dokumen ini menuliskannya agar keputusan tidak tertinggal di luar naskah.
+●  Segmen tahun nomor aset ditetapkan (BR-173 baru, BR-120 diperjelas). Memakai tahun perolehan; jatuh ke tahun pencatatan bila tahun perolehan kosong atau tidak masuk akal. Konsekuensi yang diterima sadar: nomor aset tidak lagi dapat dibaca sebagai penanda tahun perolehan, sehingga laporan wajib membacanya dari kolom tanggal. Menutup OQ-19.
+●  Aset bernilai namun tak bertahun mulai disusutkan dari tahun pencatatan (BR-176 baru). Melengkapi BR-107 yang hanya mengatur aset tanpa nilai perolehan.
+●  Empat kolom Master Kategori tersedia di dua tingkat (BR-174 baru): Satuan Hitung, Wajib Foto, Perlu Jadwal Maintenance, dan definisi Custom Field. Pewarisannya mengikuti pola BR-161, sehingga sistem hanya memiliki satu aturan pewarisan kolom kategori. Menutup OQ-20.
+●  FR-21 baru: Pengelolaan Pengguna, Role & Akses. Menjabarkan alur pembuatan akun, pemberian role per tenant, pemilihan tenant aktif, pencabutan, serta penegasan bahwa vendor tidak memiliki akun maupun role. Menutup OQ-21.
+●  Klasifikasi finansial disalin sekali saat aset dibuat (BR-171 baru, BR-106 & BR-161 diperjelas). Mengubah nilai default pada master kategori tidak lagi berpengaruh pada aset yang sudah ada. Ini memutus ketergantungan hidup antara penyusutan dan master kategori.
+●  Tombol Penerapan Ulang Klasifikasi Finansial ditetapkan (BR-172 baru): wewenang Admin, lingkup maksimal satu Sub-kategori dengan pratinjau, aset ber-override manual dilewati, hasilnya baris penyesuaian bukan penimpaan riwayat, setiap pelaksanaan tercatat dan Bendahara diberi tahu.
+●  Penanda asal nilai pada aset (DD-49 baru). Konsekuensi paksa dari dua keputusan di atas: tanpa penanda ini, ketentuan “override manual dilewati” mustahil dijalankan karena aset hanya menyimpan angka polos.
+●  Pola interval jadwal pemeliharaan memakai ulang BR-35 (BR-169 baru). Menghindari dua mesin penanggalan berbeda dalam satu sistem. Yang dipakai ulang adalah polanya, bukan entitasnya.
+●  Tiga kondisi transaksi bukan-status mendapat pemilik yang tegas (BR-170 baru). PO aktif dimiliki Purchase Order, penanda dipinjamkan dimiliki Peminjaman, draft dimiliki Draft Perolehan. Pihak lain wajib bertanya kepada pemiliknya, tidak membaca datanya sendiri.
+●  Buku Perpindahan Antar Tenant di Central DB (BR-175, DD-50 baru). Mencatat asal, tujuan, nomor aset kedua sisi, dan status pemulihan. Status Tertahan membuat perpindahan yang gagal separuh jalan terlihat, alih-alih baru ketahuan saat stock opname berikutnya.
+●  AD-08 diperluas. Mount read-only tidak dapat dipakai menulis, sehingga Buku Perpindahan memerlukan jalur tulis tersendiri dari tenant ke Central. Central menerima satu tabel transaksi ini dan tidak menerima yang lain — perkecualian tercatat kedua setelah pembatasan tampilan donatur (BR-151).
+11.5 Keputusan Baru pada v9.3
+Seluruhnya merupakan hasil Development Readiness Check atas v9.2. Empat gap ditemukan menghambat Domain & Module Mapping; keempatnya ditutup di sini.
+●  Master Status Aset dienumerasi — 8 status bawaan (Baik, Rusak Ringan, Rusak Berat, Hilang, Dalam Proses Penghapusan, Dihapus, Dihibahkan, Nonaktif Diganti) dan 3 penanda perilaku (dihitung_aset_aktif, wajib_diaudit, mengunci_transaksi) beserta matriks nilai seed-nya. FR-20 baru, BR-164 baru, DD-46 baru. Sebelumnya keputusan ini ditandai FINAL sejak v4.0 namun isinya tidak pernah tertulis di dokumen mana pun, termasuk v9.0 dan v9.1.
+●  Perilaku berbasis status digerakkan PENANDA, bukan daftar nama (BR-165 baru). BR-57 dan BR-138 direvisi menjadi turunan penanda. Tanpa ini, status tambahan buatan Admin — yang sudah diizinkan sejak v4.0 — tidak akan pernah berperilaku benar.
+●  Penanda mengunci_transaksi dikecualikan dari penghapusan & hibah (BR-165). Tanpa pengecualian ini aset berstatus Hilang atau Rusak Berat terperangkap: tidak dapat dipindahkan sekaligus tidak dapat dikeluarkan dari pembukuan.
+●  BR-137, BR-87, dan BR-147 ditegaskan sebagai KONDISI TRANSAKSI, bukan turunan status. Keberadaan aset dalam PO aktif dan penanda sedang dipinjamkan tetap ortogonal terhadap status, konsisten dengan BR-44.
+●  Aturan tunggal aset tanpa nilai perolehan (BR-166 baru). Nilai 0 dan nilai kosong diperlakukan sama: nilai buku sebesar residu per jalur (Pembukuan Rp 1, Pajak Rp 0), tanpa baris penyusutan, tanpa pengisian mundur. Menutup pertentangan BR-99 ↔ BR-100/BR-107 yang menyentuh ±90% data migrasi. BR-99 dilebur, BR-100 & BR-107 merujuk aturan baru, FR-17 diselaraskan.
+●  Akses lintas tenant lahir dari baris eksplisit user_tenant_roles (BR-167 baru), berlaku seluruh role, satu sesi satu tenant aktif. BR-59 direvisi, BR-81 diperjelas, Section 1.3 dan Section 8 disesuaikan. Konsekuensi yang diterima: tidak ada dashboard maupun laporan agregat lintas tenant dalam satu tampilan.
+●  Jadwal Pemeliharaan Aset ditetapkan sebagai konsep terpisah dari Item Anak Tipe A, dengan interval pada tingkat ASET (BR-168 baru, DD-47 baru). Kolom kategori “Perlu Jadwal Maintenance” turun peran menjadi penanda pengingat pada form input, tidak menyimpan interval. FR-01 dan FR-12 disesuaikan.
+●  DD-48 baru: entitas counter nomor Purchase Order. BR-38 mensyaratkan nomor PO yang di-reset tiap tahun dan dibedakan Rutin/Insidental sejak v3.0, namun entitas counter-nya tidak pernah tercatat pada peta entitas.
+●  Satu PO memuat aset dari satu tenant saja dicatat eksplisit pada FR-13 sebagai konsekuensi paksa AD-04. Sebelumnya hanya tersirat.
+●  Perbaikan dokumentasi murni: rujukan silang rusak pada BR-12 dan DD-34 diperbaiki; FR-16 tahap 10 dan NFR-11 diselaraskan ke BR-92 revisi + BR-160; baris matriks “Kelola master Mitra & Donatur” dipecah dua agar pembatasan BR-152 terbaca langsung; catatan jumlah versi tertinggal pada Skema Database disamakan antara Section 2 dan Section 7.3; urutan baris v9.1/v9.2 pada Section 11.1 dibetulkan; footer dokumen dimutakhirkan.
+●  Tiga item yang memerlukan keputusan baru TIDAK diputus sepihak dan dicatat sebagai OQ-19 (segmen TAHUN pada nomor aset), OQ-20 (level kolom Master Kategori selain penyusutan), dan OQ-21 (FR modul User/Role). Seluruhnya non-blocking.
+11.6 Keputusan Baru pada v9.2
+●  Struktur kategori final ditetapkan dari data inventaris riil: 14 Kategori Induk, 25 Sub-kategori, kode 010-140. Seluruh 647 nama barang unik terpetakan (504 nama/1.180 baris sebagai aset; 143 nama/355 baris dikecualikan; 0 tidak terpetakan). Menutup OQ-05.
+●  Lima Kategori Induk ditambahkan karena data riil menunjukkan kelompok barang bernilai yang tidak tertampung pada 9 kategori v9.1:
+
+Kategori Baru
+Alasan Ditambahkan
+Bukti dari Data
+
+Alat Musik (060)
+Sebelumnya tercampur di Elektronik → Audio. Umur ekonomis dan sifatnya jauh berbeda
+Organ (5), keyboard musik (3), piano (2), clavinova, electone, gitar bass, gitar elektrik, drum
+
+Multimedia & Produksi (050)
+Divisi KOMSOS memiliki peralatan produksi konten yang tidak setara peralatan audio ibadat
+24 nama: kamera, lensa, green screen, softbox, lighting, gimbal, video mixer, camcorder
+
+Tekstil & Perlengkapan (020)
+Perlengkapan kamar pastoran bernilai namun bukan furnitur maupun alat kebersihan habis pakai
+Seprei (4), karpet (5), selimut, sarung bantal
+
+Alat Kesehatan & Keselamatan (100)
+Alat pemadam kebakaran dan alat kesehatan wajib terlacak untuk keperluan keselamatan
+Pemadam kebakaran/PMK (12), tabung PMK (11), kursi roda (7), bed klinik (2), kotak PPPK
+
+Alat Olahraga (120)
+Kelompok kecil namun tidak masuk kategori mana pun
+Alat fitnes (4), ring basket, matras olahraga
+
+●  Kategori “Alat Kebersihan & Taman” diganti nama menjadi “Alat Kerja & Taman”, karena sebagian besar alat kebersihan justru DIKECUALIKAN oleh BR-16, sedangkan yang tersisa berupa peralatan kerja (tangga, bor listrik, mesin jahit, timbangan).
+●  Kode numerik final ditetapkan: Kategori Induk 010-140 (3 digit, kelipatan 10) dan Lokasi Utama 10-70 beserta 99 sebagai placeholder (2 digit, kelipatan 10) — BR-162 baru. Menutup OQ-06.
+●  Kapel Adorasi menjadi sub-lokasi Gereja; Pos Security, Goa Maria, Genset, Parkir Mobil, dan Parkir Motor menjadi sub-lokasi Outdoor.
+●  Placeholder lokasi “Tidak Diketahui” ditetapkan hadir pada dua tingkat: Lokasi Utama 99 sebagai wadah + Ruangan placeholder per tenant sebagai tempat melekatnya aset (BR-159 diperjelas, DD-44 diperluas).
+●  default_useful_life_years & default_tax_group tersedia pada tingkat Sub-kategori, bukan hanya Kategori Induk (BR-161 baru, DD-17 & DD-41 diperluas). Urutan prioritas: Override per aset > Sub-kategori > Kategori Induk (BR-106 diperluas).
+●  Nilai seed umur ekonomis & Kelompok Pajak untuk 14 kategori ditetapkan, beserta satu pengecualian tingkat sub-kategori (Komputer & Peripheral → Kelompok I). Menutup OQ-13 secara penuh; validasi Bendahara dilacak via tax_group_reviewed.
+●  Berkas Excel ditetapkan sebagai satu-satunya sumber migrasi resmi; si.parokisaya.com dinyatakan di luar lingkup migrasi otomatis dan bukan dependency (Section 1.5). Daftar periksa sistem lama menjadi action item non-blocking (Section 9.1). Menutup OQ-08 sebagai keputusan lingkup.
+●  Baris bernama terlalu umum (±190 baris) dilarang diimpor apa adanya menjadi satu Jenis Barang; wajib dipilah manual atau ditahan (BR-163 baru).
+●  Gorden diputuskan sebagai Karakteristik Ruangan (BR-15), bukan aset kategori 020.
+●  Batas kategori 140 Bangunan & Instalasi terhadap BR-15 ditetapkan pada tingkat Jenis Barang saat seeding, tidak diatur sebagai aturan terpisah.
+●  Angka baris per kategori diperlakukan sebagai INDIKATIF, bukan normatif (selisih 1.184 vs 1.180 dan pencatatan ganda kursi roda tidak direkonsiliasi).
+●  Contoh nomor aset & nomor ruangan pada FR-04 diselaraskan ke kode final: SY-070-000015-2026 dan SY-30-10.
+11.7 Keputusan Baru pada v9.1
+●  Kapasitas counter nomor aset dinaikkan 5→6 digit (BR-12 revisi). Menutup OQ-18.
+●  Skema kode numerik Kategori Induk & Lokasi Utama ditetapkan blocked/spaced numbering, kelipatan 10 (menutup OQ-06 sebagian).
+●  Tahun buku penyusutan ditetapkan kalender Januari-Desember (BR-98 diperjelas). Menutup OQ-14.
+●  Biaya pemeliharaan ≥75% Nilai Perolehan asli dikapitalisasi via baris penyesuaian (BR-54 revisi, BR-150 baru). Menutup OQ-11.
+●  Visibilitas Master Donatur di-scope ikut pola BR-59/60 (BR-151 baru). Menutup OQ-15.
+●  Wewenang kelola Master Mitra dibatasi ke Admin Paroki (SY) saja (BR-152 baru). Menutup OQ-01.
+●  PO multi-vendor dikonfirmasi TIDAK diterapkan — tetap satu PO satu vendor. Menutup OQ-03.
+●  Token sesi kerja vendor: idle-timeout 30 hari otomatis + tutup manual Inventaris (BR-153 baru). Menutup OQ-02.
+●  Penandatangan BA Hibah Antar Tenant: Inventaris & Sie Sarpras tenant asal + Romo (BR-154 baru). Menutup OQ-17.
+●  Struktur data Pinjam Antar Tenant: reuse mekanisme Peminjaman Sementara (BR-155 baru), tanpa tabel baru.
+●  Perilaku default Kelompok Pajak: pre-populate dari tabel referensi FR-17 saat seeding (BR-156 baru). Menutup OQ-13 (perilaku default; mapping final tetap action item Bendahara).
+●  Batas Input Massal ditetapkan maksimal 100 unit per submit (BR-157 baru). Menutup OQ-16.
+●  Penerima notifikasi keterlambatan peminjaman: primary Inventaris & Sarpras, CC Sekretariat, opsional Peminjam (BR-158 baru).
+●  Penanganan lokasi rusak pada migrasi: placeholder “Tidak Diketahui” + penanda khusus untuk baris residual gagal cleansing manual (BR-159 baru). Menutup OQ-07.
+●  Status antara “Ditindaklanjuti — Proses Terpisah” pada temuan audit, memenuhi syarat penutupan periode (BR-92 revisi, BR-160 baru). Menutup OQ-12.
+●  Laporan rekap pengeluaran Pemeliharaan & Item Anak Tipe A ditambahkan ke FR-19: PDF ringkasan + XLSX detail. Menutup OQ-04.
+●  Section 7.1 (Peta Letak Entitas) dikoreksi — entri asset_number_counters disinkronkan ke BR-12/13/DD-27 (counter per kategori saja, bukan lokasi+kategori).
+●  Section 7.2 ditambah 12 keputusan entitas baru: DD-34 s/d DD-45 (lihat bagian tersebut).
+11.8 Keputusan Baru pada v9.0
+●  Format nomor aset diubah: kode lokasi dihapus, menjadi SY-015-00007-2026 (BR-130 dan revisi BR-12, BR-13).
+●  Dua jenis pemindahan: Permanen dan Sementara/peminjaman (BR-131, BR-132).
+●  Peminjaman mencatat Peminjam dan tenggat, dengan notifikasi keterlambatan dan penutupan melalui tombol pengembalian (BR-133 s/d BR-135).
+●  Pemindahan massal dengan tujuan boleh berbeda-beda (BR-136).
+●  Larangan pemindahan: PO aktif, proses penghapusan, ruangan tujuan nonaktif (BR-137 s/d BR-139).
+●  Divisi Pengelola tidak ikut berubah saat pemindahan (BR-140).
+●  Alasan pemindahan dari master (BR-141).
+●  Pemindahan saat periode audit ditandai khusus agar tidak menjadi temuan palsu (BR-142).
+●  Koreksi pemindahan melalui baris pembatalan (BR-143).
+●  Pemindahan antar tenant: Pinjam (data tetap) dan Hibah (aset asal ditutup, tenant tujuan mencatat aset baru tertaut) disertai Berita Acara (BR-144 s/d BR-146).
+●  Aset dipinjamkan dikecualikan dari kewajiban scan audit namun wajib ditandai (BR-147).
+●  Master Peminjam dan Master Alasan Pemindahan (BR-141, BR-148).
+●  Dua pertanyaan terbuka baru: OQ-17 (penandatangan BA Hibah Antar Tenant) dan OQ-18 (kapasitas counter per kategori).
+11.9 Keputusan Baru pada v8.0 (arsip)
+●  Status awal aset ditetapkan otomatis “Baik”; seleksi kondisi dilakukan manual sebelum pencatatan (BR-109).
+●  Fitur input massal, dapat menyebar ke ruangan berbeda dengan satu foto bersama (BR-110 s/d BR-112).
+●  Nomor seri boleh dikosongkan (BR-113).
+●  Nilai perolehan = harga barang + biaya lain-lain, dibagi rata bila banyak unit, sisa pembulatan ke aset pertama (BR-114, BR-115).
+●  File invoice disalin per aset; hasil mentah OCR tidak disimpan (BR-116, BR-117).
+●  Tanggal perolehan disimpan sebagai tiga kolom terpisah; bulan kosong dianggap Januari untuk pro-rata (BR-119).
+●  Kewajiban foto mengikuti saklar per kategori (BR-121).
+●  Mekanisme draft yang belum mengambil nomor aset, dengan notifikasi bila menggantung lebih dari sebulan (BR-122, BR-123).
+●  Impor Excel sebagai fitur permanen, wewenang Admin, validasi penuh kecuali foto (BR-124 s/d BR-126).
+●  Master Vendor dan Supplier digabung menjadi master Mitra berpenanda peran (BR-127, BR-128).
+●  Master Donatur, boleh dikosongkan untuk donasi anonim (BR-129).
+●  Dua pertanyaan terbuka baru: OQ-15 (keterlihatan data donatur lintas tenant) dan OQ-16 (batas jumlah input massal).
+11.10 Keputusan Baru pada v7.0 (arsip)
+●  Dua jalur penyusutan paralel: Pembukuan dan Pajak, disimpan sebagai baris terpisah (BR-95).
+●  Nilai residu ditetapkan: Rp 1 untuk pembukuan (nilai memorandum), Rp 0 untuk pajak (BR-96).
+●  Penyusutan tahun pertama dihitung pro-rata bulanan (BR-97).
+●  Eksekusi perhitungan dilakukan awal tahun berikutnya atas tahun buku yang baru berakhir (BR-98).
+●  Aset bernominal 0 / donasi tanpa nilai tidak disusutkan sama sekali (BR-99) — menutup OQ-09.
+●  Pemicu penetapan nilai residu adalah ADA/TIDAKNYA nilai perolehan, bukan tahun perolehan (BR-100).
+●  Nilai perolehan asli tetap disimpan permanen walau nilai buku ditetapkan sebesar residu (BR-101).
+●  Koreksi nilai maupun masa manfaat menghasilkan baris penyesuaian baru, tidak menimpa riwayat (BR-102).
+●  Aset dalam proses penghapusan tetap disusutkan; aset yang dihapus menghasilkan baris penghentian (BR-103, BR-104) — menutup OQ-10.
+●  Nilai buku tersimpan dihitung ulang seketika saat data terkait berubah (BR-105).
+●  Kelompok Pajak memakai default per kategori dengan override per aset (BR-106).
+●  Dua pertanyaan terbuka baru: OQ-13 (pemetaan kategori ke Kelompok Pajak) dan OQ-14 (batas tahun buku Paroki).
+11.11 Keputusan Baru pada v6.0 (arsip)
+●  Item Anak dibagi dua tipe dengan atribut dan perilaku berbeda (BR-31, BR-63 s/d BR-72).
+●  Panduan pemilihan Item Anak vs Custom Field, untuk mencegah dua cara pencatatan atas objek yang sama (BR-72).
+●  Penanda aset “Benda Sendiri / Wadah-Set” dan statistik dua angka (BR-73 s/d BR-75).
+●  Periode Stock Opname sebagai entitas induk audit, dengan aturan penutupan berantai (BR-76, BR-92).
+●  Penanganan enam skenario temuan audit, termasuk penggabungan otomatis temuan bertentangan (BR-82 s/d BR-87).
+●  Verifikasi Item Anak dan Karakteristik Ruangan sebagai bagian dari audit (BR-88 s/d BR-90).
+●  BA Rekap Audit per periode dengan tiga penandatangan (BR-93, BR-94).
+●  Tiga pertanyaan terbuka baru: OQ-10 (penyusutan aset nonaktif), OQ-11 (biaya pemeliharaan bernilai besar), OQ-12 (risiko periode terkunci akibat temuan menggantung).
+Master Requirement Document v9.5 — menggantikan seluruh dokumen requirement sebelumnya (v1.0 s/d v9.4). Dokumen ini adalah sumber tunggal untuk seluruh tahap perancangan berikutnya. Seluruh Open Question tertutup. Revisi Skema Database dilakukan setelah rancangan modul disetujui, bukan sebelumnya. Change Set v9.5 tercatat lengkap di Section 11.3; v9.4 di Section 11.4; v9.3 di Section 11.5.
