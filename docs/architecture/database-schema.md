@@ -1,0 +1,607 @@
+# Database Schema & Relasi — Sistem Inventaris Aset
+
+**Status:** Draft untuk review · 28 Agustus 2026
+**Fase:** Phase 2 — Group A+B (bagian §6 siap-migrasi; §7 dan setelahnya masih desain di atas kertas)
+
+Dokumen ini **belum** menghasilkan migration untuk modul Group C ke atas. Bagian Group C+ ada di sini supaya keputusan Phase 2 tidak menyulitkan modul berikutnya — bukan izin untuk mengimplementasikannya.
+
+## Sumber & Wewenang
+
+| Sumber | Perannya di dokumen ini |
+|---|---|
+| [ADR-0001](../adr/0001-single-database-tenant-isolation.md) | Single database, isolasi via `tenant_id` |
+| [ADR-0002](../adr/0002-one-role-per-tenant.md) | `UNIQUE(user_id, tenant_id)` pada `user_tenant_roles` |
+| [ADR-0003](../adr/0003-laravel-native-tenant-rbac.md) | Rantai `user_tenant_roles → roles → role_permissions → permissions` |
+| [ADR-0006](../adr/0006-mysql-database-engine.md) | MySQL 8.4 / InnoDB |
+| MRD v9.5 §7.1–7.2 (DD-01…DD-52) | Keputusan entitas — **§7.3 skema v2.0 bukan rujukan** |
+| `docs/prd/01`…`13` | Detail kolom, business rule, validasi |
+| AD-03 (MRD v9.5) | Primary key UUID di seluruh tabel |
+
+---
+
+## 1. Prinsip Skema
+
+### 1.1 Satu database, dua kelas tabel
+
+ADR-0001 menghapus batas Central DB vs Tenant DB. Yang tersisa adalah pembedaan **logis**, bukan fisik:
+
+| Kelas | Ciri | Contoh |
+|---|---|---|
+| **Tabel bersama** (dulu "Central") | Tanpa kolom `tenant_id`. Isinya wajib seragam lintas tenant | `master_categories`, `master_statuses`, `master_units`, `mitra`, `donors`, `roles`, `permissions` |
+| **Tabel bertenant** (dulu "Tenant DB") | Wajib kolom `tenant_id`, wajib lewat global scope | `assets`, `locations`, `master_items`, `purchase_orders`, seluruh tabel transaksi/riwayat/audit |
+
+> **Konsekuensi paling mudah terlewat.** Tabel yang dulu hidup di Tenant DB mendapat isolasinya dari koneksi database. Sekarang isolasi itu hilang, jadi **setiap** tabel bertenant wajib punya `tenant_id` yang eksplisit — termasuk tabel yang dulu tidak perlu memikirkannya, seperti `asset_number_counters` dan `po_number_counters` (lihat §8, Isu D-06).
+
+### 1.2 Primary key
+
+AD-03: UUID di seluruh tabel. Di MySQL/InnoDB ini punya biaya yang tidak ada di PostgreSQL — lihat §8, Isu **D-01**. Rekomendasi: **UUIDv7** (terurut waktu), disimpan `CHAR(36)`.
+
+### 1.3 Soft delete dua lapis (DD-05, BR-08)
+
+Seluruh tabel **master** wajib punya keduanya, dan artinya berbeda:
+
+| Kolom | Arti | Akibat |
+|---|---|---|
+| `is_active` (boolean) | Dinonaktifkan — tidak muncul sebagai pilihan baru | Data lama tetap tampil normal |
+| `deleted_at` (timestamp null) | Dibuang | Baris tersembunyi dari daftar, relasi lama tetap terbaca |
+
+Tabel **transaksi/riwayat** tidak punya keduanya — append-only (BR-20).
+
+### 1.4 Append-only (BR-18…BR-22)
+
+Tabel master menyimpan **kondisi terkini saja**. Setiap perubahan lokasi, status, atau nilai buku wajib lewat baris baru di tabel transaksi. Koreksi = **baris pembatalan/penyesuaian**, tidak pernah `UPDATE` atau `DELETE` (BR-143, BR-102, NFR-13).
+
+Tabel append-only tidak boleh punya endpoint update/delete sama sekali (S-04 UI Blueprint).
+
+### 1.5 Konvensi kolom
+
+| Aspek | Ketentuan |
+|---|---|
+| Nama tabel | `snake_case`, jamak, Inggris — mengikuti nama di MRD §7.1 |
+| PK | `id` CHAR(36) UUIDv7 |
+| FK | `<entitas>_id` |
+| Uang | `DECIMAL(18,2)` — **tidak pernah** FLOAT/DOUBLE |
+| Path berkas | `VARCHAR(512)`, path relatif (DD-06, NFR-07) |
+| Boolean | `TINYINT(1)` |
+| Jejak pelaku | `created_by`, `updated_by` → `users.id` |
+| Charset | `utf8mb4` / `utf8mb4_0900_ai_ci` |
+| Timestamp | `created_at`, `updated_at`; tabel append-only cukup `created_at` |
+
+---
+
+## 2. ERD — A. Identitas, Tenant & Akses (Phase 2)
+
+```mermaid
+erDiagram
+    tenants ||--o{ user_tenant_roles : "diberikan pada"
+    users ||--o{ user_tenant_roles : "memegang"
+    roles ||--o{ user_tenant_roles : "dipakai"
+    roles ||--o{ role_permissions : "punya"
+    permissions ||--o{ role_permissions : "diberikan ke"
+    users ||--o{ user_tenant_role_events : "subjek"
+    tenants ||--o{ user_tenant_role_events : "lingkup"
+    users ||--o{ user_tenant_role_events : "pelaku"
+
+    tenants {
+        char36 id PK
+        varchar code UK "SY, JP, AG"
+        varchar name
+        enum type "paroki|kapel|stasi"
+        varchar color_token "warna identitas K-03"
+        tinyint is_active
+        timestamp deleted_at
+    }
+    users {
+        char36 id PK
+        varchar name
+        varchar email UK
+        varchar password
+        tinyint is_active "nonaktifkan akun, FR-21"
+        timestamp deleted_at "hapus user TIDAK tersedia"
+    }
+    roles {
+        char36 id PK
+        varchar code UK "admin|inventaris|sarpras|bendahara|sekretariat|romo|auditor"
+        varchar name
+        tinyint is_system "7 role bawaan, tidak bisa dihapus"
+    }
+    permissions {
+        char36 id PK
+        varchar code UK "asset.view, audit.execute, po.upload-signed"
+        varchar group_name
+        varchar description
+    }
+    role_permissions {
+        char36 role_id PK
+        char36 permission_id PK
+    }
+    user_tenant_roles {
+        char36 id PK
+        char36 user_id FK "UNIQUE bersama tenant_id"
+        char36 tenant_id FK
+        char36 role_id FK
+        timestamp granted_at
+        char36 granted_by FK
+    }
+    user_tenant_role_events {
+        char36 id PK
+        char36 user_id FK
+        char36 tenant_id FK
+        char36 role_id FK
+        enum event "granted|revoked|reactivated|role_changed"
+        char36 actor_id FK
+        timestamp created_at
+    }
+```
+
+**Aturan yang mengikat di sini:**
+
+| Aturan | Wujud di skema |
+|---|---|
+| ADR-0002 — satu role per tenant | `UNIQUE(user_id, tenant_id)` pada `user_tenant_roles` |
+| BR-167 — tidak ada pewarisan tenant | Tidak ada FK `tenants.parent_id`. Hierarki Paroki→Stasi/Kapel **tidak** ada di skema akses |
+| FR-21 — hapus pengguna tidak tersedia | Tidak ada endpoint destroy; `deleted_at` hanya untuk keadaan luar biasa |
+| ADR-0003 — riwayat role | `user_tenant_role_events` append-only; re-grant mengaktifkan kembali baris `user_tenant_roles` yang sama, sehingga riwayat harus di tabel terpisah |
+| ADR-0003 — ability domain, bukan screen | `permissions.code` berisi kapabilitas (`asset.view`), **bukan** ID screen (`SCR-C01`) |
+
+---
+
+## 3. ERD — B. Master Data
+
+```mermaid
+erDiagram
+    master_categories ||--o{ master_categories : "L1 induk dari L2"
+    master_categories ||--o{ category_custom_fields : "mendefinisikan"
+    master_units ||--o{ master_categories : "satuan hitung"
+    master_categories ||--o{ master_items : "L3 di bawah L2"
+    tenants ||--o{ master_items : "milik"
+    tenants ||--o{ locations : "milik"
+    locations ||--o{ locations : "Lokasi Utama induk Ruangan"
+    locations ||--o{ location_characteristics : "punya"
+    location_characteristics ||--o{ location_characteristic_histories : "riwayat"
+    tenants ||--o{ divisions : "milik"
+    tenants ||--o{ borrowers : "milik"
+    tenants ||--o{ master_transfer_reasons : "milik"
+    tenants ||--o{ master_work_types : "milik"
+```
+
+| Tabel | Kelas | Kolom kunci | Dasar |
+|---|---|---|---|
+| `master_categories` | Bersama | `parent_id` (self, NULL=L1), `code` CHAR(3) hanya L1, `level` 1\|2, `master_unit_id`, `requires_photo`, `default_useful_life_years`, `default_tax_group`, `tax_group_reviewed`, `needs_maintenance_schedule` | BR-03, BR-162, BR-174, DD-17, DD-41 |
+| `category_custom_fields` | Bersama | `master_category_id`, `name`, `data_type`, `is_required`, `sort_order` | FR-02, DD-03 |
+| `master_units` | Bersama | `code`, `name` — daftar tertutup | BR-177, DD-51 |
+| `master_statuses` | Bersama | `name`, **`dihitung_aset_aktif`**, **`wajib_diaudit`**, **`mengunci_transaksi`** (3× NOT NULL), `is_system` | BR-164, BR-165, DD-46 |
+| `mitra` | Bersama | `name`, `role_flag` (supplier\|vendor\|keduanya), `work_category`, `bank_account`, `pic_*`, `address` | DD-20, BR-127, BR-152 |
+| `donors` | Bersama | `name`, `phone` null, `address` null | DD-21, BR-129 |
+| `notification_settings` | Bersama | `channel`, `config` JSON, `recipients` | NFR-10, DD-43 |
+| `master_items` | **Bertenant** | `tenant_id`, `master_category_id` (L2), `name` | BR-10, L3 |
+| `locations` | **Bertenant** | `tenant_id`, `parent_id` (self), `level` (utama\|ruangan), `code`, `room_number`, `photo_path`, `qr_url` | FR-03, BR-162 |
+| `location_characteristics` | **Bertenant** | `location_id`, `name`, `quantity`, `unit`, `notes` | BR-15, DD-09 |
+| `location_characteristic_histories` | **Bertenant, append-only** | `before_json`, `after_json`, `changed_by`, `created_at` | BR-22, DD-09 |
+| `divisions` | **Bertenant** | `tenant_id`, `name` | BR-62 |
+| `borrowers` | **Bertenant** | `tenant_id`, `name`, `institution`, `phone`, `address` (semua wajib) | BR-148, DD-30, DD-40 |
+| `master_transfer_reasons` | **Bertenant** | `tenant_id`, `name` | BR-141, DD-31 |
+| `master_work_types` | **Bertenant** | `tenant_id`, `name` | BR-06 |
+
+> **Catatan pewarisan (BR-174, BR-161).** `master_unit_id`, `requires_photo`, `needs_maintenance_schedule`, `default_useful_life_years`, `default_tax_group` ada di baris L1 **dan** L2. Nilai L2 yang terisi mengungguli L1. Sistem hanya punya **satu** aturan pewarisan kolom kategori — jangan buat aturan kedua.
+
+> **Catatan `locations.code`.** Deret kode Lokasi Utama bersifat **global lintas tenant** (10 Sekretariat SY, 60 Menganti AG, 70 Kapel JP, 99 placeholder untuk semua). Jadi `UNIQUE(code)` untuk baris level Utama — bukan `UNIQUE(tenant_id, code)`. Kode 99 dipakai bersama semua tenant, sehingga placeholder Ruangan di bawahnya tetap per tenant (DD-44).
+
+---
+
+## 4. ERD — C. Aset & Turunannya
+
+```mermaid
+erDiagram
+    tenants ||--o{ assets : "milik"
+    master_items ||--o{ assets : "jenis barang L3"
+    master_categories ||--o{ assets : "kategori tersalin"
+    locations ||--o{ assets : "ruangan saat ini"
+    divisions ||--o{ assets : "divisi pengelola"
+    master_statuses ||--o{ assets : "status terkini"
+    mitra ||--o{ assets : "supplier pembelian"
+    donors ||--o{ assets : "donatur"
+    assets ||--o| assets : "penggantian / hibah antar tenant"
+
+    assets ||--o{ asset_custom_field_values : "nilai custom field"
+    category_custom_fields ||--o{ asset_custom_field_values : "definisi"
+    assets ||--o{ asset_status_histories : "riwayat status"
+    assets ||--o{ asset_child_items : "item anak A & B"
+    asset_child_items ||--o{ asset_child_item_histories : "riwayat"
+    assets ||--o| asset_maintenance_schedules : "jadwal pemeliharaan"
+    assets ||--o{ asset_photos : "foto"
+
+    asset_number_counters }o--|| master_categories : "counter per kategori"
+    asset_drafts }o--|| tenants : "belum bernomor"
+    import_batches }o--|| tenants : "riwayat impor"
+```
+
+### 4.1 `assets` — tabel inti
+
+| Kelompok | Kolom | Dasar |
+|---|---|---|
+| Identitas | `id`, `tenant_id`, `asset_number` (`SY-070-000015-2026`), `master_item_id`, `master_category_id`, `name_note` (teks bebas terpisah) | BR-01, BR-11, FR-04 |
+| Penempatan | `location_id` (ruangan), `division_id` | BR-19, BR-140 |
+| Kondisi | `master_status_id`, `is_on_loan` (penanda terpisah dari status) | DD-33, BR-132 |
+| Bentuk | `unit_type` (benda_sendiri \| wadah_set) | BR-73, DD-12 |
+| Tanggal perolehan | **`acquired_day`, `acquired_month`, `acquired_year`** — tiga kolom, bukan satu DATE | **DD-23**, BR-119 |
+| Nilai | `purchase_price`, `other_costs`, `acquisition_value` (jumlah), `book_value_accounting`, `book_value_tax` | DD-18, DD-24, BR-114/115 |
+| Klasifikasi finansial | `useful_life_years`, `tax_group`, **`useful_life_source`**, **`tax_group_source`** (default_kategori \| override_manual) | **DD-49**, BR-171, BR-172 |
+| Pembelian | `acquisition_source` (pembelian \| donasi), `invoice_number`, `purchase_date`, `mitra_id`, `donor_id` | DD-21, DD-22 |
+| Penaut | `replaced_by_asset_id`, `origin_asset_number` (teks, aset asal tenant lain) | BR-29, **DD-32**, BR-145 |
+| Penanda migrasi | `imported_without_photo`, `location_needs_verification` | DD-26, **DD-44** |
+| Jejak | `created_by`, `updated_by`, `created_at`, `updated_at` | — |
+
+**Index yang wajib ada:**
+
+```sql
+UNIQUE (asset_number)
+INDEX  (tenant_id, master_status_id)
+INDEX  (tenant_id, location_id)
+INDEX  (tenant_id, master_category_id)
+INDEX  (tenant_id, is_on_loan)
+```
+
+> **`master_category_id` sengaja disalin ke `assets`** meski bisa diturunkan lewat `master_item_id → master_categories`. Alasannya nomor aset memuat kode kategori dan bersifat permanen (BR-12/BR-130) — kategori aset **tidak boleh** ikut berubah bila Jenis Barang dipetakan ulang di kemudian hari.
+
+> **`useful_life_years` dan `tax_group` juga sengaja disalin** dari kategori, sekali saat aset dibuat (BR-171). Aset **tidak pernah** membaca ulang master kategori. Tanpa `*_source`, BR-172 (Penerapan Ulang Klasifikasi Finansial) mustahil dijalankan — sistem tidak bisa membedakan angka warisan default dari angka yang sengaja diketik petugas (DD-49).
+
+### 4.2 Tabel pendukung aset
+
+| Tabel | Kolom kunci | Dasar |
+|---|---|---|
+| `asset_custom_field_values` | `asset_id`, `category_custom_field_id`, `value` | DD-03 |
+| `asset_photos` | `asset_id`, `path`, `is_primary` | NFR-03, DD-06 |
+| `asset_status_histories` | `asset_id`, `from_status_id`, `to_status_id`, `source_type`+`source_id` (transaksi pemicu), `changed_by`, `created_at` | BR-21, **DD-04** (partisi per tahun — lihat Isu D-02) |
+| `asset_child_items` | `asset_id`, `type` (A\|B), `name`; **Tipe A**: `interval_type`, `interval_value`, `interval_basis` (tenggat\|tanggal), `due_date`, `paid_date`, `next_due_date`; **Tipe B**: `quantity`, `unit`, `master_status_id` | **DD-07**, BR-31, BR-35, BR-63 |
+| `asset_child_item_histories` | `asset_child_item_id`, `type`, riwayat penuntasan (A) / perubahan status (B) | **DD-08**, BR-65 |
+| `asset_maintenance_schedules` | `asset_id`, `interval_type`, `interval_value`, `interval_basis`, `last_maintained_at`, `next_due_at` | **DD-47**, BR-168, BR-169 |
+| `asset_number_counters` | `tenant_id`, `master_category_id`, `last_number` — **row lock** | BR-12/13, **DD-02**, DD-27, NFR-06 |
+| `asset_drafts` | Struktur terpisah, tanpa `asset_number`/QR; `payload` + kolom terstruktur, `created_by`, `created_at` | **DD-25**, BR-122/123 |
+| `import_batches` | `tenant_id`, `filename`, `executed_by`, `rows_ok`, `rows_failed`, `failure_report` | BR-124–126, NFR-15 |
+
+> **`asset_child_items` satu tabel dua tipe (DD-07).** Kolom jadwal hanya terisi Tipe A, kolom jumlah & status hanya terisi Tipe B. Ini keputusan sadar di MRD — jangan pecah jadi dua tabel tanpa ADR baru. Konsekuensinya: kolom-kolom itu semua `NULL`-able, dan validasi kelengkapan per tipe hidup di application layer, bukan di constraint.
+
+---
+
+## 5. ERD — D. Transaksi, PO, Penyusutan, Audit
+
+```mermaid
+erDiagram
+    assets ||--o{ asset_transfers : "pemindahan"
+    assets ||--o{ asset_loans : "peminjaman"
+    assets ||--o{ asset_maintenances : "pemeliharaan"
+    assets ||--o{ asset_disposals : "penghapusan / hibah"
+    assets ||--o{ asset_replacements : "penggantian"
+    assets ||--o{ asset_depreciations : "penyusutan"
+    locations ||--o{ asset_transfers : "asal / tujuan"
+    master_transfer_reasons ||--o{ asset_transfers : "alasan"
+    borrowers ||--o{ asset_loans : "peminjam"
+    stock_opname_periods ||--o{ asset_transfers : "penanda pindah saat audit"
+
+    mitra ||--o{ purchase_orders : "vendor"
+    purchase_orders ||--o{ purchase_order_items : "detail"
+    purchase_orders ||--o{ work_sessions : "sesi kerja"
+    work_sessions ||--o{ asset_maintenances : "record"
+    work_sessions ||--o{ vendor_status_proposals : "usulan status"
+    vendor_status_proposals ||--o{ follow_up_items : "tindak lanjut"
+    master_work_types ||--o{ asset_maintenances : "jenis pekerjaan"
+    po_number_counters }o--|| tenants : "counter"
+
+    stock_opname_periods ||--o{ audit_sessions : "per ruangan"
+    audit_sessions ||--o{ asset_audit_logs : "hasil scan"
+    locations ||--o{ audit_sessions : "ruangan"
+    stock_opname_periods ||--o{ audit_findings : "temuan"
+    audit_findings ||--o| audit_findings : "penggabungan temuan bertentangan"
+```
+
+### 5.1 Pemindahan & peminjaman
+
+| Tabel | Kolom kunci | Dasar |
+|---|---|---|
+| `asset_transfers` | `asset_id`, `from_location_id`, `to_location_id`, `transfer_type` (permanen\|sementara), `master_transfer_reason_id`, `during_audit_period` + `stock_opname_period_id`, **`is_cancellation`** + `cancels_transfer_id`, `created_by` | **DD-28**, BR-142, BR-143 |
+| `asset_loans` | `asset_id`, `borrower_id`, `loan_date`, `planned_return_date`, `actual_return_date`, `returned_by_name`, `is_overdue` | **DD-29**, BR-133–135 |
+
+> Koreksi pemindahan keliru = **baris pembatalan baru** (`is_cancellation = 1` menunjuk baris asal), bukan `DELETE` (BR-143).
+
+### 5.2 Purchase Order & pemeliharaan
+
+| Tabel | Kolom kunci | Dasar |
+|---|---|---|
+| `purchase_orders` | `tenant_id`, `po_number`, `po_type` (rutin\|insidental), `mitra_id`, `status` (draft\|terbit\|dalam_pengerjaan\|selesai\|ditutup\|dibatalkan), `signed_scan_path`, `payment_status`, `invoice_path` | FR-13, BR-36–38 |
+| `purchase_order_items` | `purchase_order_id`, `asset_id`, `unit_price`, `quantity`, `total_price` | **DD-10** |
+| `po_number_counters` | `tenant_id`, `po_type`, `year`, `last_number` — row lock, **reset tiap tahun** | **DD-48**, BR-38 |
+| `work_sessions` | `purchase_order_id`, `spk_number`, `token_hash`, `token_expires_at`, **`last_activity_at`**, `opened_by`, `closed_at` | **DD-11**, **DD-38**, BR-39–42, BR-153 |
+| `asset_maintenances` | `asset_id`, `work_session_id` (null bila mandiri), `master_work_type_id`, `started_at`, `finished_at` (**per aset**), `cost`, `condition_note`, `photo_before_path`, `photo_after_path`, `is_urgent` | BR-50, BR-49, BR-51, **DD-35** |
+| `vendor_status_proposals` | `work_session_id`, `asset_id`, `proposed_status_id`, `decision` (menunggu\|disetujui\|ditolak), `decided_by` | BR-43, BR-45, FR-15 |
+| `follow_up_items` | `vendor_status_proposal_id`, `asset_id`, `status`, `closed_by`, `closed_note` | FR-15 |
+
+### 5.3 Penghapusan, hibah, penggantian
+
+| Tabel | Kolom kunci | Dasar |
+|---|---|---|
+| `asset_disposals` | `asset_id`, `disposal_type` (penghapusan\|hibah), `reason`, `ba_status` (draft\|final), `ba_number`, `ba_scan_path`, **4 penandatangan** (pelaksana, inventaris, sarpras, romo) — hibah antar tenant memakai 3 penandatangan tenant asal | BR-24–28, **DD-39**, BR-154 |
+| `asset_replacements` | `old_asset_id`, `new_asset_id`, `replaced_at`, `reason` | BR-29 |
+
+### 5.4 Penyusutan
+
+| Kolom | Isi | Dasar |
+|---|---|---|
+| `asset_id`, `fiscal_year` | Aset + tahun buku (Jan–Des) | BR-98 |
+| **`track`** | `pembukuan` \| `pajak` — 1 aset = 2 baris/tahun | **DD-15**, BR-95 |
+| **`row_type`** | `normal` \| `penyesuaian` \| `penghentian` | **DD-16**, BR-102 |
+| `opening_value`, `depreciation_amount`, `closing_value`, `useful_life_applied` | Angka per baris | FR-17 tahap 5 |
+| `residual_value` | Rp 1 (pembukuan) / Rp 0 (pajak) | BR-96 |
+| `ba_number`, `stopped_at`, `remaining_book_value` | Hanya baris `penghentian` | BR-104 |
+| `adjustment_reason`, `adjusts_depreciation_id` | Hanya baris `penyesuaian` | BR-102, BR-150, BR-172 |
+
+> **DD-19 — keunikan bukan lagi (aset + tahun buku).** Satu aset di satu tahun buku bisa punya baris pembukuan, baris pajak, **dan** beberapa baris penyesuaian. Constraint uniknya tidak sesederhana kelihatannya — lihat Isu **D-03**.
+
+### 5.5 Audit tiga tingkat (DD-13)
+
+| Tabel | Kolom kunci | Dasar |
+|---|---|---|
+| `stock_opname_periods` | `tenant_id`, `name`, `status` (berjalan\|ditutup), `opened_by`, `closed_at`, `ba_scan_path` | BR-76, BR-92 |
+| `stock_opname_period_rooms` | `stock_opname_period_id`, `location_id` — daftar ruangan wajib diaudit, dipilih **manual** | BR-76 |
+| `audit_sessions` | `stock_opname_period_id`, `location_id`, `auditor_id`, `started_at`, `closed_at`, `status` (berjalan\|tergantung\|ditutup) | BR-77–80 |
+| `asset_audit_logs` | `audit_session_id`, `asset_id`, `scanned_at`, `result`, `note` | BR-82 |
+| `audit_findings` | `stock_opname_period_id`, `asset_id` null, `finding_type`, `note`, **`merged_into_finding_id`**, `status` (terbuka\|ditutup\|**ditindaklanjuti_proses_terpisah**), `related_transaction_type`+`related_transaction_id`, `closed_by`, `closed_note` | **DD-14**, **DD-45**, BR-84, BR-160, NFR-11/12 |
+
+### 5.6 Lintas tenant
+
+| Tabel | Kelas | Kolom kunci | Dasar |
+|---|---|---|---|
+| `inter_tenant_transfers` (Buku Perpindahan) | **Bersama** | `transfer_number`, `type` (hibah\|pinjam\|pengembalian), `from_tenant_id`, `to_tenant_id`, `from_asset_number`, `to_asset_number` (kosong sampai langkah 2), **`from_room_text`, `to_room_text`** (teks, bukan FK), `status`, tanggal & pelaku tiap langkah, `document_path`, `note` | **DD-50**, BR-175 |
+| `central_write_logs` (Jejak Penulisan) | **Bersama** | `tenant_id` asal, `actor_id`, `table_name`, `record_id`, `written_at` | **DD-52**, BR-180 |
+
+> Kedua tabel ini lahir dari asumsi multi-database. Di bawah ADR-0001 dasarnya berubah — lihat Isu **D-04** dan **D-05**.
+
+---
+
+## 6. Phase 2 — Tabel yang Boleh Dibuat Sekarang
+
+Tujuh tabel. Tidak ada tabel Group C+ dalam daftar ini.
+
+### 6.1 `tenants`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `id` | CHAR(36) | PK, UUIDv7 |
+| `code` | VARCHAR(8) | UNIQUE — `SY`, `JP`, `AG` |
+| `name` | VARCHAR(150) | NOT NULL |
+| `type` | ENUM | `paroki`, `kapel`, `stasi` |
+| `color_token` | VARCHAR(32) | Identitas warna tenant (K-03) — token, bukan hex mentah |
+| `is_active` | TINYINT(1) | default 1 |
+| `deleted_at` | TIMESTAMP NULL | DD-05 |
+| `created_at` / `updated_at` | TIMESTAMP | |
+
+Seed: 3 baris. **Tanpa** kolom `parent_id` — BR-167 melarang pewarisan hak dari hierarki tenant, dan menaruh kolom itu di skema mengundang orang menulis query yang mewarisi.
+
+### 6.2 `users`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `id` | CHAR(36) | PK |
+| `name` | VARCHAR(150) | NOT NULL |
+| `email` | VARCHAR(191) | UNIQUE |
+| `email_verified_at` | TIMESTAMP NULL | bawaan Laravel |
+| `password` | VARCHAR(255) | Akun dibuat Admin — **tidak ada registrasi publik** (FR-21) |
+| `is_active` | TINYINT(1) | Nonaktifkan akun = cabut seluruh akses sekaligus |
+| `remember_token` | VARCHAR(100) | |
+| `deleted_at` | TIMESTAMP NULL | Hapus pengguna **tidak tersedia** di UI |
+
+Migration bawaan Laravel diubah: PK jadi UUID, tambah `is_active` dan `deleted_at`.
+
+### 6.3 `roles`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `id` | CHAR(36) | PK |
+| `code` | VARCHAR(50) | UNIQUE — `admin`, `inventaris`, `sarpras`, `bendahara`, `sekretariat`, `romo`, `auditor` |
+| `name` | VARCHAR(100) | Label bahasa Indonesia |
+| `is_system` | TINYINT(1) | 1 untuk ketujuh role bawaan — tidak dapat dihapus |
+| `deleted_at` | TIMESTAMP NULL | |
+
+Tepat 7 baris seed. Penambahan role di luar lingkup sistem (FR-21 Batasan).
+
+### 6.4 `permissions`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `id` | CHAR(36) | PK |
+| `code` | VARCHAR(80) | UNIQUE — kapabilitas domain: `asset.view`, `audit.execute`, `po.upload-signed` |
+| `group_name` | VARCHAR(50) | Pengelompokan untuk UI kelola role |
+| `description` | VARCHAR(255) | |
+
+~30 baris untuk mulai. **Bukan ratusan, dan bukan ID screen** (ADR-0003).
+
+### 6.5 `role_permissions`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `role_id` | CHAR(36) | FK → `roles`, ON DELETE CASCADE |
+| `permission_id` | CHAR(36) | FK → `permissions`, ON DELETE CASCADE |
+
+`PRIMARY KEY (role_id, permission_id)`. Tanpa kolom `id` sendiri.
+
+### 6.6 `user_tenant_roles`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `id` | CHAR(36) | PK |
+| `user_id` | CHAR(36) | FK → `users` |
+| `tenant_id` | CHAR(36) | FK → `tenants` |
+| `role_id` | CHAR(36) | FK → `roles` |
+| `granted_at` | TIMESTAMP | |
+| `granted_by` | CHAR(36) | FK → `users` |
+
+```sql
+UNIQUE KEY uq_user_tenant (user_id, tenant_id)   -- ADR-0002
+INDEX      idx_tenant_role (tenant_id, role_id)
+```
+
+Constraint `UNIQUE(user_id, tenant_id)` adalah wujud ADR-0002 di database. Ia yang membuat kalimat MRD Section 8 *"Cabut satu role → akses pengguna ke tenant tersebut hilang"* benar secara harfiah.
+
+### 6.7 `user_tenant_role_events`
+
+| Kolom | Tipe | Ketentuan |
+|---|---|---|
+| `id` | CHAR(36) | PK |
+| `user_id` | CHAR(36) | FK → `users` |
+| `tenant_id` | CHAR(36) | FK → `tenants` |
+| `role_id` | CHAR(36) | FK → `roles` — role yang terlibat pada peristiwa itu |
+| `event` | ENUM | `granted`, `revoked`, `reactivated`, `role_changed` |
+| `actor_id` | CHAR(36) | FK → `users` — pelaku |
+| `note` | VARCHAR(255) | |
+| `created_at` | TIMESTAMP | **Tanpa `updated_at`** — append-only |
+
+Tanpa tabel ini, pemberian ulang role akan mengaktifkan kembali baris `user_tenant_roles` yang sama dan riwayat lama hilang — padahal SCR-M04 membutuhkannya (ADR-0003).
+
+### 6.8 Yang TIDAK dibuat di Phase 2
+
+`assets`, `locations`, `master_categories`, `master_statuses`, dan seluruh tabel Group C ke atas. Dashboard dan Tugas Saya mengambil datanya dari **fixture provider** (ADR-0004), bukan dari tabel domain.
+
+---
+
+## 7. Isu Desain yang Perlu Keputusan
+
+Delapan hal di bawah ini akan menggigit kalau diputuskan asal. Enam di antaranya lahir langsung dari perpindahan PostgreSQL → MySQL dan multi-DB → single-DB.
+
+### D-01 · Bentuk UUID pada InnoDB
+
+AD-03 mewajibkan UUID, ADR-0006 memilih MySQL. InnoDB menyimpan tabel **berurutan menurut primary key** (clustered index). UUIDv4 yang acak berarti setiap INSERT jatuh di posisi acak — halaman terpecah, indeks membengkak, tulis melambat seiring tabel membesar. PostgreSQL tidak begini karena heap-nya tidak clustered.
+
+| Opsi | Kelebihan | Kekurangan | Saran |
+|---|---|---|---|
+| **UUIDv7 CHAR(36)** | Terurut waktu → INSERT selalu di ujung, tidak ada page split. Terbaca mata saat debug. Didukung `Str::uuid7()` | 36 byte per PK, ikut ke setiap secondary index | **Pakai ini.** Biaya ruang jauh lebih murah daripada biaya page split |
+| UUIDv4 CHAR(36) | Paling tidak dapat ditebak | Page split parah di `assets`, `asset_status_histories`, `asset_audit_logs` — tabel yang justru paling banyak baris | Hindari |
+| UUIDv7 BINARY(16) | Paling irit ruang & indeks | Tidak terbaca tanpa konversi; setiap query manual perlu `HEX()`; error message jadi sulit dilacak | Hanya bila nanti terbukti ruang jadi masalah |
+| BIGINT auto-increment | Tercepat, terkecil | **Melanggar AD-03**, dan ID mudah ditebak — di sistem multi-tenant itu risiko nyata | Butuh ADR baru bila mau |
+
+### D-02 · Partisi riwayat status per tahun (DD-04, NFR-08)
+
+MySQL punya dua batasan keras yang tidak ada di PostgreSQL:
+
+1. **Setiap unique/primary key pada tabel terpartisi wajib memuat kolom partisi.** PK `id` saja tidak cukup — harus `(id, tahun)`.
+2. **Foreign key tidak didukung sama sekali pada tabel InnoDB terpartisi.** `asset_status_histories.asset_id` tidak bisa jadi FK.
+
+| Opsi | Kelebihan | Kekurangan | Saran |
+|---|---|---|---|
+| **Tunda partisi, siapkan kolomnya** | Tabel tetap punya FK dan PK normal. Kolom `fiscal_year` diisi sejak awal, jadi partisi bisa ditambahkan nanti tanpa migrasi data | NFR-08 belum benar-benar terpenuhi hari ini | **Pakai ini.** Volume 1.635 aset × beberapa perubahan status per tahun tidak akan menyentuh batas performa dalam beberapa tahun. Partisi sekarang membuang FK tanpa imbalan |
+| Partisi sekarang | NFR-08 terpenuhi harfiah | Kehilangan seluruh FK di tabel riwayat terbesar; PK jadi komposit; Eloquent perlu penyesuaian | Hanya bila ada target volume konkret |
+| Ganti dengan index + arsip tahunan | Tanpa batasan MySQL apa pun | Bukan partisi — perlu catatan deviasi terhadap NFR-08 | Alternatif jujur bila partisi ditolak permanen |
+
+> Apa pun pilihannya, **isi `fiscal_year` sejak baris pertama**. Menambahkannya belakangan berarti backfill jutaan baris.
+
+### D-03 · Keunikan baris penyusutan (DD-19)
+
+Aturannya: satu aset per tahun buku boleh punya **satu** baris `normal` per jalur, tapi **banyak** baris `penyesuaian`, plus satu baris `penghentian`. PostgreSQL menyelesaikan ini dengan partial unique index (`WHERE row_type = 'normal'`). **MySQL tidak punya partial index.**
+
+| Opsi | Kelebihan | Kekurangan | Saran |
+|---|---|---|---|
+| **Generated column + unique index** | Ditegakkan database. `uniq_key` = `CONCAT(asset_id,'-',fiscal_year,'-',track)` bila `row_type='normal'`, selain itu NULL — MySQL mengabaikan NULL di unique index | Kolom tambahan yang perlu dijelaskan ke pembaca skema berikutnya | **Pakai ini.** Satu-satunya cara menegakkannya di level database |
+| Validasi di application layer saja | Skema bersih | Baris ganda bisa lolos lewat seeder, impor, atau job tahunan yang jalan dua kali — dan penyusutan ganda adalah kesalahan yang mahal untuk ditemukan | Tidak cukup sendirian |
+| `sequence_no` di unique key | Sederhana | Tidak mencegah dua baris `normal` — hanya membuatnya legal | Tidak menyelesaikan masalah |
+
+### D-04 · `inter_tenant_transfers` — dasar rancangannya berubah
+
+DD-50 menyimpan ruangan asal/tujuan **sebagai teks** dengan alasan eksplisit: *"agar buku ini tetap terbaca meski salah satu tenant DB tidak terjangkau"*. Di bawah ADR-0001 hanya ada satu database — keadaan "tenant DB tidak terjangkau" tidak bisa terjadi lagi. ADR-0001 juga menyatakan BR-175/DD-50 **"kini terpenuhi by construction"**: hibah antar tenant tinggal `UPDATE assets.tenant_id`.
+
+| Opsi | Kelebihan | Kekurangan | Saran |
+|---|---|---|---|
+| **Pertahankan tabel, ubah alasannya jadi jejak audit** | Buku perpindahan tetap ada sebagai catatan resmi lintas tenant, dengan status berjenjang (Diajukan → Ditutup di Asal → Terbit di Tujuan → Selesai) yang memang diminta BR-175 | Kolom ruangan-sebagai-teks jadi tidak beralasan — sebaiknya jadi FK biasa | **Pakai ini**, tapi tulis ADR pendek: FK menggantikan teks, alasan tabel berubah dari "ketahanan lintas DB" jadi "jejak resmi + status berjenjang" |
+| Hapus tabel, andalkan `assets.tenant_id` + riwayat | Paling sederhana | Membuang status berjenjang & nomor dokumen yang diminta BR-175. Status "Tertahan" tidak punya tempat | Jangan — BR-175 belum dicabut |
+| Biarkan apa adanya (teks) | Tanpa perubahan dokumen | Menyimpan salinan teks yang bisa basi, untuk mengantisipasi keadaan yang tidak mungkin terjadi lagi | Hindari |
+
+### D-05 · `central_write_logs` — maknanya berubah (DD-52, BR-180)
+
+DD-52 mencatat "siapa menulis ke Central DB dari tenant mana". Di bawah single-DB tidak ada lagi *penulisan lintas database* — yang tersisa hanyalah "user dengan tenant aktif X mengubah baris master bersama". ADR-0001 menyatakan BR-179/180/181 tetap berlaku sebagai kebutuhan bisnis, penegakannya pindah ke Ability + Gate/Policy.
+
+| Opsi | Kelebihan | Kekurangan | Saran |
+|---|---|---|---|
+| **Audit log umum atas tabel bersama** | Menjawab BR-180 (siapa, dari tenant mana, kapan, tabel apa) dengan satu tabel yang juga berguna untuk keperluan lain | Namanya menyesatkan — "central" sudah tidak ada. Ganti jadi `shared_master_audit_logs` | **Pakai ini** |
+| Paket audit pihak ketiga | Cepat | ADR-0003 sudah menolak paket permission dengan alasan kosakata kedua; alasan yang sama berlaku di sini | Hindari |
+| Andalkan `updated_by` saja | Tanpa tabel baru | `updated_by` hanya menyimpan pelaku terakhir, tidak menyimpan tenant asal, dan tertimpa tiap perubahan. BR-180 minta jejak, bukan status terkini | Tidak cukup |
+
+> BR-181 (riwayat isi tabel data induk, append-only) adalah **kebutuhan terpisah** dari BR-180. Yang satu menjawab "siapa menulis dari mana", yang lain "apa yang berubah". Keduanya masih dibutuhkan; jangan gabung jadi satu tabel.
+
+### D-06 · Counter kehilangan isolasinya
+
+`asset_number_counters` dan `po_number_counters` dulu berada di Tenant DB, jadi "counter per kategori" (DD-27) otomatis berarti per tenant. Di single database **asumsi itu hilang diam-diam** — tanpa `tenant_id`, tenant SY dan AG akan berebut counter kategori yang sama, dan nomor aset SY melompat setiap AG mencatat aset.
+
+| Tabel | Unique key yang benar | Alasan |
+|---|---|---|
+| `asset_number_counters` | `UNIQUE (tenant_id, master_category_id)` | Nomor aset memuat kode tenant (`SY-070-…`) → deret urut milik tiap tenant sendiri |
+| `po_number_counters` | `UNIQUE (tenant_id, po_type, year)` | Nomor PO memuat kode tenant dan reset tiap tahun (BR-38, DD-48) |
+
+Keduanya wajib diambil dengan `SELECT … FOR UPDATE` di dalam transaksi (DD-02, NFR-06). Ini bukan pilihan — ini koreksi terhadap asumsi yang sudah tidak berlaku.
+
+### D-07 · Foreign key ke master yang di-soft-delete
+
+Tabel bertenant menunjuk ke master bersama (`assets.master_category_id`, `assets.master_status_id`). Master tidak pernah dihapus permanen (BR-08) — hanya `is_active=0` atau `deleted_at`. Artinya FK tidak akan pernah putus, tapi juga **tidak boleh** pakai `ON DELETE CASCADE`.
+
+| Ketentuan | Alasan |
+|---|---|
+| `ON DELETE RESTRICT` untuk seluruh FK ke master | BR-09 — sistem menolak hapus status yang sedang dipakai. RESTRICT membuat database ikut menjaganya |
+| `ON DELETE CASCADE` hanya untuk tabel anak sejati | `role_permissions`, `asset_custom_field_values`, `purchase_order_items` |
+| Tidak pernah CASCADE dari `tenants` atau `users` | Menghapus tenant tidak boleh menghapus asetnya; menghapus user tidak boleh menghapus jejak transaksinya (FR-21) |
+
+### D-08 · Collation MySQL berbeda dari PostgreSQL
+
+`utf8mb4_0900_ai_ci` bersifat **case-insensitive dan accent-insensitive**. Konsekuensinya "Kursi Misdinar" dan "kursi misdinar" dianggap **sama** oleh unique index — di PostgreSQL keduanya berbeda.
+
+| Dampak | Penilaian |
+|---|---|
+| Unique nama Jenis Barang (`master_items`) | **Menguntungkan** — BR-01/BR-02 justru ingin mencegah varian penulisan. Data lama punya 686 varian untuk 647 nama |
+| Unique `tenants.code`, `roles.code`, `permissions.code` | Aman — semuanya konvensi satu bentuk |
+| Pencarian aset (`asset_number`, nama) | Menguntungkan — pengguna mengetik apa adanya |
+| Jika nanti ada field yang **harus** case-sensitive (mis. token, hash) | Beri `COLLATE utf8mb4_bin` pada kolom itu saja. `work_sessions.token_hash` termasuk |
+
+---
+
+## 8. Urutan Migrasi Phase 2
+
+Urutan wajib mengikuti arah FK:
+
+```
+1. tenants
+2. users                    (ubah migration bawaan: PK UUID, is_active, deleted_at)
+3. roles
+4. permissions
+5. role_permissions         (FK: roles, permissions)
+6. user_tenant_roles        (FK: users, tenants, roles) + UNIQUE(user_id, tenant_id)
+7. user_tenant_role_events  (FK: users, tenants, roles, users AS actor)
+```
+
+Seeder yang menyertainya: 3 tenant · 7 role · ~30 permission · pemetaan `role_permissions` dari matriks kewenangan `docs/prd/10-multi-tenant-user-akses.md`.
+
+**Test yang ditulis lebih dulu** (ADR-0001: *"Isolasi kini harus diuji, bukan diasumsikan"*):
+
+| Test | Yang dibuktikan |
+|---|---|
+| Query bertenant tanpa konteks tenant → **throw** | Baris pertahanan tunggal; tidak boleh diam-diam mengembalikan seluruh baris |
+| Insert dua `user_tenant_roles` untuk pasangan user+tenant yang sama → gagal | ADR-0002 ditegakkan database, bukan hanya validasi form |
+| Cabut role di satu tenant → akses tenant lain tidak terpengaruh | FR-21 Pencabutan |
+| Cabut lalu beri lagi → `user_tenant_role_events` punya 2 baris, bukan 1 | Riwayat tidak hilang saat baris diaktifkan kembali |
+| Abilities di-resolve tiap request, bukan dari session | ADR-0003 — pencabutan berlaku seketika |
+
+---
+
+## 9. Ringkasan Keputusan yang Ditunggu
+
+| # | Pertanyaan | Rekomendasi | Menghambat |
+|---|---|---|---|
+| D-01 | Bentuk UUID | UUIDv7 CHAR(36) | Migration Phase 2 — PK semua tabel |
+| D-02 | Partisi riwayat status | Tunda partisi, isi `fiscal_year` sejak awal | Group C |
+| D-03 | Unique baris penyusutan | Generated column + unique index | Group K |
+| D-04 | Buku Perpindahan Antar Tenant | Pertahankan, ganti teks jadi FK, tulis ADR pendek | Group F |
+| D-05 | Jejak penulisan master bersama | Ganti nama jadi `shared_master_audit_logs` | Group L |
+| D-06 | `tenant_id` pada tabel counter | **Wajib** — koreksi asumsi lama | Group C & G |
+| D-07 | Perilaku FK ke master | RESTRICT, kecuali tabel anak sejati | Phase 2 (`role_permissions`) |
+| D-08 | Collation | `utf8mb4_0900_ai_ci`, `utf8mb4_bin` untuk token/hash | Migration Phase 2 |
+
+Yang benar-benar memblokir migration Phase 2 hanyalah **D-01, D-07, D-08**. Sisanya boleh diputuskan sebelum modul terkait dimulai.
+
+---
+
+*Disusun 28 Agustus 2026 dari MRD v9.5 §7.1–7.2, PRD 01–13, dan ADR-0001/0002/0003/0006. Belum menghasilkan migration apa pun di luar daftar §6.*

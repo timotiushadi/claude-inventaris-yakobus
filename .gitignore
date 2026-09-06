@@ -63,3 +63,4 @@ desktop.ini
 
 # ---- Generated document exports ----
 /docs/export/
+.gstack/

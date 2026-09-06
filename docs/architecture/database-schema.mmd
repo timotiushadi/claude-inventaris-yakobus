@@ -1,0 +1,760 @@
+erDiagram
+
+    %% ==========================================================
+    %% BLOK 1 - IDENTITAS, TENANT & AKSES  (Phase 2, Group A+B)
+    %% ==========================================================
+
+    tenants {
+        char36 id PK
+        varchar code UK "SY / JP / AG"
+        varchar name
+        enum type "paroki / kapel / stasi"
+        varchar color_token "identitas warna tenant - K-03"
+        tinyint is_active "DD-05"
+        timestamp deleted_at "DD-05"
+        timestamp created_at
+    }
+
+    users {
+        char36 id PK
+        varchar name
+        varchar email UK
+        varchar password "akun dibuat Admin - tanpa registrasi publik"
+        tinyint is_active "nonaktifkan akun - cabut semua akses"
+        varchar remember_token
+        timestamp deleted_at "hapus pengguna TIDAK tersedia - FR-21"
+        timestamp created_at
+    }
+
+    roles {
+        char36 id PK
+        varchar code UK "admin / inventaris / sarpras / bendahara / sekretariat / romo / auditor"
+        varchar name
+        tinyint is_system "7 role bawaan - tidak dapat dihapus"
+        timestamp deleted_at
+    }
+
+    permissions {
+        char36 id PK
+        varchar code UK "kapabilitas domain - asset.view, audit.execute"
+        varchar group_name "pengelompokan UI kelola role"
+        varchar description
+    }
+
+    role_permissions {
+        char36 role_id PK "FK roles - ON DELETE CASCADE"
+        char36 permission_id PK "FK permissions - ON DELETE CASCADE"
+    }
+
+    user_tenant_roles {
+        char36 id PK
+        char36 user_id FK "UNIQUE bersama tenant_id - ADR-0002"
+        char36 tenant_id FK
+        char36 role_id FK "tepat satu role per tenant"
+        timestamp granted_at
+        char36 granted_by FK "users.id"
+    }
+
+    user_tenant_role_events {
+        char36 id PK
+        char36 user_id FK "subjek peristiwa"
+        char36 tenant_id FK
+        char36 role_id FK
+        enum event "granted / revoked / reactivated / role_changed"
+        char36 actor_id FK "users.id - pelaku"
+        varchar note
+        timestamp created_at "append-only - tanpa updated_at"
+    }
+
+    %% ==========================================================
+    %% BLOK 2 - MASTER DATA BERSAMA  (tanpa tenant_id)
+    %% ==========================================================
+
+    master_categories {
+        char36 id PK
+        char36 parent_id FK "NULL = L1 Kategori Induk"
+        tinyint level "1 = Induk, 2 = Sub-kategori"
+        char3 code UK "hanya L1 - kelipatan 10 - BR-162"
+        varchar name
+        char36 master_unit_id FK "Satuan Hitung - BR-177"
+        tinyint requires_photo "saklar Wajib Foto"
+        tinyint needs_maintenance_schedule "hanya pengingat - BR-168"
+        int default_useful_life_years "jalur pembukuan - DD-17"
+        varchar default_tax_group "jalur pajak - DD-17"
+        tinyint tax_group_reviewed "ditinjau Bendahara - DD-41"
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    category_custom_fields {
+        char36 id PK
+        char36 master_category_id FK
+        varchar name "Alamat IP, Plat Nomor, Warna"
+        enum data_type "text / number / date / boolean"
+        tinyint is_required
+        int sort_order
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    master_units {
+        char36 id PK
+        varchar code UK
+        varchar name "unit / buah / set / lembar"
+        tinyint is_active "daftar tertutup - DD-51"
+        timestamp deleted_at
+    }
+
+    master_statuses {
+        char36 id PK
+        varchar name UK "8 status bawaan + tambahan Admin"
+        tinyint dihitung_aset_aktif "NOT NULL - BR-74, BR-75"
+        tinyint wajib_diaudit "NOT NULL - BR-57"
+        tinyint mengunci_transaksi "NOT NULL - BR-138"
+        tinyint is_system
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    mitra {
+        char36 id PK
+        varchar name
+        enum role_flag "supplier / vendor / keduanya - DD-20"
+        varchar work_category "wajib bila berperan Vendor - BR-04"
+        varchar bank_account
+        varchar pic_name
+        varchar pic_phone
+        text address
+        tinyint is_active "kelola - Admin tenant SY saja, BR-152"
+        timestamp deleted_at
+    }
+
+    donors {
+        char36 id PK
+        varchar name
+        varchar phone "opsional"
+        text address "opsional"
+        tinyint is_active "visibilitas di-scope query - BR-151"
+        timestamp deleted_at
+    }
+
+    notification_settings {
+        char36 id PK
+        varchar channel "email utama / whatsapp cadangan"
+        json config "provider-agnostic - NFR-10"
+        json recipients "multi-recipient - DD-43"
+        tinyint is_active
+    }
+
+    inter_tenant_transfers {
+        char36 id PK
+        varchar transfer_number UK
+        enum type "hibah / pinjam / pengembalian_pinjam"
+        char36 from_tenant_id FK
+        char36 to_tenant_id FK
+        varchar from_asset_number
+        varchar to_asset_number "kosong sampai langkah kedua berhasil"
+        char36 from_location_id FK "isu D-04 - semula disimpan sebagai teks"
+        char36 to_location_id FK "isu D-04 - semula disimpan sebagai teks"
+        enum status "Diajukan / Ditutup di Asal / Terbit di Tujuan / Selesai / Tertahan"
+        timestamp proposed_at
+        char36 proposed_by FK
+        timestamp closed_at_origin
+        timestamp issued_at_target
+        varchar document_path "Berita Acara - DD-06"
+        text note
+    }
+
+    shared_master_audit_logs {
+        char36 id PK
+        char36 tenant_id FK "tenant aktif saat penulisan - BR-180"
+        char36 actor_id FK "users.id"
+        varchar table_name "tabel bersama yang ditulis"
+        char36 record_id "polimorfik - tanpa FK"
+        enum action "create / update / deactivate / delete"
+        timestamp written_at "isu D-05 - semula central_write_logs"
+    }
+
+    %% ==========================================================
+    %% BLOK 3 - MASTER DATA BERTENANT  (wajib tenant_id)
+    %% ==========================================================
+
+    master_items {
+        char36 id PK
+        char36 tenant_id FK
+        char36 master_category_id FK "menunjuk L2"
+        varchar name "Jenis Barang L3 - UNIQUE bersama tenant_id"
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    locations {
+        char36 id PK
+        char36 tenant_id FK
+        char36 parent_id FK "NULL = Lokasi Utama"
+        enum level "utama / ruangan"
+        varchar code "Utama - UNIQUE global lintas tenant, kelipatan 10"
+        varchar name
+        varchar room_number "SY-30-10 - hanya level ruangan"
+        varchar photo_path
+        varchar qr_url "QR Ruangan berisi URL halaman - FR-06"
+        tinyint is_active "nonaktif tidak bisa jadi tujuan - BR-139"
+        timestamp deleted_at
+    }
+
+    location_characteristics {
+        char36 id PK
+        char36 tenant_id FK
+        char36 location_id FK "hanya level ruangan"
+        varchar name "lampu, wastafel, gorden - BR-15"
+        decimal quantity
+        varchar unit
+        text notes
+    }
+
+    location_characteristic_histories {
+        char36 id PK
+        char36 location_characteristic_id FK
+        json before_json "sebelum - BR-22"
+        json after_json "sesudah - termasuk perubahan nama"
+        char36 changed_by FK
+        timestamp created_at "append-only"
+    }
+
+    divisions {
+        char36 id PK
+        char36 tenant_id FK
+        varchar name "Kapel hanya Liturgi dan Admin - BR-62"
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    borrowers {
+        char36 id PK
+        char36 tenant_id FK
+        varchar name "wajib"
+        varchar institution "wajib - BR-148"
+        varchar phone "wajib"
+        text address "wajib"
+        tinyint is_internal_tenant "Internal - Tenant KODE, DD-40"
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    master_transfer_reasons {
+        char36 id PK
+        char36 tenant_id FK
+        varchar name "wajib dari master - BR-141"
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    master_work_types {
+        char36 id PK
+        char36 tenant_id FK
+        varchar name "dropdown master - BR-06"
+        tinyint is_active
+        timestamp deleted_at
+    }
+
+    %% ==========================================================
+    %% BLOK 4 - ASET & TURUNANNYA
+    %% ==========================================================
+
+    assets {
+        char36 id PK
+        char36 tenant_id FK
+        varchar asset_number UK "SY-070-000015-2026 - permanen, BR-12"
+        char36 master_item_id FK "Jenis Barang L3"
+        char36 master_category_id FK "DISALIN - kategori aset tidak ikut berubah"
+        varchar name_note "keterangan bebas terpisah - BR-01"
+        char36 location_id FK "ruangan saat ini - BR-19"
+        char36 division_id FK "tidak ikut berubah saat pindah - BR-140"
+        char36 master_status_id FK "kondisi terkini - BR-18"
+        tinyint is_on_loan "penanda terpisah dari status - DD-33"
+        enum unit_type "benda_sendiri / wadah_set - BR-73"
+        int acquired_day "DD-23 - tiga kolom terpisah"
+        int acquired_month "kosong dianggap Januari - BR-119"
+        int acquired_year "1950 sampai tahun berjalan - BR-14"
+        enum acquisition_source "pembelian / donasi"
+        varchar invoice_number "DD-22"
+        date purchase_date
+        char36 mitra_id FK "Mitra berperan Supplier"
+        char36 donor_id FK "boleh kosong - donasi anonim"
+        decimal purchase_price "harga barang - DD-24"
+        decimal other_costs "ongkir, pemasangan - dibagi rata"
+        decimal acquisition_value "hasil penjumlahan - permanen, BR-101"
+        decimal book_value_accounting "cache - residu Rp 1"
+        decimal book_value_tax "cache - residu Rp 0"
+        int useful_life_years "DISALIN sekali saat dibuat - BR-171"
+        varchar tax_group "DISALIN sekali saat dibuat - BR-171"
+        enum useful_life_source "default_kategori / override_manual - DD-49"
+        enum tax_group_source "default_kategori / override_manual - DD-49"
+        char36 replaced_by_asset_id FK "assets.id - BR-29"
+        varchar origin_asset_number "aset asal tenant lain - DD-32"
+        tinyint imported_without_photo "DD-26"
+        tinyint location_needs_verification "residual migrasi - DD-44"
+        char36 import_batch_id FK
+        char36 created_by FK
+        timestamp created_at
+    }
+
+    asset_photos {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK
+        varchar path "path relatif - DD-06, dikompresi NFR-03"
+        tinyint is_primary
+    }
+
+    asset_custom_field_values {
+        char36 id PK
+        char36 asset_id FK "ON DELETE CASCADE"
+        char36 category_custom_field_id FK
+        text value "disimpan terpisah dari tabel aset - DD-03"
+    }
+
+    asset_status_histories {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK
+        char36 from_status_id FK "master_statuses.id"
+        char36 to_status_id FK "master_statuses.id"
+        varchar source_type "transaksi pemicu - polimorfik, tanpa FK"
+        char36 source_id
+        int fiscal_year "isi sejak baris pertama - isu D-02"
+        char36 changed_by FK
+        timestamp created_at "append-only - BR-21"
+    }
+
+    asset_child_items {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK "identitas melekat pada induk - BR-32"
+        enum type "A = kewajiban berjadwal / B = komponen fisik"
+        varchar name "teks bebas per aset - BR-05"
+        enum interval_type "hanya Tipe A - harian sampai sekali_saja"
+        int interval_value "hanya Tipe A"
+        enum interval_basis "hanya Tipe A - basis_tenggat / basis_tanggal"
+        date due_date "hanya Tipe A - Tenggat Pembayaran"
+        date paid_date "hanya Tipe A - Tanggal Pembayaran"
+        date next_due_date "hanya Tipe A - otomatis, BR-35"
+        decimal quantity "hanya Tipe B"
+        varchar unit "hanya Tipe B"
+        char36 master_status_id FK "hanya Tipe B - daftar status sama, BR-64"
+    }
+
+    asset_child_item_histories {
+        char36 id PK
+        char36 asset_child_item_id FK
+        enum event_type "penuntasan Tipe A / perubahan status Tipe B"
+        char36 from_status_id FK
+        char36 to_status_id FK
+        date completed_at "penuntasan Tipe A"
+        decimal cost "pengeluaran - tidak menambah nilai buku, BR-34"
+        text note
+        char36 created_by FK
+        timestamp created_at "append-only - BR-65"
+    }
+
+    asset_maintenance_schedules {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK "UNIQUE - satu jadwal per aset"
+        enum interval_type "pola sama Item Anak Tipe A - BR-169"
+        int interval_value
+        enum interval_basis "basis_tenggat / basis_tanggal"
+        date last_maintained_at
+        date next_due_at "sumber rekomendasi PO Jalur A - DD-47"
+    }
+
+    asset_number_counters {
+        char36 id PK
+        char36 tenant_id FK "WAJIB - isu D-06"
+        char36 master_category_id FK
+        int last_number "UNIQUE bersama tenant_id - row lock, DD-02"
+    }
+
+    asset_drafts {
+        char36 id PK
+        char36 tenant_id FK
+        char36 master_item_id FK
+        char36 location_id FK
+        json payload "belum bernomor, belum ber-QR - DD-25"
+        char36 created_by FK
+        timestamp created_at "notifikasi bila menggantung 1 bulan - BR-123"
+    }
+
+    import_batches {
+        char36 id PK
+        char36 tenant_id FK
+        varchar filename
+        char36 executed_by FK "Admin saja - BR-125"
+        int rows_ok
+        int rows_failed
+        json failure_report "baris gagal tidak dipaksa masuk - NFR-15"
+        timestamp created_at
+    }
+
+    %% ==========================================================
+    %% BLOK 5 - TRANSAKSI SIKLUS HIDUP  (append-only)
+    %% ==========================================================
+
+    asset_transfers {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK
+        char36 from_location_id FK
+        char36 to_location_id FK "boleh beda per aset saat massal - BR-136"
+        enum transfer_type "permanen / sementara - DD-28"
+        char36 master_transfer_reason_id FK
+        tinyint during_audit_period "BR-142"
+        char36 stock_opname_period_id FK
+        tinyint is_cancellation "koreksi = baris baru - BR-143"
+        char36 cancels_transfer_id FK "asset_transfers.id"
+        char36 created_by FK
+        timestamp created_at
+    }
+
+    asset_loans {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK "lokasi tercatat TIDAK berubah - BR-132"
+        char36 borrower_id FK
+        date loan_date
+        date planned_return_date "wajib - BR-133"
+        date actual_return_date
+        varchar returned_by_name "pihak pengembali - DD-29"
+        tinyint is_overdue "notifikasi multi-recipient - BR-158"
+        char36 created_by FK
+    }
+
+    asset_maintenances {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK
+        char36 work_session_id FK "NULL bila pemeliharaan mandiri - BR-51"
+        char36 master_work_type_id FK
+        timestamp started_at "dicatat PER ASET - BR-50"
+        timestamp finished_at "dicatat PER ASET - BR-50"
+        decimal cost "biaya 75 persen nilai perolehan memicu kapitalisasi - BR-150"
+        text condition_note
+        varchar photo_before_path "lampiran riwayat - BR-49"
+        varchar photo_after_path
+        tinyint is_urgent "tidak dapat diperbaiki - FR-14"
+    }
+
+    asset_disposals {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK
+        enum disposal_type "penghapusan / hibah - BR-28"
+        text reason
+        enum ba_status "draft / final - BR-25"
+        varchar ba_number
+        varchar ba_scan_path "final hanya setelah scan diunggah"
+        varchar signer_pelaksana_name "DD-39"
+        char36 signer_inventaris_id FK
+        char36 signer_sarpras_id FK
+        char36 signer_romo_id FK "penandatangan wajib seluruh tenant - BR-27"
+        timestamp created_at
+    }
+
+    asset_replacements {
+        char36 id PK
+        char36 tenant_id FK
+        char36 old_asset_id FK "menjadi Nonaktif Diganti - BR-29"
+        char36 new_asset_id FK "mendapat nomor baru"
+        date replaced_at
+        text reason
+    }
+
+    asset_depreciations {
+        char36 id PK
+        char36 tenant_id FK
+        char36 asset_id FK
+        int fiscal_year "kalender Januari-Desember - BR-98"
+        enum track "pembukuan / pajak - DD-15"
+        enum row_type "normal / penyesuaian / penghentian - DD-16"
+        decimal opening_value
+        decimal depreciation_amount "garis lurus - BR-53"
+        decimal closing_value
+        decimal residual_value "Rp 1 pembukuan / Rp 0 pajak - BR-96"
+        int useful_life_applied "nilai yang berlaku saat baris dibuat"
+        varchar ba_number "hanya baris penghentian"
+        decimal remaining_book_value "hanya baris penghentian - BR-104"
+        char36 adjusts_depreciation_id FK "hanya baris penyesuaian - BR-102"
+        varchar uniq_normal_key UK "generated column - isu D-03"
+        timestamp created_at "tidak boleh ditimpa - NFR-13"
+    }
+
+    %% ==========================================================
+    %% BLOK 6 - MITRA, PURCHASE ORDER & PEMELIHARAAN
+    %% ==========================================================
+
+    purchase_orders {
+        char36 id PK
+        char36 tenant_id FK "satu PO satu tenant - FR-13, validasi aplikasi"
+        varchar po_number UK "SY/PO/R/0001/2026"
+        enum po_type "rutin / insidental - BR-38"
+        char36 mitra_id FK "satu PO satu vendor"
+        enum status "draft / terbit / dalam_pengerjaan / selesai / ditutup / dibatalkan"
+        varchar signed_scan_path "PO sah setelah diunggah - BR-37"
+        enum payment_status
+        varchar invoice_path
+        char36 created_by FK
+        timestamp created_at
+    }
+
+    purchase_order_items {
+        char36 id PK
+        char36 purchase_order_id FK "ON DELETE CASCADE - DD-10"
+        char36 asset_id FK "hanya aset, bukan karakteristik ruangan - BR-52"
+        decimal unit_price
+        int quantity
+        decimal total_price
+    }
+
+    po_number_counters {
+        char36 id PK
+        char36 tenant_id FK "WAJIB - isu D-06"
+        enum po_type "rutin / insidental"
+        int year "reset tiap awal tahun - BR-38"
+        int last_number "UNIQUE tenant_id + po_type + year - DD-48"
+    }
+
+    work_sessions {
+        char36 id PK
+        char36 tenant_id FK
+        char36 purchase_order_id FK
+        varchar spk_number "diterbitkan VENDOR - BR-42"
+        varchar token_hash "COLLATE utf8mb4_bin - isu D-08"
+        timestamp token_expires_at "token berakhir bersama sesi - NFR-05"
+        timestamp last_activity_at "idle-timeout 30 hari - DD-38, BR-153"
+        char36 opened_by FK "hanya Inventaris - BR-40"
+        timestamp closed_at "ditutup manual"
+    }
+
+    vendor_status_proposals {
+        char36 id PK
+        char36 work_session_id FK
+        char36 asset_id FK "hanya aset induk - BR-71"
+        char36 proposed_status_id FK
+        enum decision "menunggu / disetujui / ditolak"
+        char36 decided_by FK "hanya Inventaris - BR-43"
+        timestamp decided_at
+    }
+
+    follow_up_items {
+        char36 id PK
+        char36 tenant_id FK
+        char36 vendor_status_proposal_id FK
+        char36 asset_id FK
+        enum status "terbuka / ditutup"
+        char36 closed_by FK
+        text closed_note "ditolak tetap di daftar - BR-45"
+        timestamp closed_at
+    }
+
+    %% ==========================================================
+    %% BLOK 7 - AUDIT & STOCK OPNAME  (tiga tingkat, DD-13)
+    %% ==========================================================
+
+    stock_opname_periods {
+        char36 id PK
+        char36 tenant_id FK
+        varchar name "Stock Opname 2026"
+        enum status "berjalan / ditutup"
+        char36 opened_by FK "Admin atau Inventaris - BR-76"
+        timestamp opened_at
+        timestamp closed_at "syarat penutupan - NFR-11"
+        varchar ba_number "satu BA untuk seluruh periode - BR-93"
+        varchar ba_scan_path
+    }
+
+    stock_opname_period_rooms {
+        char36 id PK
+        char36 stock_opname_period_id FK
+        char36 location_id FK "ruangan wajib diaudit - dipilih manual"
+    }
+
+    audit_sessions {
+        char36 id PK
+        char36 stock_opname_period_id FK
+        char36 location_id FK "satu sesi satu ruangan - BR-77"
+        char36 auditor_id FK "boleh dilanjut petugas berbeda - BR-79"
+        timestamp started_at
+        timestamp closed_at "ditutup manual - BR-78"
+        enum status "berjalan / tergantung / ditutup"
+    }
+
+    asset_audit_logs {
+        char36 id PK
+        char36 audit_session_id FK
+        char36 asset_id FK
+        timestamp scanned_at
+        enum result "sesuai / ruangan_berbeda / tidak_ditemukan / kondisi_berbeda"
+        text note "penandaan manual - BR-82"
+    }
+
+    audit_findings {
+        char36 id PK
+        char36 tenant_id FK
+        char36 stock_opname_period_id FK
+        char36 audit_session_id FK
+        char36 asset_id FK "kosong bila barang tak terdaftar - BR-86"
+        enum finding_type "hilang / salah_ruangan / kondisi_beda / selisih_komponen / tak_terdaftar"
+        text note
+        char36 merged_into_finding_id FK "penggabungan otomatis - BR-84, NFR-12"
+        enum status "terbuka / ditutup / ditindaklanjuti_proses_terpisah"
+        varchar related_transaction_type "polimorfik - DD-45"
+        char36 related_transaction_id
+        char36 closed_by FK "hanya Inventaris - BR-91"
+        text closed_note "wajib disertai catatan"
+        timestamp closed_at
+    }
+
+    %% ==========================================================
+    %% RELASI - BLOK 1  IDENTITAS & AKSES
+    %% ==========================================================
+
+    tenants                  ||--o{ user_tenant_roles          : "memberi akses tenant lewat"
+    users                    ||--o{ user_tenant_roles          : "memegang tepat satu role di"
+    roles                    ||--o{ user_tenant_roles          : "dipakai sebagai role pada"
+    users                    ||--o{ user_tenant_roles          : "memberikan role sebagai granted_by"
+    roles                    ||--o{ role_permissions           : "diberi kumpulan"
+    permissions              ||--o{ role_permissions           : "tergabung ke dalam"
+    users                    ||--o{ user_tenant_role_events    : "menjadi subjek peristiwa"
+    users                    ||--o{ user_tenant_role_events    : "menjadi pelaku peristiwa sebagai actor"
+    tenants                  ||--o{ user_tenant_role_events    : "menjadi lingkup peristiwa"
+    roles                    ||--o{ user_tenant_role_events    : "menjadi role pada peristiwa"
+
+    %% ==========================================================
+    %% RELASI - BLOK 2 & 3  MASTER DATA
+    %% ==========================================================
+
+    master_units             ||--o{ master_categories         : "menjadi Satuan Hitung bagi"
+    master_categories        ||--o{ master_categories          : "L1 Kategori Induk menaungi L2 Sub-kategori"
+    master_categories        ||--o{ category_custom_fields     : "mendefinisikan"
+    master_categories        ||--o{ master_items               : "L2 Sub-kategori menaungi L3 Jenis Barang"
+    tenants                  ||--o{ master_items               : "memiliki daftar sendiri"
+    tenants                  ||--o{ locations                  : "memiliki"
+    locations                ||--o{ locations                  : "Lokasi Utama menaungi Ruangan"
+    locations                ||--o{ location_characteristics   : "Ruangan memiliki"
+    location_characteristics ||--o{ location_characteristic_histories : "dicatat perubahannya di"
+    users                    ||--o{ location_characteristic_histories : "mengubah karakteristik pada"
+    tenants                  ||--o{ divisions                  : "memiliki"
+    tenants                  ||--o{ borrowers                  : "memiliki"
+    tenants                  ||--o{ master_transfer_reasons    : "memiliki"
+    tenants                  ||--o{ master_work_types          : "memiliki"
+
+    %% ==========================================================
+    %% RELASI - BLOK 4  ASET
+    %% ==========================================================
+
+    tenants                  ||--o{ assets                     : "memiliki"
+    master_items             ||--o{ assets                     : "menjadi Jenis Barang dari"
+    master_categories        ||--o{ assets                     : "kategori disalin permanen ke"
+    locations                ||--o{ assets                     : "menampung saat ini"
+    divisions                ||--o{ assets                     : "mengelola"
+    master_statuses          ||--o{ assets                     : "menjadi status terkini dari"
+    mitra                    ||--o{ assets                     : "memasok sebagai Supplier"
+    donors                   ||--o{ assets                     : "menyumbang"
+    users                    ||--o{ assets                     : "mencatat"
+    import_batches           ||--o{ assets                     : "menghasilkan lewat impor"
+    assets                   ||--o| assets                     : "digantikan oleh unit baru"
+
+    assets                   ||--o{ asset_photos               : "memiliki"
+    assets                   ||--o{ asset_custom_field_values  : "mengisi nilai"
+    category_custom_fields   ||--o{ asset_custom_field_values  : "mendefinisikan bentuk"
+    assets                   ||--o{ asset_status_histories     : "dicatat perubahan statusnya di"
+    master_statuses          ||--o{ asset_status_histories     : "menjadi status asal pada"
+    master_statuses          ||--o{ asset_status_histories     : "menjadi status tujuan pada"
+    users                    ||--o{ asset_status_histories     : "mengubah status pada"
+    assets                   ||--o{ asset_child_items          : "memiliki Item Anak Tipe A dan B"
+    master_statuses          ||--o{ asset_child_items          : "menjadi status komponen Tipe B"
+    asset_child_items        ||--o{ asset_child_item_histories : "dicatat riwayatnya di"
+    assets                   ||--o| asset_maintenance_schedules: "memiliki satu jadwal pemeliharaan"
+    tenants                  ||--o{ asset_number_counters      : "memiliki deret nomor sendiri"
+    master_categories        ||--o{ asset_number_counters      : "menjadi kunci counter"
+    tenants                  ||--o{ asset_drafts               : "memiliki"
+    master_items             ||--o{ asset_drafts               : "menjadi calon Jenis Barang"
+    locations                ||--o{ asset_drafts               : "menjadi calon ruangan"
+    tenants                  ||--o{ import_batches             : "menjalankan"
+
+    %% ==========================================================
+    %% RELASI - BLOK 5  TRANSAKSI SIKLUS HIDUP
+    %% ==========================================================
+
+    assets                   ||--o{ asset_transfers            : "dipindahkan lewat"
+    locations                ||--o{ asset_transfers            : "menjadi ruangan asal pada"
+    locations                ||--o{ asset_transfers            : "menjadi ruangan tujuan pada"
+    master_transfer_reasons  ||--o{ asset_transfers            : "menjadi alasan"
+    stock_opname_periods     ||--o{ asset_transfers            : "menaungi pemindahan saat audit"
+    asset_transfers          ||--o| asset_transfers            : "dibatalkan oleh baris pembatalan"
+    users                    ||--o{ asset_transfers            : "mencatat"
+
+    assets                   ||--o{ asset_loans                : "dipinjamkan lewat"
+    borrowers                ||--o{ asset_loans                : "meminjam lewat"
+
+    assets                   ||--o{ asset_maintenances         : "dipelihara lewat"
+    master_work_types        ||--o{ asset_maintenances         : "menjadi jenis pekerjaan"
+
+    assets                   ||--o{ asset_disposals            : "dihapus atau dihibahkan lewat"
+    users                    ||--o{ asset_disposals            : "menandatangani"
+
+    assets                   ||--o{ asset_replacements         : "menjadi aset lama pada"
+    assets                   ||--o{ asset_replacements         : "menjadi aset baru pada"
+
+    assets                   ||--o{ asset_depreciations        : "disusutkan dua jalur lewat"
+    asset_depreciations      ||--o| asset_depreciations        : "dikoreksi oleh baris penyesuaian"
+
+    %% ==========================================================
+    %% RELASI - BLOK 6  MITRA, PO & PEMELIHARAAN
+    %% ==========================================================
+
+    tenants                  ||--o{ purchase_orders            : "menerbitkan"
+    mitra                    ||--o{ purchase_orders            : "menjadi Vendor pelaksana"
+    purchase_orders          ||--|{ purchase_order_items       : "berisi rincian"
+    assets                   ||--o{ purchase_order_items       : "dikerjakan sebagai rincian"
+    tenants                  ||--o{ po_number_counters         : "memiliki deret nomor PO sendiri"
+    purchase_orders          ||--o{ work_sessions              : "dikerjakan lewat"
+    users                    ||--o{ work_sessions              : "dibuka Inventaris sebagai"
+    work_sessions            ||--o{ asset_maintenances         : "menaungi record"
+    work_sessions            ||--o{ vendor_status_proposals    : "menghasilkan usulan"
+    assets                   ||--o{ vendor_status_proposals    : "diusulkan berubah status lewat"
+    master_statuses          ||--o{ vendor_status_proposals    : "menjadi status yang diusulkan"
+    vendor_status_proposals  ||--o| follow_up_items            : "disetujui lalu menjadi"
+    assets                   ||--o{ follow_up_items            : "ditindaklanjuti lewat"
+    users                    ||--o{ follow_up_items            : "menutup"
+
+    %% ==========================================================
+    %% RELASI - BLOK 7  AUDIT
+    %% ==========================================================
+
+    tenants                  ||--o{ stock_opname_periods       : "membuka"
+    users                    ||--o{ stock_opname_periods       : "membuka sebagai Admin atau Inventaris"
+    stock_opname_periods     ||--|{ stock_opname_period_rooms  : "menetapkan ruangan wajib audit"
+    locations                ||--o{ stock_opname_period_rooms  : "terdaftar wajib diaudit pada"
+    stock_opname_periods     ||--o{ audit_sessions             : "menaungi"
+    locations                ||--|| audit_sessions             : "satu sesi mencakup satu ruangan"
+    users                    ||--o{ audit_sessions             : "menjalankan sebagai Auditor"
+    audit_sessions           ||--o{ asset_audit_logs           : "menghasilkan hasil scan"
+    assets                   ||--o{ asset_audit_logs           : "dipindai pada"
+    stock_opname_periods     ||--o{ audit_findings             : "menghasilkan temuan"
+    audit_sessions           ||--o{ audit_findings             : "memunculkan"
+    assets                   ||--o{ audit_findings             : "menjadi objek temuan"
+    audit_findings           ||--o| audit_findings             : "digabung ke temuan lain bila bertentangan"
+    users                    ||--o{ audit_findings             : "menutup sebagai Inventaris"
+
+    %% ==========================================================
+    %% RELASI - LINTAS TENANT & JEJAK
+    %% ==========================================================
+
+    tenants                  ||--o{ inter_tenant_transfers     : "menjadi tenant asal pada"
+    tenants                  ||--o{ inter_tenant_transfers     : "menjadi tenant tujuan pada"
+    locations                ||--o{ inter_tenant_transfers     : "menjadi ruangan asal pada"
+    locations                ||--o{ inter_tenant_transfers     : "menjadi ruangan tujuan pada"
+    users                    ||--o{ inter_tenant_transfers     : "mengajukan"
+    tenants                  ||--o{ shared_master_audit_logs   : "menjadi tenant asal penulisan pada"
+    users                    ||--o{ shared_master_audit_logs   : "menulis ke tabel bersama lewat"
