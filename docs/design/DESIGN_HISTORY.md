@@ -25,12 +25,13 @@ Authority order, highest first:
 
 1. **Explicit decisions in the user's prompts** — these have twice revised the MRD.
 2. **Master Requirement Document v9.5** (`extracted/Master_Requirement_...txt`) —
-   business rules (BR-_), functional requirements (FR-_), architecture decisions
-   (AD-_), design decisions (DD-_), the role authority matrix (Section 8).
+   business rules (`BR-*`), functional requirements (`FR-*`), architecture
+   decisions (`AD-*`), design decisions (`DD-*`), the role authority matrix
+   (Section 8).
 3. **UI/UX Blueprint v1.1** (`extracted/UI_Blueprint_...txt`) — screen IDs
-   (SCR-_), information architecture, navigation, role-to-screen access matrix
-   (✓ / L / —), responsive priority (RP-_), screen states (ST-P1…P7),
-   binding rules K-01…K-10, N-01…N-05, S-01…S-05, user flows (UF-*).
+   (`SCR-*`), information architecture, navigation, role-to-screen access
+   matrix (✓ / L / —), responsive priority (`RP-*`), screen states (ST-P1…P7),
+   binding rules K-01…K-10, N-01…N-05, S-01…S-05, user flows (`UF-*`).
 4. **Fondasi Desain** — the design foundation this project produced (§4 below).
 5. **Approved Group A+B prototype** — visual implementation reference.
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -14,11 +13,12 @@ class ProfileController extends Controller
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request): Response
+    public function edit(): Response
     {
-        return Inertia::render('settings/profile', [
-            'status' => $request->session()->get('status'),
-        ]);
+        // Tanpa prop `status`: satu-satunya pemakainya adalah spanduk verifikasi
+        // email, yang dihapus bersama fiturnya (ADR-0008). Notifikasi hasil aksi
+        // memakai Inertia::flash('toast', …).
+        return Inertia::render('settings/profile');
     }
 
     /**

@@ -41,8 +41,23 @@ export default defineConfig({
             ],
         },
     },
+    // Vitest — dijalankan lewat `vp test`. Vitest-nya dibundel vite-plus
+    // (lihat README paket: memasang vitest sendiri berisiko dua versi
+    // berbeda dengan mock dan expect terpisah).
+    test: {
+        environment: 'jsdom',
+        setupFiles: ['resources/js/tests/setup.ts'],
+        include: ['resources/js/**/*.{test,spec}.{ts,tsx}'],
+        restoreMocks: true,
+    },
+
     lint: {
         ignorePatterns: [
+            // docs/design/_source/ memuat berkas asli Claude Design apa adanya
+            // sebagai bukti asal — termasuk runtime kanvasnya. Kode pihak ketiga,
+            // tidak untuk kita rapikan.
+            'docs/**',
+
             'vendor/**',
             'node_modules/**',
             'public/**',
@@ -66,6 +81,21 @@ export default defineConfig({
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
+            // Berkas hasil bangkitan Wayfinder — sudah dikecualikan dari lint,
+            // tetapi sebelumnya tidak dari fmt, sehingga setiap
+            // `wayfinder:generate` meninggalkan ±36 berkas ter-gitignore yang
+            // dilaporkan formatter.
+            'resources/js/actions/**',
+            'resources/js/routes/**',
+            'resources/js/wayfinder/**',
+
+            // Dokumen dan berkas panduan agent dirawat tangan. Formatter pernah
+            // merusak notasi wildcard `BR-*` menjadi `BR-_` di DESIGN_HISTORY.md.
+            '**/*.md',
+            '.claude/**',
+            '.cursor/**',
+            '.kiro/**',
+
             '.github/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
