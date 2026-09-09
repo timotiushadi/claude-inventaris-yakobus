@@ -30,7 +30,7 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 ## Status Proyek
 
-**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold** serta **2.2 Infrastructure Schema** sudah selesai dan ter-merge ke `master`.
+**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold** serta **2.2 Infrastructure Schema** sudah selesai dan ter-merge ke `main`.
 
 Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), dan `DevUserSeeder`.
 
@@ -115,7 +115,7 @@ Berlaku bila sesi ini berjalan dari lingkungan agent, bukan langsung di Windows 
 - **Lingkungan agent tidak dapat menghapus berkas di dalam `.git`.** Git meninggalkan `HEAD.lock` dan `index.lock` yang tidak dapat di-`rm`, dan commit berikutnya gagal dengan `cannot lock ref 'HEAD'`. Jalan keluarnya `mv` berkas itu ke nama lain sebelum tiap perintah git; sisanya dibersihkan dari Windows dengan `del /q .git\*.stale.*` lalu `git gc --prune=now`.
 - **Tidak ada `gh` CLI dan tidak ada kredensial GitHub di lingkungan agent.** Push dan merge selalu dari Windows. Issue dapat dibuat lewat tautan berisi `?title=&body=`, atau lewat panel browser Claude yang sudah login GitHub.
 
-Remote: `https://github.com/timotiushadi/claude-inventaris-yakobus.git`, default branch `master`.
+Remote: `https://github.com/timotiushadi/claude-inventaris-yakobus.git`, default branch `main` (sebelumnya `master`, diganti nama 9 September 2026).
 
 ===
 
