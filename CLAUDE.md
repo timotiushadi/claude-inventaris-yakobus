@@ -10,16 +10,16 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](prd/00-overview.md).
 
 ## Peta Dokumentasi
 
-| Butuh tahu... | Baca |
-|---|---|
-| Requirement produk (fitur, business rules, alur kerja) | [docs/prd/](prd/README.md) — dipecah per modul |
-| Arsitektur teknis (stack, data placement, entity model) | [docs/architecture/overview.md](architecture/overview.md) |
-| Keputusan arsitektur signifikan & histori/konsekuensinya | [docs/adr/](adr/) |
-| Desain UI/UX | [docs/design/](design/) |
-| Dokumen sumber asli (docx/pdf) | [docs/requirement/](requirement/) |
-| Catatan serah-terima sesi kerja sebelumnya | [docs/handoff/](handoff/) |
-| Jawaban pertanyaan terbuka lama (Q-01…Q-05) | [docs/decisions-resolved.md](docs/decisions-resolved.md) |
-| Konflik antar dokumen yang belum/sudah ditutup | [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md) |
+| Butuh tahu...                                            | Baca                                                                         |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Requirement produk (fitur, business rules, alur kerja)   | [docs/prd/](prd/README.md) — dipecah per modul                               |
+| Arsitektur teknis (stack, data placement, entity model)  | [docs/architecture/overview.md](architecture/overview.md)                    |
+| Keputusan arsitektur signifikan & histori/konsekuensinya | [docs/adr/](adr/)                                                            |
+| Desain UI/UX                                             | [docs/design/](design/)                                                      |
+| Dokumen sumber asli (docx/pdf)                           | [docs/requirement/](requirement/)                                            |
+| Catatan serah-terima sesi kerja sebelumnya               | [docs/handoff/](handoff/)                                                    |
+| Jawaban pertanyaan terbuka lama (Q-01…Q-05)              | [docs/decisions-resolved.md](docs/decisions-resolved.md)                     |
+| Konflik antar dokumen yang belum/sudah ditutup           | [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md) |
 
 **Aturan penting**: nomor `BR-xxx` / `FR-xxx` / `NFR-xxx` / `AD-xxx` / `DD-xxx` dipertahankan identik di seluruh dokumen turunan agar tertelusuri ke Master Requirement Document v9.5 (`docs/requirement/Master_Requirement_Sistem_Inventaris_Aset_St_Yakobus_v9_5.docx`). Bila ada perbedaan baca antara dokumen turunan dan dokumen sumber, **dokumen sumber v9.5 yang berlaku** — **kecuali** ada ADR berstatus Accepted di [docs/adr/](docs/adr/) yang secara eksplisit menggantikan bagian tersebut; dalam hal itu, **ADR yang berlaku**. Urutan precedence lengkap: [docs/INDEX.md](docs/INDEX.md) §Source of Truth Priority.
 
@@ -65,6 +65,7 @@ The Laravel Boost guidelines are specifically curated by Laravel maintainers for
 This application is a Laravel application running on PHP 8.3. You are an expert with the Laravel ecosystem. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
+
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
 - JS packages: check `package.json` for the installed versions.
 
@@ -140,7 +141,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
 - Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+    - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 

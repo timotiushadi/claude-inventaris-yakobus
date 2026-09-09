@@ -6,31 +6,32 @@
 
 Komponen anak dari aset induk. **Opsional**, didefinisikan bebas per aset (bukan template kategori). Satu aset dapat memiliki kedua tipe sekaligus (mis. Mobil: STNK = Tipe A, Ban Serep = Tipe B).
 
-| Aspek | Tipe A — Kewajiban Berjadwal | Tipe B — Komponen Fisik |
-|---|---|---|
-| Contoh | STNK, KIR, Pajak, Ganti Oli | 2 Kursi Bar, Ban Serep |
-| Sifat objek | Kewajiban/pekerjaan berulang | Benda fisik bagian kesatuan |
-| Jadwal & tenggat | Ada (3 field tanggal, interval, basis) | Tidak ada |
-| Jumlah & satuan | Tidak ada | Ada |
-| Status sendiri | Tidak ada | Ada (memakai master status yang sama dengan aset) |
-| Riwayat | Riwayat penuntasan | Riwayat perubahan status |
-| Nomor & QR sendiri | Tidak ada | Tidak ada |
-| Nilai | Biaya = pengeluaran, **tidak** tambah nilai buku | Nilai melekat pada aset induk |
-| Dapat dipisah | — | **Tidak** — wajib satu kesatuan |
-| Dapat jadi aset | Tidak — bukan benda fisik | Tidak |
-| Saat audit | Cek dokumen fisik & status tenggat | Dihitung manual di layar |
-| Bila rusak permanen | — | Status "Dihapus" level komponen, jumlah berkurang, **tanpa BA** |
-| Notifikasi | Ada, CC email opsional | Tidak ada |
+| Aspek               | Tipe A — Kewajiban Berjadwal                     | Tipe B — Komponen Fisik                                         |
+| ------------------- | ------------------------------------------------ | --------------------------------------------------------------- |
+| Contoh              | STNK, KIR, Pajak, Ganti Oli                      | 2 Kursi Bar, Ban Serep                                          |
+| Sifat objek         | Kewajiban/pekerjaan berulang                     | Benda fisik bagian kesatuan                                     |
+| Jadwal & tenggat    | Ada (3 field tanggal, interval, basis)           | Tidak ada                                                       |
+| Jumlah & satuan     | Tidak ada                                        | Ada                                                             |
+| Status sendiri      | Tidak ada                                        | Ada (memakai master status yang sama dengan aset)               |
+| Riwayat             | Riwayat penuntasan                               | Riwayat perubahan status                                        |
+| Nomor & QR sendiri  | Tidak ada                                        | Tidak ada                                                       |
+| Nilai               | Biaya = pengeluaran, **tidak** tambah nilai buku | Nilai melekat pada aset induk                                   |
+| Dapat dipisah       | —                                                | **Tidak** — wajib satu kesatuan                                 |
+| Dapat jadi aset     | Tidak — bukan benda fisik                        | Tidak                                                           |
+| Saat audit          | Cek dokumen fisik & status tenggat               | Dihitung manual di layar                                        |
+| Bila rusak permanen | —                                                | Status "Dihapus" level komponen, jumlah berkurang, **tanpa BA** |
+| Notifikasi          | Ada, CC email opsional                           | Tidak ada                                                       |
 
 ### Tipe A — Struktur Tanggal
 
-| Field | Arti | Contoh (STNK) |
-|---|---|---|
-| Tenggat Pembayaran | Batas waktu seharusnya dituntaskan | 17 Maret 2026 |
-| Tanggal Pembayaran | Kapan aktualnya dituntaskan | 25 Maret 2026 |
+| Field              | Arti                                      | Contoh (STNK) |
+| ------------------ | ----------------------------------------- | ------------- |
+| Tenggat Pembayaran | Batas waktu seharusnya dituntaskan        | 17 Maret 2026 |
+| Tanggal Pembayaran | Kapan aktualnya dituntaskan               | 25 Maret 2026 |
 | Tenggat Berikutnya | Jatuh tempo periode berikutnya (otomatis) | 17 Maret 2027 |
 
 ### Tipe A — Pola Interval (BR-35)
+
 - **Basis Tenggat**: tenggat berikutnya = tenggat lama + interval (siklus tidak bergeser walau telat).
 - **Basis Tanggal**: tenggat berikutnya = tanggal penuntasan aktual + interval.
 - Tipe interval: setiap N hari / minggu / bulan (KIR 6bln, ganti oli 6bln, servis 3bln) / tahun (STNK 1th, plat nomor 5th) / tanggal tetap tiap bulan / tanggal tetap tiap tahun / sekali saja.
@@ -39,20 +40,20 @@ Komponen anak dari aset induk. **Opsional**, didefinisikan bebas per aset (bukan
 
 ### Panduan Pemilihan: Item Anak atau Custom Field
 
-| Gunakan Item Anak bila… | Gunakan Custom Field bila… |
-|---|---|
-| Objek dapat rusak sendiri | Hanya berupa keterangan mati |
-| Objek memerlukan status sendiri | Tidak memiliki kondisi yang berubah |
-| Contoh: 2 Kursi Bar, Ban Serep | Contoh: Warna, Ukuran, Alamat IP, Nomor Rangka |
+| Gunakan Item Anak bila…         | Gunakan Custom Field bila…                     |
+| ------------------------------- | ---------------------------------------------- |
+| Objek dapat rusak sendiri       | Hanya berupa keterangan mati                   |
+| Objek memerlukan status sendiri | Tidak memiliki kondisi yang berubah            |
+| Contoh: 2 Kursi Bar, Ban Serep  | Contoh: Warna, Ukuran, Alamat IP, Nomor Rangka |
 
 Tanpa panduan ini, objek yang sama dapat dicatat dengan dua cara berbeda oleh petugas berbeda — mengulang akar masalah kualitas data sistem lama.
 
 ## FR-08 — Penanda Aset & Perhitungan Statistik
 
-| Penanda | Arti | Perhitungan "per biji" |
-|---|---|---|
-| **Benda Sendiri** | Aset merupakan benda utuh berdiri sendiri | 1 (aset induk) + jumlah Item Anak Tipe B |
-| **Wadah/Set** | Aset merupakan wadah/kesatuan, bukan benda tersendiri | Hanya jumlah Item Anak Tipe B (induk tidak dihitung) |
+| Penanda           | Arti                                                  | Perhitungan "per biji"                               |
+| ----------------- | ----------------------------------------------------- | ---------------------------------------------------- |
+| **Benda Sendiri** | Aset merupakan benda utuh berdiri sendiri             | 1 (aset induk) + jumlah Item Anak Tipe B             |
+| **Wadah/Set**     | Aset merupakan wadah/kesatuan, bukan benda tersendiri | Hanya jumlah Item Anak Tipe B (induk tidak dihitung) |
 
 Contoh: Mobil (Benda Sendiri) + 1 Ban Serep → per set = 1, per biji = 2. 1 Set Meja Makan (Wadah/Set) + 2 Kursi Bar + 1 Meja → per set = 1, per biji = 3.
 

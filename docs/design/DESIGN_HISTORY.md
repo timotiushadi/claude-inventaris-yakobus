@@ -25,11 +25,11 @@ Authority order, highest first:
 
 1. **Explicit decisions in the user's prompts** — these have twice revised the MRD.
 2. **Master Requirement Document v9.5** (`extracted/Master_Requirement_...txt`) —
-   business rules (BR-*), functional requirements (FR-*), architecture decisions
-   (AD-*), design decisions (DD-*), the role authority matrix (Section 8).
+   business rules (BR-_), functional requirements (FR-_), architecture decisions
+   (AD-_), design decisions (DD-_), the role authority matrix (Section 8).
 3. **UI/UX Blueprint v1.1** (`extracted/UI_Blueprint_...txt`) — screen IDs
-   (SCR-*), information architecture, navigation, role-to-screen access matrix
-   (✓ / L / —), responsive priority (RP-*), screen states (ST-P1…P7),
+   (SCR-_), information architecture, navigation, role-to-screen access matrix
+   (✓ / L / —), responsive priority (RP-_), screen states (ST-P1…P7),
    binding rules K-01…K-10, N-01…N-05, S-01…S-05, user flows (UF-*).
 4. **Fondasi Desain** — the design foundation this project produced (§4 below).
 5. **Approved Group A+B prototype** — visual implementation reference.
@@ -42,18 +42,18 @@ Sections 7.1–7.2 govern.
 
 ## 3. Chronology
 
-| # | Turn | Output |
-|---|------|--------|
-| 1 | Read both source documents | — |
-| 2 | Scope questions asked and answered | Indonesian UI, foundation sheet first, all three handoff forms, phone frame + bare viewport, real seed data, three tenant colours |
-| 3 | **Fondasi Desain** built | `Fondasi Desain - Inventaris Aset.dc.html` |
-| 4 | **Group A+B prototype** built | `Grup A+B - Shell, Login, Dashboard.dc.html` |
-| 5 | **Design gate audit** — 18 categories | 3 CRITICAL + 5 MAJOR found and fixed |
-| 6 | Production-implementation prompt → Phase 1 requested | Codebase requested; none existed |
-| 7 | **Fase 1** greenfield architecture (multi-database) | `Fase 1 - Rencana Arsitektur v2.dc.html` |
-| 8 | **Architecture correction gate** — single DB mandated | `Arsitektur v1 - Grup A+B.dc.html` |
-| 9 | **Architecture freeze** + Phase 2 authorized | Four ADRs written to `docs/adr/` |
-| 10 | Open questions Q-01…Q-05 answered | ADR-002 reversed; `docs/decisions-resolved.md` |
+| #   | Turn                                                  | Output                                                                                                                            |
+| --- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Read both source documents                            | —                                                                                                                                 |
+| 2   | Scope questions asked and answered                    | Indonesian UI, foundation sheet first, all three handoff forms, phone frame + bare viewport, real seed data, three tenant colours |
+| 3   | **Fondasi Desain** built                              | `Fondasi Desain - Inventaris Aset.dc.html`                                                                                        |
+| 4   | **Group A+B prototype** built                         | `Grup A+B - Shell, Login, Dashboard.dc.html`                                                                                      |
+| 5   | **Design gate audit** — 18 categories                 | 3 CRITICAL + 5 MAJOR found and fixed                                                                                              |
+| 6   | Production-implementation prompt → Phase 1 requested  | Codebase requested; none existed                                                                                                  |
+| 7   | **Fase 1** greenfield architecture (multi-database)   | `Fase 1 - Rencana Arsitektur v2.dc.html`                                                                                          |
+| 8   | **Architecture correction gate** — single DB mandated | `Arsitektur v1 - Grup A+B.dc.html`                                                                                                |
+| 9   | **Architecture freeze** + Phase 2 authorized          | Four ADRs written to `docs/adr/`                                                                                                  |
+| 10  | Open questions Q-01…Q-05 answered                     | ADR-002 reversed; `docs/decisions-resolved.md`                                                                                    |
 
 ---
 
@@ -69,11 +69,11 @@ record state. K-06 forbids drawing them alike. They were given **structurally
 different shapes**, not just different colours, because colour alone fails for
 colour-blind users and fails in black-and-white print:
 
-| Channel | Concept | Shape | Cardinality |
-|---|---|---|---|
-| 1 | Asset Status (Baik, Rusak Berat, Hilang…) | **solid badge** | exactly one |
-| 2 | Transaction Condition (Dalam PO Aktif, Terlambat…) | **outlined chip + icon** | zero or many |
-| 3 | Record State (Draft) | **page/card-width banner** | zero or one |
+| Channel | Concept                                            | Shape                      | Cardinality  |
+| ------- | -------------------------------------------------- | -------------------------- | ------------ |
+| 1       | Asset Status (Baik, Rusak Berat, Hilang…)          | **solid badge**            | exactly one  |
+| 2       | Transaction Condition (Dalam PO Aktif, Terlambat…) | **outlined chip + icon**   | zero or many |
+| 3       | Record State (Draft)                               | **page/card-width banner** | zero or one  |
 
 Badge colour groups by the status's three behaviour flags
 (`dihitung_aset_aktif`, `wajib_diaudit`, `mengunci_transaksi`) — **not** by status
@@ -165,40 +165,40 @@ pass — they remain in documents, comments, and test names only.
 **Supersedes MRD AD-04 through AD-08.** One database; tenant-owned tables carry
 `tenant_id`; isolation is a query scope, not a connection boundary.
 
-*Why:* physical separation makes the cross-tenant workflows the requirements
+_Why:_ physical separation makes the cross-tenant workflows the requirements
 already contain (Pinjam/Hibah Antar Tenant, BR-175/DD-50) genuinely hard, forces
 `postgres_fdw` for reports, and requires three databases to migrate in lockstep.
 
-*Cost:* the structural guard disappears. Isolation now depends on code that must
+_Cost:_ the structural guard disappears. Isolation now depends on code that must
 be right every time, so it must be **tested** rather than assumed. A tenant-bound
 query without tenant context must throw, never return all rows.
 
-*Rules whose enforcement moved from structure to code:* BR-179/180/181 (central
+_Rules whose enforcement moved from structure to code:_ BR-179/180/181 (central
 write authority), BR-175/DD-50 (now satisfied by construction), FR-13 ("one PO,
-one tenant" was a *forced consequence* of AD-04 — now a validation rule to
+one tenant" was a _forced consequence_ of AD-04 — now a validation rule to
 enforce in Group G), BR-60/K-01/K-02.
 
-### ADR-002 — One Role Per User Per Tenant *(revision 2)*
+### ADR-002 — One Role Per User Per Tenant _(revision 2)_
 
 `UNIQUE(user_id, tenant_id)`. Abilities resolve from that one role.
 
-*History worth knowing:* revision 1 permitted multiple roles with a union of
+_History worth knowing:_ revision 1 permitted multiple roles with a union of
 abilities, and the user's freeze prompt had explicitly frozen it that way.
 The user then answered Q-01 with "satu", reversing it. Recorded as a revision
 with both positions intact rather than edited quietly.
 
-*Why one:* MRD Section 8 says "Cabut satu role → akses pengguna ke tenant
+_Why one:_ MRD Section 8 says "Cabut satu role → akses pengguna ke tenant
 tersebut hilang", which is only true under one role per tenant. Under the union
 model that sentence was wrong; under this decision it is literally correct.
 
-*Cost to verify before Group M:* a person who both records assets and audits them
+_Cost to verify before Group M:_ a person who both records assets and audits them
 cannot be one account with two roles. They need a role carrying both ability
 sets, or two accounts.
 
 `AbilityResolver` is kept as the single computation point precisely so this can
 be reversed later without touching call sites.
 
-### ADR-003 — Laravel-Native Tenant-Aware RBAC *(revision 2)*
+### ADR-003 — Laravel-Native Tenant-Aware RBAC _(revision 2)_
 
 No permission package. `user_tenant_roles → role → role_permissions →
 permissions → AbilityResolver → Gate/Policy · MenuBuilder · Inertia abilities`.
@@ -241,36 +241,36 @@ now, domain implementations when Group C tables exist. React cannot tell which.
 
 ## 7. Decisions rejected, and why
 
-| Rejected | Reason |
-|---|---|
-| **Database per tenant** (MRD AD-04) | Project decision ADR-001. |
-| `stancl/tenancy` | Brings a whole tenancy model; the need is only a query scope. |
-| `spatie/laravel-permission` | Second vocabulary over ground the documents already define; team-scope model is a looser fit than `user_tenant_roles`. |
-| Breeze / Jetstream / Fortify | All bring public registration, which FR-21 forbids — accounts are Admin-created. |
-| Redux / Zustand / react-query | No global state; tenant, menu, and abilities arrive from the server each page visit. |
-| Axios | Inertia deferred props cover per-block loading; nothing left to call. |
-| Chart libraries | Distributions are div + grid; libraries bring their own radius, colours, tooltips. |
-| Bootstrap / MUI / Ant / Chakra | Explicitly forbidden; would fight the zero-radius foundation. |
-| SPA + separate REST API | Would require enforcing tenant scope twice. Inertia keeps it in one place. |
-| `DashboardBlockController` + `GET /dashboard/blocks/{key}` | Inertia deferred props already satisfy independent block loading. Endpoints only if a concrete limitation appears. |
-| `DomainDashboardProvider` as a stub | Fails quietly. Withheld until real. |
-| `APP_ENV`-based provider selection | Conflates environment with data source. |
+| Rejected                                                                | Reason                                                                                                                                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Database per tenant** (MRD AD-04)                                     | Project decision ADR-001.                                                                                                                                                             |
+| `stancl/tenancy`                                                        | Brings a whole tenancy model; the need is only a query scope.                                                                                                                         |
+| `spatie/laravel-permission`                                             | Second vocabulary over ground the documents already define; team-scope model is a looser fit than `user_tenant_roles`.                                                                |
+| Breeze / Jetstream / Fortify                                            | All bring public registration, which FR-21 forbids — accounts are Admin-created.                                                                                                      |
+| Redux / Zustand / react-query                                           | No global state; tenant, menu, and abilities arrive from the server each page visit.                                                                                                  |
+| Axios                                                                   | Inertia deferred props cover per-block loading; nothing left to call.                                                                                                                 |
+| Chart libraries                                                         | Distributions are div + grid; libraries bring their own radius, colours, tooltips.                                                                                                    |
+| Bootstrap / MUI / Ant / Chakra                                          | Explicitly forbidden; would fight the zero-radius foundation.                                                                                                                         |
+| SPA + separate REST API                                                 | Would require enforcing tenant scope twice. Inertia keeps it in one place.                                                                                                            |
+| `DashboardBlockController` + `GET /dashboard/blocks/{key}`              | Inertia deferred props already satisfy independent block loading. Endpoints only if a concrete limitation appears.                                                                    |
+| `DomainDashboardProvider` as a stub                                     | Fails quietly. Withheld until real.                                                                                                                                                   |
+| `APP_ENV`-based provider selection                                      | Conflates environment with data source.                                                                                                                                               |
 | **Fixed task category order** (findings → loans → vendor → PO → drafts) | Was proposed and accepted in one turn, then withdrawn: no source document defines it, so it was an invented business rule. Replaced by priority → due date/age → stable ID tie-break. |
-| Yellow/green for warning and success | Would add two colours outside the mono foundation and weaken the shape-based distinction that already works. |
-| Route placeholders for future modules | A menu entry pointing at an empty page is worse than an absent entry. |
+| Yellow/green for warning and success                                    | Would add two colours outside the mono foundation and weaken the shape-based distinction that already works.                                                                          |
+| Route placeholders for future modules                                   | A menu entry pointing at an empty page is worse than an absent entry.                                                                                                                 |
 
 ---
 
 ## 8. Unresolved
 
-| # | Issue |
-|---|---|
-| **Q-06** | Who updates the MRD, and at what version, so AD-04…AD-08, BR-179/180/181, BR-175/DD-50, and FR-13 stop reading as current architecture. ADR-001 records the deviation but cannot amend the MRD. |
-| **A** | Dashboard block visibility per role is *inferred*. UIB Section 7 grants SCR-B01 ✓ to all seven roles; FR-18 lists twelve items with no role attribution. The compositions were derived from the Section 8 authority matrix and the ✓/L/— rule. Not written anywhere as such. |
-| **B** | **Romo and Sekretariat dashboard compositions** — deferred, but both roles can log in and reach SCR-B01. Needs at least a minimal composition before release. Their stated needs (high-level summary + printable documents; notifications + search) suggest a different block order, not a subset of Inventaris's. |
-| **C** | Whether a person performing two functions on one tenant exists in practice — see ADR-002's cost. A role-definition question, not a schema one. |
-| **D** | Vendor portal visual language: structural separation only (K-07/N-04 already require it), or visually distinct too. Deferred since the first scoping round. |
-| **E** | Whose queue holds a PO awaiting signed-scan upload — Sarpras signs, Inventaris uploads. Currently Inventaris. |
+| #        | Issue                                                                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Q-06** | Who updates the MRD, and at what version, so AD-04…AD-08, BR-179/180/181, BR-175/DD-50, and FR-13 stop reading as current architecture. ADR-001 records the deviation but cannot amend the MRD.                                                                                                                    |
+| **A**    | Dashboard block visibility per role is _inferred_. UIB Section 7 grants SCR-B01 ✓ to all seven roles; FR-18 lists twelve items with no role attribution. The compositions were derived from the Section 8 authority matrix and the ✓/L/— rule. Not written anywhere as such.                                       |
+| **B**    | **Romo and Sekretariat dashboard compositions** — deferred, but both roles can log in and reach SCR-B01. Needs at least a minimal composition before release. Their stated needs (high-level summary + printable documents; notifications + search) suggest a different block order, not a subset of Inventaris's. |
+| **C**    | Whether a person performing two functions on one tenant exists in practice — see ADR-002's cost. A role-definition question, not a schema one.                                                                                                                                                                     |
+| **D**    | Vendor portal visual language: structural separation only (K-07/N-04 already require it), or visually distinct too. Deferred since the first scoping round.                                                                                                                                                        |
+| **E**    | Whose queue holds a PO awaiting signed-scan upload — Sarpras signs, Inventaris uploads. Currently Inventaris.                                                                                                                                                                                                      |
 
 **Resolved** (`docs/decisions-resolved.md`): Q-01 one role per tenant ·
 Q-02 moot under Q-01 · Q-03 session expiry returns to login and re-derives tenant
@@ -304,18 +304,18 @@ requested.
 
 ## 10. Files
 
-| Path | What |
-|---|---|
-| `Fondasi Desain - Inventaris Aset.dc.html` | Design foundation, 9 sections, incl. Tailwind config and shadcn mapping |
-| `Grup A+B - Shell, Login, Dashboard.dc.html` | Approved interactive prototype |
-| `Arsitektur v1 - Grup A+B.dc.html` | Frozen architecture, 15 sections + MRD-deviation section |
-| `Fase 1 - Rencana Arsitektur v2.dc.html` | Superseded (multi-database). Kept for provenance |
-| `Fase 1 - Rencana Arsitektur.dc.html` | Superseded, first draft |
-| `*-print.dc.html` | Print copies for PDF export |
-| `docs/adr/ADR-00{1,2,3,4}-*.md` | The four ADRs |
-| `docs/decisions-resolved.md` | Q-01…Q-05 answers with reasoning |
-| `extracted/*.txt` | Plain text of both source Word documents |
-| `_ds/modernist-…/` | Bound design system |
+| Path                                         | What                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| `Fondasi Desain - Inventaris Aset.dc.html`   | Design foundation, 9 sections, incl. Tailwind config and shadcn mapping |
+| `Grup A+B - Shell, Login, Dashboard.dc.html` | Approved interactive prototype                                          |
+| `Arsitektur v1 - Grup A+B.dc.html`           | Frozen architecture, 15 sections + MRD-deviation section                |
+| `Fase 1 - Rencana Arsitektur v2.dc.html`     | Superseded (multi-database). Kept for provenance                        |
+| `Fase 1 - Rencana Arsitektur.dc.html`        | Superseded, first draft                                                 |
+| `*-print.dc.html`                            | Print copies for PDF export                                             |
+| `docs/adr/ADR-00{1,2,3,4}-*.md`              | The four ADRs                                                           |
+| `docs/decisions-resolved.md`                 | Q-01…Q-05 answers with reasoning                                        |
+| `extracted/*.txt`                            | Plain text of both source Word documents                                |
+| `_ds/modernist-…/`                           | Bound design system                                                     |
 
 ---
 

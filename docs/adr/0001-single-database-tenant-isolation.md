@@ -47,6 +47,7 @@ supersedence di berkas itu.
 ## Consequences
 
 ### Yang dilepas
+
 Penjaga struktural yang sebelumnya dijamin oleh batas koneksi database
 **dilepas sepenuhnya**. Tidak ada lagi jaminan level-infrastruktur bahwa query
 tenant A tidak bisa membaca/menulis baris tenant B — itu sekarang murni
@@ -76,12 +77,14 @@ tanggung jawab kode aplikasi (query scope + Ability/Gate, lihat
   sudah konsisten mendukung ini.
 
 ### Yang tidak berubah
+
 Kebutuhan data induk tetap terpusat secara konsep (alasan AD-05 tidak berubah:
 mencegah masalah sinkronisasi antar salinan data, akar masalah sistem Excel lama
 yang digantikan sistem ini) — hanya saja "terpusat" sekarang berarti "satu baris
 di satu tabel", bukan "satu database terpisah yang di-mount".
 
 ### Implikasi implementasi
+
 - `postgres_fdw`, mount read-only, dan gerbang tulis lintas-DB ([ADR-0005](0005-central-db-write-gateway.md))
   **tidak diimplementasikan**.
 - Setiap query Eloquent pada tabel bertenant wajib melalui global scope yang
@@ -97,6 +100,7 @@ tampak bertentangan dengannya, **laporkan konfliknya** (lihat pola
 `docs/CONTEXT_VALIDATION_CONFLICTS.md`) — jangan mengubah arsitektur secara diam-diam.
 
 ## Referensi
+
 - Arsip rumusan yang digantikan: [docs/adr/0005-central-db-write-gateway.md](0005-central-db-write-gateway.md)
 - `docs/design/DESIGN_HISTORY.md` §6 (ADR-001), §7, §11
 - Architecture overview: [docs/architecture/overview.md](../architecture/overview.md) — **belum diperbarui mengikuti keputusan ini**, lihat C3 di `docs/CONTEXT_VALIDATION_CONFLICTS.md`

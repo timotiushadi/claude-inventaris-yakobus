@@ -7,7 +7,7 @@
 ## Context
 
 MRD v9.5 AD-02 menetapkan **PostgreSQL** sebagai database engine. Alasan yang
-tercatat di sumber: *"Dipilih pada tahap desain teknis"* — tidak ada
+tercatat di sumber: _"Dipilih pada tahap desain teknis"_ — tidak ada
 justifikasi teknis atau business rule konkret di baliknya.
 
 Dua keputusan lain yang **secara spesifik** bergantung pada fitur PostgreSQL
@@ -54,6 +54,7 @@ penggantian engine RDBMS, bukan perubahan arsitektur tenancy:
 ## Consequences
 
 ### Yang berubah
+
 - `config/database.php` Laravel: koneksi default `mysql`, bukan `pgsql`.
 - Driver PDO yang dipakai: `pdo_mysql` (sudah tersedia di environment saat ini,
   tidak perlu instalasi tambahan).
@@ -66,15 +67,16 @@ penggantian engine RDBMS, bukan perubahan arsitektur tenancy:
   standar tersedia di MySQL (InnoDB) sama seperti PostgreSQL untuk kasus ini.
 
 ### Yang tidak berubah
+
 - Isolasi tenant tetap query scope via `tenant_id` (ADR-0001) — tidak
   bergantung pada engine.
-- `AbilityResolver`, struktur `user_tenant_roles`, dan seluruh RBAC (ADR-0002/
-  0003) tidak menyentuh lapisan database sama sekali.
+- `AbilityResolver`, struktur `user_tenant_roles`, dan seluruh RBAC (ADR-0002/ 0003) tidak menyentuh lapisan database sama sekali.
 - Seluruh Entity Decisions DD-01–DD-52 (`docs/architecture/overview.md`) tetap
   berlaku apa adanya — tidak ada satu pun yang mengasumsikan fitur eksklusif
   PostgreSQL.
 
 ### Implikasi implementasi
+
 - Environment Validation Gate (28 Agustus 2026): dua blocker (PostgreSQL tidak
   terpasang, `pdo_pgsql` tidak ada) **selesai** dengan keputusan ini — tidak
   perlu instalasi tambahan, MySQL sudah tersedia di Laragon/environment aktif.
@@ -87,6 +89,7 @@ penggantian engine RDBMS, bukan perubahan arsitektur tenancy:
   semantik sedikit berbeda dari PostgreSQL bila dipakai di migrasi mendatang.
 
 ## Referensi
+
 - `docs/architecture/overview.md` §Tech Stack (AD-02)
 - [ADR-0001](0001-single-database-tenant-isolation.md), [ADR-0005](0005-central-db-write-gateway.md)
 - `docs/requirement/extracted_requirement.txt` baris 2425–2427 (AD-02 asli)

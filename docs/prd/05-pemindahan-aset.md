@@ -6,26 +6,27 @@
 
 Dicatat langsung oleh petugas berwenang tanpa approval berjenjang, namun punya beberapa bentuk dengan ketentuan berbeda.
 
-| Bentuk | Ketentuan |
-|---|---|
-| **Permanen** | Lokasi tercatat berubah. Nomor aset **tidak** berubah. Item Anak Tipe B ikut pindah. Divisi Pengelola tetap |
+| Bentuk                     | Ketentuan                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Permanen**               | Lokasi tercatat berubah. Nomor aset **tidak** berubah. Item Anak Tipe B ikut pindah. Divisi Pengelola tetap              |
 | **Sementara (Peminjaman)** | Lokasi tercatat **tidak** berubah. Aset diberi penanda "sedang dipinjamkan", disertai Peminjam + tanggal rencana kembali |
-| **Massal** | Banyak aset 1 proses. Tujuan ruangan **boleh** beda-beda antar aset |
-| **Antar Tenant** | Dua bentuk: Pinjam (data tetap di asal) dan Hibah (asal ditutup, tujuan catat aset baru) |
+| **Massal**                 | Banyak aset 1 proses. Tujuan ruangan **boleh** beda-beda antar aset                                                      |
+| **Antar Tenant**           | Dua bentuk: Pinjam (data tetap di asal) dan Hibah (asal ditutup, tujuan catat aset baru)                                 |
 
 ### Alur Pemindahan Permanen
 
-| Tahap | Kegiatan |
-|---|---|
-| 1. Mulai | Buka menu pemindahan, atau tombol "pindahkan aset" di halaman QR ruangan |
-| 2. Pilih aset | Scan QR aset. Massal: kumpulkan beberapa aset sekaligus |
-| 3. Pilih tujuan | Ruangan tujuan dipilih. Ruangan nonaktif/dibuang tidak muncul sebagai pilihan |
-| 4. Pilih alasan | Dari Master Alasan Pemindahan |
-| 5. Pemeriksaan larangan | Ditolak bila aset dalam PO aktif atau status Dalam Proses Penghapusan |
-| 6. Konfirmasi periode audit | Bila Periode Stock Opname berjalan, minta konfirmasi & tandai pemindahan tsb |
-| 7. Simpan | Lokasi diperbarui, riwayat tercatat, Item Anak Tipe B ikut pindah |
+| Tahap                       | Kegiatan                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| 1. Mulai                    | Buka menu pemindahan, atau tombol "pindahkan aset" di halaman QR ruangan      |
+| 2. Pilih aset               | Scan QR aset. Massal: kumpulkan beberapa aset sekaligus                       |
+| 3. Pilih tujuan             | Ruangan tujuan dipilih. Ruangan nonaktif/dibuang tidak muncul sebagai pilihan |
+| 4. Pilih alasan             | Dari Master Alasan Pemindahan                                                 |
+| 5. Pemeriksaan larangan     | Ditolak bila aset dalam PO aktif atau status Dalam Proses Penghapusan         |
+| 6. Konfirmasi periode audit | Bila Periode Stock Opname berjalan, minta konfirmasi & tandai pemindahan tsb  |
+| 7. Simpan                   | Lokasi diperbarui, riwayat tercatat, Item Anak Tipe B ikut pindah             |
 
 ### Peminjaman (Pemindahan Sementara)
+
 - Aset dibawa keluar kompleks Paroki dicatat sebagai peminjaman, bukan pemindahan permanen.
 - Lokasi tercatat **tidak** diubah — aset tetap dikenali milik ruangan asal, hanya diberi penanda dipinjamkan.
 - Wajib mencatat Peminjam (dari master) dan tanggal rencana pengembalian.
@@ -35,16 +36,18 @@ Dicatat langsung oleh petugas berwenang tanpa approval berjenjang, namun punya b
 
 ### Larangan Pemindahan
 
-| Kondisi | Alasan |
-|---|---|
-| Aset dalam PO aktif | Posisi fisik harus konsisten selama PO berjalan. Pindah tunggu PO selesai |
-| Status Dalam Proses Penghapusan | BA yang telah dicetak memuat lokasi aset |
-| Ruangan tujuan nonaktif/dibuang | Ruangan tidak lagi dipakai |
+| Kondisi                         | Alasan                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------- |
+| Aset dalam PO aktif             | Posisi fisik harus konsisten selama PO berjalan. Pindah tunggu PO selesai |
+| Status Dalam Proses Penghapusan | BA yang telah dicetak memuat lokasi aset                                  |
+| Ruangan tujuan nonaktif/dibuang | Ruangan tidak lagi dipakai                                                |
 
 > Larangan digerakkan penanda `mengunci_transaksi` (BR-138, BR-165), **bukan** nama status — lihat [02-master-status-aset.md](02-master-status-aset.md). Ini adalah **kondisi transaksi**, dicek terpisah dari status, konsisten dengan BR-44.
 
 ### Pemindahan Saat Periode Audit Berjalan
+
 Tanpa penanganan khusus, aset yang sah dipindah saat audit akan terbaca ganda (hilang di asal, muncul di tujuan). Mekanisme:
+
 - Sistem deteksi Periode Stock Opname berjalan → minta konfirmasi petugas.
 - Pemindahan tetap dicatat, dengan **penanda** kejadian selama periode audit.
 - Saat ruangan tujuan diaudit & aset ditemukan, dikenali sebagai pemindahan sah — **tidak** jadi temuan.
@@ -53,23 +56,25 @@ Berbeda dari penggabungan temuan bertentangan (BR-84, aset nyasar) — lihat [09
 
 ### Pemindahan Antar Tenant
 
-| Aspek | Pinjam Antar Tenant | Hibah Antar Tenant |
-|---|---|---|
-| Kepemilikan data | Tetap di tenant asal | Berpindah ke tenant tujuan |
-| Nomor aset | Tidak berubah | Tenant tujuan terbitkan nomor baru, tertaut ke lama |
-| Riwayat lama | Tetap di asal | **Tetap** di asal sebagai arsip, tidak disalin |
-| Status aset asal | Tetap aktif, bertanda dipinjamkan | "Dihibahkan" |
-| Dokumen | Tidak ada | **Wajib** Berita Acara |
-| Keterlihatan tenant tujuan | **Tidak** dapat melihat aset; konfirmasi di luar sistem | Melihat sebagai aset barunya sendiri |
+| Aspek                      | Pinjam Antar Tenant                                     | Hibah Antar Tenant                                  |
+| -------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
+| Kepemilikan data           | Tetap di tenant asal                                    | Berpindah ke tenant tujuan                          |
+| Nomor aset                 | Tidak berubah                                           | Tenant tujuan terbitkan nomor baru, tertaut ke lama |
+| Riwayat lama               | Tetap di asal                                           | **Tetap** di asal sebagai arsip, tidak disalin      |
+| Status aset asal           | Tetap aktif, bertanda dipinjamkan                       | "Dihibahkan"                                        |
+| Dokumen                    | Tidak ada                                               | **Wajib** Berita Acara                              |
+| Keterlihatan tenant tujuan | **Tidak** dapat melihat aset; konfirmasi di luar sistem | Melihat sebagai aset barunya sendiri                |
 
 Pendekatan hibah sengaja ringan — mengikuti pola penggantian aset (lama ditutup, baru tertaut). Menyalin seluruh riwayat lintas database berisiko gagal separuh jalan.
 
 **Buku Perpindahan Antar Tenant** (Central DB, BR-175, DD-50): setiap perpindahan antar tenant (hibah/pinjam) **wajib** tercatat — tenant asal & tujuan, nomor aset kedua sisi, ruangan asal/tujuan (disalin sebagai teks, bukan rujukan lintas DB), dokumen penyerta, pelaku & waktu tiap langkah. Status: Diajukan → Ditutup di Asal → Terbit di Tujuan → Selesai, dengan **Tertahan** sebagai status pemulihan bila salah satu langkah gagal. Untuk pinjam: Diajukan → Berjalan → Dikembalikan → Selesai.
 
 ### Koreksi Pemindahan
+
 Pemindahan keliru dikoreksi via **baris pembatalan** pada riwayat, **bukan** penghapusan data (BR-143, konsisten append-only BR-20).
 
 ### Master Alasan Pemindahan
+
 Isi awal yang disarankan: Kebutuhan Acara · Penataan Ulang · Perbaikan · Peminjaman · Penambahan Fasilitas Ruangan · Realokasi Divisi · Pengembalian ke Lokasi Asal · Perubahan Fungsi Ruangan · Konsolidasi Penyimpanan · Lainnya.
 
 ## Business Rules — Pemindahan Aset (§3.6)
@@ -78,17 +83,17 @@ Isi awal yang disarankan: Kebutuhan Acara · Penataan Ulang · Perbaikan · Pemi
 - **BR-131/132** — Permanen (lokasi berubah) vs Sementara (lokasi tetap, penanda "sedang dipinjamkan").
 - **BR-133–135** — Peminjaman: wajib Peminjam + tanggal rencana kembali; telat → notifikasi + penanda; kembali via tombol khusus.
 - **BR-136** — Pemindahan Massal: tujuan boleh beda-beda per aset.
-- **BR-137** *(diperjelas v9.3)* — Aset dalam PO aktif **dilarang** dipindahkan; ini kondisi transaksi, dicek terpisah dari penanda status, konsisten BR-44 dan sejalan dengan BR-87 & BR-147 — ketiganya ortogonal terhadap status aset.
-- **BR-138** *(direvisi v9.3)* — Larangan dari status digerakkan `mengunci_transaksi` (BR-165), bukan nama status.
+- **BR-137** _(diperjelas v9.3)_ — Aset dalam PO aktif **dilarang** dipindahkan; ini kondisi transaksi, dicek terpisah dari penanda status, konsisten BR-44 dan sejalan dengan BR-87 & BR-147 — ketiganya ortogonal terhadap status aset.
+- **BR-138** _(direvisi v9.3)_ — Larangan dari status digerakkan `mengunci_transaksi` (BR-165), bukan nama status.
 - **BR-139** — Ruangan nonaktif/dibuang **tidak** bisa jadi tujuan.
 - **BR-140** — Divisi Pengelola **tidak** ikut berubah saat pindah.
 - **BR-141** — Alasan pemindahan wajib dari **master**, tidak diketik bebas.
 - **BR-142** — Pindah saat Periode Audit berjalan → konfirmasi + penanda khusus.
 - **BR-143** — Koreksi pindah keliru = baris pembatalan.
 - **BR-144–146** — Pinjam Antar Tenant: data tetap di asal, tenant peminjam **tidak** bisa lihat, konfirmasi fisik di luar sistem. Hibah Antar Tenant: status "Dihibahkan" di asal, riwayat tetap di asal sebagai arsip, tujuan catat aset baru tertaut, **wajib** BA.
-- **BR-154** *(baru v9.1)* — BA Hibah Antar Tenant: **3 penandatangan** — Inventaris & Sie Sarpras tenant asal + Romo Kepala Paroki. Tenant tujuan **tidak** jadi penandatangan (aset baru mengikuti alur Perolehan standar).
+- **BR-154** _(baru v9.1)_ — BA Hibah Antar Tenant: **3 penandatangan** — Inventaris & Sie Sarpras tenant asal + Romo Kepala Paroki. Tenant tujuan **tidak** jadi penandatangan (aset baru mengikuti alur Perolehan standar).
 - **BR-147** — Aset dipinjamkan: dikecualikan scan audit, **wajib ditandai** auditor.
 - **BR-148** — Peminjam = master data (nama, instansi/paroki asal, telepon, alamat — semua wajib).
 - **BR-149** — Item Anak Tipe B ikut pindah otomatis bersama induk (BR-66).
-- **BR-155** *(baru v9.1)* — Pinjam Antar Tenant dicatat via mekanisme Peminjaman Sementara (BR-131–135). Tenant tujuan = entry Master Peminjam format "Internal — Tenant [Kode]". Tanpa tabel baru; notifikasi keterlambatan berlaku sama (BR-134/158).
-- **BR-158** *(baru v9.1)* — Notifikasi telat pinjam: primer (actionable) Inventaris & Sie Sarpras, CC Sekretariat. Reminder tambahan opsional langsung ke kontak Peminjam via jalur notifikasi provider-agnostic (NFR-10).
+- **BR-155** _(baru v9.1)_ — Pinjam Antar Tenant dicatat via mekanisme Peminjaman Sementara (BR-131–135). Tenant tujuan = entry Master Peminjam format "Internal — Tenant [Kode]". Tanpa tabel baru; notifikasi keterlambatan berlaku sama (BR-134/158).
+- **BR-158** _(baru v9.1)_ — Notifikasi telat pinjam: primer (actionable) Inventaris & Sie Sarpras, CC Sekretariat. Reminder tambahan opsional langsung ke kontak Peminjam via jalur notifikasi provider-agnostic (NFR-10).

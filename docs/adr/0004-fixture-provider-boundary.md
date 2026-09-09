@@ -27,14 +27,14 @@ sedang aktif**; kontrak interface yang dilihatnya identik.
   terpisah; produksi bisa saja perlu berjalan dengan fixture untuk demo, dan
   local bisa saja perlu berjalan dengan domain provider untuk uji integrasi.
 - **Fail closed, bukan fail silent:**
-  - Env var kosong/tidak diset → **throw**.
-  - Nilai tidak dikenal (bukan `fixture`/`domain`) → **throw**.
-  - `domain` dipilih padahal implementasi domain provider belum ada (Group C
-    belum dibangun) → **throw**, dengan pesan yang menyebutkan alasannya.
-  - Tidak ada fallback diam-diam ke fixture atau ke provider kosong dalam
-    kondisi manapun.
+    - Env var kosong/tidak diset → **throw**.
+    - Nilai tidak dikenal (bukan `fixture`/`domain`) → **throw**.
+    - `domain` dipilih padahal implementasi domain provider belum ada (Group C
+      belum dibangun) → **throw**, dengan pesan yang menyebutkan alasannya.
+    - Tidak ada fallback diam-diam ke fixture atau ke provider kosong dalam
+      kondisi manapun.
 - **Tidak ada stub class.** Provider kosong yang mengembalikan nol/array kosong
-  ditolak sebagai pola — ini gagal *diam-diam* (dashboard tampak "benar" tapi
+  ditolak sebagai pola — ini gagal _diam-diam_ (dashboard tampak "benar" tapi
   kosong), yang dinilai lebih berbahaya daripada aplikasi yang gagal keras dan
   jelas alasannya.
 - **Lokasi fixture:** `database/fixtures/`, **terindeks per tenant** — supaya
@@ -65,5 +65,6 @@ sedang aktif**; kontrak interface yang dilihatnya identik.
   throw saat boot/request, bukan menghasilkan dashboard kosong yang membingungkan.
 
 ## Referensi
+
 - `docs/design/DESIGN_HISTORY.md` §6 (ADR-004), §7
 - SCR-B01, SCR-B02 — `docs/prd/11-dashboard-laporan.md`

@@ -6,7 +6,7 @@ berkas yang seharusnya ada tapi hilang (C9, `docs/CONTEXT_VALIDATION_CONFLICTS.m
 
 > **Batasan rekonstruksi — baca sebelum memakai:** dialog asli Q-01–Q-05 (pertanyaan
 > persis yang diajukan, dan alasan penuh di balik tiap jawaban) hidup di sesi
-> *design tool* yang terpisah dari repo ini dan **tidak bisa diakses lagi** (lihat
+> _design tool_ yang terpisah dari repo ini dan **tidak bisa diakses lagi** (lihat
 > `docs/design/DESIGN_HISTORY.md` §9 — filesystem tanpa git/shell). Yang tersedia
 > di bawah hanyalah **jawaban final** yang sempat diringkas di §8, plus rekonstruksi
 > topik pertanyaan dari konteks yang masih ada di §6/§7. Bila rekonstruksi topik di

@@ -8,16 +8,16 @@ Bagian ini menuliskan keputusan yang sejak v4.0 dinyatakan FINAL namun isinya ba
 
 ### 8 Status Bawaan
 
-| # | Status | Arti | Dasar |
-|---|---|---|---|
-| 1 | Baik | Berfungsi normal. Lecet ringan yang tidak mengganggu fungsi tetap Baik | BR-109 (status awal otomatis) |
-| 2 | Rusak Ringan | Masih berfungsi, perlu perbaikan | BR-85, BR-43 |
-| 3 | Rusak Berat | Tidak berfungsi, tidak dapat diperbaiki | FR-14 (catatan URGENT) |
-| 4 | Hilang | Tidak ditemukan, ditandai manual auditor | BR-82, BR-84 |
-| 5 | Dalam Proses Penghapusan | BA Penghapusan sedang berjalan | BR-24 |
-| 6 | Dihapus | Keluar dari pembukuan, BA final ter-upload | BR-25 |
-| 7 | Dihibahkan | Keluar via hibah, BA final ter-upload | BR-28, BR-145 |
-| 8 | Nonaktif (Diganti) | Digantikan unit baru, tertaut untuk histori | BR-29 |
+| #   | Status                   | Arti                                                                   | Dasar                         |
+| --- | ------------------------ | ---------------------------------------------------------------------- | ----------------------------- |
+| 1   | Baik                     | Berfungsi normal. Lecet ringan yang tidak mengganggu fungsi tetap Baik | BR-109 (status awal otomatis) |
+| 2   | Rusak Ringan             | Masih berfungsi, perlu perbaikan                                       | BR-85, BR-43                  |
+| 3   | Rusak Berat              | Tidak berfungsi, tidak dapat diperbaiki                                | FR-14 (catatan URGENT)        |
+| 4   | Hilang                   | Tidak ditemukan, ditandai manual auditor                               | BR-82, BR-84                  |
+| 5   | Dalam Proses Penghapusan | BA Penghapusan sedang berjalan                                         | BR-24                         |
+| 6   | Dihapus                  | Keluar dari pembukuan, BA final ter-upload                             | BR-25                         |
+| 7   | Dihibahkan               | Keluar via hibah, BA final ter-upload                                  | BR-28, BR-145                 |
+| 8   | Nonaktif (Diganti)       | Digantikan unit baru, tertaut untuk histori                            | BR-29                         |
 
 Admin tetap dapat menambah status baru (BR-164). Status yang sedang dipakai alur sistem/data aset tidak dapat dihapus (BR-09).
 
@@ -27,28 +27,29 @@ Admin tetap dapat menambah status baru (BR-164). Status yang sedang dipakai alur
 
 **WAJIB terisi** pada setiap status — bawaan maupun tambahan buatan Admin (DD-46):
 
-| Penanda | Arti | Menggerakkan |
-|---|---|---|
+| Penanda               | Arti                                                   | Menggerakkan        |
+| --------------------- | ------------------------------------------------------ | ------------------- |
 | `dihitung_aset_aktif` | Aset/komponen ikut dihitung pada statistik & dashboard | BR-74, BR-75, FR-18 |
-| `wajib_diaudit` | Masuk kewajiban scan pada Periode Stock Opname | BR-57 |
-| `mengunci_transaksi` | Tidak dapat dipindahkan, dipelihara, maupun diganti | BR-138 |
+| `wajib_diaudit`       | Masuk kewajiban scan pada Periode Stock Opname         | BR-57               |
+| `mengunci_transaksi`  | Tidak dapat dipindahkan, dipelihara, maupun diganti    | BR-138              |
 
 ### Matriks Nilai Seed
 
-| Status | `dihitung_aset_aktif` | `wajib_diaudit` | `mengunci_transaksi` |
-|---|:---:|:---:|:---:|
-| Baik | ✓ | ✓ | – |
-| Rusak Ringan | ✓ | ✓ | – |
-| Rusak Berat | ✓ | ✓ | – |
-| Hilang | ✓ | ✓ | ✓ |
-| Dalam Proses Penghapusan | ✓ | – | ✓ |
-| Dihapus | – | – | ✓ |
-| Dihibahkan | – | – | ✓ |
-| Nonaktif (Diganti) | – | – | ✓ |
+| Status                   | `dihitung_aset_aktif` | `wajib_diaudit` | `mengunci_transaksi` |
+| ------------------------ | :-------------------: | :-------------: | :------------------: |
+| Baik                     |           ✓           |        ✓        |          –           |
+| Rusak Ringan             |           ✓           |        ✓        |          –           |
+| Rusak Berat              |           ✓           |        ✓        |          –           |
+| Hilang                   |           ✓           |        ✓        |          ✓           |
+| Dalam Proses Penghapusan |           ✓           |        –        |          ✓           |
+| Dihapus                  |           –           |        –        |          ✓           |
+| Dihibahkan               |           –           |        –        |          ✓           |
+| Nonaktif (Diganti)       |           –           |        –        |          ✓           |
 
 Pemeriksaan silang: baris `wajib_diaudit = –` menghasilkan persis empat status keluar yang disebut BR-57, tanpa selisih.
 
 Catatan pembacaan matriks:
+
 - **Hilang** tetap wajib diaudit — aset hilang perlu dikonfirmasi ulang periode berikutnya (bisa muncul kembali). Yang terkunci hanya transaksinya.
 - **Dalam Proses Penghapusan** tetap dihitung aktif, karena masih disusutkan selama BA berjalan (BR-103) sehingga masih punya nilai buku yang harus tampil di laporan.
 - **Rusak Berat** tidak mengunci transaksi, agar aset tetap dapat dipindah ke gudang sambil menunggu proses penghapusan.
@@ -61,11 +62,11 @@ Catatan pembacaan matriks:
 
 Bukan status, bukan turunan penanda — masing-masing dicek terpisah dengan pemilik yang tegas (BR-170):
 
-| Kondisi | Pemilik | Sumber | Aturan |
-|---|---|---|---|
-| Sedang dalam Purchase Order aktif | Proses Purchase Order | Relasi ke PO | BR-137 (larangan pindah), BR-87 (kecuali scan audit) |
-| Sedang dipinjamkan | Proses Peminjaman | Penanda tersendiri pada aset (DD-33) | BR-132, BR-147 (kecuali scan, wajib ditandai auditor) |
-| Berupa draft belum difinalkan | Proses Draft Perolehan | Tabel terpisah (DD-25) | BR-122 (tidak masuk statistik/audit) |
+| Kondisi                           | Pemilik                | Sumber                               | Aturan                                                |
+| --------------------------------- | ---------------------- | ------------------------------------ | ----------------------------------------------------- |
+| Sedang dalam Purchase Order aktif | Proses Purchase Order  | Relasi ke PO                         | BR-137 (larangan pindah), BR-87 (kecuali scan audit)  |
+| Sedang dipinjamkan                | Proses Peminjaman      | Penanda tersendiri pada aset (DD-33) | BR-132, BR-147 (kecuali scan, wajib ditandai auditor) |
+| Berupa draft belum difinalkan     | Proses Draft Perolehan | Tabel terpisah (DD-25)               | BR-122 (tidak masuk statistik/audit)                  |
 
 Pemisahan ini disengaja — menggabungkannya ke status akan membuat satu aset perlu dua status sekaligus (mis. "Baik" dan "Di Vendor"), mengulang pola kekacauan data sistem lama.
 
@@ -79,6 +80,6 @@ Perubahan status mengikuti matriks role (lihat [10-multi-tenant-user-akses.md](1
 
 ## Business Rules — Master Status Aset (§3.14)
 
-- **BR-164** *(baru v9.3)* — 8 status bawaan (lihat tabel di atas). Admin tetap dapat menambah status baru. Setiap status wajib memiliki nilai untuk tiga penanda perilaku.
-- **BR-165** *(baru v9.3)* — Seluruh perilaku sistem yang bergantung pada status digerakkan oleh **penanda**, bukan daftar nama status: pengecualian audit dari `wajib_diaudit` (BR-57), larangan transaksi dari `mengunci_transaksi` (BR-138), statistik dari `dihitung_aset_aktif` (BR-74, BR-75). Status tambahan buatan Admin ikut berperilaku benar tanpa perubahan kode. **Pengecualian mutlak**: `mengunci_transaksi` tidak pernah memblokir penghapusan/hibah.
-- **BR-170** *(baru v9.4)* — Tiga kondisi transaksi bukan-status memiliki pemilik tegas (lihat tabel di atas); pihak lain wajib menanyakannya kepada pemilik tersebut, bukan membaca datanya sendiri.
+- **BR-164** _(baru v9.3)_ — 8 status bawaan (lihat tabel di atas). Admin tetap dapat menambah status baru. Setiap status wajib memiliki nilai untuk tiga penanda perilaku.
+- **BR-165** _(baru v9.3)_ — Seluruh perilaku sistem yang bergantung pada status digerakkan oleh **penanda**, bukan daftar nama status: pengecualian audit dari `wajib_diaudit` (BR-57), larangan transaksi dari `mengunci_transaksi` (BR-138), statistik dari `dihitung_aset_aktif` (BR-74, BR-75). Status tambahan buatan Admin ikut berperilaku benar tanpa perubahan kode. **Pengecualian mutlak**: `mengunci_transaksi` tidak pernah memblokir penghapusan/hibah.
+- **BR-170** _(baru v9.4)_ — Tiga kondisi transaksi bukan-status memiliki pemilik tegas (lihat tabel di atas); pihak lain wajib menanyakannya kepada pemilik tersebut, bukan membaca datanya sendiri.

@@ -16,13 +16,13 @@ Ini adalah fondasi seluruh modul transaksional: **tabel master menyimpan kondisi
 
 ## FR-09 — Siklus Hidup Aset
 
-| Proses | Alur |
-|---|---|
-| Pemindahan | Lihat [05-pemindahan-aset.md](05-pemindahan-aset.md) |
-| Penggantian | Aset lama → status "Nonaktif (Diganti)". Aset baru mendapat nomor baru, keduanya tertaut |
-| Penghapusan | Catat → status "Dalam Proses Penghapusan" → BA draft → cetak → TTD 4 pihak → scan → unggah → status "Dihapus" |
-| Hibah | Alur sama dengan penghapusan, status akhir "Dihibahkan" |
-| Pelepasan Komponen (Tipe B) | Status komponen → "Dihapus", jumlah set berkurang, riwayat tercatat, **tanpa BA** |
+| Proses                      | Alur                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Pemindahan                  | Lihat [05-pemindahan-aset.md](05-pemindahan-aset.md)                                                          |
+| Penggantian                 | Aset lama → status "Nonaktif (Diganti)". Aset baru mendapat nomor baru, keduanya tertaut                      |
+| Penghapusan                 | Catat → status "Dalam Proses Penghapusan" → BA draft → cetak → TTD 4 pihak → scan → unggah → status "Dihapus" |
+| Hibah                       | Alur sama dengan penghapusan, status akhir "Dihibahkan"                                                       |
+| Pelepasan Komponen (Tipe B) | Status komponen → "Dihapus", jumlah set berkurang, riwayat tercatat, **tanpa BA**                             |
 
 ## Business Rules — Siklus Hidup Aset (§3.5)
 

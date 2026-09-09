@@ -3,7 +3,7 @@
 **Status:** Ratified — keputusan eksplisit user (28 Agustus 2026).
 **Menggantikan:** status "inferensi tak bersumber" yang diakui sendiri di
 `docs/design/DESIGN_HISTORY.md` §8 item A ("Dashboard block visibility per role
-is *inferred* … Not written anywhere as such") — lihat C7/C8 di
+is _inferred_ … Not written anywhere as such") — lihat C7/C8 di
 `docs/CONTEXT_VALIDATION_CONFLICTS.md`.
 
 > **Sifat dokumen ini:** ini adalah **keputusan produk turunan**, bukan requirement
@@ -23,7 +23,7 @@ ditarik sebagai aturan bisnis tak bersumber, `DESIGN_HISTORY.md` §7).
 
 ## Inventaris — action-first
 
-*Sumber: `DESIGN_HISTORY.md` §5, tidak diubah di sini.*
+_Sumber: `DESIGN_HISTORY.md` §5, tidak diubah di sini._
 
 - **Level 1 — Butuh Tindakan:** top 3 dari antrian campuran (Temuan Audit,
   peminjaman jatuh tempo, usulan vendor, PO, draft aset) sebagai baris aksi
@@ -36,7 +36,7 @@ ditarik sebagai aturan bisnis tak bersumber, `DESIGN_HISTORY.md` §7).
 
 ## Bendahara — financial-first
 
-*Sumber: `DESIGN_HISTORY.md` §5, tidak diubah di sini.*
+_Sumber: `DESIGN_HISTORY.md` §5, tidak diubah di sini._
 
 - **Level 1:** akuisisi dan nilai buku berdampingan (total nilai perolehan vs
   nilai buku).
@@ -47,7 +47,7 @@ ditarik sebagai aturan bisnis tak bersumber, `DESIGN_HISTORY.md` §7).
 
 ## Auditor — audit-first
 
-*Sumber: `DESIGN_HISTORY.md` §5, tidak diubah di sini.*
+_Sumber: `DESIGN_HISTORY.md` §5, tidak diubah di sini._
 
 - **Level 1:** sesi audit tertunda (suspended), bila ada, sebagai satu baris
   aksi.
@@ -56,7 +56,7 @@ ditarik sebagai aturan bisnis tak bersumber, `DESIGN_HISTORY.md` §7).
 - Detail pengecualian scan dipindah ke layar sesi audit — tidak muncul di
   dashboard.
 
-## Romo — signing-first *(baru, ratified 28 Agustus 2026)*
+## Romo — signing-first _(baru, ratified 28 Agustus 2026)_
 
 Wewenang Romo di matriks kewenangan (`docs/prd/10-multi-tenant-user-akses.md`)
 murni tanda tangan: TTD BA Hibah Antar Tenant, TTD PO (fisik), TTD BA Rekap
@@ -74,7 +74,7 @@ role. Tidak ada wewenang operasional lain.
 - Tidak ada Level 3 terpisah — Level 2 di sini sudah berperan sebagai ringkasan
   akhir.
 
-## Sekretariat — informational-first *(baru, ratified 28 Agustus 2026)*
+## Sekretariat — informational-first _(baru, ratified 28 Agustus 2026)_
 
 Sekretariat **tidak punya satu pun baris wewenang operasional** di matriks
 kewenangan — hanya Lihat Dashboard dan Export Laporan, sama seperti semua role.
@@ -86,7 +86,7 @@ kewenangan — hanya Lihat Dashboard dan Export Laporan, sama seperti semua role
   kategori/ruangan, total nilai) untuk kebutuhan pencarian/rujukan cepat saat
   menjawab pertanyaan, tanpa detail operasional.
 
-## Admin — sama seperti Inventaris *(baru, ratified 28 Agustus 2026)*
+## Admin — sama seperti Inventaris _(baru, ratified 28 Agustus 2026)_
 
 Wewenang Admin adalah superset dari hampir seluruh role lain (semua operasional
 Inventaris + kelola user/role + kelola master lain), kecuali TTD fisik. FR-18
@@ -100,7 +100,7 @@ yang eksklusif miliknya di luar yang sudah dipunyai Inventaris.
   masuk blok dashboard SCR-B01 — itu menu/layar tersendiri (Group M dst.), di
   luar cakupan FR-18.
 
-## Sarpras — action-first, disaring wewenang *(baru, ratified 28 Agustus 2026)*
+## Sarpras — action-first, disaring wewenang _(baru, ratified 28 Agustus 2026)_
 
 Wewenang Sarpras di matriks kewenangan (`docs/prd/10-multi-tenant-user-akses.md`):
 input & edit aset, input massal/draft, kelola karakteristik ruangan, kelola
@@ -126,6 +126,7 @@ Auditor.
   tidak.
 
 ## Referensi
+
 - `docs/design/DESIGN_HISTORY.md` §5, §7, §8 item A & B
 - Matriks kewenangan: [docs/prd/10-multi-tenant-user-akses.md](../prd/10-multi-tenant-user-akses.md)
 - FR-18: [docs/prd/11-dashboard-laporan.md](../prd/11-dashboard-laporan.md)

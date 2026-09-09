@@ -43,23 +43,27 @@ Konsekuensinya: **sampai v9.4, tidak ada satu pun tenant yang secara teknis mamp
 ## Consequences
 
 ### Yang dilepas
+
 Penjaga struktural yang sebelumnya menjamin keseragaman Central DB (mount read-only) **dilepas**. Kemampuan menulis kini ada secara teknis untuk seluruh tabel Central, dan satu-satunya yang mencegah penyalahgunaan adalah tiga aturan aplikasi berikut — **bukan anjuran, wajib ditegakkan**:
 
-| Aturan | Isi |
-|---|---|
+| Aturan     | Isi                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **BR-179** | Kewenangan MENULIS ke tiap tabel Central wajib ditetapkan **eksplisit per tabel**, tidak boleh diandaikan dari kewenangan membaca. Tabel tanpa daftar kewenangan tulis tertulis = **diperlakukan tidak dapat ditulis**. Ini menggantikan penjagaan yang dulu dijamin struktur database — misalnya BR-152 (Mitra terbatas Admin tenant SY) kini wajib ditegakkan sebagai aturan aplikasi, bukan lagi implisit dari struktur. |
-| **BR-180** | Seluruh penulisan ke Central dari konteks tenant **wajib** melalui **satu gerbang tunggal**, dan setiap penulisan **wajib mencatat tenant asal serta pelakunya** (DD-52). Tidak ada jalur tulis samping. |
-| **BR-181** | Tabel data induk Central **wajib** mengikuti pola riwayat append-only yang sama dengan tabel tenant (BR-18–22, NFR-08), agar penulisan keliru dari tenant mana pun dapat ditelusuri dan dikembalikan. Sebelum v9.5 pola ini tidak diperlukan karena tenant tidak mampu menulis ke Central. |
+| **BR-180** | Seluruh penulisan ke Central dari konteks tenant **wajib** melalui **satu gerbang tunggal**, dan setiap penulisan **wajib mencatat tenant asal serta pelakunya** (DD-52). Tidak ada jalur tulis samping.                                                                                                                                                                                                                    |
+| **BR-181** | Tabel data induk Central **wajib** mengikuti pola riwayat append-only yang sama dengan tabel tenant (BR-18–22, NFR-08), agar penulisan keliru dari tenant mana pun dapat ditelusuri dan dikembalikan. Sebelum v9.5 pola ini tidak diperlukan karena tenant tidak mampu menulis ke Central.                                                                                                                                  |
 
 ### Implikasi implementasi
+
 - Implementasi gerbang tulis (BR-180) adalah **satu titik kritis** — seluruh write path ke Central harus melewatinya, tidak ada shortcut lewat query builder/model langsung ke koneksi Central dari kode tenant-scoped.
 - Setiap tabel Central baru yang ditambahkan di masa depan **harus** secara eksplisit didaftarkan kewenangan tulisnya (BR-179) — default aman adalah "tidak dapat ditulis".
 - Tabel data induk Central (`master_categories`, `master_statuses`, `mitra`, `donors`, `master_units`, dst.) perlu tabel riwayat pendamping mengikuti pola append-only (BR-181) — bukan hanya `is_active`/`deleted_at` (BR-08/DD-05), tapi juga jejak perubahan isi.
 - DD-52: jejak penulisan (tenant asal, pelaku, waktu, tabel sasaran) **terpisah** dari riwayat isi tabel (BR-181) — yang satu menjawab "siapa menulis dari mana", yang lain menjawab "apa yang berubah". Keduanya wajib ada berdampingan.
 
 ### Yang tetap
+
 Alasan pemusatan data (AD-05) **tidak berubah** — data yang wajib seragam tetap dipusatkan untuk mencegah masalah sinkronisasi antar salinan. Yang berpindah hanyalah **letak penjaganya**: dari jaminan struktur database menjadi penegakan kode aplikasi.
 
 ## Referensi
+
 - PRD: [docs/prd/10-multi-tenant-user-akses.md](../prd/10-multi-tenant-user-akses.md)
 - Architecture overview: [docs/architecture/overview.md](../architecture/overview.md) §Multi-Tenancy, §Data Placement

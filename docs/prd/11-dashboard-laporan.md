@@ -18,17 +18,17 @@
 
 ## FR-19 — Laporan & Dokumen
 
-| Format | Isi |
-|---|---|
-| .pdf | Jadwal maintenance bulanan |
-| .pdf | Jumlah & total nominal aset baru per bulan |
-| .xlsx | List data aset lengkap (kondisi, nilai buku) — filterable seluruh field |
-| .pdf | Aset dengan nilai buku sudah 0 |
-| Cetak | Purchase Order (kolom TTD Sarpras & Romo) |
-| Cetak | Draft Konfirmasi Penyelesaian Pemeliharaan (TTD Vendor, M&E, Sarpras) |
-| Cetak | Berita Acara Penghapusan draft (TTD Pelaksana, Inventaris, Sarpras, Romo) |
-| Cetak | Berita Acara Rekap Audit per periode (TTD Auditor, Inventaris, Romo) |
-| Cetak | Berita Acara Hibah Antar Tenant |
-| Unduh | QR Code Ruangan |
-| .pdf *(baru v9.1)* | Rekap Pengeluaran Pemeliharaan & Item Anak Tipe A — ringkasan per bulan/kategori |
-| .xlsx *(baru v9.1)* | Detail Pengeluaran — filterable per periode/tenant/kategori/jenis pekerjaan. Sumber gabungan: `asset_maintenances` + `asset_child_item_histories` |
+| Format              | Isi                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| .pdf                | Jadwal maintenance bulanan                                                                                                                        |
+| .pdf                | Jumlah & total nominal aset baru per bulan                                                                                                        |
+| .xlsx               | List data aset lengkap (kondisi, nilai buku) — filterable seluruh field                                                                           |
+| .pdf                | Aset dengan nilai buku sudah 0                                                                                                                    |
+| Cetak               | Purchase Order (kolom TTD Sarpras & Romo)                                                                                                         |
+| Cetak               | Draft Konfirmasi Penyelesaian Pemeliharaan (TTD Vendor, M&E, Sarpras)                                                                             |
+| Cetak               | Berita Acara Penghapusan draft (TTD Pelaksana, Inventaris, Sarpras, Romo)                                                                         |
+| Cetak               | Berita Acara Rekap Audit per periode (TTD Auditor, Inventaris, Romo)                                                                              |
+| Cetak               | Berita Acara Hibah Antar Tenant                                                                                                                   |
+| Unduh               | QR Code Ruangan                                                                                                                                   |
+| .pdf _(baru v9.1)_  | Rekap Pengeluaran Pemeliharaan & Item Anak Tipe A — ringkasan per bulan/kategori                                                                  |
+| .xlsx _(baru v9.1)_ | Detail Pengeluaran — filterable per periode/tenant/kategori/jenis pekerjaan. Sumber gabungan: `asset_maintenances` + `asset_child_item_histories` |

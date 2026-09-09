@@ -71,6 +71,7 @@ role per tenant) tetap berlaku. Dicatat di sini sebagai bukti klausul "do not
 reopen" ini sungguh diuji, bukan cuma diasumsikan.
 
 ## Referensi
+
 - `docs/design/DESIGN_HISTORY.md` §6 (ADR-002), §8 item C, §11
 - PRD: [docs/prd/10-multi-tenant-user-akses.md](../prd/10-multi-tenant-user-akses.md)
 - [ADR-0003](0003-laravel-native-tenant-rbac.md) — `AbilityResolver` dan lapisan Gate/Policy

@@ -34,12 +34,12 @@ user_tenant_roles → role → role_permissions → permissions
   `audit.execute`, `po.upload-signed`. Perkiraan awal ~30 ability, bukan ratusan;
   tidak dipetakan satu-satu ke SCR-*.
 - **Dua lapis otorisasi:**
-  1. **Ability** — cek kepemilikan capability lewat role (lapis pertama, cukup
-     untuk sebagian besar kasus).
-  2. **Gate/Policy** — untuk aturan yang bergantung tenant atau state objek,
-     yang tidak bisa dijawab oleh ability saja. Contoh yang butuh ini: BR-152
-     (Master Mitra hanya bisa dikelola Admin tenant SY) — `master.manage` saja
-     tidak cukup, perlu Policy yang juga mengecek tenant aktif = SY.
+    1. **Ability** — cek kepemilikan capability lewat role (lapis pertama, cukup
+       untuk sebagian besar kasus).
+    2. **Gate/Policy** — untuk aturan yang bergantung tenant atau state objek,
+       yang tidak bisa dijawab oleh ability saja. Contoh yang butuh ini: BR-152
+       (Master Mitra hanya bisa dikelola Admin tenant SY) — `master.manage` saja
+       tidak cukup, perlu Policy yang juga mengecek tenant aktif = SY.
 - **Matriks akses tiga-nilai** (UIB §7) dipetakan langsung ke perilaku:
   **✓** = screen + aksi mutasi dirender · **L** = screen dirender, aksi mutasi
   tidak dirender · **—** = screen dan entri menu tidak dirender sama sekali,
@@ -60,13 +60,15 @@ user_tenant_roles → role → role_permissions → permissions
 ## Consequences
 
 ### Yang ditolak, dan alasannya
-| Ditolak | Alasan |
-|---|---|
-| `spatie/laravel-permission` | Membawa kosakata kedua di atas ground yang sudah didefinisikan dokumen requirement sendiri; model team-scope package ini fit lebih longgar dibanding `user_tenant_roles` yang sudah dirancang match dengan FR-21/BR-167. |
-| `stancl/tenancy` | Membawa seluruh model tenancy (termasuk opsi multi-DB); yang dibutuhkan sistem ini hanya query scope — lihat [ADR-0001](0001-single-database-tenant-isolation.md). |
-| Breeze / Jetstream / Fortify | Semuanya membawa alur registrasi publik, yang dilarang FR-21 (akun hanya dibuat Admin). |
+
+| Ditolak                      | Alasan                                                                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `spatie/laravel-permission`  | Membawa kosakata kedua di atas ground yang sudah didefinisikan dokumen requirement sendiri; model team-scope package ini fit lebih longgar dibanding `user_tenant_roles` yang sudah dirancang match dengan FR-21/BR-167. |
+| `stancl/tenancy`             | Membawa seluruh model tenancy (termasuk opsi multi-DB); yang dibutuhkan sistem ini hanya query scope — lihat [ADR-0001](0001-single-database-tenant-isolation.md).                                                       |
+| Breeze / Jetstream / Fortify | Semuanya membawa alur registrasi publik, yang dilarang FR-21 (akun hanya dibuat Admin).                                                                                                                                  |
 
 ### Implikasi implementasi
+
 - `AbilityResolver` adalah satu-satunya titik komputasi ability — dipertahankan
   agar keputusan [ADR-0002](0002-one-role-per-tenant.md) (satu role per tenant)
   bisa dibalik kelak tanpa menyentuh call site lain.
@@ -78,6 +80,7 @@ user_tenant_roles → role → role_permissions → permissions
   ditegakkan lewat Ability + Gate/Policy yang sama, bukan mekanisme terpisah.
 
 ## Referensi
+
 - `docs/design/DESIGN_HISTORY.md` §6 (ADR-003), §7
 - UIB §7 — matriks akses role
 - [ADR-0001](0001-single-database-tenant-isolation.md), [ADR-0002](0002-one-role-per-tenant.md)
