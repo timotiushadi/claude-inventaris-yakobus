@@ -79,6 +79,48 @@ user_tenant_roles → role → role_permissions → permissions
   BR-179, lihat [ADR-0001](0001-single-database-tenant-isolation.md) §Consequences)
   ditegakkan lewat Ability + Gate/Policy yang sama, bukan mekanisme terpisah.
 
+## Klarifikasi 9 September 2026 (checkpoint 2.4)
+
+Tiga hal yang tidak dijawab ADR ini, diputuskan pemilik proyek saat implementasi
+2.4. Keputusan di bawah **melengkapi**, tidak menggantikan, bagian Decision.
+
+### Memoisasi selama satu request diizinkan
+
+Larangan "role dan ability tidak disimpan di session" tetap berlaku penuh. Yang
+diizinkan adalah memoisasi hasil `AbilityResolver` **selama satu request**, lewat
+binding `scoped` seperti `TenantContext`. Request berikutnya tetap menghitung
+ulang dari database, sehingga pencabutan tetap berlaku seketika — yang justru
+menjadi alasan larangan session tadi.
+
+Konsekuensinya satu: setiap perubahan `user_tenant_roles` di dalam request yang
+sama wajib membuang memo. `TenantRoleAssignment` memanggil
+`AbilityResolver::flush()` sendiri; penulis lain ke tabel itu harus melakukan
+hal yang sama.
+
+### Ability disambungkan ke Gate lewat `Gate::after`
+
+`Gate::before` tidak dipakai: nilainya menang atas Policy, sehingga Policy
+pembatas seperti BR-152 tidak akan pernah dipanggil. `Gate::define` per kode juga
+tidak, karena daftar kode hidup di tabel `permissions` dan tidak perlu dibaca
+setiap request hanya untuk mendaftarkan gate.
+
+Urutan yang berlaku: **bila ada Policy untuk objek yang diperiksa, Policy yang
+memutuskan; bila tidak ada, kepemilikan kapabilitas yang memutuskan.**
+
+Karena Policy memutuskan lebih dulu, **setiap Policy wajib memeriksa sendiri
+kepemilikan kapabilitasnya** lalu menambahkan batasannya. Policy yang hanya
+memeriksa tenant akan memberi akses kepada role yang sebenarnya tidak memegang
+kapabilitas itu.
+
+### `MenuBuilder` lahir di checkpoint 2.9, bukan 2.4
+
+Rantai di bagian Decision tetap berlaku sebagai bentuk akhir. Yang ditetapkan di
+sini hanya kapan bagian `MenuBuilder`-nya dibangun: di **2.9 Application Shell**,
+saat route dan layarnya sudah ada. Penegak wewenangnya sendiri — `Gate` dan
+middleware `can:` — sudah berdiri sejak 2.4 dan tidak bergantung pada menu.
+
+---
+
 ## Referensi
 
 - `docs/design/DESIGN_HISTORY.md` §6 (ADR-003), §7

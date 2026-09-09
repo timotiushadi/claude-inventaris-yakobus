@@ -590,6 +590,14 @@ Seeder yang menyertainya: 3 tenant · 7 role · ~30 permission · pemetaan `role
 | Cabut lalu beri lagi → `user_tenant_role_events` punya 2 baris, bukan 1     | Riwayat tidak hilang saat baris diaktifkan kembali                          |
 | Abilities di-resolve tiap request, bukan dari session                       | ADR-0003 — pencabutan berlaku seketika                                      |
 
+**Status 9 September 2026 — kelimanya hijau.** No. 2 ditutup di checkpoint 2.2,
+no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC. Berkasnya:
+`tests/Feature/Schema/TenantRoleConstraintTest.php` (no. 2),
+`tests/Feature/Tenancy/TenantContextTest.php` (no. 1),
+`tests/Feature/Authorization/TenantRoleAssignmentTest.php` (no. 3 dan 4),
+`tests/Feature/Authorization/AbilityPerRequestTest.php` (no. 5).
+Dengan ini kewajiban pengujian isolasi ADR-0001 terpenuhi.
+
 ---
 
 ## 9. Status Keputusan
