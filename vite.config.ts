@@ -12,9 +12,11 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
+            // Archivo — huruf fondasi desain (FOUNDATION.md §2).
+            // Bobot 400 teks, 600 kicker, 800 judul.
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                bunny('Archivo', {
+                    weights: [400, 600, 800],
                 }),
             ],
         }),

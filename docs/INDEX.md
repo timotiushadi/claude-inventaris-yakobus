@@ -59,6 +59,7 @@ Read:
 - `docs/adr/0006-mysql-database-engine.md`
 - `docs/adr/0007-konvensi-skema-mysql.md`
 - `docs/adr/0008-fortify-dengan-fitur-dibatasi.md`
+- `docs/adr/0009-palet-tema-gelap-turunan.md` *(Proposed)*
 
 ---
 

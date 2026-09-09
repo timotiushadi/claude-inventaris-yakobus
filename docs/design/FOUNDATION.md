@@ -289,19 +289,31 @@ Perbaikan yang benar ada di design system, sekali untuk semua. Sampai itu terjad
 
 ---
 
-## 10. Kondisi `resources/css/app.css` saat ini
+## 10. Penerapan di kode — `resources/css/app.css`
 
-Berkas itu masih **bawaan shadcn apa adanya** dan bertentangan dengan fondasi di atas:
+**Sudah diterapkan 9 September 2026** (ROADMAP 1.4).
 
-| Fondasi                                            | `resources/css/app.css` sekarang             |
-| -------------------------------------------------- | -------------------------------------------- |
-| Radius 0 di seluruh tingkat                        | `--radius: 0.625rem` (10px)                  |
-| Aksen `#ec3013`                                    | `--primary: oklch(0.205 0 0)` — nyaris hitam |
-| Archivo                                            | `--font-sans` bawaan                         |
-| Ground `#f3f2f2`, Surface `#eae9e9`, Ink `#201e1d` | `--background: oklch(1 0 0)` putih murni     |
-| Warna tenant SY/JP/AG                              | tidak ada                                    |
+| Fondasi                  | Token di `app.css`                                                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Ground / Surface / Ink   | `--ground` · `--surface` · `--ink`, dipetakan ke `--background` / `--card` / `--foreground`                  |
+| Aksen `#ec3013`          | `--primary` (**bukan** `--accent`)                                                                          |
+| Radius 0                 | seluruh `--radius*` dipaksa `0px`                                                                           |
+| Archivo                  | `--font-sans`, dimuat lewat `bunny('Archivo', { weights: [400, 600, 800] })` di `vite.config.ts`             |
+| Tiga ramp                | `--color-neutral-*`, `--color-accent-*`, `--color-accent2-*` (100–900)                                      |
+| Warna tenant             | `--color-tenant-sy` · `-jp` · `-ag`                                                                         |
+| Skala tipografi          | `--text-h1` … `--text-kicker`                                                                               |
+| Elevasi                  | `--shadow-sm` · `-md` · `-lg`                                                                               |
+| Fokus 2px aksen          | `:focus-visible` di `@layer base`                                                                           |
 
-Menyelaraskannya adalah pekerjaan Phase 2 berikutnya, belum dikerjakan pada dokumen ini.
+> **Jebakan penamaan.** `accent` milik shadcn/ui berarti **permukaan hover yang lembut**, bukan warna merek. Aksen merek Modernist dipetakan ke `primary`. Jangan tertukar saat menulis komponen.
+
+### Utang kontras — tertutup
+
+`.text-muted` pada fondasi asli bernilai ink 55% (≈3.6:1). Di `app.css`, `--muted-foreground` memakai `neutral-700` (`#605d5d`, ≈5.3:1) pada tema terang dan `neutral-400` (`#bab6b6`, ≈7.4:1) pada tema gelap. Keduanya memenuhi AA untuk label 11–12px.
+
+### Tema gelap
+
+Fondasi asli **tidak** memuat palet gelap, dan UI Blueprint tidak menyebutnya sama sekali. Blok `.dark` di `app.css` adalah **turunan** dari palet terang menurut lima aturan tetap — lihat [ADR-0009](../adr/0009-palet-tema-gelap-turunan.md), berstatus _Proposed_, menunggu ditinjau di layar.
 
 ---
 

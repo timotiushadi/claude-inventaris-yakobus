@@ -7,16 +7,126 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ==========================================================================
+   Fondasi Desain — Sistem Inventaris Aset Paroki St. Yakobus
+
+   Nilai pada blok @theme dan :root di bawah berasal dari fondasi desain yang
+   berstatus FROZEN. Sumbernya:
+     docs/design/FOUNDATION.md
+     docs/design/_source/_ds/modernist-a0c0ebd9-…/styles.css
+
+   Jangan menulis hex baru di luar tabel di FOUNDATION.md. Mekanisme boleh
+   berubah (Tailwind v3 config → v4 @theme); tampilannya tidak.
+
+   Blok .dark adalah TURUNAN, bukan bagian fondasi asli — lihat catatan di
+   atas blok itu dan ADR-0009.
+   ========================================================================== */
+
 @theme {
+    /* — Tipografi (FOUNDATION §2) ————————————————————————————————— */
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+        'Archivo', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono:
+        ui-monospace, 'Menlo', 'Cascadia Mono', 'Segoe UI Mono', monospace;
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    /* Nomor aset, nomor PO, nomor ruangan, dan token selalu font-mono —
+       supaya digit sejajar saat mata memindai kolom tabel. */
 
+    --text-h1: 42px;
+    --text-h1--line-height: 1.12;
+    --text-h1--letter-spacing: -0.015em;
+    --text-h2: 32px;
+    --text-h2--line-height: 1.12;
+    --text-h2--letter-spacing: -0.015em;
+    --text-h3: 25px;
+    --text-h3--line-height: 1.12;
+    --text-h3--letter-spacing: -0.015em;
+    --text-h4: 20px;
+    --text-h4--line-height: 1.12;
+    --text-h5: 16px;
+    --text-h5--line-height: 1.2;
+    --text-h6: 13px;
+    --text-h6--line-height: 1.2;
+    --text-h6--letter-spacing: 0.08em;
+    --text-body: 15px;
+    --text-body--line-height: 1.55;
+    --text-table: 14px;
+    --text-label: 12px;
+    --text-kicker: 11px;
+    --text-kicker--letter-spacing: 0.08em;
+
+    /* — Radius: NOL di seluruh tingkat (FOUNDATION §3) ————————————————
+       Dipaksa 0 supaya `rounded-lg` yang tanpa sengaja tersalin dari contoh
+       shadcn tidak merusak sistem. */
+    --radius: 0px;
+    --radius-none: 0px;
+    --radius-sm: 0px;
+    --radius-md: 0px;
+    --radius-lg: 0px;
+    --radius-xl: 0px;
+    --radius-2xl: 0px;
+    --radius-3xl: 0px;
+    --radius-full: 0px;
+
+    /* — Elevasi (FOUNDATION §3) ——————————————————————————————————— */
+    --shadow-sm: 0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent);
+    --shadow-md: 0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent);
+    --shadow-lg: 0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent);
+
+    /* — Peran warna dasar (FOUNDATION §1) ————————————————————————— */
+    --color-ground: var(--ground);
+    --color-surface: var(--surface);
+    --color-ink: var(--ink);
+    --color-divider: var(--divider);
+
+    /* — Ramp netral — skala mutlak, sama di kedua tema ————————————————
+       Dibangkitkan di OKLCH pada satu skala lightness bersama, sehingga step
+       yang sama pada peran berbeda punya nilai visual yang sepadan. */
+    --color-neutral-100: #f8f4f4;
+    --color-neutral-200: #eae7e7;
+    --color-neutral-300: #d7d3d3;
+    --color-neutral-400: #bab6b6;
+    --color-neutral-500: #9b9797;
+    --color-neutral-600: #7d7979;
+    --color-neutral-700: #605d5d;
+    --color-neutral-800: #444141;
+    --color-neutral-900: #2d2b2b;
+
+    /* — Ramp aksen — skala mutlak ————————————————————————————————— */
+    --color-accent-100: #fff2ef;
+    --color-accent-200: #ffe0d9;
+    --color-accent-300: #ffc4b8;
+    --color-accent-400: #ff9783;
+    --color-accent-500: #ff563c;
+    --color-accent-600: #dd2b0f;
+    --color-accent-700: #ae1800;
+    --color-accent-800: #7c1405;
+    --color-accent-900: #4d170e;
+
+    /* — Ramp aksen 2 — skala mutlak ———————————————————————————————— */
+    --color-accent2-100: #fff2ef;
+    --color-accent2-200: #ffe0da;
+    --color-accent2-300: #ffc4b9;
+    --color-accent2-400: #ff9784;
+    --color-accent2-500: #ef6853;
+    --color-accent2-600: #c94b39;
+    --color-accent2-700: #9e3526;
+    --color-accent2-800: #71261b;
+    --color-accent2-900: #471d16;
+
+    /* — Warna tenant (K-03) ————————————————————————————————————————
+       HANYA untuk indikator tenant aktif, pita tenant pada dokumen cetak, dan
+       kartu pada SCR-A02. TIDAK PERNAH untuk tombol, badge status, atau chip
+       kondisi. */
+    --color-tenant-sy: #ec3013;
+    --color-tenant-jp: oklch(0.6 0.148 252);
+    --color-tenant-ag: oklch(0.6 0.128 152);
+
+    /* — Pemetaan token semantik shadcn/ui ————————————————————————————
+       Catatan penamaan: `accent` milik shadcn berarti permukaan hover yang
+       lembut, BUKAN warna merek. Aksen merek Modernist (#ec3013) dipetakan ke
+       `primary`. Jangan tertukar. */
     --color-background: var(--background);
     --color-foreground: var(--foreground);
 
@@ -61,76 +171,140 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* ==========================================================================
+   TEMA TERANG — nilai resmi fondasi
+   ========================================================================== */
+
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --ground: #f3f2f2;
+    --surface: #eae9e9;
+    --ink: #201e1d;
+    --divider: color-mix(in srgb, #201e1d 40%, transparent);
+
+    --background: var(--ground);
+    --foreground: var(--ink);
+
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+
+    /* Aksen merek. Untuk teks seukuran paragraf berwarna aksen pakai
+       accent-700 (#ae1800) agar kontras ≥ 4.5:1 di atas ground; aksen murni
+       hanya untuk isian tombol, ikon, dan teks besar. */
+    --primary: #ec3013;
+    --primary-foreground: var(--ground);
+
+    --secondary: var(--surface);
+    --secondary-foreground: var(--ink);
+
+    --muted: #eae7e7;
+    /* neutral-700 ≈ 5.3:1 di atas ground. Fondasi mendefinisikan .text-muted
+       sebagai ink 55% (≈3.6:1) yang di bawah AA untuk label 11–12px —
+       FOUNDATION §9 mencatatnya sebagai utang dan mewajibkan override ini. */
+    --muted-foreground: #605d5d;
+
+    --accent: #eae7e7;
+    --accent-foreground: var(--ink);
+
+    --destructive: #ae1800;
+    --destructive-foreground: var(--ground);
+
+    --border: var(--divider);
+    --input: var(--divider);
+    --ring: #ec3013;
+
+    /* Distribusi digambar dengan div + grid, bukan library chart. Token ini
+       tetap mono/aksen supaya tidak ada warna di luar fondasi. */
+    --chart-1: #dd2b0f;
+    --chart-2: #ff9783;
+    --chart-3: #7d7979;
+    --chart-4: #bab6b6;
+    --chart-5: #ef6853;
+
+    --sidebar: var(--surface);
+    --sidebar-foreground: var(--ink);
+    --sidebar-primary: #ec3013;
+    --sidebar-primary-foreground: var(--ground);
+    --sidebar-accent: #eae7e7;
+    --sidebar-accent-foreground: var(--ink);
+    --sidebar-border: var(--divider);
+    --sidebar-ring: #ec3013;
 }
 
+/* ==========================================================================
+   TEMA GELAP — TURUNAN, bukan bagian fondasi asli
+
+   Fondasi desain (FOUNDATION.md dan styles.css Modernist) HANYA
+   mendefinisikan palet terang. UI Blueprint 114 screen tidak menyebut mode
+   gelap sama sekali; penukar tema datang dari scaffold Laravel.
+
+   Nilai di bawah diturunkan dengan aturan tetap, bukan dipilih bebas:
+     1. Ground dan Ink bertukar peran — ground gelap memakai Ink (#201e1d),
+        teks memakai Ground (#f3f2f2).
+     2. Permukaan naik satu step ramp netral (neutral-900 #2d2b2b).
+     3. Ramp netral dan ramp aksen TIDAK diubah — keduanya skala mutlak.
+        Yang berpindah hanya step mana yang dipakai tiap peran.
+     4. Aksen memakai accent-500 (#ff563c), bukan #ec3013. Aksen murni di atas
+        ground gelap hanya ≈4.2:1; accent-500 ≈5.8:1, memenuhi AA.
+     5. Warna tenant tidak berubah — identitas tenant sama di kedua tema.
+
+   Belum diratifikasi. Lihat ADR-0009.
+   ========================================================================== */
+
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --ground: #201e1d;
+    --surface: #2d2b2b;
+    --ink: #f3f2f2;
+    --divider: color-mix(in srgb, #f3f2f2 40%, transparent);
+
+    --background: var(--ground);
+    --foreground: var(--ink);
+
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+
+    --primary: #ff563c;
+    --primary-foreground: #201e1d;
+
+    --secondary: var(--surface);
+    --secondary-foreground: var(--ink);
+
+    --muted: #444141;
+    /* neutral-400 di atas ground gelap ≈ 7.4:1 */
+    --muted-foreground: #bab6b6;
+
+    --accent: #444141;
+    --accent-foreground: var(--ink);
+
+    --destructive: #ff9783;
+    --destructive-foreground: #201e1d;
+
+    --border: var(--divider);
+    --input: var(--divider);
+    --ring: #ff563c;
+
+    --chart-1: #ff563c;
+    --chart-2: #ffc4b8;
+    --chart-3: #9b9797;
+    --chart-4: #605d5d;
+    --chart-5: #ef6853;
+
+    --sidebar: var(--surface);
+    --sidebar-foreground: var(--ink);
+    --sidebar-primary: #ff563c;
+    --sidebar-primary-foreground: #201e1d;
+    --sidebar-accent: #444141;
+    --sidebar-accent-foreground: var(--ink);
+    --sidebar-border: var(--divider);
+    --sidebar-ring: #ff563c;
 }
+
+/* ==========================================================================
+   Aturan dasar
+   ========================================================================== */
 
 @layer base {
     * {
@@ -139,5 +313,27 @@
 
     body {
         @apply bg-background text-foreground;
+        font-size: var(--text-body);
+        line-height: 1.55;
+        font-weight: 400;
+    }
+
+    /* Judul memakai bobot 800 (FOUNDATION §2) */
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.015em;
+    }
+
+    /* Fokus keyboard: 2px aksen, offset 2px, TIDAK PERNAH dihapus
+       (FOUNDATION §9) */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
     }
 }
