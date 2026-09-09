@@ -55,7 +55,11 @@ Perbedaan **dilarang** dan **ditunda** bersifat mengikat:
 - _Dilarang_ — mengaktifkannya kembali butuh ADR baru yang mencabut FR-21. Kode
   pendukungnya dihapus, bukan sekadar dimatikan.
 - _Ditunda_ — cukup dinyalakan di `config/fortify.php` bila nanti diputuskan dipakai.
-  Paket, migration, komponen, dan test-nya sengaja **dipertahankan**.
+  Paket dan migration sengaja **dipertahankan**.
+
+> **Amandemen 9 September 2026 — lihat §Amandemen di bawah.** Rumusan asli juga
+> mempertahankan komponen React dan test-nya. Itu terbukti tidak dapat dijalankan;
+> keduanya sudah dicopot.
 
 ## Perubahan yang dilakukan
 
@@ -82,7 +86,7 @@ supaya tidak dinyalakan ulang tanpa sadar.
 
 | Berkas                                                | Perubahan                                                                                                                                                      |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/Providers/FortifyServiceProvider.php`            | `createUsersUsing`, `registerView`, `verifyEmailView` dihapus. `twoFactorChallengeView` dan `confirmPasswordView` dipertahankan (fitur ditunda, bukan dicabut) |
+| `app/Providers/FortifyServiceProvider.php`            | `createUsersUsing`, `registerView`, `verifyEmailView` dihapus. `confirmPasswordView` dipertahankan. `twoFactorChallengeView` dan rate limiter `two-factor`/`passkeys` ikut dihapus pada amandemen 9 September 2026 |
 | `app/Http/Controllers/Settings/ProfileController.php` | Method `destroy()` dihapus, diganti komentar yang menyebut FR-21. Prop `mustVerifyEmail` dihapus                                                               |
 | `routes/settings.php`                                 | Route `DELETE settings/profile` dihapus. Middleware `verified` dilepas                                                                                         |
 | `routes/web.php`                                      | Middleware `verified` dilepas                                                                                                                                  |
@@ -90,9 +94,8 @@ supaya tidak dinyalakan ulang tanpa sadar.
 | `resources/js/pages/settings/profile.tsx`             | Blok verifikasi email dan komponen hapus-akun dihapus                                                                                                          |
 | `tests/Feature/Settings/ProfileUpdateTest.php`        | Dua test hapus-akun dihapus; tiga test lain tetap                                                                                                              |
 
-Test untuk fitur yang **ditunda** tidak disentuh: starter kit sudah menyediakan
-`skipUnlessFortifyHas()` di `tests/TestCase.php`, sehingga test 2FA dan passkey otomatis
-di-skip selama fiturnya mati, dan hidup kembali begitu dinyalakan.
+Test untuk fitur yang ditunda semula tidak disentuh, mengandalkan
+`skipUnlessFortifyHas()` di `tests/TestCase.php`. Lihat amandemen di bawah.
 
 ## Consequences
 
@@ -120,3 +123,92 @@ yang diubah lebih dulu adalah PRD-nya, lalu ADR baru — bukan konfigurasinya.
 - [ADR-0003](0003-laravel-native-tenant-rbac.md) — RBAC Laravel-native, memuat baris penolakan yang diamandemen di sini
 - `docs/prd/10-multi-tenant-user-akses.md` — FR-21 Pengelolaan Pengguna, Role & Akses
 - `docs/ROADMAP.md` §25 — pencatatan blocker B-Fortify
+
+---
+
+## Amandemen 9 September 2026 — komponen 2FA dan passkey dicopot
+
+**Sumber:** keputusan eksplisit user, setelah `npm run build` gagal.
+
+### Apa yang salah pada rumusan awal
+
+ADR ini semula menyatakan two-factor dan passkey "ditunda, bukan dicabut": fiturnya
+dimatikan di `config/fortify.php`, tetapi paket, migration, komponen React, dan
+test-nya dipertahankan supaya menyalakannya kembali cukup satu baris.
+
+Bagian **backend** memang berhasil begitu — `skipUnlessFortifyHas()` melewati test
+selama fiturnya mati. Bagian **frontend tidak bisa**, dan ini baru terlihat setelah
+`php artisan wayfinder:generate` dijalankan.
+
+Laravel Wayfinder hanya membangkitkan helper untuk route yang **terdaftar**. Fitur
+mati berarti route hilang, dan tujuh berkas yang mengimpornya gagal dikompilasi:
+
+| Berkas | Impor yang hilang |
+| --- | --- |
+| `components/manage-two-factor.tsx` | `@/routes/two-factor` |
+| `components/two-factor-recovery-codes.tsx` | `@/routes/two-factor` |
+| `components/two-factor-setup-modal.tsx` | `@/routes/two-factor` |
+| `hooks/use-two-factor-auth.ts` | `@/routes/two-factor` |
+| `pages/auth/two-factor-challenge.tsx` | `@/routes/two-factor/login` |
+| `components/manage-passkeys.tsx` | `Laravel/Passkeys/…` |
+| `pages/auth/confirm-password.tsx` | `Laravel/Passkeys/…` |
+
+Impor TypeScript bersifat statis — tidak ada padanan `skipUnlessFortifyHas()` di sisi
+klien. Jadi "ditunda tapi komponennya dipertahankan" bukan keadaan yang bisa berdiri:
+salah satu harus mengalah.
+
+### Keputusan
+
+Komponen frontend 2FA dan passkey **dicopot**. Fiturnya tetap berstatus *ditunda*, dan
+itu kini berarti: mati di config, tanpa UI.
+
+Alasan yang menentukan: **tidak ada yang hilang.** Seluruh berkas masih tersimpan di
+riwayat git pada commit `fbed5a9^`. Bila 2FA nanti diputuskan dipakai, fiturnya
+dinyalakan di config dan komponennya dipulihkan dari sana — bukan ditulis ulang.
+
+### Dicopot
+
+| Berkas | |
+| --- | --- |
+| `resources/js/components/manage-two-factor.tsx` | UI kelola 2FA |
+| `resources/js/components/two-factor-recovery-codes.tsx` | kode pemulihan |
+| `resources/js/components/two-factor-setup-modal.tsx` | modal pemasangan |
+| `resources/js/components/manage-passkeys.tsx` | UI kelola passkey |
+| `resources/js/components/passkey-item.tsx` · `passkey-register.tsx` · `passkey-verify.tsx` | pendukung passkey |
+| `resources/js/hooks/use-two-factor-auth.ts` | hook 2FA |
+| `resources/js/pages/auth/two-factor-challenge.tsx` | layar tantangan 2FA |
+| `app/Http/Requests/Settings/TwoFactorAuthenticationRequest.php` | hanya dipakai halaman keamanan untuk 2FA |
+| `tests/Feature/Auth/TwoFactorChallengeTest.php` | menguji layar yang sudah tidak ada |
+
+### Diubah
+
+| Berkas | Perubahan |
+| --- | --- |
+| `pages/settings/security.tsx` | Bagian 2FA dan passkey dibuang; ganti kata sandi tetap |
+| `pages/auth/confirm-password.tsx` | Blok "Confirm with passkey" dibuang; konfirmasi kata sandi tetap |
+| `pages/auth/login.tsx` | `PasskeyVerify` dibuang |
+| `pages/welcome.tsx` | Tautan Register dibuang — terlewat pada commit `fbed5a9` |
+| `SecurityController` | Prop `canManageTwoFactor`, `canManagePasskeys`, `passkeys`, `twoFactorEnabled`, `requiresConfirmation` dibuang. Kini hanya mengirim `passwordRules` |
+| `FortifyServiceProvider` | `twoFactorChallengeView` dan rate limiter `two-factor` serta `passkeys` dibuang |
+| `routes/settings.php` | Route `.well-known/passkey-endpoints` dibuang |
+| `tests/Feature/Settings/SecurityTest.php` | Sisa dua tes kata sandi |
+| `tests/Feature/Auth/AuthenticationTest.php` | Tes pengalihan ke layar 2FA dibuang |
+| `resources/js/types/auth.ts` | Tipe `Passkey`, `TwoFactorSetupData`, `TwoFactorSecretKey`, dan field `two_factor_enabled` dibuang |
+
+### Sengaja dipertahankan
+
+- `laravel/fortify` di `composer.json` dan `@laravel/passkeys` di `package.json`
+- Migration `create_passkeys_table` dan `add_two_factor_columns_to_users_table`
+- Trait `PasskeyAuthenticatable` dan `TwoFactorAuthenticatable` beserta antarmuka
+  `PasskeyUser` pada `app/Models/User.php`
+- State factory `UserFactory::withTwoFactor()`
+
+Alasannya satu: kolomnya masih ada di skema. Mencopot trait sambil membiarkan kolom
+justru menciptakan ketidaksesuaian antara model dan tabel. Pembersihan penuh berarti
+migration yang menghapus kolom — pekerjaan tersendiri, bukan bagian keputusan ini.
+
+### Pelajaran yang perlu diingat
+
+Untuk fitur Fortify mana pun sesudah ini: mematikannya di config **selalu** menghapus
+route-nya, dan setiap berkas frontend yang mengimpor route itu akan gagal build.
+Periksa sisi klien sebelum menyatakan sebuah fitur "ditunda tapi dipertahankan".
