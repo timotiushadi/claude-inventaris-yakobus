@@ -30,15 +30,15 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 ## Status Proyek
 
-**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold** serta **2.2 Infrastructure Schema** sudah selesai dan ter-merge ke `main`.
+**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext** serta **2.4 RBAC** sudah selesai.
 
-Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), dan `DevUserSeeder`.
+Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), dan RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`).
 
-**Checkpoint berjalan: 2.4 RBAC.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
+**Checkpoint berjalan: 2.5 Authentication.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
 
 **Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
 
-**Utang yang tercatat, bukan terlupa**: tiga dari lima test isolasi `docs/architecture/database-schema.md` §8 belum hijau (no. 3, 4, 5 — semuanya milik 2.4 RBAC). **ADR-0001 belum terpenuhi sampai ketiganya hijau.** Daftar utang lengkap ada di catatan handoff terakhir di [docs/handoff/](docs/handoff/).
+**Utang yang tercatat, bukan terlupa**: kelima test isolasi `docs/architecture/database-schema.md` §8 sudah hijau sejak 2.4, jadi kewajiban pengujian isolasi ADR-0001 terpenuhi. Utang yang masih terbuka — BR-152, ADR-0009, komponen scaffold, AD-01 — ada di catatan handoff terakhir di [docs/handoff/](docs/handoff/).
 
 ## Konvensi Coding
 
@@ -50,6 +50,8 @@ Yang **sudah disepakati** dan berlaku sekarang:
 - **Apa pun yang mematikan event Eloquent menghasilkan `id` kosong** — UUID dibuat di event `creating`. Termasuk `WithoutModelEvents` di seeder. Jangan dipakai pada model ber-UUID.
 - **Tabel murni pemetaan tanpa kolom waktu**: `permissions`, `role_permissions`, `user_tenant_roles` memakai `public $timestamps = false` (waktu pemberian dicatat `granted_at`).
 - **Tanpa package permission pihak ketiga** — RBAC native, lihat [ADR-0003](docs/adr/0003-laravel-native-tenant-rbac.md).
+- **Kapabilitas disambungkan ke Gate lewat `Gate::after`**, bukan `Gate::before` atau `Gate::define` per kode. Akibatnya Policy diputuskan lebih dulu, jadi **setiap Policy wajib memeriksa sendiri kepemilikan kapabilitasnya** lalu menambahkan batasannya. Alasan lengkap di ADR-0003 §Klarifikasi 9 September 2026.
+- **Setiap penulis `user_tenant_roles` wajib memanggil `AbilityResolver::flush()`** di request yang sama. `TenantRoleAssignment` sudah melakukannya; penulis lain harus ikut.
 - **PHPDoc `@property` lengkap di setiap model**, plus komentar yang menyebut nomor requirement/ADR yang jadi alasannya. Ikuti model yang sudah ada di `app/Models/`.
 - **Komentar dan pesan pengecualian ditulis bahasa Indonesia**; nama kelas, method, variabel, dan pesan commit bahasa Inggris.
 - **Warna di React ambil dari token Design Foundation** (`text-destructive`, bukan `text-red-600`). Sisa scaffold yang belum ikut masih ada — lihat daftar utang di handoff.
