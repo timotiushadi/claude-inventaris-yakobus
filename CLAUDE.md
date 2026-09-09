@@ -6,34 +6,53 @@
 
 Sistem digitalisasi inventaris aset untuk Paroki St. Yakobus (3 tenant: Paroki SY, Kapel JP, Stasi AG) — menggantikan pencatatan Excel manual dengan pencatatan berjenjang, traceability penuh, audit via QR, dan penyusutan otomatis. Backend Laravel 13 + MySQL ([ADR-0006](docs/adr/0006-mysql-database-engine.md), menggantikan PostgreSQL di MRD asli), frontend React + Inertia + shadcn/ui.
 
-Ringkasan satu-halaman: [docs/prd/00-overview.md](prd/00-overview.md).
+Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 ## Peta Dokumentasi
 
 | Butuh tahu...                                            | Baca                                                                         |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Requirement produk (fitur, business rules, alur kerja)   | [docs/prd/](prd/README.md) — dipecah per modul                               |
-| Arsitektur teknis (stack, data placement, entity model)  | [docs/architecture/overview.md](architecture/overview.md)                    |
-| Keputusan arsitektur signifikan & histori/konsekuensinya | [docs/adr/](adr/)                                                            |
-| Desain UI/UX                                             | [docs/design/](design/)                                                      |
-| Dokumen sumber asli (docx/pdf)                           | [docs/requirement/](requirement/)                                            |
-| Catatan serah-terima sesi kerja sebelumnya               | [docs/handoff/](handoff/)                                                    |
+| Requirement produk (fitur, business rules, alur kerja)   | [docs/prd/](docs/prd/README.md) — dipecah per modul                          |
+| Arsitektur teknis (stack, data placement, entity model)  | [docs/architecture/overview.md](docs/architecture/overview.md)               |
+| Skema database + urutan migrasi + test isolasi           | [docs/architecture/database-schema.md](docs/architecture/database-schema.md) |
+| Keputusan arsitektur signifikan & histori/konsekuensinya | [docs/adr/](docs/adr/)                                                       |
+| Desain UI/UX                                             | [docs/design/](docs/design/)                                                 |
+| Dokumen sumber asli (docx/pdf)                           | [docs/requirement/](docs/requirement/)                                       |
+| Catatan serah-terima sesi kerja sebelumnya               | [docs/handoff/](docs/handoff/)                                               |
 | Jawaban pertanyaan terbuka lama (Q-01…Q-05)              | [docs/decisions-resolved.md](docs/decisions-resolved.md)                     |
 | Konflik antar dokumen yang belum/sudah ditutup           | [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md) |
 
 **Aturan penting**: nomor `BR-xxx` / `FR-xxx` / `NFR-xxx` / `AD-xxx` / `DD-xxx` dipertahankan identik di seluruh dokumen turunan agar tertelusuri ke Master Requirement Document v9.5 (`docs/requirement/Master_Requirement_Sistem_Inventaris_Aset_St_Yakobus_v9_5.docx`). Bila ada perbedaan baca antara dokumen turunan dan dokumen sumber, **dokumen sumber v9.5 yang berlaku** — **kecuali** ada ADR berstatus Accepted di [docs/adr/](docs/adr/) yang secara eksplisit menggantikan bagian tersebut; dalam hal itu, **ADR yang berlaku**. Urutan precedence lengkap: [docs/INDEX.md](docs/INDEX.md) §Source of Truth Priority.
 
+**Penomoran "Phase 2.x"**: `docs/ROADMAP.md` memakai dua penomoran berbeda. §7 memakai penomoran isi (2.2 = Authentication, 2.3 = Tenant Context, dst.), §20 memakai penomoran checkpoint kerja (2.2 = Infrastructure Schema, 2.3 = TenantContext, 2.5 = Authentication, dst.). **Rujukan "Phase 2.x" dalam percakapan kerja selalu berarti penomoran §20**, dan urutan pengerjaan mengikuti §20 — bukan urutan §7. Jangan menyimpulkan urutan kerja dari §7.
+
 > **Catatan (Claude Project):** bila sesi ini juga punya akses ke dokumen terlampir di Claude Project, abaikan salinan MRD/Change Set berlabel **v9.1** di sana — **usang**. Baseline yang berlaku adalah repo ini, v9.5 (`docs/requirement/`). MRD v9.5 sendiri menyatakan menggantikan seluruh versi v1.0–v9.4.
 
 ## Status Proyek
 
-**Belum mulai coding.** Saat ini masih tahap dokumentasi/perencanaan — Laravel project **belum di-init**. Struktur folder `app/`, `composer.json`, dsb belum ada; yang ada baru `docs/`.
+**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold** serta **2.2 Infrastructure Schema** sudah selesai dan ter-merge ke `master`.
 
-**Arsitektur inti sudah frozen** — bukan "belum ditentukan". Empat keputusan di [docs/adr/](docs/adr/) (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary) berstatus Accepted dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di `docs/CONTEXT_VALIDATION_CONFLICTS.md`).
+Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), dan `DevUserSeeder`.
+
+**Checkpoint berjalan: 2.4 RBAC.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
+
+**Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
+
+**Utang yang tercatat, bukan terlupa**: tiga dari lima test isolasi `docs/architecture/database-schema.md` §8 belum hijau (no. 3, 4, 5 — semuanya milik 2.4 RBAC). **ADR-0001 belum terpenuhi sampai ketiganya hijau.** Daftar utang lengkap ada di catatan handoff terakhir di [docs/handoff/](docs/handoff/).
 
 ## Konvensi Coding
 
-Yang **masih fleksibel**: gaya kode sehari-hari — struktur folder di dalam layer (Repository/Service, dsb.), konvensi penamaan file/kelas, dan detail implementasi yang tidak disebutkan di ADR manapun. Ini beda dari arsitektur inti (lihat §Status Proyek) yang sudah frozen. Saat mulai coding, usulkan pola mengikuti best practice Laravel yang konsisten dengan ADR yang ada, dan diskusikan dengan user saat itu juga sebelum diterapkan luas. Begitu konvensi disepakati, catat di sini agar konsisten ke depannya.
+Yang **masih fleksibel**: gaya kode sehari-hari — struktur folder di dalam layer (Repository/Service, dsb.), konvensi penamaan file/kelas, dan detail implementasi yang tidak disebutkan di ADR manapun. Ini beda dari arsitektur inti (lihat §Status Proyek) yang sudah frozen. Saat mulai memakai pola baru, usulkan mengikuti best practice Laravel yang konsisten dengan ADR yang ada, dan diskusikan dengan user saat itu juga sebelum diterapkan luas. Begitu konvensi disepakati, catat di sini agar konsisten ke depannya.
+
+Yang **sudah disepakati** dan berlaku sekarang:
+
+- **Primary key UUID** lewat trait `HasUuids` bawaan Laravel 13 (sudah `uuid7()`). Tidak perlu trait sendiri. Kolomnya `CHAR(36)`.
+- **Apa pun yang mematikan event Eloquent menghasilkan `id` kosong** — UUID dibuat di event `creating`. Termasuk `WithoutModelEvents` di seeder. Jangan dipakai pada model ber-UUID.
+- **Tabel murni pemetaan tanpa kolom waktu**: `permissions`, `role_permissions`, `user_tenant_roles` memakai `public $timestamps = false` (waktu pemberian dicatat `granted_at`).
+- **Tanpa package permission pihak ketiga** — RBAC native, lihat [ADR-0003](docs/adr/0003-laravel-native-tenant-rbac.md).
+- **PHPDoc `@property` lengkap di setiap model**, plus komentar yang menyebut nomor requirement/ADR yang jadi alasannya. Ikuti model yang sudah ada di `app/Models/`.
+- **Komentar dan pesan pengecualian ditulis bahasa Indonesia**; nama kelas, method, variabel, dan pesan commit bahasa Inggris.
+- **Warna di React ambil dari token Design Foundation** (`text-destructive`, bukan `text-red-600`). Sisa scaffold yang belum ikut masih ada — lihat daftar utang di handoff.
 
 ## Cara Kerja (Workflow)
 
@@ -47,9 +66,56 @@ Alur wajib untuk perubahan non-trivial — **jangan lewati tahapan ini**:
 
 Tidak pernah commit/push/merge tanpa persetujuan eksplisit user di tiap tahap review di atas.
 
+Menemukan konflik antar dokumen: **STOP, laporkan, jangan mengarang aturan** ([docs/ROADMAP.md](docs/ROADMAP.md) §22). Dokumen sumber tidak menjawab sesuatu: **katakan, jangan diisi sendiri.** Commit dipisah per maksud — jangan mencampur perubahan kode dengan format ulang.
+
 ## Environment & Setup
 
-Belum relevan — akan diisi begitu Laravel project di-init (versi PHP, cara jalankan `.env` per tenant/Central DB, seeder, dsb).
+| Hal | Keadaan |
+| --- | --- |
+| PHP | 8.3 (`composer.json` menuntut `^8.3`) |
+| Laravel | 13.x, starter kit `laravel/react-starter-kit` |
+| Database pengembangan | MySQL, `inventory_yakobus` di `127.0.0.1:3306` |
+| Node | 22.x |
+| Frontend toolchain | `vite-plus`, dijalankan lewat `vp` (`npm run dev`, `npm run build`, `npm run check`, `npm run test`) |
+| Auth | Fortify, fitur dibatasi ([ADR-0008](docs/adr/0008-fortify-dengan-fitur-dibatasi.md)) — tanpa registrasi publik (FR-21), tanpa verifikasi email |
+
+**Menjalankan proyek:** `composer dev` (menyalakan `php artisan serve` + queue listener + Vite sekaligus), lalu buka **`127.0.0.1:8000`**. Tanpa Vite, tampilan React tidak terbentuk. Catatan: `127.0.0.1` polos di port 80 **bukan** proyek ini — itu Laragon/Herd yang menyala sendiri bersama Windows dan menunjuk proyek lain.
+
+**Rantai pemeriksaan sebelum commit** — seluruhnya harus hijau:
+
+```
+vendor/bin/pint · vendor/bin/phpstan analyse · php artisan test · php artisan migrate:fresh --seed · npm run build
+```
+
+**Seed dan akun untuk masuk.** `db:seed` tidak mencetak jumlah baris, jadi "Success" belum membuktikan pemetaan matriks benar. Perintah pemeriksa dan angka yang harus keluar:
+
+```
+php artisan tinker --execute "echo App\Models\Tenant::count(), ' tenant / ', App\Models\Role::count(), ' role / ', App\Models\Permission::count(), ' permission / ', DB::table('role_permissions')->count(), ' role_permissions';"
+```
+
+```
+3 tenant / 7 role / 36 permission / 88 role_permissions
+```
+
+Registrasi publik tidak ada, jadi database yang baru di-seed tidak punya siapa pun yang bisa login. Untuk pengembangan: `php artisan db:seed --class=DevUserSeeder` (kredensial dari `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` di `.env`; tanpa itu jatuh ke `admin@paroki.test` / `password`). Seeder ini menolak jalan di luar `local`/`testing`.
+
+**Test memakai SQLite in-memory**, bukan MySQL — `phpunit.xml` memaksa `DB_CONNECTION=sqlite` dan `DB_DATABASE=:memory:`. Database `inventory_yakobus` tidak tersentuh saat test. Perilaku foreign key SQLite tidak sama persis dengan InnoDB; ingat ini saat menulis test isolasi.
+
+**`wayfinder:generate` dijalankan lewat Vite, bukan artisan langsung.** `vite.config.ts` menyetel `formVariants: true`; menjalankan `php artisan wayfinder:generate` sendirian menghasilkan helper tanpa varian `.form`.
+
+**Vitest jangan dipasang** — sudah dibundel `vite-plus`, dijalankan lewat `vp test`.
+
+**Jangan jalankan `npm run check:fix` tanpa melihat cakupannya.** Dulu ia menyentuh 62 berkas termasuk seluruh PRD. `**/*.md`, `docs/**`, dan direktori Wayfinder sudah dikecualikan, tapi tetap periksa `git status` sesudahnya.
+
+### Batasan lingkungan agent
+
+Berlaku bila sesi ini berjalan dari lingkungan agent, bukan langsung di Windows pemilik proyek:
+
+- **PHP tidak tersedia di lingkungan agent.** Migration, model, seeder, dan test dapat *ditulis* dari sana, tapi `php artisan`, `pest`, `pint`, dan `phpstan` hanya jalan di Windows pemilik proyek. Verifikasi adalah langkah bolak-balik: agent menulis, pemilik proyek menjalankan dan menempelkan hasilnya. **Jangan menyatakan sesuatu hijau tanpa melihat outputnya.**
+- **Lingkungan agent tidak dapat menghapus berkas di dalam `.git`.** Git meninggalkan `HEAD.lock` dan `index.lock` yang tidak dapat di-`rm`, dan commit berikutnya gagal dengan `cannot lock ref 'HEAD'`. Jalan keluarnya `mv` berkas itu ke nama lain sebelum tiap perintah git; sisanya dibersihkan dari Windows dengan `del /q .git\*.stale.*` lalu `git gc --prune=now`.
+- **Tidak ada `gh` CLI dan tidak ada kredensial GitHub di lingkungan agent.** Push dan merge selalu dari Windows. Issue dapat dibuat lewat tautan berisi `?title=&body=`, atau lewat panel browser Claude yang sudah login GitHub.
+
+Remote: `https://github.com/timotiushadi/claude-inventaris-yakobus.git`, default branch `master`.
 
 ===
 
