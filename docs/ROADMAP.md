@@ -1,0 +1,1463 @@
+# ROADMAP.md
+
+# Sistem Inventaris Aset Gereja
+
+**Status:** Active Roadmap  
+**Terakhir diperbarui:** 7 September 2026  
+**Current Development Stage:** Fase 1 — Platform Foundation (menutup Gate M1)  
+**Blocker terbuka:** tidak ada — B-Fortify ditutup 7 September 2026 lewat [ADR-0008](adr/0008-fortify-dengan-fitur-dibatasi.md)  
+**Database:** MySQL — single database  
+**Frontend:** Inertia.js + React + TypeScript  
+**UI:** Tailwind CSS v4 + shadcn/ui  
+**Backend:** Laravel 13
+
+---
+
+## 1. Tujuan Roadmap
+
+Dokumen ini menjadi peta pengembangan teknis dari tahap fondasi sampai sistem siap produksi.
+
+Roadmap ini **bukan pengganti PRD, ADR, UI Blueprint, atau Design Foundation**. Jika terdapat konflik:
+
+1. Accepted ADR
+2. Current PRD
+3. UI/UX Blueprint
+4. Current Architecture Overview
+5. Design Foundation
+6. Design History
+7. Archived MRD / extracted requirement
+
+Roadmap menentukan **urutan implementasi dan dependency**, bukan mengubah requirement bisnis.
+
+---
+
+## 2. Keputusan Arsitektur yang Sudah Dibekukan
+
+- Laravel 13
+- MySQL
+- Single database
+- Isolasi tenant menggunakan `tenant_id`
+- Tepat satu active tenant per session
+- Satu user memiliki maksimal satu role pada satu tenant
+- User yang sama boleh memiliki role berbeda pada tenant berbeda
+- Laravel-native tenant-aware RBAC
+- Vendor bukan role user internal
+- Inertia.js sebagai server–client bridge
+- React + TypeScript
+- Tailwind CSS v4
+- shadcn/ui
+- Vite
+- Laravel Boost
+- Pest untuk backend test
+- Vitest + Testing Library untuk frontend test
+
+Constraint utama role per tenant:
+
+```text
+UNIQUE(user_id, tenant_id)
+```
+
+Contoh valid:
+
+```text
+Budi → SY → Inventaris
+Budi → JP → Auditor
+Budi → AG → Sekretariat
+```
+
+---
+
+# 3. Milestone Utama
+
+| Milestone | Nama                   | Kondisi Selesai                                      |
+| --------- | ---------------------- | ---------------------------------------------------- |
+| **M1**    | Platform Ready         | Laravel, frontend, tooling, test, build sehat        |
+| **M2**    | Secure Shell Ready     | Login, tenant, role, authorization, profile, shell   |
+| **M3**    | Asset Registry Ready   | Master data, asset core, acquisition, QR             |
+| **M4**    | Asset Operations Ready | Movement, loan, pengembalian, cross-tenant operation |
+| **M5**    | Maintenance Ready      | Maintenance, PO, vendor workflow                     |
+| **M6**    | Control Ready          | Audit, disposal, replacement, depreciation           |
+| **M7**    | Management Ready       | Dashboard riil, reports, documents, notifications    |
+| **M8**    | Production Ready       | Legacy migration, UAT, hardening, deployment         |
+
+> **Catatan:** M3 sudah menghasilkan sistem inventaris yang dapat digunakan untuk pencatatan aset, tetapi requirement end-to-end baru dianggap terpenuhi setelah M8.
+
+---
+
+# 4. Ringkasan Fase Pengembangan
+
+| Fase   | Pengembangan Utama                 | Sub-Pengembangan                                                                                                   | Output                       |
+| ------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| **0**  | Governance & Specification         | ADR, PRD, Design Foundation, traceability, Git baseline                                                            | Source of truth stabil       |
+| **1**  | Platform Foundation                | Laravel, Inertia/React, MySQL, Tailwind/shadcn, tooling                                                            | Aplikasi kosong tetapi sehat |
+| **2**  | Access, Tenant & Shell             | Auth, tenant, role, permission, profile, shell, dashboard fixture                                                  | Secure application shell     |
+| **3**  | Master Data Foundation             | kategori, lokasi, ruangan, status, custom field, referensi                                                         | Fondasi data aset            |
+| **4**  | Asset Core & Acquisition           | draft, input, mass input, import, numbering, detail, QR · **1 keputusan tertunda: pembaca invoice, lihat §9 4.11** | Registry aset aktif          |
+| **5**  | Movement & Loan                    | pindah, pinjam, kembali, antar-tenant, hibah                                                                       | Mobilitas aset terlacak      |
+| **6**  | Maintenance & Vendor               | jadwal, PO, vendor session, follow-up, payment status                                                              | Maintenance lifecycle        |
+| **7**  | Audit & Stock Opname               | periode, sesi, scan, temuan, BA                                                                                    | Audit end-to-end             |
+| **8**  | Disposal & Replacement             | penghapusan, BA, penggantian, hibah keluar                                                                         | End-of-life aset             |
+| **9**  | Depreciation & Financial           | nilai buku, pajak, adjustment, termination                                                                         | Nilai finansial valid        |
+| **10** | Dashboard, Reports & Notifications | dashboard riil, PDF/XLSX, documents, notification                                                                  | Management information       |
+| **11** | Legacy Migration                   | cleansing, mapping, dry-run, reconciliation, import                                                                | Data lama masuk aman         |
+| **12** | Hardening & Go-Live                | security, performance, accessibility, backup, UAT                                                                  | Production ready             |
+
+---
+
+# 5. Fase 0 — Governance & Specification
+
+**Status:** Sebagian besar selesai.
+
+## 0.1 Requirement Baseline
+
+- MRD archive
+- PRD per domain
+- UI/UX Blueprint
+- Design Foundation
+- Design History
+
+## 0.2 Architecture Decision Records
+
+Minimal keputusan yang harus tercatat:
+
+- single database tenancy
+- MySQL sebagai database engine
+- one role per user per tenant
+- Laravel-native RBAC
+- provider boundary untuk fixture/dashboard
+- keputusan teknis lain yang benar-benar dibekukan
+
+## 0.3 Requirement Traceability
+
+Setiap modul mengikuti rantai:
+
+```text
+PRD
+ ↓
+FR / BR
+ ↓
+Screen
+ ↓
+Migration / Model
+ ↓
+Service
+ ↓
+Authorization
+ ↓
+Test
+```
+
+Contoh:
+
+```text
+FR Audit
+→ Business Rules Audit
+→ SCR-I01..I15
+→ audit_periods / audit_sessions / findings
+→ Audit Service
+→ Audit Feature Tests
+```
+
+## Gate Fase 0
+
+**Status: `[x]` TERTUTUP — 6 September 2026.**
+
+| Syarat                                  | Status | Ditutup lewat                                                                                     |
+| --------------------------------------- | ------ | ------------------------------------------------------------------------------------------------- |
+| ADR final tersedia                      | `[x]`  | ADR-0001 s.d. ADR-0007 di `docs/adr/`                                                             |
+| PRD domain tersedia                     | `[x]`  | `docs/prd/` 00–13                                                                                 |
+| source-of-truth precedence konsisten    | `[x]`  | C6 di `docs/CONTEXT_VALIDATION_CONFLICTS.md`                                                      |
+| Design Foundation tersedia              | `[x]`  | `docs/design/FOUNDATION.md` + berkas asli di `docs/design/_source/` (6 Sep 2026, menutup sisa C9) |
+| Git documentation baseline sudah dibuat | `[x]`  | commit `48fef71` — `docs: establish validated project baseline`                                   |
+
+Seluruh 13 kontradiksi C1–C13 hasil Context Validation Gate berstatus **Closed**.
+
+---
+
+# 6. Fase 1 — Platform Foundation
+
+**Target milestone:** M1 — Platform Ready  
+**Status:** `[~]` berjalan — 1.1 dan 1.2 selesai, 1.3 sebagian, 1.4 belum.
+
+## 1.1 Framework Scaffold
+
+- Laravel 13
+- Inertia.js
+- React
+- TypeScript
+- Vite
+- Tailwind CSS v4
+- shadcn/ui foundation
+- Laravel Boost
+
+## 1.2 Database Foundation
+
+- MySQL development connection
+- single database
+- `utf8mb4`
+- belum membuat tabel domain aset
+
+## 1.3 Development Quality
+
+- Pest
+- Vitest
+- Testing Library
+- Pint
+- ESLint
+- Prettier
+- production frontend build
+
+## 1.4 Design System Foundation
+
+Implement token desain yang sudah dibekukan:
+
+- Archivo
+- zero radius
+- Ground / Surface / Ink / Accent
+- semantic color tokens
+- tenant identity colors
+- typography hierarchy
+- spacing
+- focus state
+- form state
+- responsive foundation
+
+## Status sub-fase 1
+
+| Sub | Isi                      | Status | Catatan                                                                                                                                                                              |
+| --- | ------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1.1 | Framework Scaffold       | `[x]`  | commit `1cf03e7`. Laravel 13.17, Inertia 3.0, React + TypeScript, Tailwind v4, shadcn/ui, Laravel Boost 2.7                                                                          |
+| 1.2 | Database Foundation      | `[x]`  | `.env` lokal sudah `mysql` / `inventory_yakobus`. **`.env.example` masih `sqlite`** — perlu disamakan                                                                                |
+| 1.3 | Development Quality      | `[~]`  | Pest 4.7 `[x]` · Pint `[x]` · Larastan/PHPStan `[x]` (di luar rencana, diterima) · build produksi `[x]` · **Vitest + Testing Library `[ ]` belum terpasang**                         |
+| 1.4 | Design System Foundation | `[ ]`  | Nilai token sudah dipulihkan ke `docs/design/FOUNDATION.md`, tapi `resources/css/app.css` masih bawaan shadcn — radius 10px, primary nyaris hitam, tanpa Archivo, tanpa warna tenant |
+
+> **Catatan tooling.** Roadmap 1.3 menyebut ESLint dan Prettier terpisah. Scaffold memakai `vite-plus` (`vp check` / `vp check --fix`) yang sudah menggabung lint dan format. Beda alat, tujuan sama — bukan gap.
+
+> **Catatan bundler.** §2 membekukan Vite, sedangkan `docs/architecture/overview.md` AD-01 masih menulis _"Bundler/build tool: sengaja belum diputuskan"_. Vite sudah dipakai de facto sejak scaffold. AD-01 sebaiknya ditutup mengikuti kenyataan.
+
+## Gate Fase 1
+
+**Status: `[~]` belum tertutup.**
+
+| Syarat                           | Status                                                 |
+| -------------------------------- | ------------------------------------------------------ |
+| Laravel boots                    | `[x]`                                                  |
+| Baseline backend tests pass      | `[x]`                                                  |
+| Frontend build passes            | `[x]`                                                  |
+| TypeScript check passes          | `[x]`                                                  |
+| Design token foundation tersedia | `[ ]` — lihat 1.4                                      |
+| Git working tree clean           | `[~]` — ada perubahan dokumentasi yang belum di-commit |
+
+Sisa pekerjaan menuju M1: **1.4 design token**, **Vitest**, dan **`.env.example`**.
+Keputusan Fortify sudah ditutup (§25).
+
+---
+
+# 7. Fase 2 — Access, Tenant & Application Shell
+
+**Target milestone:** M2 — Secure Shell Ready
+
+## 2.1 Infrastructure Schema
+
+Tabel infrastruktur utama:
+
+```text
+users
+tenants
+roles
+permissions
+role_permissions
+user_tenant_roles
+sessions
+cache
+jobs
+failed_jobs
+```
+
+Tambahkan tabel histori akses bila PRD/ADR final memang mensyaratkannya.
+
+Constraint:
+
+```text
+UNIQUE(user_id, tenant_id)
+```
+
+## 2.2 Authentication
+
+- SCR-A01 Login
+- logout
+- inactive user handling
+- rate limiting
+- session regeneration
+- safe session invalidation
+
+## 2.3 Tenant Context
+
+- SCR-A02 Tenant Selection
+- auto-select jika hanya satu tenant tersedia
+- `active_tenant_id` di session
+- server-side tenant access validation
+- invalid/revoked tenant protection
+
+## 2.4 Tenant Switcher
+
+- SCR-A03
+- explicit tenant switch action
+- server-side access revalidation
+- redirect ke Dashboard tenant baru
+- clear tenant-specific transient context jika diperlukan
+
+## 2.5 Authorization / RBAC
+
+```text
+User
+ ↓
+Active Tenant
+ ↓
+One Role
+ ↓
+Role Permissions
+ ↓
+Gate / Policy
+ ↓
+MenuBuilder / Route Authorization
+```
+
+Semantik UI:
+
+- `✓` = dapat melihat screen + aksi sesuai kemampuan
+- `L` = read-only, aksi mutasi tidak dirender
+- `—` = screen/menu tidak dirender; direct URL harus ditolak server-side
+
+Bedakan:
+
+```text
+Unauthorized
+→ action tidak dirender
+
+Authorized but business-rule blocked
+→ action dirender disabled + alasan
+```
+
+## 2.6 Profile & Error Pages
+
+- SCR-A04 Profile
+- SCR-A05 Change Password
+- SCR-A06 403
+- SCR-A07 404
+
+## 2.7 Application Shell
+
+### Desktop
+
+- system identity
+- persistent tenant indicator
+- server-authorized sidebar
+- global search shell
+- notification control
+- profile control
+
+### Mobile
+
+```text
+Dashboard
+Aset
+SCAN
+Tugas Saya
+Lainnya
+```
+
+SCAN tetap menjadi entry point paling prominent.
+
+## 2.8 Dashboard Provider
+
+- DashboardDataProvider
+- FixtureDashboardProvider
+- DashboardComposer
+- provider selection explicit + fail closed
+
+## 2.9 Dashboard UI
+
+Komposisi yang sudah disepakati:
+
+### Inventaris
+
+1. Butuh Tindakan
+2. Operasional
+3. Informasi
+
+### Bendahara
+
+1. Nilai
+2. Penyusutan & biaya
+3. Laporan / distribusi
+
+### Auditor
+
+1. Audit Saya
+2. Periode Berjalan
+3. Belum Dikerjakan
+
+**Selesai `[x]` — 28 Agustus 2026.** Komposisi seluruh **7 role** sudah diputuskan dan berstatus Ratified di
+`docs/design/DASHBOARD_BLOCK_MAPPING.md`: Inventaris (action-first), Bendahara (financial-first),
+Auditor (audit-first), Romo (signing-first), Sekretariat (informational-first), Admin (sama seperti
+Inventaris), Sie Sarpras (action-first disaring wewenang). Menutup C7 dan C8.
+
+## 2.10 Tugas Saya
+
+- SCR-B02
+- TaskProvider
+- FixtureTaskProvider
+- TaskQueue
+- deterministic ordering
+- positive empty state
+
+## 2.11 Group A+B Integration Tests
+
+- auth
+- tenant selection
+- tenant switch
+- tenant isolation
+- one-role-per-tenant constraint
+- RBAC
+- unauthorized menu omission
+- dashboard provider
+- task provider
+- responsive smoke tests
+
+## Gate Fase 2
+
+- seluruh Group A+B berfungsi
+- tenant isolation tervalidasi
+- direct unauthorized URL menghasilkan 403
+- role/menu behavior sesuai matrix
+- desktop/mobile shell stabil
+- test backend/frontend hijau
+
+---
+
+# 8. Fase 3 — Master Data Foundation
+
+**Bagian awal menuju milestone:** M3 — Asset Registry Ready
+
+> Asset Core tidak boleh dibangun serius sebelum master data fundamental cukup stabil.
+
+## 3.1 Struktur Kategori
+
+```text
+Kategori Induk
+   ↓
+Sub Kategori
+   ↓
+Jenis Barang
+```
+
+Cakupan:
+
+- numeric code
+- active/inactive
+- soft delete sesuai requirement
+- blocked numbering jika requirement menentukan
+
+## 3.2 Custom Fields
+
+Field dinamis berdasarkan jenis/kategori barang.
+
+Contoh:
+
+```text
+CCTV
+├── IP Address
+├── Brand
+└── Posisi Kamera
+```
+
+## 3.3 Satuan Hitung
+
+- controlled master
+- tidak free-text
+
+## 3.4 Lokasi dan Ruangan
+
+```text
+Tenant
+└── Lokasi Utama
+    └── Ruangan
+```
+
+## 3.5 Karakteristik Ruangan
+
+- field terstruktur/dinamis sesuai PRD
+- authorization sesuai role matrix
+
+## 3.6 Master Status Aset
+
+Status configurable dan memiliki behavioral flags.
+
+Business logic tidak boleh bergantung pada nama status seperti `Rusak`, `Baik`, dan sejenisnya.
+
+## 3.7 Master Referensi Lain
+
+Sesuai PRD:
+
+- Divisi Pengelola
+- Alasan Pemindahan
+- Jenis Pekerjaan
+- Mitra
+- Donatur
+- Peminjam
+- Kelompok Pajak
+- kata kunci barang habis pakai
+- master referensi lain yang ditetapkan requirement
+
+## Gate Fase 3
+
+- master inti stabil
+- authorization master tervalidasi
+- tidak ada business-critical free-text yang seharusnya menjadi master
+- Asset Core dapat menggunakan foreign key/reference yang stabil
+
+---
+
+# 9. Fase 4 — Asset Core & Acquisition
+
+**Target milestone:** M3 — Asset Registry Ready
+
+## 4.1 Asset Data Model
+
+Satu unit fisik = satu asset record.
+
+```text
+10 kursi
+=
+10 asset records
+=
+10 nomor aset
+=
+10 QR asset
+```
+
+## 4.2 Draft Asset
+
+Draft:
+
+- belum memiliki nomor aset final
+- tidak masuk statistik
+- tidak masuk audit
+- memiliki visual draft yang berbeda
+
+## 4.3 Single Asset Entry
+
+```text
+Create Draft
+→ isi data
+→ validasi
+→ finalisasi
+→ generate nomor aset
+→ generate QR
+```
+
+## 4.4 Mass Asset Entry
+
+Satu pengadaan massal tetap menghasilkan record per unit.
+
+## 4.5 Excel Import
+
+- upload
+- parse
+- preview
+- validation
+- row errors
+- correction
+- final import
+
+## 4.6 Asset Numbering
+
+- sesuai format requirement
+- concurrency-safe
+- tidak menghasilkan nomor ganda
+
+## 4.7 Asset Detail
+
+- identity
+- custom fields
+- location
+- status
+- finance
+- photos
+- documents
+- lifecycle/history summary
+
+## 4.8 Item Anak
+
+### Tipe A
+
+Kewajiban/berjadwal.
+
+### Tipe B
+
+Komponen fisik.
+
+Tidak boleh disatukan jika behavior requirement berbeda.
+
+## 4.9 QR
+
+Dua domain QR:
+
+```text
+QR Asset
+→ plain nomor aset
+
+QR Room
+→ URL halaman ruangan
+```
+
+## 4.10 Global Scan Entry Point
+
+- mobile-first
+- asset scan
+- room scan
+- context-aware destination
+
+## 4.11 Pembacaan Invoice — Keputusan Tertunda `[-]`
+
+**Dicatat 8 September 2026. Belum diputuskan. Dibahas saat Fase 4 dikerjakan.**
+
+Requirement yang berlaku sekarang menetapkan pembacaan invoice memakai **OCR library
+open-source**, bukan layanan AI:
+
+| Aturan                                                | Isi                                                                                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| AD-10 (`docs/architecture/overview.md`)               | OCR memakai library open-source; kandidat Tesseract / PaddleOCR. Alasan: hindari biaya API komersial                       |
+| NFR-09 (`docs/prd/13-non-functional-requirements.md`) | OCR memakai library open-source dan gratis, menghindari biaya berlangganan API komersial                                   |
+| BR-116–118, FR-05 (`docs/prd/03-perolehan-aset.md`)   | Hasil mentah OCR tidak disimpan; hasil baca wajib dikonfirmasi petugas; pemilahan item invoice dilakukan manual di SCR-C08 |
+
+Pemilik proyek menyampaikan (8 September 2026) bahwa modul ini **kemungkinan besar akan
+memakai Gemini** sebagai pengganti OCR lokal. Ini belum menjadi keputusan — dicatat di
+sini supaya tidak hilang, dan supaya jalurnya jelas saat waktunya tiba.
+
+### Yang wajib diselesaikan lebih dulu
+
+Perubahan ini menabrak dua aturan yang berstatus berlaku, jadi mengikuti §22 Change
+Control — PRD dan Architecture Overview direvisi lebih dulu, baru ADR baru ditulis:
+
+| #   | Yang perlu diputuskan                                                                                                                                                                                                | Menyentuh                                    |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 1   | Apakah NFR-09 dilonggarkan? Gemini punya tier gratis, tetapi tetap API komersial — berkuota, bersyarat layanan, dan dapat berubah sewaktu-waktu                                                                      | `docs/prd/13-non-functional-requirements.md` |
+| 2   | Apakah AD-10 diganti? Kandidat Tesseract/PaddleOCR digantikan layanan eksternal                                                                                                                                      | `docs/architecture/overview.md`              |
+| 3   | **Privasi data invoice** — belum pernah dibahas dokumen mana pun. Invoice memuat nama pemasok, nominal, dan nomor nota. Mengirimnya ke layanan pihak ketiga adalah keputusan privasi, bukan sekadar keputusan teknis | Butuh keputusan baru; belum ada aturannya    |
+| 4   | Apakah pemilahan item (SCR-C08) tetap manual, atau ikut diserahkan ke model? BR-118 dan FR-05 tahap 3–4 sengaja menaruh manusia sebagai penentu akhir                                                                | `docs/prd/03-perolehan-aset.md`              |
+| 5   | Apakah BR-117 ("hasil mentah OCR tidak disimpan") tetap berlaku untuk keluaran model                                                                                                                                 | `docs/prd/03-perolehan-aset.md`              |
+| 6   | Perilaku saat layanan tidak dapat dijangkau — sekarang aturannya "OCR gagal → form kosong, isi manual". Perlu ditegaskan apakah tetap sama untuk kegagalan jaringan atau kuota habis                                 | `docs/prd/03-perolehan-aset.md`              |
+
+### Catatan
+
+Pertahanan kualitas data pada FR-05 tahap 3 dan 4 — pemilahan item manual, lalu konfirmasi
+manual sebelum simpan — bukan kekurangan yang menunggu diisi otomatisasi. Keduanya
+sengaja ada, dengan alasan yang sama seperti validasi ketat pada impor Excel: mencegah
+jalan pintas yang melewati pertahanan kualitas data, akar masalah sistem Excel lama.
+Apa pun teknologi pembacanya, kedua titik itu perlu diputuskan secara sadar, bukan hilang
+sebagai efek samping.
+
+## Gate Fase 4
+
+- asset dapat dibuat sampai final
+- nomor aset unik
+- QR dapat dicetak/dibaca
+- asset detail lengkap
+- mass input dan import tervalidasi
+- tenant isolation terjaga
+
+---
+
+# 10. Fase 5 — Movement & Loan
+
+**Target milestone:** M4 — Asset Operations Ready
+
+## 5.1 Pemindahan Permanen
+
+```text
+Asset
+Ruangan A
+→ Ruangan B
+```
+
+History append-only.
+
+## 5.2 Pemindahan Massal
+
+- multi-select
+- same destination
+- per-asset result tracking
+
+## 5.3 Peminjaman
+
+- borrower
+- date out
+- purpose
+- expected return
+- condition
+
+## 5.4 Pengembalian
+
+```text
+Loan
+→ Returned
+→ history tetap tersedia
+```
+
+## 5.5 Pinjam Antar Tenant
+
+Cross-tenant operation hanya melalui explicit service boundary.
+
+## 5.6 Hibah Antar Tenant
+
+- transfer ownership tenant
+- documentation
+- history
+- authorization eksplisit
+
+## Gate Fase 5
+
+- seluruh pergerakan aset memiliki history
+- current location konsisten dengan movement history
+- peminjaman/pengembalian tidak menghapus histori
+- cross-tenant operation tidak membypass tenant isolation secara umum
+
+---
+
+# 11. Fase 6 — Maintenance, PO & Vendor
+
+**Target milestone:** M5 — Maintenance Ready
+
+## 6.1 Maintenance Schedule
+
+- jadwal per aset
+- interval
+- due date
+
+## 6.2 Recommendation Engine
+
+```text
+Upcoming
+Due
+Overdue
+```
+
+## 6.3 Internal Maintenance
+
+Pemeliharaan tanpa vendor.
+
+## 6.4 Routine PO
+
+Dari rekomendasi maintenance.
+
+## 6.5 Incident PO
+
+Dari masalah aktual.
+
+## 6.6 PO Lifecycle
+
+Status sesuai PRD, misalnya:
+
+```text
+Draft
+Terbit
+Dalam Pengerjaan
+Selesai
+Ditutup
+Dibatalkan
+```
+
+Gunakan status final dari PRD sebagai source of truth.
+
+## 6.7 PO Documents
+
+- generate/print
+- tanda tangan fisik
+- upload scan final
+
+Tidak menggunakan in-system digital approval/signature jika requirement tidak menetapkannya.
+
+## 6.8 Vendor Session
+
+```text
+Inventaris
+→ open vendor session
+→ generate token
+
+Vendor
+→ token portal
+→ hanya PO/session yang diotorisasi
+```
+
+## 6.9 Vendor Work Execution
+
+Per asset:
+
+```text
+scan
+→ mulai
+→ pekerjaan
+→ selesai
+```
+
+## 6.10 Vendor Status Proposal
+
+Vendor mengusulkan hasil/status, bukan mengubah asset status final secara langsung.
+
+## 6.11 Follow-Up Queue
+
+Inventaris memproses hasil vendor.
+
+## 6.12 Invoice / Payment Status
+
+Pencatatan administratif sesuai batas requirement, bukan sistem akuntansi penuh.
+
+## Gate Fase 6
+
+- routine/incident maintenance lengkap
+- vendor token isolation tervalidasi
+- PO lifecycle lengkap
+- dokumen PO terlacak
+- work execution memiliki timestamps
+- hasil vendor masuk ke follow-up internal
+
+---
+
+# 12. Fase 7 — Audit & Stock Opname
+
+**Bagian dari milestone:** M6 — Control Ready
+
+Struktur utama:
+
+```text
+Periode Stock Opname
+       ↓
+Sesi Audit Ruangan
+       ↓
+Hasil Scan Aset
+```
+
+## 7.1 Audit Period
+
+- open period
+- room scope
+- exclusion
+- progress monitoring
+
+## 7.2 Room Audit Session
+
+Auditor:
+
+- start
+- suspend
+- resume
+- manual close
+
+## 7.3 Audit Scan
+
+Per aset.
+
+## 7.4 Item Anak Verification
+
+Tipe A dan Tipe B mengikuti requirement masing-masing.
+
+## 7.5 Room Verification
+
+Auditor mencatat discrepancy, bukan mengubah master data ruangan.
+
+## 7.6 Missing Asset
+
+Penandaan manual sesuai workflow requirement.
+
+## 7.7 Audit Findings
+
+Cakupan scenario sesuai PRD, termasuk:
+
+- ditemukan sesuai lokasi
+- ditemukan di lokasi lain
+- tidak ditemukan
+- conflicting finding
+- kondisi berbeda
+- barang fisik belum terdaftar
+
+## 7.8 Finding Resolution
+
+Inventaris menindaklanjuti temuan.
+
+## 7.9 Period Closure
+
+Hanya jika syarat penutupan dipenuhi.
+
+## 7.10 Audit BA
+
+```text
+Generate
+→ Print
+→ Physical signatures
+→ Scan
+→ Upload
+```
+
+## Gate Fase 7
+
+- stock opname berjalan end-to-end
+- sesi audit mobile stabil
+- temuan dapat diselesaikan
+- periode tidak dapat ditutup sebelum rule terpenuhi
+- BA audit terdokumentasi
+
+---
+
+# 13. Fase 8 — Disposal & Replacement
+
+**Bagian dari milestone:** M6 — Control Ready
+
+## 8.1 Disposal
+
+- initiation
+- reason
+- draft BA
+- process status
+- physical signature
+- upload final document
+
+## 8.2 Replacement
+
+Relasi eksplisit:
+
+```text
+Old Asset
+→ Replacement Event
+→ New Asset
+```
+
+Jangan membuat aset pengganti tanpa relationship jika requirement meminta traceability penggantian.
+
+## 8.3 External Grant / Hibah Keluar
+
+Jika aset keluar organisasi.
+
+## 8.4 Child Component Release
+
+Untuk Item Anak Tipe B bila sesuai requirement.
+
+## Gate Fase 8
+
+- lifecycle akhir asset tidak menghilangkan history
+- replacement relationship dapat ditelusuri
+- disposal documentation lengkap
+- asset aktif/statistik berubah sesuai business rules
+
+---
+
+# 14. Fase 9 — Depreciation & Financial
+
+**Penyelesaian milestone:** M6 — Control Ready
+
+## 9.1 Acquisition Value
+
+Nilai perolehan asli dipertahankan.
+
+## 9.2 Residual Value
+
+Sesuai PRD.
+
+## 9.3 Useful Life
+
+Sesuai policy/category.
+
+## 9.4 Book Depreciation
+
+- straight-line
+- pro-rata sesuai requirement
+- annual calculation/run
+
+## 9.5 Tax Classification
+
+Kelompok Pajak.
+
+## 9.6 Adjustment History
+
+Koreksi tidak menimpa histori lama.
+
+```text
+existing history
++
+new adjustment row
+```
+
+## 9.7 Depreciation Termination
+
+Disposal/penghapusan menghasilkan termination sesuai business rules.
+
+## 9.8 Reclassification
+
+Workflow perubahan klasifikasi finansial sesuai authorization.
+
+## Gate Fase 9
+
+- nilai buku dapat direproduksi
+- nilai perolehan asli tidak hilang
+- adjustment append-only
+- depreciation termination benar
+- financial reports memiliki basis data valid
+
+---
+
+# 15. Fase 10 — Dashboard, Reports, Documents & Notifications
+
+**Target milestone:** M7 — Management Ready
+
+Dashboard fixture dari Phase 2 diganti dengan domain data riil.
+
+## 10.1 Dashboard Inventaris
+
+Action-oriented.
+
+## 10.2 Dashboard Bendahara
+
+Financial-oriented.
+
+## 10.3 Dashboard Auditor
+
+Audit-oriented.
+
+## 10.4 Dashboard Role Lain
+
+- Admin
+- Sie Sarpras
+- Sekretariat
+- Romo
+
+**Keputusan produk sudah ada `[x]`** — `docs/design/DASHBOARD_BLOCK_MAPPING.md`, Ratified 28 Agustus 2026.
+Yang tersisa di fase ini hanya mengganti sumber datanya dari fixture ke domain riil.
+
+## 10.5 Reports
+
+Sesuai PRD, termasuk bila berlaku:
+
+- asset register
+- asset value
+- depreciation
+- maintenance cost
+- audit
+- lifecycle/history
+
+## 10.6 Export
+
+```text
+PDF
+XLSX
+```
+
+## 10.7 Document Center
+
+Contoh:
+
+- PO
+- BA
+- invoice
+- audit documents
+
+## 10.8 Notification Center
+
+Implementasi notification center penuh.
+
+## Gate Fase 10
+
+- dashboard menggunakan real data
+- report permission benar
+- PDF/XLSX tervalidasi
+- notification tidak membocorkan tenant data
+- document access mengikuti authorization
+
+---
+
+# 16. Fase 11 — Legacy Data Migration
+
+**Bagian menuju milestone:** M8 — Production Ready
+
+Migrasi dilakukan setelah schema/domain rules stabil.
+
+Excel lama adalah sumber migrasi sesuai requirement yang berlaku.
+
+## 11.1 Data Profiling
+
+## 11.2 Deduplication
+
+## 11.3 Category Mapping
+
+## 11.4 Status Mapping
+
+## 11.5 Location Mapping
+
+## 11.6 Free-Text Normalization
+
+## 11.7 Invalid Year Handling
+
+## 11.8 Missing Acquisition Value Handling
+
+## 11.9 Technical Field Extraction
+
+## 11.10 Exclusion Rules
+
+## 11.11 Dry Run
+
+## 11.12 Reconciliation Report
+
+Format contoh:
+
+```text
+Source rows : xxxx
+Excluded    : xxxx
+Duplicates  : xxxx
+Imported    : xxxx
+Rejected    : xxxx
+```
+
+Angka aktual harus berasal dari proses migrasi, bukan contoh roadmap.
+
+## 11.13 Final Migration
+
+Dilakukan setelah dry-run dan approval hasil reconciliation.
+
+## Gate Fase 11
+
+- reconciliation balance dapat dijelaskan
+- tidak ada silent rejection
+- mapping terdokumentasi
+- final import dapat diaudit
+
+---
+
+# 17. Fase 12 — Hardening & Go-Live
+
+**Target milestone:** M8 — Production Ready
+
+## 12.1 Security
+
+- authentication/session
+- CSRF
+- authorization
+- tenant isolation
+- mass assignment
+- file upload validation
+- vendor token security
+- rate limiting
+
+## 12.2 Traceability
+
+Cross-cutting history mencakup domain yang diwajibkan requirement, termasuk:
+
+```text
+Asset Change
+Movement
+Status
+Maintenance
+Depreciation
+Audit
+Disposal
+```
+
+Business history dan technical application log harus dibedakan.
+
+## 12.3 Performance
+
+Fokus pada:
+
+- asset listing
+- global search
+- dashboard
+- mass input
+- audit scan
+- report/export
+
+## 12.4 Accessibility
+
+- desktop
+- mobile
+- keyboard
+- focus states
+- screen-reader semantics pada interactive control utama
+
+## 12.5 Backup & Restore
+
+- MySQL database
+- uploaded documents
+- restoration test
+
+## 12.6 Logging & Observability
+
+- technical logging
+- error reporting
+- queue/scheduler health
+- business audit trail tetap terpisah
+
+## 12.7 UAT
+
+UAT berdasarkan role:
+
+```text
+Admin
+Inventaris
+Sie Sarpras
+Bendahara
+Sekretariat
+Romo
+Auditor
+Vendor Portal
+```
+
+## 12.8 Production Deployment
+
+- production environment
+- `.env` management
+- MySQL production connection
+- migrations
+- storage
+- scheduler
+- queue worker jika digunakan
+- backup
+- health checks
+
+## Gate Fase 12
+
+- UAT accepted
+- no unresolved blocker severity defects
+- backup/restore tested
+- production configuration validated
+- migration complete
+- security/tenant tests pass
+- deployment checklist complete
+
+---
+
+# 18. Dependency Map
+
+Urutan domain utama:
+
+```text
+PLATFORM
+   ↓
+AUTH + TENANT + RBAC
+   ↓
+MASTER DATA
+   ↓
+ASSET CORE
+   ├─────────────┬───────────────┐
+   ↓             ↓               ↓
+MOVEMENT      MAINTENANCE     DEPRECIATION
+   │             │
+   │             ↓
+   │           VENDOR
+   │
+   └────────┐
+            ↓
+          AUDIT
+            ↓
+     DISPOSAL / REPLACEMENT
+            ↓
+ DASHBOARD / REPORTS / NOTIFICATION
+            ↓
+       DATA MIGRATION
+            ↓
+          UAT
+            ↓
+        PRODUCTION
+```
+
+Beberapa domain setelah Asset Core dapat dikembangkan paralel jika tim bertambah. Jika dikerjakan oleh satu agent utama, prioritaskan alur serial agar context dan regression lebih terkendali.
+
+---
+
+# 19. Coding Checkpoint Pattern
+
+Setiap sub-pengembangan mengikuti pola:
+
+```text
+Requirement Check
+     ↓
+Schema
+     ↓
+Domain / Model
+     ↓
+Service
+     ↓
+Authorization
+     ↓
+Controller / Action
+     ↓
+DTO / Inertia Props
+     ↓
+React UI
+     ↓
+Tests
+     ↓
+Requirement Traceability Update
+     ↓
+Git Commit
+```
+
+Jangan menerapkan pola:
+
+```text
+UI seluruh modul terlebih dahulu
+→ database/domain belakangan
+```
+
+---
+
+# 20. Checkpoint Fase 2 Saat Ini
+
+Pengembangan Group A+B dipecah menjadi:
+
+| Checkpoint                           | Status | Catatan                                                                                                                                               |
+| ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2.1 Framework Scaffold               | `[x]`  | commit `1cf03e7`                                                                                                                                      |
+| 2.2 Infrastructure Schema            | `[ ]`  | **Tidak lagi terhalang** — bentuk PK, perilaku FK, dan collation ditetapkan ADR-0007. Skema 7 tabel siap di `docs/architecture/database-schema.md` §6 |
+| 2.3 TenantContext                    | `[ ]`  |                                                                                                                                                       |
+| 2.4 RBAC                             | `[ ]`  |                                                                                                                                                       |
+| 2.5 Authentication                   | `[ ]`  | Tidak lagi terhalang — ADR-0008 menetapkan Fortify dipakai dengan fitur dibatasi                                                                      |
+| 2.6 Tenant Selection                 | `[ ]`  |                                                                                                                                                       |
+| 2.7 Tenant Switcher                  | `[ ]`  |                                                                                                                                                       |
+| 2.8 Profile / Password / Error Pages | `[ ]`  | SCR-A04/A05 masuk scope sejak C10 ditutup                                                                                                             |
+| 2.9 Application Shell                | `[ ]`  |                                                                                                                                                       |
+| 2.10 Dashboard Provider              | `[ ]`  | Kontrak ada di ADR-0004                                                                                                                               |
+| 2.11 Dashboard UI                    | `[ ]`  | Komposisi 7/7 role sudah Ratified                                                                                                                     |
+| 2.12 Tugas Saya                      | `[ ]`  |                                                                                                                                                       |
+| 2.13 Group A+B Integration Test      | `[ ]`  |                                                                                                                                                       |
+| 2.14 Phase Gate                      | `[ ]`  |                                                                                                                                                       |
+
+> **Catatan penomoran.** §7 memakai penomoran isi (2.1 = Infrastructure Schema, 2.2 = Authentication, dst.),
+> sedangkan tabel di atas memakai penomoran checkpoint kerja (2.1 = Framework Scaffold, 2.2 = Infrastructure
+> Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
+> berarti penomoran checkpoint di seksi ini.**
+
+**Current next action:** menutup Gate Fase 1 (design token, Vitest, `.env.example`) dan keputusan Fortify,
+lalu `2.2 Infrastructure Schema`.
+
+---
+
+# 21. Definition of Done untuk Setiap Sub-Pengembangan
+
+Sebuah sub-pengembangan hanya dianggap selesai jika, sesuai relevansinya:
+
+- requirement terkait telah dibaca
+- konflik requirement sudah ditutup atau dicatat
+- schema/migration tervalidasi
+- authorization server-side diterapkan
+- tenant isolation diterapkan
+- UI responsive sesuai Design Foundation
+- error/loading/empty state tersedia
+- automated tests tersedia
+- tests benar-benar dijalankan
+- production build tetap berhasil
+- lint/typecheck tetap hijau
+- requirement traceability diperbarui
+- Git commit jelas dan scoped
+
+---
+
+# 22. Change Control
+
+Jika implementasi menemukan konflik dengan ADR/PRD/UI Blueprint:
+
+```text
+STOP
+↓
+Report exact conflict
+↓
+Do not silently invent rule
+↓
+Resolve / add ADR or PRD clarification
+↓
+Continue implementation
+```
+
+Keputusan yang sudah berstatus Accepted/Frozen tidak dibuka ulang hanya karena implementasi menjadi lebih mudah dengan pendekatan lain.
+
+---
+
+# 23. Roadmap Progress Convention
+
+Status yang digunakan:
+
+- `[ ]` Not Started
+- `[~]` In Progress
+- `[x]` Complete
+- `[!]` Blocked
+- `[-]` Deferred
+
+Status milestone saat ini — **7 September 2026**:
+
+```text
+[x] M0 / Governance baseline — TERTUTUP PENUH (Gate Fase 0)
+[~] M1 / Platform Ready      — 1.1 ✓ 1.2 ✓ 1.3 sebagian 1.4 belum
+[ ] M2 / Secure Shell Ready
+[ ] M3 / Asset Registry Ready
+[ ] M4 / Asset Operations Ready
+[ ] M5 / Maintenance Ready
+[ ] M6 / Control Ready
+[ ] M7 / Management Ready
+[ ] M8 / Production Ready
+```
+
+Sisa menuju M1: design token pada `resources/css/app.css`, Vitest + Testing Library,
+dan `.env.example` disamakan ke MySQL.
+
+---
+
+# 24. Current Project Position
+
+```text
+Documentation / ADR / PRD          ✓  ADR-0001..0007, PRD 00-13
+          ↓
+Context Validation                 ✓  C1-C13 seluruhnya Closed
+          ↓
+Environment Validation             ✓  PHP 8.3, MySQL 8.4, Node
+          ↓
+Git Documentation Baseline         ✓  48fef71
+          ↓
+Framework Scaffold                 ✓  1cf03e7
+          ↓
+Database Schema Design             ✓  ce91f03 + ADR-0007
+          ↓
+Design Foundation Recovery         ✓  FOUNDATION.md + _source/
+          ↓
+GATE FASE 1                        ← CURRENT
+  design token · Vitest · .env.example
+          ↓
+Infrastructure Schema              siap jalan, tidak terhalang
+          ↓
+TenantContext
+          ↓
+RBAC
+          ↓
+Authentication                     tidak terhalang (ADR-0008)
+          ↓
+Group A+B
+```
+
+Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.
+
+---
+
+# 25. Riwayat Blocker
+
+## B-Fortify — Laravel Fortify terpasang, ADR-0003 menolaknya
+
+**Ditemukan:** 7 September 2026 · **Status:** `[x]` DITUTUP 7 September 2026 · **Menghambat:** checkpoint 2.5 Authentication
+
+Scaffold `1cf03e7` membawa `laravel/fortify` dengan registrasi publik aktif, dan sebuah
+route yang memungkinkan pengguna menghapus akunnya sendiri. Keduanya melanggar FR-21;
+yang pertama juga bertentangan dengan ADR-0003 yang berstatus Accepted.
+
+Diselesaikan lewat [ADR-0008](adr/0008-fortify-dengan-fitur-dibatasi.md): Fortify tetap
+dipakai, tetapi registrasi publik, verifikasi email, dan hapus-akun-sendiri dihapus dari
+kode; two-factor dan passkey dimatikan sebagai fitur yang **ditunda**, bukan dicabut.
+Alasan penolakan pada ADR-0003 ditutup lewat konfigurasi, bukan lewat penggantian paket.
+
+Konflik ini ditemukan dan dilaporkan sesuai §22 Change Control — tidak diselesaikan
+sepihak, melainkan diputuskan pemilik proyek.

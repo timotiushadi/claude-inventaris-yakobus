@@ -12,21 +12,21 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 
 ## Status Penyelesaian
 
-| ID | Tingkat | Status | Ditutup lewat |
-|---|---|---|---|
-| C1 | BLOCKING | **Closed** | `docs/adr/0001-single-database-tenant-isolation.md`, `0002-one-role-per-tenant.md`, `0003-laravel-native-tenant-rbac.md`, `0004-fixture-provider-boundary.md` ditulis; berkas lama dipindah ke `0005-central-db-write-gateway.md` (Superseded) |
-| C2 | BLOCKING | **Closed** | Konsekuensi C1 — nomor 0001 tidak lagi dipakai dua keputusan berlawanan; single-DB dikonfirmasi eksplisit oleh user |
-| C3 | BLOCKING | **Closed** | `docs/architecture/overview.md` §Multi-Tenancy & §Data Ownership ditulis ulang mengikuti ADR-0001: AD-04/AD-06/AD-07/AD-08 ditandai Superseded/Moot dengan kolom "Keputusan berlaku"; "Central DB vs Tenant DB" diganti "Tabel Bersama vs Tabel Bertenant" (ada/tidaknya `tenant_id`, bukan lokasi database) |
-| C4 | BLOCKING | **Closed** | Kardinalitas role eksplisit "satu" via ADR-0002. Item C (satu orang dua fungsi) ditutup 28 Agustus 2026: **dua akun terpisah per fungsi** — opsi membuka kembali revisi 1 (union-of-abilities) ditawarkan eksplisit dengan overview biaya/manfaat, ditolak lagi oleh user. Lihat ADR-0002 §Consequences & §Do not reopen |
-| C5 | BLOCKING | **Closed** | AD-01 direvisi di `docs/architecture/overview.md`: Inertia jadi jalur utama, **Axios dijadikan opsional** (bukan dilarang — koreksi eksplisit user dari draf awal DESIGN_HISTORY §7), TypeScript/Tailwind v4/Pest/Vitest/Laravel Boost ditambahkan. **Bundler/Vite sengaja dibiarkan terbuka** (keputusan eksplisit user) — bukan gap, melainkan cakupan freeze yang disengaja: hanya React yang frozen sebagai framework, tooling build ditentukan saat scaffold di-init |
-| C6 | BLOCKING | **Closed** | `CLAUDE.md` & `docs/prd/README.md` diberi klausul "kecuali ADR Accepted eksplisit menggantikan" — urutan `docs/INDEX.md` jadi kanonik tanpa lagi bertentangan |
-| C7 | Major | **Closed** | Komposisi dashboard Romo & Sekretariat diputuskan user, ditulis di `docs/design/DASHBOARD_BLOCK_MAPPING.md` |
-| C8 | Major | **Closed — 7/7 role** | Pemetaan blok-ke-role di `docs/design/DASHBOARD_BLOCK_MAPPING.md`, berstatus Ratified. Admin (sama seperti Inventaris) dan Sarpras (action-first, disaring wewenang) ditambahkan 28 Agustus 2026, menutup gap yang ditemukan saat C7/C8 pertama kali diproses |
-| C9 | Major | **Sebagian tertutup** | `docs/decisions-resolved.md` ditulis dari ringkasan `DESIGN_HISTORY.md` §8, dengan disclaimer bahwa dialog asli Q-01–Q-05 tidak bisa dipulihkan. Artefak `.dc.html` (prototipe, fondasi desain, arsitektur beku) tetap tidak ada di repo — tidak bisa dipulihkan dari sesi ini |
-| C10 | Minor | **Closed** | SCR-A04 & SCR-A05 ditambahkan ke in-scope Phase 2 di `docs/INDEX.md` |
-| C11 | Minor | **Closed** | `CLAUDE.md` §Status Proyek & §Konvensi Coding dipisah eksplisit: arsitektur inti frozen (ADR), gaya kode masih fleksibel |
-| C12 | Minor | **Closed** | Typo pointer file `docs/claude.md` → `CLAUDE.md` diperbaiki di `docs/prd/README.md`; catatan versi UIB v1.0 vs v1_1 ditambahkan di `docs/INDEX.md` |
-| C13 | Minor | **Closed** | Catatan reminder ditambahkan di `CLAUDE.md`: abaikan lampiran Claude Project v9.1, baseline adalah repo v9.5 |
+| ID  | Tingkat  | Status                        | Ditutup lewat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --- | -------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | BLOCKING | **Closed**                    | `docs/adr/0001-single-database-tenant-isolation.md`, `0002-one-role-per-tenant.md`, `0003-laravel-native-tenant-rbac.md`, `0004-fixture-provider-boundary.md` ditulis; berkas lama dipindah ke `0005-central-db-write-gateway.md` (Superseded)                                                                                                                                                                                                                                                                                                                                                             |
+| C2  | BLOCKING | **Closed**                    | Konsekuensi C1 — nomor 0001 tidak lagi dipakai dua keputusan berlawanan; single-DB dikonfirmasi eksplisit oleh user                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| C3  | BLOCKING | **Closed**                    | `docs/architecture/overview.md` §Multi-Tenancy & §Data Ownership ditulis ulang mengikuti ADR-0001: AD-04/AD-06/AD-07/AD-08 ditandai Superseded/Moot dengan kolom "Keputusan berlaku"; "Central DB vs Tenant DB" diganti "Tabel Bersama vs Tabel Bertenant" (ada/tidaknya `tenant_id`, bukan lokasi database)                                                                                                                                                                                                                                                                                               |
+| C4  | BLOCKING | **Closed**                    | Kardinalitas role eksplisit "satu" via ADR-0002. Item C (satu orang dua fungsi) ditutup 28 Agustus 2026: **dua akun terpisah per fungsi** — opsi membuka kembali revisi 1 (union-of-abilities) ditawarkan eksplisit dengan overview biaya/manfaat, ditolak lagi oleh user. Lihat ADR-0002 §Consequences & §Do not reopen                                                                                                                                                                                                                                                                                   |
+| C5  | BLOCKING | **Closed**                    | AD-01 direvisi di `docs/architecture/overview.md`: Inertia jadi jalur utama, **Axios dijadikan opsional** (bukan dilarang — koreksi eksplisit user dari draf awal DESIGN_HISTORY §7), TypeScript/Tailwind v4/Pest/Vitest/Laravel Boost ditambahkan. **Bundler/Vite sengaja dibiarkan terbuka** (keputusan eksplisit user) — bukan gap, melainkan cakupan freeze yang disengaja: hanya React yang frozen sebagai framework, tooling build ditentukan saat scaffold di-init                                                                                                                                  |
+| C6  | BLOCKING | **Closed**                    | `CLAUDE.md` & `docs/prd/README.md` diberi klausul "kecuali ADR Accepted eksplisit menggantikan" — urutan `docs/INDEX.md` jadi kanonik tanpa lagi bertentangan                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| C7  | Major    | **Closed**                    | Komposisi dashboard Romo & Sekretariat diputuskan user, ditulis di `docs/design/DASHBOARD_BLOCK_MAPPING.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| C8  | Major    | **Closed — 7/7 role**         | Pemetaan blok-ke-role di `docs/design/DASHBOARD_BLOCK_MAPPING.md`, berstatus Ratified. Admin (sama seperti Inventaris) dan Sarpras (action-first, disaring wewenang) ditambahkan 28 Agustus 2026, menutup gap yang ditemukan saat C7/C8 pertama kali diproses                                                                                                                                                                                                                                                                                                                                              |
+| C9  | Major    | **Closed — 6 September 2026** | `docs/decisions-resolved.md` ditulis dari ringkasan `DESIGN_HISTORY.md` §8 (disclaimer: dialog asli Q-01–Q-05 tidak dapat dipulihkan). **Sisa terakhirnya ditutup 6 September 2026**: berkas fondasi desain asli (`Fondasi Desain - Inventaris Aset.dc.html`, `_ds/modernist-…/styles.css`, `support.js`) diambil dari Claude Design dan disimpan di `docs/design/_source/`; nilai tokennya diekstrak ke `docs/design/FOUNDATION.md`. Prototipe Grup A+B dan berkas arsitektur `.dc.html` lain tetap tidak ada — tidak lagi memblokir, karena token dan aturan komponennya sudah lengkap di lembar fondasi |
+| C10 | Minor    | **Closed**                    | SCR-A04 & SCR-A05 ditambahkan ke in-scope Phase 2 di `docs/INDEX.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| C11 | Minor    | **Closed**                    | `CLAUDE.md` §Status Proyek & §Konvensi Coding dipisah eksplisit: arsitektur inti frozen (ADR), gaya kode masih fleksibel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| C12 | Minor    | **Closed**                    | Typo pointer file `docs/claude.md` → `CLAUDE.md` diperbaiki di `docs/prd/README.md`; catatan versi UIB v1.0 vs v1_1 ditambahkan di `docs/INDEX.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| C13 | Minor    | **Closed**                    | Catatan reminder ditambahkan di `CLAUDE.md`: abaikan lampiran Claude Project v9.1, baseline adalah repo v9.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Sisa pekerjaan sebelum gate benar-benar bersih:** hanya **C9** — artefak visual `.dc.html`. User menyebut kemungkinan ada salinan di "Claude Design"; dicek lewat daftar Artifact (28 Agustus 2026) dan tidak ditemukan berkas yang cocok (hanya 2 artifact tidak berkaitan). Menunggu klarifikasi lokasi dari user sebelum ditutup sebagai gap permanen atau dipulihkan. C3, C4, C5, C8 seluruhnya closed per 28 Agustus 2026.
 
@@ -34,50 +34,50 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 
 Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari 13 konflik dokumen asli, tapi menyentuh area yang sama (Tech Stack/AD-02):
 
-| Keputusan | Ringkasan | Ditutup lewat |
-|---|---|---|
+| Keputusan               | Ringkasan                                                                                                                                                                                                                                                                                                                                                              | Ditutup lewat                                       |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | AD-02 (database engine) | PostgreSQL tidak terpasang di environment development, `pdo_pgsql` tidak tersedia. Alasan asli PostgreSQL di MRD ("dipilih saat desain teknis") tidak konkret, dan satu-satunya justifikasi teknis nyata (`postgres_fdw`, AD-07/AD-08) sudah Superseded/Moot sejak ADR-0001. User memutuskan ganti ke **MySQL** (sudah tersedia di environment, tidak perlu instalasi) | `docs/adr/0006-mysql-database-engine.md` — Accepted |
 
 ---
 
 ## Dokumen yang Dibaca
 
-| Dokumen | Status |
-|---|---|
-| `CLAUDE.md` | Ada |
-| `docs/INDEX.md` | Ada |
-| `docs/adr/0001-central-db-write-gateway.md` | Ada — satu-satunya file di `docs/adr/` |
-| `docs/adr/0001-single-database-tenant-isolation.md` | **TIDAK ADA** |
-| `docs/adr/0002-multiple-roles-per-tenant.md` | **TIDAK ADA** |
-| `docs/adr/0003-laravel-native-tenant-rbac.md` | **TIDAK ADA** |
-| `docs/adr/0004-fixture-provider-boundary.md` | **TIDAK ADA** |
-| `docs/architecture/overview.md` | Ada |
-| `docs/design/DESIGN_HISTORY.md` | Ada |
-| `docs/prd/README.md`, `00`, `10`, `11` | Ada |
-| `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx` | Ada |
-| `docs/requirement/extracted_requirement.txt` (MRD v9.5) | Ada |
-| `docs/handoff/` | Ada, **kosong** |
-| `docs/decisions-resolved.md` | **TIDAK ADA** (dirujuk `DESIGN_HISTORY` §8, §10) |
+| Dokumen                                                       | Status                                           |
+| ------------------------------------------------------------- | ------------------------------------------------ |
+| `CLAUDE.md`                                                   | Ada                                              |
+| `docs/INDEX.md`                                               | Ada                                              |
+| `docs/adr/0001-central-db-write-gateway.md`                   | Ada — satu-satunya file di `docs/adr/`           |
+| `docs/adr/0001-single-database-tenant-isolation.md`           | **TIDAK ADA**                                    |
+| `docs/adr/0002-multiple-roles-per-tenant.md`                  | **TIDAK ADA**                                    |
+| `docs/adr/0003-laravel-native-tenant-rbac.md`                 | **TIDAK ADA**                                    |
+| `docs/adr/0004-fixture-provider-boundary.md`                  | **TIDAK ADA**                                    |
+| `docs/architecture/overview.md`                               | Ada                                              |
+| `docs/design/DESIGN_HISTORY.md`                               | Ada                                              |
+| `docs/prd/README.md`, `00`, `10`, `11`                        | Ada                                              |
+| `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx` | Ada                                              |
+| `docs/requirement/extracted_requirement.txt` (MRD v9.5)       | Ada                                              |
+| `docs/handoff/`                                               | Ada, **kosong**                                  |
+| `docs/decisions-resolved.md`                                  | **TIDAK ADA** (dirujuk `DESIGN_HISTORY` §8, §10) |
 
 ---
 
 ## Ringkasan Kontradiksi
 
-| ID | Tingkat | Ringkasan | Dampak ke Phase 2 |
-|---|---|---|---|
-| C1 | **BLOCKING** | Empat ADR yang dinyatakan sebagai sumber rujukan tertinggi tidak ada filenya | Seluruh rantai precedence putus di peringkat 1 |
-| C2 | **BLOCKING** | Nomor ADR 0001 dipakai dua keputusan berlawanan (multi-DB vs single-DB) | Skema migrasi tidak dapat ditentukan |
-| C3 | **BLOCKING** | Architecture Overview masih mengajarkan arsitektur yang sudah ditolak | Referensi teknis tidak dapat dipercaya |
-| C4 | **BLOCKING** | Kardinalitas user–tenant–role punya dua jawaban berlawanan | `user_tenant_roles` dan `AbilityResolver` tidak dapat dibuat |
-| C5 | **BLOCKING** | Tech stack bertentangan (Axios vs Inertia; TypeScript/Vite/Pest tidak tercatat di Architecture Overview) | Scaffold repo tidak dapat ditentukan |
-| C6 | **BLOCKING** | Urutan source-of-truth itu sendiri berbeda di tiga file | C2–C5 tidak dapat diselesaikan secara mekanis |
-| C7 | Major | SCR-B01 masuk scope, tapi komposisi untuk Romo & Sekretariat belum ada | Screen in-scope tidak dapat diselesaikan penuh |
-| C8 | Major | Pemetaan blok dashboard ke role diakui sendiri sebagai hasil inferensi, bukan requirement | Risiko membangun aturan bisnis yang tidak bersumber |
-| C9 | Major | Seluruh artefak yang dirujuk `DESIGN_HISTORY` §10 tidak ada di repo | Prototipe & token desain beku tidak tersedia |
-| C10 | Minor | SCR-A04 & SCR-A05 tidak masuk daftar in-scope, padahal shell punya "Menu profil" | Menu mengarah ke halaman kosong |
-| C11 | Minor | Konvensi kerja: "masih fleksibel" vs "frozen" | Ambigu saat mulai coding |
-| C12 | Minor | Label versi UI Blueprint tidak konsisten; pointer file salah nama | Kebingungan rujukan |
-| C13 | Minor | Dokumen di Claude Project masih v9.1, baseline repo v9.5 | Risiko membaca requirement usang |
+| ID  | Tingkat      | Ringkasan                                                                                                | Dampak ke Phase 2                                            |
+| --- | ------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| C1  | **BLOCKING** | Empat ADR yang dinyatakan sebagai sumber rujukan tertinggi tidak ada filenya                             | Seluruh rantai precedence putus di peringkat 1               |
+| C2  | **BLOCKING** | Nomor ADR 0001 dipakai dua keputusan berlawanan (multi-DB vs single-DB)                                  | Skema migrasi tidak dapat ditentukan                         |
+| C3  | **BLOCKING** | Architecture Overview masih mengajarkan arsitektur yang sudah ditolak                                    | Referensi teknis tidak dapat dipercaya                       |
+| C4  | **BLOCKING** | Kardinalitas user–tenant–role punya dua jawaban berlawanan                                               | `user_tenant_roles` dan `AbilityResolver` tidak dapat dibuat |
+| C5  | **BLOCKING** | Tech stack bertentangan (Axios vs Inertia; TypeScript/Vite/Pest tidak tercatat di Architecture Overview) | Scaffold repo tidak dapat ditentukan                         |
+| C6  | **BLOCKING** | Urutan source-of-truth itu sendiri berbeda di tiga file                                                  | C2–C5 tidak dapat diselesaikan secara mekanis                |
+| C7  | Major        | SCR-B01 masuk scope, tapi komposisi untuk Romo & Sekretariat belum ada                                   | Screen in-scope tidak dapat diselesaikan penuh               |
+| C8  | Major        | Pemetaan blok dashboard ke role diakui sendiri sebagai hasil inferensi, bukan requirement                | Risiko membangun aturan bisnis yang tidak bersumber          |
+| C9  | Major        | Seluruh artefak yang dirujuk `DESIGN_HISTORY` §10 tidak ada di repo                                      | Prototipe & token desain beku tidak tersedia                 |
+| C10 | Minor        | SCR-A04 & SCR-A05 tidak masuk daftar in-scope, padahal shell punya "Menu profil"                         | Menu mengarah ke halaman kosong                              |
+| C11 | Minor        | Konvensi kerja: "masih fleksibel" vs "frozen"                                                            | Ambigu saat mulai coding                                     |
+| C12 | Minor        | Label versi UI Blueprint tidak konsisten; pointer file salah nama                                        | Kebingungan rujukan                                          |
+| C13 | Minor        | Dokumen di Claude Project masih v9.1, baseline repo v9.5                                                 | Risiko membaca requirement usang                             |
 
 ---
 
@@ -85,11 +85,11 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** BLOCKING
 
-| Dokumen | Pernyataan |
-|---|---|
-| `docs/INDEX.md` § Architecture | "Read: `docs/adr/0001-single-database-tenant-isolation.md`, `docs/adr/0002-multiple-roles-per-tenant.md`, `docs/adr/0003-laravel-native-tenant-rbac.md`, `docs/adr/0004-fixture-provider-boundary.md`" |
-| `docs/INDEX.md` § Source of Truth Priority | "1. Accepted ADR" — peringkat tertinggi |
-| Isi folder `docs/adr/` | Hanya `0001-central-db-write-gateway.md` |
+| Dokumen                                    | Pernyataan                                                                                                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/INDEX.md` § Architecture             | "Read: `docs/adr/0001-single-database-tenant-isolation.md`, `docs/adr/0002-multiple-roles-per-tenant.md`, `docs/adr/0003-laravel-native-tenant-rbac.md`, `docs/adr/0004-fixture-provider-boundary.md`" |
+| `docs/INDEX.md` § Source of Truth Priority | "1. Accepted ADR" — peringkat tertinggi                                                                                                                                                                |
+| Isi folder `docs/adr/`                     | Hanya `0001-central-db-write-gateway.md`                                                                                                                                                               |
 
 **Akibat:** dokumen berperingkat tertinggi dalam precedence tidak dapat dibaca. Seluruh keputusan yang seharusnya diadili oleh keempat ADR itu menggantung.
 
@@ -99,12 +99,12 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** BLOCKING
 
-| Sumber | Posisi arsitektur | Kutipan |
-|---|---|---|
-| `docs/adr/0001-central-db-write-gateway.md`, Status *Accepted (v9.5)* | **Database terpisah per tenant** | "arsitektur **hybrid**: database terpisah per tenant (AD-04, isolasi kuat Paroki/Stasi/Kapel) plus satu **Central DB**"; "Mount `postgres_fdw` **tetap dipakai** untuk JOIN laporan" |
-| `DESIGN_HISTORY.md` §6 | **Satu database** | "**ADR-001 — Single Database Tenant Isolation. Supersedes MRD AD-04 through AD-08.** One database; tenant-owned tables carry `tenant_id`; isolation is a query scope, not a connection boundary." |
-| `DESIGN_HISTORY.md` §7 | Multi-DB ditolak | "**Database per tenant** (MRD AD-04) — *Rejected*. Project decision ADR-001." |
-| `DESIGN_HISTORY.md` §11 | Tidak boleh dibuka lagi | "**Do not reopen** ADR-001 (single database)" |
+| Sumber                                                                | Posisi arsitektur                | Kutipan                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/adr/0001-central-db-write-gateway.md`, Status _Accepted (v9.5)_ | **Database terpisah per tenant** | "arsitektur **hybrid**: database terpisah per tenant (AD-04, isolasi kuat Paroki/Stasi/Kapel) plus satu **Central DB**"; "Mount `postgres_fdw` **tetap dipakai** untuk JOIN laporan"              |
+| `DESIGN_HISTORY.md` §6                                                | **Satu database**                | "**ADR-001 — Single Database Tenant Isolation. Supersedes MRD AD-04 through AD-08.** One database; tenant-owned tables carry `tenant_id`; isolation is a query scope, not a connection boundary." |
+| `DESIGN_HISTORY.md` §7                                                | Multi-DB ditolak                 | "**Database per tenant** (MRD AD-04) — _Rejected_. Project decision ADR-001."                                                                                                                     |
+| `DESIGN_HISTORY.md` §11                                               | Tidak boleh dibuka lagi          | "**Do not reopen** ADR-001 (single database)"                                                                                                                                                     |
 
 **Akibat tambahan:** bila single-DB yang berlaku, sebagian besar isi ADR-0001-central-db-write-gateway menjadi tidak relevan — mount `postgres_fdw`, gerbang tulis lintas-DB, dan Jejak Penulisan Central (DD-52) semuanya lahir dari asumsi database terpisah. BR-179/180/181 tetap perlu, tapi mekanismenya berubah total.
 
@@ -116,12 +116,12 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** BLOCKING
 
-| Sumber | Pernyataan |
-|---|---|
-| `docs/architecture/overview.md` § Multi-Tenancy | "AD-04 Multi-tenant dengan **database terpisah per tenant**" |
-| `docs/architecture/overview.md` § Multi-Tenancy | "AD-08 `postgres_fdw` untuk mount read-only (JOIN laporan) + gerbang tulis tunggal ke Central" |
-| `DESIGN_HISTORY.md` §6 | AD-04 sampai AD-08 dinyatakan **superseded** |
-| `DESIGN_HISTORY.md` §8, Q-06 | "Who updates the MRD, and at what version, so AD-04…AD-08, BR-179/180/181, BR-175/DD-50, and FR-13 stop reading as current architecture. **ADR-001 records the deviation but cannot amend the MRD.**" |
+| Sumber                                          | Pernyataan                                                                                                                                                                                            |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/architecture/overview.md` § Multi-Tenancy | "AD-04 Multi-tenant dengan **database terpisah per tenant**"                                                                                                                                          |
+| `docs/architecture/overview.md` § Multi-Tenancy | "AD-08 `postgres_fdw` untuk mount read-only (JOIN laporan) + gerbang tulis tunggal ke Central"                                                                                                        |
+| `DESIGN_HISTORY.md` §6                          | AD-04 sampai AD-08 dinyatakan **superseded**                                                                                                                                                          |
+| `DESIGN_HISTORY.md` §8, Q-06                    | "Who updates the MRD, and at what version, so AD-04…AD-08, BR-179/180/181, BR-175/DD-50, and FR-13 stop reading as current architecture. **ADR-001 records the deviation but cannot amend the MRD.**" |
 
 **Akibat:** Q-06 diakui terbuka oleh dokumen desain sendiri. Architecture Overview (precedence peringkat 4) dan MRD v9.5 keduanya masih membaca sebagai arsitektur berjalan.
 
@@ -131,14 +131,14 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** BLOCKING
 
-| Sumber | Kardinalitas | Kutipan |
-|---|---|---|
-| MRD v9.5 FR-21 tahap 2 | Ambigu | "Satu baris per pasangan pengguna–tenant–role. Pengguna yang perlu bekerja di tiga tenant menerima tiga baris terpisah" — kalimat ini tidak melarang lebih dari satu baris untuk pasangan user+tenant yang sama |
-| `docs/prd/10-multi-tenant-user-akses.md` | Ambigu (sama) | "1 baris per pasangan pengguna–tenant–role" |
-| `docs/INDEX.md` (nama file ADR) | **Banyak** role | `0002-**multiple**-roles-per-tenant.md` |
-| `DESIGN_HISTORY.md` §6 | **Satu** role | "**ADR-002 — One Role Per User Per Tenant (revision 2)**. `UNIQUE(user_id, tenant_id)`. Abilities resolve from that one role." |
-| `DESIGN_HISTORY.md` §6 (histori) | Pernah dibalik | "revision 1 permitted multiple roles with a union of abilities, and the user's freeze prompt had explicitly frozen it that way. The user then answered Q-01 with 'satu', reversing it." |
-| `DESIGN_HISTORY.md` §11 | Tidak boleh dibuka lagi | "Do not reopen … ADR-002 rev 2 … a third position would cost more than it buys" |
+| Sumber                                   | Kardinalitas            | Kutipan                                                                                                                                                                                                         |
+| ---------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MRD v9.5 FR-21 tahap 2                   | Ambigu                  | "Satu baris per pasangan pengguna–tenant–role. Pengguna yang perlu bekerja di tiga tenant menerima tiga baris terpisah" — kalimat ini tidak melarang lebih dari satu baris untuk pasangan user+tenant yang sama |
+| `docs/prd/10-multi-tenant-user-akses.md` | Ambigu (sama)           | "1 baris per pasangan pengguna–tenant–role"                                                                                                                                                                     |
+| `docs/INDEX.md` (nama file ADR)          | **Banyak** role         | `0002-**multiple**-roles-per-tenant.md`                                                                                                                                                                         |
+| `DESIGN_HISTORY.md` §6                   | **Satu** role           | "**ADR-002 — One Role Per User Per Tenant (revision 2)**. `UNIQUE(user_id, tenant_id)`. Abilities resolve from that one role."                                                                                  |
+| `DESIGN_HISTORY.md` §6 (histori)         | Pernah dibalik          | "revision 1 permitted multiple roles with a union of abilities, and the user's freeze prompt had explicitly frozen it that way. The user then answered Q-01 with 'satu', reversing it."                         |
+| `DESIGN_HISTORY.md` §11                  | Tidak boleh dibuka lagi | "Do not reopen … ADR-002 rev 2 … a third position would cost more than it buys"                                                                                                                                 |
 
 **Yang tidak bertentangan** (aman dipakai): hak akses hanya lahir dari baris eksplisit `user_tenant_roles` (BR-167); tidak ada pewarisan dari hierarki tenant; cabut satu role hanya memutus akses ke tenant tersebut; hapus pengguna tidak tersedia.
 
@@ -152,20 +152,20 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** BLOCKING
 
-| Komponen | Architecture Overview AD-01 (= MRD v9.5) | `DESIGN_HISTORY` §1 & §7 |
-|---|---|---|
-| Backend | Laravel 13 | Laravel 13 |
-| Database | PostgreSQL (AD-02) | PostgreSQL |
-| Primary key | UUID (AD-03) | — tidak disebut |
-| Frontend | React + Shadcn | React + shadcn/ui |
-| **HTTP client** | **Axios** | **Axios DITOLAK** — "Inertia deferred props cover per-block loading; nothing left to call" |
-| **Server–client bridge** | tidak disebut | **Inertia** |
-| Bahasa frontend | tidak disebut | **TypeScript** |
-| CSS | tidak disebut | **Tailwind v4** |
-| Bundler | tidak disebut | **Vite** |
-| Test backend | tidak disebut | **Pest** |
-| Test frontend | tidak disebut | **Vitest** |
-| Tooling | tidak disebut | **Laravel Boost** |
+| Komponen                 | Architecture Overview AD-01 (= MRD v9.5) | `DESIGN_HISTORY` §1 & §7                                                                   |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Backend                  | Laravel 13                               | Laravel 13                                                                                 |
+| Database                 | PostgreSQL (AD-02)                       | PostgreSQL                                                                                 |
+| Primary key              | UUID (AD-03)                             | — tidak disebut                                                                            |
+| Frontend                 | React + Shadcn                           | React + shadcn/ui                                                                          |
+| **HTTP client**          | **Axios**                                | **Axios DITOLAK** — "Inertia deferred props cover per-block loading; nothing left to call" |
+| **Server–client bridge** | tidak disebut                            | **Inertia**                                                                                |
+| Bahasa frontend          | tidak disebut                            | **TypeScript**                                                                             |
+| CSS                      | tidak disebut                            | **Tailwind v4**                                                                            |
+| Bundler                  | tidak disebut                            | **Vite**                                                                                   |
+| Test backend             | tidak disebut                            | **Pest**                                                                                   |
+| Test frontend            | tidak disebut                            | **Vitest**                                                                                 |
+| Tooling                  | tidak disebut                            | **Laravel Boost**                                                                          |
 
 **Kutipan sumber:** `docs/requirement/extracted_requirement.txt` baris 2422 — "AD-01 · Backend Laravel 13, Frontend React + Shadcn, HTTP client Axios".
 
@@ -179,12 +179,12 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** BLOCKING
 
-| Sumber | Urutan yang dinyatakan |
-|---|---|
-| `docs/INDEX.md` | 1 Accepted ADR · 2 Current PRD · 3 UI/UX Blueprint · 4 Architecture Overview · 5 Design Foundation · 6 Design History · **7 Archived MRD / extracted requirement** |
-| `CLAUDE.md` | "Bila ada perbedaan baca antara dokumen turunan dan dokumen sumber, **dokumen sumber v9.5 yang berlaku**" — MRD di posisi **tertinggi** |
-| `docs/prd/README.md` | "Sumber: **Master Requirement Document v9.5** … bila ada perbedaan baca, **dokumen sumber yang berlaku**" |
-| `DESIGN_HISTORY.md` §2 | 1 **Keputusan eksplisit di prompt user** · 2 MRD v9.5 · 3 UI Blueprint v1.1 · 4 Fondasi Desain · 5 Prototipe Group A+B |
+| Sumber                 | Urutan yang dinyatakan                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/INDEX.md`        | 1 Accepted ADR · 2 Current PRD · 3 UI/UX Blueprint · 4 Architecture Overview · 5 Design Foundation · 6 Design History · **7 Archived MRD / extracted requirement** |
+| `CLAUDE.md`            | "Bila ada perbedaan baca antara dokumen turunan dan dokumen sumber, **dokumen sumber v9.5 yang berlaku**" — MRD di posisi **tertinggi**                            |
+| `docs/prd/README.md`   | "Sumber: **Master Requirement Document v9.5** … bila ada perbedaan baca, **dokumen sumber yang berlaku**"                                                          |
+| `DESIGN_HISTORY.md` §2 | 1 **Keputusan eksplisit di prompt user** · 2 MRD v9.5 · 3 UI Blueprint v1.1 · 4 Fondasi Desain · 5 Prototipe Group A+B                                             |
 
 **Akibat:** MRD v9.5 berada di peringkat **7** menurut satu file, dan peringkat **tertinggi** menurut dua file lain. Karena C2–C5 semuanya adalah pertentangan antara MRD/Architecture Overview di satu sisi dan Design History di sisi lain, urutan precedence yang dipakai menentukan jawabannya — dan urutan itu sendiri tidak disepakati.
 
@@ -196,11 +196,11 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** Major
 
-| Sumber | Pernyataan |
-|---|---|
-| `docs/INDEX.md` § In Scope | "SCR-B01 Dashboard Tenant Aktif" |
-| UI Blueprint §7 | SCR-B01 bernilai **✓ untuk ketujuh role** |
-| `DESIGN_HISTORY` §5 | Komposisi terdefinisi hanya untuk **Inventaris, Bendahara, Auditor** |
+| Sumber                     | Pernyataan                                                                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/INDEX.md` § In Scope | "SCR-B01 Dashboard Tenant Aktif"                                                                                                                                |
+| UI Blueprint §7            | SCR-B01 bernilai **✓ untuk ketujuh role**                                                                                                                       |
+| `DESIGN_HISTORY` §5        | Komposisi terdefinisi hanya untuk **Inventaris, Bendahara, Auditor**                                                                                            |
 | `DESIGN_HISTORY` §8 item B | "**Romo and Sekretariat dashboard compositions — deferred**, but both roles can log in and reach SCR-B01. Needs at least a minimal composition before release." |
 
 **Akibat:** screen yang masuk scope tidak dapat diselesaikan untuk 2 dari 7 role.
@@ -211,13 +211,13 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** Major
 
-| Sumber | Pernyataan |
-|---|---|
-| UI Blueprint §7 | SCR-B01 = ✓ untuk seluruh role |
-| UI Blueprint §5, SCR-B01 | "Blok yang tidak berwenang bagi role tidak dirender" — tanpa menyebut blok mana untuk role mana |
-| PRD 11, FR-18 | 12 butir isi dashboard, **tanpa atribusi role** |
-| `DESIGN_HISTORY` §8 item A | "Dashboard block visibility per role is *inferred*. … The compositions were derived from the Section 8 authority matrix and the ✓/L/— rule. **Not written anywhere as such.**" |
-| `DESIGN_HISTORY` §11 | "When a source document doesn't answer something, say so. … **Flag rather than fill.**" |
+| Sumber                     | Pernyataan                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| UI Blueprint §7            | SCR-B01 = ✓ untuk seluruh role                                                                                                                                                 |
+| UI Blueprint §5, SCR-B01   | "Blok yang tidak berwenang bagi role tidak dirender" — tanpa menyebut blok mana untuk role mana                                                                                |
+| PRD 11, FR-18              | 12 butir isi dashboard, **tanpa atribusi role**                                                                                                                                |
+| `DESIGN_HISTORY` §8 item A | "Dashboard block visibility per role is _inferred_. … The compositions were derived from the Section 8 authority matrix and the ✓/L/— rule. **Not written anywhere as such.**" |
+| `DESIGN_HISTORY` §11       | "When a source document doesn't answer something, say so. … **Flag rather than fill.**"                                                                                        |
 
 **Preseden yang relevan:** dua aturan pernah "ditemukan sendiri" lalu ditarik — urutan kategori tugas tetap (`DESIGN_HISTORY` §7) dan pemetaan ini sendiri. Membangun SCR-B01 tanpa menutup C8 mengulang pola yang sama.
 
@@ -229,17 +229,17 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 `DESIGN_HISTORY` §10 mendaftar berkas berikut. Tidak satu pun ada di repositori ini.
 
-| Berkas yang dirujuk | Perannya |
-|---|---|
-| `docs/adr/ADR-00{1,2,3,4}-*.md` | Sumber rujukan peringkat 1 (lihat C1) |
-| `docs/decisions-resolved.md` | Jawaban Q-01…Q-05 beserta alasannya |
-| `Fondasi Desain - Inventaris Aset.dc.html` | Fondasi desain, 9 seksi, termasuk konfigurasi Tailwind & pemetaan shadcn |
-| `Grup A+B - Shell, Login, Dashboard.dc.html` | Prototipe yang disetujui — precedence peringkat 5 menurut §2 |
-| `Arsitektur v1 - Grup A+B.dc.html` | Arsitektur beku, 15 seksi + seksi deviasi MRD |
-| `Fase 1 - Rencana Arsitektur v2.dc.html` | Superseded, disimpan untuk provenance |
-| `extracted/*.txt` | Teks polos kedua dokumen Word |
-| `_ds/modernist-…/` | Design system terikat |
-| `docs/handoff/` (dirujuk `CLAUDE.md`) | Ada tapi **kosong** |
+| Berkas yang dirujuk                          | Perannya                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| `docs/adr/ADR-00{1,2,3,4}-*.md`              | Sumber rujukan peringkat 1 (lihat C1)                                    |
+| `docs/decisions-resolved.md`                 | Jawaban Q-01…Q-05 beserta alasannya                                      |
+| `Fondasi Desain - Inventaris Aset.dc.html`   | Fondasi desain, 9 seksi, termasuk konfigurasi Tailwind & pemetaan shadcn |
+| `Grup A+B - Shell, Login, Dashboard.dc.html` | Prototipe yang disetujui — precedence peringkat 5 menurut §2             |
+| `Arsitektur v1 - Grup A+B.dc.html`           | Arsitektur beku, 15 seksi + seksi deviasi MRD                            |
+| `Fase 1 - Rencana Arsitektur v2.dc.html`     | Superseded, disimpan untuk provenance                                    |
+| `extracted/*.txt`                            | Teks polos kedua dokumen Word                                            |
+| `_ds/modernist-…/`                           | Design system terikat                                                    |
+| `docs/handoff/` (dirujuk `CLAUDE.md`)        | Ada tapi **kosong**                                                      |
 
 **Akibat:** token visual yang dinyatakan beku (§11 "The visual foundation is frozen") tidak dapat diambil dari mana pun. Yang tersisa hanya deskripsi naratif di `DESIGN_HISTORY` §4.
 
@@ -249,12 +249,12 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** Minor
 
-| Sumber | Pernyataan |
-|---|---|
-| `docs/INDEX.md` § In Scope | SCR-A01, A02, A03, **A06, A07** — A04 dan A05 tidak disebut |
-| UI Blueprint §7 | Satu baris gabungan "SCR-A04–A07 · Profil · Kata Sandi · 403 · 404" — ✓ seluruh role |
-| UI Blueprint §4.1 | Top Bar kanan berisi "**Menu profil**" |
-| `DESIGN_HISTORY` §7 | "**Route placeholders for future modules** — *Rejected*. A menu entry pointing at an empty page is worse than an absent entry." |
+| Sumber                     | Pernyataan                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/INDEX.md` § In Scope | SCR-A01, A02, A03, **A06, A07** — A04 dan A05 tidak disebut                                                                     |
+| UI Blueprint §7            | Satu baris gabungan "SCR-A04–A07 · Profil · Kata Sandi · 403 · 404" — ✓ seluruh role                                            |
+| UI Blueprint §4.1          | Top Bar kanan berisi "**Menu profil**"                                                                                          |
+| `DESIGN_HISTORY` §7        | "**Route placeholders for future modules** — _Rejected_. A menu entry pointing at an empty page is worse than an absent entry." |
 
 **Akibat:** shell wajib punya menu profil, tapi screen tujuannya (SCR-A04) di luar scope, sementara menu placeholder dilarang.
 
@@ -264,13 +264,13 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** Minor
 
-| Sumber | Pernyataan |
-|---|---|
-| `CLAUDE.md` § Konvensi Coding | "**Belum ditentukan** — masih fleksibel. Saat mulai coding, usulkan struktur & pola … dan diskusikan dengan user saat itu juga sebelum diterapkan luas" |
-| `CLAUDE.md` § Status Proyek | "**Belum mulai coding.** Saat ini masih tahap dokumentasi/perencanaan" |
-| Project instructions | "Accepted ADRs are frozen" |
-| `DESIGN_HISTORY` §6, ADR-003 | Struktur sudah ditetapkan rinci: `user_tenant_roles → role → role_permissions → permissions → AbilityResolver → Gate/Policy · MenuBuilder · Inertia abilities` |
-| `DESIGN_HISTORY` §9 | "Architecture v1 is **approved and frozen**" |
+| Sumber                        | Pernyataan                                                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLAUDE.md` § Konvensi Coding | "**Belum ditentukan** — masih fleksibel. Saat mulai coding, usulkan struktur & pola … dan diskusikan dengan user saat itu juga sebelum diterapkan luas"        |
+| `CLAUDE.md` § Status Proyek   | "**Belum mulai coding.** Saat ini masih tahap dokumentasi/perencanaan"                                                                                         |
+| Project instructions          | "Accepted ADRs are frozen"                                                                                                                                     |
+| `DESIGN_HISTORY` §6, ADR-003  | Struktur sudah ditetapkan rinci: `user_tenant_roles → role → role_permissions → permissions → AbilityResolver → Gate/Policy · MenuBuilder · Inertia abilities` |
+| `DESIGN_HISTORY` §9           | "Architecture v1 is **approved and frozen**"                                                                                                                   |
 
 ---
 
@@ -278,12 +278,12 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** Minor
 
-| Sumber | Pernyataan |
-|---|---|
-| Nama berkas | `UI_Blueprint_Inventaris_v9_5_UIB_v1_**1**.docx` |
-| Header di dalam dokumen | "UI/UX BLUEPRINT — **UIB v1.0**" |
-| `docs/prd/README.md` § Dokumen Terkait | Menunjuk "`docs/claude.md`" |
-| Berkas sebenarnya | `CLAUDE.md` di root repositori |
+| Sumber                                 | Pernyataan                                       |
+| -------------------------------------- | ------------------------------------------------ |
+| Nama berkas                            | `UI_Blueprint_Inventaris_v9_5_UIB_v1_**1**.docx` |
+| Header di dalam dokumen                | "UI/UX BLUEPRINT — **UIB v1.0**"                 |
+| `docs/prd/README.md` § Dokumen Terkait | Menunjuk "`docs/claude.md`"                      |
+| Berkas sebenarnya                      | `CLAUDE.md` di root repositori                   |
 
 ---
 
@@ -291,10 +291,10 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 **Tingkat:** Minor
 
-| Lokasi | Versi |
-|---|---|
-| Claude Project docs | `Master_Requirement_…v9.1.md`, `Change_Set_v9.1_Progress.md` |
-| Baseline repositori | **v9.5** |
+| Lokasi                    | Versi                                                                             |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| Claude Project docs       | `Master_Requirement_…v9.1.md`, `Change_Set_v9.1_Progress.md`                      |
+| Baseline repositori       | **v9.5**                                                                          |
 | MRD v9.5, kalimat pembuka | "Dokumen ini MENGGANTIKAN seluruh dokumen requirement sebelumnya (v1.0 s/d v9.4)" |
 
 ---
@@ -303,50 +303,50 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 
 Bagian berikut konsisten di seluruh dokumen dan aman dipakai sebagai dasar begitu C1–C6 selesai.
 
-| Topik | Isi | Dasar |
-|---|---|---|
-| Tenant aktif | Satu sesi = satu tenant aktif; seluruh query di-scope; pindah tenant = aksi sadar dengan konfirmasi, selalu mendarat di Dashboard tenant baru | BR-167, FR-21 tahap 4–5, K-01, N-02 |
-| Agregasi lintas tenant | Tidak pernah ada dashboard/laporan agregat lintas tenant | BR-167, K-02, N-03 |
-| Indikator tenant | Wajib tampil di semua screen, termasuk ponsel tersempit dan saat loading | K-03, RP-04, S-05 |
-| Sumber hak akses | Hanya dari baris eksplisit `user_tenant_roles`; tanpa pewarisan hierarki | BR-59, BR-167 |
-| Semantik ✓ / L / — | ✓ = screen + aksi dirender · L = dirender, aksi mutasi **tidak dirender** · — = screen & menu tidak dirender, URL langsung berakhir di SCR-A06 | UIB §7, AC-07, K-04 |
-| Wewenang vs aturan bisnis | Terhalang wewenang = tidak dirender sama sekali. Terhalang aturan bisnis = dirender nonaktif **beserta alasannya** | S-01, ST-P4 |
-| Warning vs error | Warning tidak pernah memblokir; error selalu memblokir; bentuk visual wajib berbeda | S-03, BR-178 |
-| Tiga kanal penanda | Kanal 1 badge padat (tepat satu) · Kanal 2 chip outline + ikon (nol atau banyak) · Kanal 3 pita lebar halaman (nol atau satu) — bentuk berbeda, bukan hanya warna | K-06, FR-20, UIB §4.4 |
-| Warna badge status | Dikelompokkan menurut 3 penanda perilaku (`dihitung_aset_aktif`, `wajib_diaudit`, `mengunci_transaksi`), bukan menurut nama status | BR-165, DD-46 |
-| Warna tenant | Hanya untuk identitas tenant — indikator, kartu pemilih tenant, pita cetak. Tidak pernah untuk tombol, status, atau chart | K-03 |
-| Skema MRD Section 7.3 | Bukan rujukan (masih v2.0). Section 7.1–7.2 yang berlaku | Architecture Overview, `DESIGN_HISTORY` §2 |
-| Screen yang di-defer | Seluruh Group C dan setelahnya | `docs/INDEX.md` |
+| Topik                     | Isi                                                                                                                                                               | Dasar                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Tenant aktif              | Satu sesi = satu tenant aktif; seluruh query di-scope; pindah tenant = aksi sadar dengan konfirmasi, selalu mendarat di Dashboard tenant baru                     | BR-167, FR-21 tahap 4–5, K-01, N-02        |
+| Agregasi lintas tenant    | Tidak pernah ada dashboard/laporan agregat lintas tenant                                                                                                          | BR-167, K-02, N-03                         |
+| Indikator tenant          | Wajib tampil di semua screen, termasuk ponsel tersempit dan saat loading                                                                                          | K-03, RP-04, S-05                          |
+| Sumber hak akses          | Hanya dari baris eksplisit `user_tenant_roles`; tanpa pewarisan hierarki                                                                                          | BR-59, BR-167                              |
+| Semantik ✓ / L / —        | ✓ = screen + aksi dirender · L = dirender, aksi mutasi **tidak dirender** · — = screen & menu tidak dirender, URL langsung berakhir di SCR-A06                    | UIB §7, AC-07, K-04                        |
+| Wewenang vs aturan bisnis | Terhalang wewenang = tidak dirender sama sekali. Terhalang aturan bisnis = dirender nonaktif **beserta alasannya**                                                | S-01, ST-P4                                |
+| Warning vs error          | Warning tidak pernah memblokir; error selalu memblokir; bentuk visual wajib berbeda                                                                               | S-03, BR-178                               |
+| Tiga kanal penanda        | Kanal 1 badge padat (tepat satu) · Kanal 2 chip outline + ikon (nol atau banyak) · Kanal 3 pita lebar halaman (nol atau satu) — bentuk berbeda, bukan hanya warna | K-06, FR-20, UIB §4.4                      |
+| Warna badge status        | Dikelompokkan menurut 3 penanda perilaku (`dihitung_aset_aktif`, `wajib_diaudit`, `mengunci_transaksi`), bukan menurut nama status                                | BR-165, DD-46                              |
+| Warna tenant              | Hanya untuk identitas tenant — indikator, kartu pemilih tenant, pita cetak. Tidak pernah untuk tombol, status, atau chart                                         | K-03                                       |
+| Skema MRD Section 7.3     | Bukan rujukan (masih v2.0). Section 7.1–7.2 yang berlaku                                                                                                          | Architecture Overview, `DESIGN_HISTORY` §2 |
+| Screen yang di-defer      | Seluruh Group C dan setelahnya                                                                                                                                    | `docs/INDEX.md`                            |
 
 ---
 
 ## Opsi Penyelesaian
 
-| Opsi | Kelebihan | Kekurangan | Saran |
-|---|---|---|---|
-| **A. Pulihkan keempat file ADR yang hilang, lalu jalankan ulang gate** | Menutup C1, C2, C4, C5, C9 sekaligus — ADR adalah puncak precedence, sisanya mengikuti | Perlu menemukan berkas aslinya; effort belum diketahui | **Lakukan lebih dulu.** Bila berkas masih ada di lingkungan design tool yang disebut `DESIGN_HISTORY` §9, menyalinnya ke `docs/adr/` menyelesaikan sebagian besar gate |
-| **B. Tulis ulang keempat ADR dari `DESIGN_HISTORY` §6** | §6 mencatat setiap keputusan lengkap dengan alasan dan konsekuensinya — cukup untuk rekonstruksi; cepat membuka blokir | Dokumen peringkat 6 dipromosikan ke peringkat 1; detail bisa hilang; histori pembalikan ADR-002 wajib ikut dipertahankan | Cadangan yang wajar bila berkas asli hilang — tapi **perlu persetujuan eksplisit**, karena artinya meratifikasi ulang single-DB dan one-role-per-tenant |
-| **C. Ganti nama / nomor ADR yang ada sekarang** | Menghilangkan tabrakan nomor 0001 dengan murah | Kosmetik saja — tidak menjawab single vs multi DB, dan C3/C5/C6 tetap terbuka | Lakukan, tapi hanya **bersama** A atau B. Sekalian putuskan apakah isi central-db-write-gateway masih relevan di bawah single-DB (sebagian besar tidak) |
-| **D. Samakan urutan precedence di satu tempat (C6)** | Murah; mencegah sesi berikutnya sampai ke kesimpulan berbeda dari berkas yang sama | Perlu keputusan: MRD v9.5 atau ADR yang menang | Lakukan. Pilih satu urutan, lalu samakan bunyinya di `CLAUDE.md`, `docs/prd/README.md`, dan `docs/INDEX.md` |
-| **E. Perbarui Architecture Overview (C3, Q-06)** | AD-04…AD-08 dan AD-01/Axios berhenti terbaca sebagai arsitektur berjalan | Menyentuh konvensi traceability MRD — butuh catatan perubahan, bukan edit diam-diam | Lakukan setelah A/B, dalam bentuk seksi deviasi bertanda v9.6, bukan dengan menghapus nomor AD |
-| **F. Lanjut Phase 2 apa adanya** | Cepat mulai | Memaksa pemilihan single vs multi DB dan satu vs banyak role — itu mengarang arsitektur, dilarang `DESIGN_HISTORY` §11 dan project instructions. Skema migrasi dan `AbilityResolver` besar kemungkinan dibuang ulang | **Jangan** |
-| **G. Jawab C7 & C8 (dashboard Romo/Sekretariat, pemetaan blok ke role)** | Menutup celah terakhir SCR-B01 yang memang in-scope | Butuh keputusan produk, bukan pencarian dokumen | Perlu sebelum SCR-B01 dibangun, tapi bukan syarat membuka gate — A/B yang blocking |
+| Opsi                                                                     | Kelebihan                                                                                                              | Kekurangan                                                                                                                                                                                                           | Saran                                                                                                                                                                  |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Pulihkan keempat file ADR yang hilang, lalu jalankan ulang gate**   | Menutup C1, C2, C4, C5, C9 sekaligus — ADR adalah puncak precedence, sisanya mengikuti                                 | Perlu menemukan berkas aslinya; effort belum diketahui                                                                                                                                                               | **Lakukan lebih dulu.** Bila berkas masih ada di lingkungan design tool yang disebut `DESIGN_HISTORY` §9, menyalinnya ke `docs/adr/` menyelesaikan sebagian besar gate |
+| **B. Tulis ulang keempat ADR dari `DESIGN_HISTORY` §6**                  | §6 mencatat setiap keputusan lengkap dengan alasan dan konsekuensinya — cukup untuk rekonstruksi; cepat membuka blokir | Dokumen peringkat 6 dipromosikan ke peringkat 1; detail bisa hilang; histori pembalikan ADR-002 wajib ikut dipertahankan                                                                                             | Cadangan yang wajar bila berkas asli hilang — tapi **perlu persetujuan eksplisit**, karena artinya meratifikasi ulang single-DB dan one-role-per-tenant                |
+| **C. Ganti nama / nomor ADR yang ada sekarang**                          | Menghilangkan tabrakan nomor 0001 dengan murah                                                                         | Kosmetik saja — tidak menjawab single vs multi DB, dan C3/C5/C6 tetap terbuka                                                                                                                                        | Lakukan, tapi hanya **bersama** A atau B. Sekalian putuskan apakah isi central-db-write-gateway masih relevan di bawah single-DB (sebagian besar tidak)                |
+| **D. Samakan urutan precedence di satu tempat (C6)**                     | Murah; mencegah sesi berikutnya sampai ke kesimpulan berbeda dari berkas yang sama                                     | Perlu keputusan: MRD v9.5 atau ADR yang menang                                                                                                                                                                       | Lakukan. Pilih satu urutan, lalu samakan bunyinya di `CLAUDE.md`, `docs/prd/README.md`, dan `docs/INDEX.md`                                                            |
+| **E. Perbarui Architecture Overview (C3, Q-06)**                         | AD-04…AD-08 dan AD-01/Axios berhenti terbaca sebagai arsitektur berjalan                                               | Menyentuh konvensi traceability MRD — butuh catatan perubahan, bukan edit diam-diam                                                                                                                                  | Lakukan setelah A/B, dalam bentuk seksi deviasi bertanda v9.6, bukan dengan menghapus nomor AD                                                                         |
+| **F. Lanjut Phase 2 apa adanya**                                         | Cepat mulai                                                                                                            | Memaksa pemilihan single vs multi DB dan satu vs banyak role — itu mengarang arsitektur, dilarang `DESIGN_HISTORY` §11 dan project instructions. Skema migrasi dan `AbilityResolver` besar kemungkinan dibuang ulang | **Jangan**                                                                                                                                                             |
+| **G. Jawab C7 & C8 (dashboard Romo/Sekretariat, pemetaan blok ke role)** | Menutup celah terakhir SCR-B01 yang memang in-scope                                                                    | Butuh keputusan produk, bukan pencarian dokumen                                                                                                                                                                      | Perlu sebelum SCR-B01 dibangun, tapi bukan syarat membuka gate — A/B yang blocking                                                                                     |
 
 ---
 
 ## Keputusan yang Ditunggu
 
-| # | Pertanyaan | Menutup |
-|---|---|---|
-| 1 | Single database dengan kolom `tenant_id`, atau database terpisah per tenant? | C2, C3 |
-| 2 | Satu role per user per tenant (`UNIQUE(user_id, tenant_id)`), atau banyak role dengan union abilities? | C4 |
-| 3 | Inertia (tanpa Axios) atau Axios? TypeScript, Tailwind v4, Vite, Pest, Vitest, Laravel Boost — masuk stack resmi atau tidak? | C5 |
-| 4 | Urutan precedence mana yang berlaku: `INDEX.md` (ADR dulu, MRD terakhir) atau `CLAUDE.md` (MRD menang)? | C6 |
-| 5 | Keempat ADR: dipulihkan dari berkas asli, atau ditulis ulang dari `DESIGN_HISTORY` §6? | C1, C9 |
-| 6 | Komposisi dashboard Romo & Sekretariat | C7 |
-| 7 | Pemetaan blok FR-18 ke role — ditetapkan resmi atau tetap sebagai inferensi bertanda? | C8 |
-| 8 | SCR-A04 & SCR-A05: masuk Phase 2, atau menu profil ditiadakan sementara? | C10 |
+| #   | Pertanyaan                                                                                                                   | Menutup |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1   | Single database dengan kolom `tenant_id`, atau database terpisah per tenant?                                                 | C2, C3  |
+| 2   | Satu role per user per tenant (`UNIQUE(user_id, tenant_id)`), atau banyak role dengan union abilities?                       | C4      |
+| 3   | Inertia (tanpa Axios) atau Axios? TypeScript, Tailwind v4, Vite, Pest, Vitest, Laravel Boost — masuk stack resmi atau tidak? | C5      |
+| 4   | Urutan precedence mana yang berlaku: `INDEX.md` (ADR dulu, MRD terakhir) atau `CLAUDE.md` (MRD menang)?                      | C6      |
+| 5   | Keempat ADR: dipulihkan dari berkas asli, atau ditulis ulang dari `DESIGN_HISTORY` §6?                                       | C1, C9  |
+| 6   | Komposisi dashboard Romo & Sekretariat                                                                                       | C7      |
+| 7   | Pemetaan blok FR-18 ke role — ditetapkan resmi atau tetap sebagai inferensi bertanda?                                        | C8      |
+| 8   | SCR-A04 & SCR-A05: masuk Phase 2, atau menu profil ditiadakan sementara?                                                     | C10     |
 
 ---
 
-*Dokumen ini dihasilkan oleh context validation gate 28 Agustus 2026. Tidak ada berkas lain yang dibuat, diubah, atau dihapus.*
+_Dokumen ini dihasilkan oleh context validation gate 28 Agustus 2026. Tidak ada berkas lain yang dibuat, diubah, atau dihapus._

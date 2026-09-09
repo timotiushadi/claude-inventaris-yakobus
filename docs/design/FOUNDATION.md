@@ -1,0 +1,312 @@
+# Fondasi Desain — Nilai Token yang Berlaku
+
+**Status:** Frozen. Dipulihkan 6 September 2026 dari sumber aslinya.
+**Sumber:** `docs/design/_source/` — berkas asli dari Claude Design, disimpan apa adanya sebagai bukti asal nilai.
+
+| Berkas sumber                                                           | Isi                                                                                                                                   |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `_source/Fondasi Desain - Inventaris Aset.dc.html`                      | Lembar fondasi 9 seksi — token, tiga kanal, indikator tenant, tabel, form, state, aksesibilitas, konfigurasi Tailwind, peta shadcn/ui |
+| `_source/_ds/modernist-a0c0ebd9-8bc0-4f88-be98-49918db62b9d/styles.css` | Design system Modernist — **sumber kebenaran seluruh nilai warna, tipografi, ruang, radius, elevasi**                                 |
+| `_source/support.js`                                                    | Runtime kanvas Claude Design. Tidak dipakai aplikasi                                                                                  |
+
+Berkas `.dc.html` dapat dibuka langsung di browser dari folder itu — rujukan `_ds/…/styles.css` dan `support.js` bersifat relatif dan sudah lengkap.
+
+> **Aturan pertama.** `styles.css` adalah sumber kebenaran. Jangan menulis hex baru di luar tabel di bawah. Mekanisme boleh berubah (Tailwind v3 config → v4 `@theme`); tampilannya tidak.
+
+---
+
+## 1. Warna
+
+### Peran dasar
+
+| Peran    | Variabel           | Nilai                                          |
+| -------- | ------------------ | ---------------------------------------------- |
+| Ground   | `--color-bg`       | `#f3f2f2`                                      |
+| Surface  | `--color-surface`  | `#eae9e9`                                      |
+| Ink      | `--color-text`     | `#201e1d`                                      |
+| Aksen    | `--color-accent`   | `#ec3013`                                      |
+| Aksen 2  | `--color-accent-2` | `#e15b47`                                      |
+| Pembatas | `--color-divider`  | `color-mix(in srgb, #201e1d 40%, transparent)` |
+
+Aksen dipakai untuk **aksi utama dan penekanan kecil saja**. Untuk teks seukuran paragraf berwarna aksen, pakai `--color-accent-700` agar kontras memenuhi 4.5:1 di atas ground.
+
+### Ramp netral
+
+| Step | Nilai     |     | Step | Nilai     |
+| ---- | --------- | --- | ---- | --------- |
+| 100  | `#f8f4f4` |     | 600  | `#7d7979` |
+| 200  | `#eae7e7` |     | 700  | `#605d5d` |
+| 300  | `#d7d3d3` |     | 800  | `#444141` |
+| 400  | `#bab6b6` |     | 900  | `#2d2b2b` |
+| 500  | `#9b9797` |     |      |           |
+
+### Ramp aksen
+
+| Step | Nilai     |     | Step | Nilai     |
+| ---- | --------- | --- | ---- | --------- |
+| 100  | `#fff2ef` |     | 600  | `#dd2b0f` |
+| 200  | `#ffe0d9` |     | 700  | `#ae1800` |
+| 300  | `#ffc4b8` |     | 800  | `#7c1405` |
+| 400  | `#ff9783` |     | 900  | `#4d170e` |
+| 500  | `#ff563c` |     |      |           |
+
+### Ramp aksen 2
+
+| Step | Nilai     |     | Step | Nilai     |
+| ---- | --------- | --- | ---- | --------- |
+| 100  | `#fff2ef` |     | 600  | `#c94b39` |
+| 200  | `#ffe0da` |     | 700  | `#9e3526` |
+| 300  | `#ffc4b9` |     | 800  | `#71261b` |
+| 400  | `#ff9784` |     | 900  | `#471d16` |
+| 500  | `#ef6853` |     |      |           |
+
+Ketiga ramp dibangkitkan di OKLCH pada **satu skala lightness bersama**, sehingga step yang sama pada peran berbeda punya nilai visual yang sepadan.
+
+### Warna tenant (K-03)
+
+| Tenant                    | Nilai                             | Catatan                                                               |
+| ------------------------- | --------------------------------- | --------------------------------------------------------------------- |
+| **SY** Paroki St. Yakobus | `var(--color-accent)` · `#ec3013` | Aksen sistem. Tenant induk memakai warna merek                        |
+| **JP** Kapel John Paul II | `oklch(0.60 0.148 252)`           | Lightness & chroma disamakan dengan aksen SY                          |
+| **AG** Stasi Agustinus    | `oklch(0.60 0.128 152)`           | Chroma diturunkan sedikit — hijau tampil lebih terang pada nilai sama |
+
+> Warna tenant **tidak pernah** dipakai pada tombol, badge status, atau chip kondisi. Satu-satunya pemakaian: indikator tenant aktif, pita tenant pada dokumen cetak, dan kartu pada SCR-A02.
+
+---
+
+## 2. Tipografi — Archivo
+
+Satu keluarga huruf untuk judul dan teks. Bobot yang dipakai: 400, 600, 800.
+
+| Peran  | Ukuran / bobot                        | Contoh                                              |
+| ------ | ------------------------------------- | --------------------------------------------------- |
+| H1     | 42 / 800                              | Dashboard                                           |
+| H2     | 32 / 800                              | —                                                   |
+| H3     | 25 / 800                              | Daftar Aset                                         |
+| H4     | 20 / 800                              | —                                                   |
+| H5     | 16 / 800                              | Item Anak Tipe B                                    |
+| H6     | 13 / 800, uppercase, tracking `.08em` | —                                                   |
+| Body   | 15 / 400, line-height 1.55            | Sibori kuningan berlapis emas, Sakristi Kanan Altar |
+| Tabel  | 14 / 400                              | SY-070-000015-2026                                  |
+| Label  | 12 / 400                              | Tanggal Perolehan                                   |
+| Kicker | 11 / 600                              | Kondisi Transaksi                                   |
+
+Judul: line-height 1.12, letter-spacing −0.015em.
+
+> Nomor aset, nomor PO, nomor ruangan, dan token **selalu** `ui-monospace` — supaya digit sejajar saat mata memindai kolom tabel.
+
+---
+
+## 3. Ruang, radius, elevasi
+
+| Token               | Nilai                                                      | Dipakai untuk     |
+| ------------------- | ---------------------------------------------------------- | ----------------- |
+| `--space-1`         | 4px                                                        |                   |
+| `--space-2`         | 8px                                                        |                   |
+| `--space-3`         | 12px                                                       | padding sel tabel |
+| `--space-4`         | 16px                                                       |                   |
+| `--space-6`         | 24px                                                       | jarak antar blok  |
+| `--space-8`         | 32px                                                       | jarak antar seksi |
+| `--radius-sm/md/lg` | **0px**                                                    | seluruh tingkat   |
+| `--shadow-sm`       | `0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent)`   | kartu             |
+| `--shadow-md`       | `0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent)`  | popover           |
+| `--shadow-lg`       | `0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent)` | dialog            |
+
+Radius **0px di seluruh tingkat**. Pembatas antar seksi selalu **2px**; pembatas antar baris **1px**.
+
+### Densitas baris
+
+Dua tinggi baris: **44px** (padat, meja) dan **56px** (nyaman, sentuh). Target sentuh minimum **44×44px** pada seluruh aksi di layar ponsel. Tombol SCAN pada bar bawah ponsel 56px, dan satu-satunya tombol berisi aksen di bar itu.
+
+---
+
+## 4. Tiga kanal penanda (K-06, FR-20)
+
+Satu aset dapat menyandang ketiganya sekaligus. Ketiganya **tidak boleh** terbaca sebagai satu jenis hal — dibedakan lewat **bentuk**, bukan sekadar warna.
+
+| Kanal | Isi                        | Bentuk                         | Kardinalitas    |
+| ----- | -------------------------- | ------------------------------ | --------------- |
+| 1     | Status Aset                | **Badge padat**                | tepat satu      |
+| 2     | Kondisi Transaksi          | **Chip bergaris tepi + ikon**  | nol atau banyak |
+| 3     | Keadaan Pencatatan (Draft) | **Pita selebar halaman/kartu** | nol atau satu   |
+
+### Kelompok badge Kanal 1 — dari penanda perilaku, bukan nama status
+
+| Status                   | `dihitung_aset_aktif` | `wajib_diaudit` | `mengunci_transaksi` | Kelompok badge          |
+| ------------------------ | :-------------------: | :-------------: | :------------------: | ----------------------- |
+| Baik                     |           ✓           |        ✓        |          –           | Aktif                   |
+| Rusak Ringan             |           ✓           |        ✓        |          –           | Aktif — perlu perhatian |
+| Rusak Berat              |           ✓           |        ✓        |          –           | Aktif — perlu perhatian |
+| Hilang                   |           ✓           |        ✓        |          ✓           | Terkunci                |
+| Dalam Proses Penghapusan |           ✓           |        –        |          ✓           | Terkunci                |
+| Dihapus                  |           –           |        –        |          ✓           | Keluar                  |
+| Dihibahkan               |           –           |        –        |          ✓           | Keluar                  |
+| Nonaktif (Diganti)       |           –           |        –        |          ✓           | Keluar                  |
+
+Status tambahan buatan Admin mengambil kelompok badge dari kombinasi ketiga penandanya, **bukan** dari daftar nama yang ditulis di kode (DD-46, BR-165).
+
+### Kanal 2 — aturan bentuk
+
+Isi yang mungkin: Dalam PO Aktif · Sedang Dipinjamkan · Terlambat Dikembalikan · Hasil Impor — Foto Belum Lengkap.
+
+Chip **tidak pernah** diberi isian warna — isian adalah bahasa Kanal 1. **Ikon wajib ada**: tanpa ikon, chip bergaris tipis terlalu mirip badge saat dilihat sekilas di kolom tabel yang sempit. Selalu diletakkan pada baris berbeda dari badge status, tidak pernah bersebelahan langsung.
+
+### Kanal 3 — pita draft
+
+Selebar halaman atau selebar kartu, sehingga tidak mungkin tertukar dengan dua kanal lain. Isi: `DRAFT — Belum bernomor · QR terbit setelah finalisasi · Tidak dihitung pada statistik dan tidak masuk audit`.
+
+> `StatusBadge`, `ConditionChip`, dan `DraftBanner` adalah **tiga komponen terpisah** yang sengaja tidak berbagi kode, supaya developer berikutnya tidak bisa menggabungkannya.
+
+---
+
+## 5. Konfigurasi Tailwind
+
+```js
+theme: {
+  extend: {
+    colors: {
+      ground:  'var(--color-bg)',
+      surface: 'var(--color-surface)',
+      ink:     'var(--color-text)',
+      accent:  { DEFAULT:'var(--color-accent)', 100:'var(--color-accent-100)', 300:'var(--color-accent-300)',
+                 600:'var(--color-accent-600)', 700:'var(--color-accent-700)', 800:'var(--color-accent-800)' },
+      neutral: { 100:'var(--color-neutral-100)', 300:'var(--color-neutral-300)', 500:'var(--color-neutral-500)',
+                 600:'var(--color-neutral-600)', 800:'var(--color-neutral-800)', 900:'var(--color-neutral-900)' },
+      tenant:  { sy:'var(--color-accent)', jp:'oklch(0.60 0.148 252)', ag:'oklch(0.60 0.128 152)' },
+    },
+    borderRadius: { none:'0', sm:'0', DEFAULT:'0', md:'0', lg:'0', xl:'0', full:'0' },
+    fontFamily:   { sans:['Archivo','system-ui','sans-serif'], mono:['ui-monospace','Menlo','monospace'] },
+    borderColor:  { DEFAULT:'var(--color-divider)' },
+    boxShadow:    { sm:'var(--shadow-sm)', md:'var(--shadow-md)', lg:'var(--shadow-lg)' },
+  }
+}
+```
+
+> Seluruh nilai `borderRadius` **sengaja dipaksa 0** — supaya `rounded-lg` yang tanpa sengaja tersalin dari contoh shadcn tidak merusak sistem.
+
+### Kelas siap salin
+
+| Komponen                 | Kelas                                                                                                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Badge status — aktif     | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-neutral-900 text-ground`                                                                                              |
+| Badge status — perhatian | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-accent-300 text-accent-800`                                                                                           |
+| Badge status — terkunci  | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-accent-800 text-ground`                                                                                               |
+| Badge status — keluar    | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-neutral-300 text-neutral-800`                                                                                         |
+| Chip kondisi transaksi   | `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] border-[1.5px] border-ink`                                                                                                     |
+| Chip kondisi — terlambat | `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] border-[1.5px] border-accent-700 text-accent-700`                                                                              |
+| Pita draft               | `flex items-center gap-3.5 w-full border-2 border-ink px-4 py-3 text-[13px] bg-[repeating-linear-gradient(135deg,theme(colors.neutral.300)_0_10px,theme(colors.neutral.100)_10px_20px)]` |
+| Indikator tenant         | `inline-flex h-[34px] items-stretch border-[1.5px]` · kode: `flex items-center px-2.5 bg-tenant-sy text-ground font-mono font-bold text-[13px]`                                          |
+| Tombol utama             | `inline-flex items-center gap-1.5 px-4 py-2 text-sm font-extrabold bg-accent text-ground hover:bg-accent-600 active:bg-accent-700 disabled:opacity-45`                                   |
+| Tombol sekunder          | `inline-flex items-center gap-1.5 px-4 py-2 text-sm font-extrabold border border-[var(--color-divider)] hover:bg-ink/[0.07]`                                                             |
+| Input                    | `w-full min-h-9 px-2.5 py-1.5 text-sm bg-surface border border-[var(--color-divider)] caret-accent focus-visible:border-accent focus-visible:outline-none`                               |
+| Header tabel             | `text-left text-[11px] uppercase tracking-[0.08em] text-ink/60 px-2 py-2 border-b-2 border-[var(--color-divider)]`                                                                       |
+| Sel tabel                | `px-2 py-2 text-sm border-b border-[var(--color-divider)] group-hover:bg-ink/[0.04]`                                                                                                     |
+| Bar aksi massal          | `flex items-center gap-3.5 border-t-2 border-ink bg-neutral-900 text-ground px-3.5 py-2.5`                                                                                               |
+| Error (memblokir)        | `flex gap-2 border-2 border-accent bg-accent-100 px-3 py-2.5 text-[13px] text-accent-800`                                                                                                |
+| Warning (lunak)          | `flex gap-2 border-y-2 border-ink py-2.5 text-[13px]`                                                                                                                                    |
+| Panel penegas            | `flex gap-2 bg-surface px-3 py-2.5 text-[13px]`                                                                                                                                          |
+| Fokus (global)           | `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`                                                                              |
+| Baris ponsel (kartu)     | `flex flex-col gap-1.5 border-b border-[var(--color-divider)] pb-2.5 min-h-[44px]`                                                                                                       |
+
+---
+
+## 6. Peta ke shadcn/ui
+
+| Pola sistem            | Primitif                       | Penyesuaian wajib                                                                                                                          |
+| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Badge Status (Kanal 1) | `Badge`                        | Varian baru `aktif` · `perhatian` · `terkunci` · `keluar`, dipilih dari tiga penanda perilaku, bukan nama status. **Hapus `rounded-full`** |
+| Chip Kondisi (Kanal 2) | `Badge variant="outline"`      | Komponen terpisah bernama `ConditionChip` — jangan berbagi komponen dengan Kanal 1 (K-06)                                                  |
+| Pita Draft (Kanal 3)   | `Alert`                        | Selebar halaman, bukan kartu. Tidak pernah dipakai untuk warning atau error                                                                |
+| Indikator Tenant       | `DropdownMenu` + `Button`      | Tidak dapat diklik bila pengguna hanya punya satu tenant. Pindah tenant selalu lewat `AlertDialog` (N-02)                                  |
+| Tabel daftar           | `Table` + TanStack Table       | Pilih-banyak, urutan kolom, filter tersimpan. **Tanpa ubah nilai langsung di sel** — perubahan hanya lewat transaksi resmi (BR-19)         |
+| Skeleton daftar        | `Skeleton`                     | Sejumlah baris terakhir yang diketahui, bukan jumlah tetap                                                                                 |
+| Filter                 | `Popover` + `Command`          | Kategori tiga level memakai `Command` bertingkat; ruangan memakai pencarian karena jumlahnya besar                                         |
+| Form & validasi        | `Form` (react-hook-form + zod) | Skema zod adalah tempat BR-14 (rentang 1950–hari ini) ditegakkan di sisi klien; server tetap menegakkan ulang                              |
+
+---
+
+## 7. Tabel & tampilan ponsel
+
+Urutan informasi pada **kartu ponsel dikunci**, sama di seluruh sistem, supaya mata petugas tidak perlu mencari ulang tiap layar:
+
+```
+nomor aset (mono, kecil) → nama → Kanal 1 → Kanal 2 → ruangan dan nilai
+```
+
+Kolom yang dibuang saat layar menyempit, **berurutan**: nilai buku → divisi → kategori.
+Nomor aset, nama, Kanal 1, dan Kanal 2 **tidak pernah** dibuang.
+
+Tabel di ponsel menjadi **kartu vertikal**, tidak pernah tabel yang di-scroll menyamping.
+
+---
+
+## 8. Aturan state (S-01…S-05)
+
+| No       | Aturan                                                                                                                                    |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **S-01** | Terkunci karena **aturan bisnis** → ditampilkan nonaktif **beserta alasannya**. Terkunci karena **wewenang** → tidak dirender sama sekali |
+| **S-02** | Setiap empty state menyebut langkah berikutnya. Tidak pernah hanya "Tidak ada data"                                                       |
+| **S-03** | Warning tidak pernah memblokir; error selalu memblokir. Bentuk visualnya wajib berbeda                                                    |
+| **S-04** | Screen append-only (C14, E06, F01, K02) tidak punya tombol ubah maupun hapus dalam keadaan apa pun                                        |
+| **S-05** | Loading tidak pernah menyembunyikan indikator tenant aktif                                                                                |
+
+### Tujuh pola state
+
+| Pola  | Dipakai oleh           | Yang membedakannya                                                                                                                   |
+| ----- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| ST-P1 | Daftar / tabel         | Dua macam empty (belum ada data vs hasil filter kosong); loading berupa skeleton baris; warning berbentuk pita di atas tabel         |
+| ST-P2 | Form / wizard          | Error dua tingkat: per field dan ringkasan di atas form yang menaut ke field bermasalah. Tombol simpan terkunci selama proses        |
+| ST-P3 | Scan / kamera          | Izin kamera ditolak selalu punya jalan keluar berupa masukan manual. Umpan balik getar dan suara tiap scan berhasil                  |
+| ST-P4 | Detail                 | Header dimuat lebih dulu, tab menyusul. Aksi terhalang `mengunci_transaksi` ditampilkan nonaktif beserta alasan, tidak disembunyikan |
+| ST-P5 | Dokumen cetak & unggah | Tombol unggah terkunci selama dokumen belum dicetak; dokumen final tidak dapat diganti. Tidak ada layar tanda tangan (K-09)          |
+| ST-P6 | Proses massal          | Daftar baris yang akan dilewati ditampilkan **sebelum** proses dijalankan. Gagal berarti tidak ada perubahan separuh jalan           |
+| ST-P7 | Portal Vendor          | Tanpa navigasi aplikasi. Tiga error khusus wajib: token kedaluwarsa, sesi sudah ditutup, aset di luar PO                             |
+
+### Linimasa append-only (bentuk wajib untuk S-04)
+
+Tidak ada tombol pada baris linimasa — tidak ada ikon pensil, tidak ada menu tiga titik. Koreksi selalu berupa **baris baru**, bukan penyuntingan baris lama (BR-20, BR-102, BR-143).
+
+---
+
+## 9. Aksesibilitas — WCAG 2.2 AA
+
+Diperiksa **saat komponen dibuat**, bukan setelah screen selesai.
+
+| Hal                              | Ketentuan                                                                                                                                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kontras teks                     | Teks seukuran paragraf berwarna aksen memakai `--color-accent-700` (≥4.5:1 di atas ground). Aksen murni hanya untuk isian tombol, ikon, dan teks besar                                    |
+| Warna bukan satu-satunya penanda | Badge status membawa teks; chip kondisi membawa ikon; indikator tenant membawa kode dua huruf. Sistem tetap terbaca saat dicetak hitam putih dan bagi pengguna buta warna                 |
+| Fokus keyboard                   | `:focus-visible` 2px aksen dengan offset 2px, **tidak pernah dihapus**. Wizard memindahkan fokus ke judul langkah baru; dialog mengunci fokus dan mengembalikannya ke pemicu saat ditutup |
+| Target sentuh                    | Minimum 44×44px pada seluruh aksi di ponsel, termasuk kotak centang SCR-I09 dan tombol scan berulang SCR-I05                                                                              |
+| Pesan galat                      | Field bermasalah memakai `aria-invalid` dan `aria-describedby`. Ringkasan galat di atas form berupa daftar tautan ke masing-masing field                                                  |
+| Perubahan tanpa muat ulang       | Penghitung scan, hasil crosscheck, dan notifikasi hasil aksi diumumkan lewat `aria-live="polite"`; galat yang memblokir lewat `aria-live="assertive"`                                     |
+
+### Utang yang diketahui
+
+`styles.css` mendefinisikan `.text-muted` sebagai `color-mix(in srgb, var(--color-text) 55%, transparent)` — di atas ground menghasilkan ≈3.6:1, **di bawah AA** untuk label 11–12px. `DESIGN_HISTORY.md` §4 mencatat ini sudah di-override lokal ke `--color-neutral-700` (`#605d5d`, ≈5.3:1).
+
+Perbaikan yang benar ada di design system, sekali untuk semua. Sampai itu terjadi, **override lokal wajib dipakai** di setiap tempat `.text-muted` dipakai pada teks kecil.
+
+---
+
+## 10. Kondisi `resources/css/app.css` saat ini
+
+Berkas itu masih **bawaan shadcn apa adanya** dan bertentangan dengan fondasi di atas:
+
+| Fondasi                                            | `resources/css/app.css` sekarang             |
+| -------------------------------------------------- | -------------------------------------------- |
+| Radius 0 di seluruh tingkat                        | `--radius: 0.625rem` (10px)                  |
+| Aksen `#ec3013`                                    | `--primary: oklch(0.205 0 0)` — nyaris hitam |
+| Archivo                                            | `--font-sans` bawaan                         |
+| Ground `#f3f2f2`, Surface `#eae9e9`, Ink `#201e1d` | `--background: oklch(1 0 0)` putih murni     |
+| Warna tenant SY/JP/AG                              | tidak ada                                    |
+
+Menyelaraskannya adalah pekerjaan Phase 2 berikutnya, belum dikerjakan pada dokumen ini.
+
+---
+
+## Referensi
+
+- `docs/design/DESIGN_HISTORY.md` §4 — alasan di balik tiap keputusan fondasi
+- `docs/design/DASHBOARD_BLOCK_MAPPING.md` — komposisi dashboard per role
+- `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx` — K-01…K-10, N-01…N-05, S-01…S-05, ST-P1…ST-P7, RP-01…RP-04
