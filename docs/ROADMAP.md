@@ -1325,8 +1325,8 @@ Pengembangan Group A+B dipecah menjadi:
 | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2.1 Framework Scaffold               | `[x]`  | commit `1cf03e7`                                                                                                                                      |
 | 2.2 Infrastructure Schema            | `[x]`  | Selesai 9 September 2026 — commit `f2e52fa`, `d8c7d6b`, `7eb9e16`, `9ad67f8`. 7 tabel, 5 model, seeder 3 tenant / 7 role / 36 permission / 88 pemetaan. Empat test isolasi §8 ditunda, lihat catatan di bawah |
-| 2.3 TenantContext                    | `[ ]`  | **Berikutnya dikerjakan.** Membawa test isolasi §8 no. 1 (query bertenant tanpa konteks wajib throw)                                                  |
-| 2.4 RBAC                             | `[ ]`  | Membawa test isolasi §8 no. 3, 4, dan 5                                                                                                              |
+| 2.3 TenantContext                    | `[x]`  | Selesai 9 September 2026. Test isolasi §8 no. 1 hijau — query bertenant tanpa konteks melempar. Sisi server saja, tanpa UI: SCR-A02 tetap milik 2.6   |
+| 2.4 RBAC                             | `[ ]`  | **Berikutnya dikerjakan.** Membawa test isolasi §8 no. 3, 4, dan 5                                                                                   |
 | 2.5 Authentication                   | `[ ]`  | Tidak lagi terhalang — ADR-0008 menetapkan Fortify dipakai dengan fitur dibatasi                                                                      |
 | 2.6 Tenant Selection                 | `[ ]`  |                                                                                                                                                       |
 | 2.7 Tenant Switcher                  | `[ ]`  |                                                                                                                                                       |
@@ -1343,13 +1343,13 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.3 TenantContext`.
+**Current next action:** `2.4 RBAC`.
 
-> **Utang dari 2.2.** `docs/architecture/database-schema.md` §8 mendaftar lima test isolasi.
-> Hanya no. 2 — `UNIQUE(user_id, tenant_id)` ditegakkan database — yang dapat dijalankan pada
-> lapisan skema; empat sisanya bergantung pada TenantContext, RBAC, dan Authentication, dan
-> sudah ditempelkan ke checkpoint pemiliknya di tabel di atas. Jangan anggap ADR-0001 sudah
-> terpenuhi sebelum keempatnya hijau.
+> **Utang test isolasi.** `docs/architecture/database-schema.md` §8 mendaftar lima test isolasi.
+> No. 2 — `UNIQUE(user_id, tenant_id)` ditegakkan database — ditutup di 2.2, dan no. 1 — query
+> bertenant tanpa konteks wajib melempar — ditutup di 2.3. Tiga sisanya (no. 3, 4, 5) menunggu
+> 2.4 RBAC dan sudah ditempelkan ke checkpoint pemiliknya di tabel di atas. Jangan anggap
+> ADR-0001 sudah terpenuhi sebelum ketiganya hijau.
 >
 > **Satu batasan yang belum punya rumah.** Matriks PRD-10 menulis "Kelola master Mitra
 > _(khusus Admin tenant SY)_". `role_permissions` tidak dapat menyatakan batas per tenant;
@@ -1422,8 +1422,9 @@ Status milestone saat ini — **7 September 2026**:
 [ ] M8 / Production Ready
 ```
 
-Berikutnya: checkpoint 2.3 TenantContext. Checkpoint 2.2 ditutup 9 September 2026 — tujuh
-tabel infrastruktur, model, dan seeder matriks kewenangan sudah masuk.
+Berikutnya: checkpoint 2.4 RBAC. Checkpoint 2.3 ditutup 9 September 2026 — tenant aktif di
+session, validasi ulang tiap request, global scope pada tabel bertenant, dan test isolasi §8
+no. 1 hijau.
 
 ---
 
@@ -1451,10 +1452,11 @@ Gate Fase 1 / M1 Platform Ready    ✓  9 September 2026
 Infrastructure Schema (2.2)        ✓  9 September 2026
   7 tabel · database-schema.md §6 · ADR-0007
           ↓
-TENANTCONTEXT (2.3)                ← CURRENT
+TenantContext (2.3)                ✓  9 September 2026
   global scope · test isolasi §8 no. 1
           ↓
-RBAC
+RBAC (2.4)                         ← CURRENT
+  AbilityResolver · test isolasi §8 no. 3, 4, 5
           ↓
 Authentication                     tidak terhalang (ADR-0008)
           ↓

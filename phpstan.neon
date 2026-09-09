@@ -9,5 +9,9 @@ parameters:
         - config/
         - database/
         - routes/
+        # Model bertenant pertama hidup di tests/ sampai tabel domain lahir di
+        # Group C. Tanpa berkas ini dalam cakupan, trait BelongsToTenant tidak
+        # punya pemakai dan PHPStan melewatinya (trait.unused).
+        - tests/Fixtures/
 
     level: 7
