@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Support\Authorization\AbilityResolver;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -20,6 +23,13 @@ class AppServiceProvider extends ServiceProvider
         // yang berumur panjang (Octane, queue worker) singleton akan membawa
         // tenant request sebelumnya ke request berikutnya.
         $this->app->scoped(TenantContext::class);
+
+        // scoped juga, dengan alasan yang sama: memo ability milik satu request.
+        // ADR-0003 melarang menyimpan role dan ability di session; memoisasi
+        // selama satu request tidak termasuk larangan itu karena request
+        // berikutnya tetap menghitung ulang dari database, sehingga pencabutan
+        // tetap berlaku seketika. Lihat catatan klarifikasi di ADR-0003.
+        $this->app->scoped(AbilityResolver::class);
     }
 
     /**
@@ -28,6 +38,34 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureAuthorization();
+    }
+
+    /**
+     * Sambungkan AbilityResolver ke Gate.
+     *
+     * Dipasang lewat Gate::after, bukan Gate::define per kode kapabilitas.
+     * Alasannya dua: daftar kode hidup di tabel `permissions` dan tidak perlu
+     * dibaca setiap request hanya untuk mendaftarkan gate, dan Gate::before
+     * justru salah — nilainya menang atas Policy, sehingga Policy pembatas
+     * seperti BR-152 tidak akan pernah dipanggil.
+     *
+     * Urutan yang berlaku dengan Gate::after: bila ada Policy untuk objek yang
+     * diperiksa, Policy yang memutuskan; bila tidak ada, kepemilikan kapabilitas
+     * yang memutuskan. Ability yang tidak dimiliki berakhir false, dan tamu
+     * tidak pernah sampai ke sini karena callback ini menuntut User.
+     *
+     * **Konsekuensi yang wajib diingat saat menulis Policy:** karena Policy
+     * memutuskan lebih dulu, setiap Policy harus memeriksa sendiri kepemilikan
+     * kapabilitasnya — misalnya lewat AbilityResolver — lalu menambahkan
+     * batasannya. Policy yang hanya memeriksa tenant akan memberi akses kepada
+     * role yang sebenarnya tidak memegang kapabilitas itu.
+     */
+    protected function configureAuthorization(): void
+    {
+        Gate::after(function (User $user, string $ability): ?bool {
+            return app(AbilityResolver::class)->has($user, $ability) ? true : null;
+        });
     }
 
     /**
