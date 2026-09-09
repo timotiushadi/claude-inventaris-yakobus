@@ -3,14 +3,19 @@ name: tests
 on:
   push:
     branches:
-      - main
+      - master
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
+  # Lint, typecheck dan test. Tidak menyentuh database sama sekali: phpunit.xml
+  # memaksa DB_CONNECTION=sqlite dan DB_DATABASE=:memory:, jadi tidak ada satu
+  # pun test yang memakai MySQL. Membangun database di sini hanya memperlambat
+  # umpan balik tanpa membuktikan apa pun.
   ci:
+    name: lint · typecheck · test
     runs-on: ubuntu-latest
 
     steps:
@@ -31,8 +36,83 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Run CI Checks
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install and build frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run CI checks
         run: composer ci:check
+
+  # Migration dan seeder hanya benar-benar teruji pada mesin yang dipakai
+  # produksi. Perilaku foreign key SQLite tidak sama dengan InnoDB, dan
+  # `db:seed` tidak mencetak jumlah baris — "Success" tidak membuktikan
+  # pemetaan matriks kewenangan PRD-10 benar. Karena itu job ini menghitungnya.
+  migrations:
+    name: migrate · seed (MySQL)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: inventory_yakobus
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: inventory_yakobus
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Migrate and seed
+        run: php artisan migrate:fresh --seed --force
+
+      # Angka yang diharapkan berasal dari matriks kewenangan
+      # docs/prd/10-multi-tenant-user-akses.md, ditutup di checkpoint 2.2.
+      - name: Verify the seeded permission matrix
+        run: |
+          EXPECTED="3 tenant / 7 role / 36 permission / 88 role_permissions"
+          ACTUAL=$(php artisan tinker --execute "echo App\Models\Tenant::count(), ' tenant / ', App\Models\Role::count(), ' role / ', App\Models\Permission::count(), ' permission / ', DB::table('role_permissions')->count(), ' role_permissions';")
+          echo "diharapkan: $EXPECTED"
+          echo "terbaca   : $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
