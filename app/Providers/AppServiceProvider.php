@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // scoped, bukan singleton: tenant aktif milik satu request. Pada server
+        // yang berumur panjang (Octane, queue worker) singleton akan membawa
+        // tenant request sebelumnya ke request berikutnya.
+        $this->app->scoped(TenantContext::class);
     }
 
     /**
