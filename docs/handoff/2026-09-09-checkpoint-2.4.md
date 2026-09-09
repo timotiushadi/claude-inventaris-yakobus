@@ -11,7 +11,7 @@ bukan sebagai penggantinya.
 ## 1. Posisi sekarang
 
 **Checkpoint 2.3 TenantContext selesai.** Enam commit menunggu di `feat/2.3-tenant-context`,
-sudah ter-push. Periksa dulu apakah merge-nya sudah terjadi: bila `git log master` masih
+sudah ter-push. Periksa dulu apakah merge-nya sudah terjadi: bila `git log main` masih
 berhenti di `153b09c`, selesaikan merge itu sebelum menyentuh 2.4.
 
 Seluruh rantai pemeriksaan hijau sebelum commit:
@@ -28,7 +28,7 @@ vendor/bin/pint · vendor/bin/phpstan analyse · php artisan test · php artisan
 
 | Commit | Isi |
 | --- | --- |
-| `0c8f151` `153b09c` | Utang 2.2: `phpstan` yang ternyata merah di `master` (issue #3, PR #4) |
+| `0c8f151` `153b09c` | Utang 2.2: `phpstan` yang ternyata merah di branch utama (issue #3, PR #4) |
 | `a808496` | `TenantContext`, `TenantAccess`, `TenantContextMissingException`, binding `scoped` |
 | `6865708` | `TenantScope` dan trait `BelongsToTenant` |
 | `5040aec` | `ResolveTenantContext`, `RequireTenantContext`, pemasangan di `bootstrap/app.php` |
@@ -175,7 +175,7 @@ tidak dianalisis sama sekali sampai `tests/Fixtures/` dimasukkan ke `paths` di
 daftarkan route di `setUp()` lewat `Route::middleware('web')->get(...)`, lalu `actingAs()`
 dan `withSession()`. Dipakai `TenantContextTest`; tidak ada jejaknya di `routes/`.
 
-**`phpstan` ternyata sudah merah di `master` sejak 2.2** meski handoff sebelumnya menyatakan
+**`phpstan` ternyata sudah merah di branch utama sejak 2.2** meski handoff sebelumnya menyatakan
 seluruh rantai hijau. Jangan percaya klaim hijau dari catatan — jalankan sendiri di awal
 sesi, sebelum menambah apa pun, supaya kesalahan lama tidak terhitung sebagai kesalahan baru.
 
@@ -201,9 +201,9 @@ mendiagnosis ini sebagai kegagalan git.
 | Hal | Keadaan |
 | --- | --- |
 | Remote | `https://github.com/timotiushadi/claude-inventaris-yakobus.git` |
-| Default branch | `master` |
+| Default branch | `main`. Diganti nama dari `master` pada 9 September 2026 |
 | Issue | `#1` Checkpoint 2.2 masih terbuka meski sudah ter-merge. `#2` Checkpoint 2.3, tertutup lewat `Closes #2`. `#3` phpstan DevUserSeeder, tertutup lewat PR `#4` |
-| Branch yang dapat dihapus | `feat/2.2-infrastructure-schema`, `fix/2.2-devuserseeder-phpstan` — keduanya sudah masuk `master` |
+| Branch yang dapat dihapus | Tidak ada. Seluruh branch checkpoint sudah masuk `main` dan dihapus 9 September 2026 |
 | Repositori lama | `v-Inventaris-Yakobus` masih memegang salinan kode. Jangan dihapus sampai yakin repo ini utuh |
 
 ---
@@ -215,7 +215,7 @@ Dari `CLAUDE.md` dan `ROADMAP` §22 — terbukti berguna tiga sesi berturut-turu
 - Rencanakan dan minta persetujuan sebelum eksekusi besar. Jangan langsung eksekusi.
 - Menemukan konflik antar dokumen: **STOP, laporkan, jangan mengarang aturan.** Sesi 2.3
   menemukan tiga: `CLAUDE.md` yang menyatakan coding belum dimulai, lima belas tautan relatif
-  yang menunjuk satu tingkat terlalu dangkal, dan `phpstan` yang sudah merah di `master`.
+  yang menunjuk satu tingkat terlalu dangkal, dan `phpstan` yang sudah merah di branch utama.
 - Sumber dokumen tidak menjawab sesuatu: **katakan, jangan diisi sendiri.**
 - Commit dipisah per maksud. Jangan mencampur perubahan kode dengan format ulang.
 - ADR berstatus Accepted tidak dibuka ulang hanya karena implementasi jadi lebih mudah.
