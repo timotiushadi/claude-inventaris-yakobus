@@ -161,17 +161,16 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // ADR-0008 (7 September 2026) — hanya fitur di bawah ini yang boleh aktif.
+        //
+        // DILARANG PERMANEN oleh FR-21 — jangan diaktifkan kembali tanpa ADR baru:
+        //   Features::registration()       akun hanya dapat dibuat Admin
+        //   Features::emailVerification()  akun dibuat Admin, alamat email sudah diketahui
+        //
+        // DITUNDA, bukan dicabut — diputuskan menjelang go-live (ROADMAP §17 12.1):
+        //   Features::twoFactorAuthentication([...])
+        //   Features::passkeys([...])
         Features::resetPasswords(),
-        Features::emailVerification(),
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-            // 'window' => 0
-        ]),
-        Features::passkeys([
-            'confirmPassword' => true,
-        ]),
     ],
 
 ];
