@@ -87,6 +87,6 @@ class DevUserSeeder extends Seeder
             }
         });
 
-        $this->command?->info("Admin pengembangan siap: {$email}");
+        $this->command->info("Admin pengembangan siap: {$email}");
     }
 }
