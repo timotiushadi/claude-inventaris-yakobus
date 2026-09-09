@@ -3,8 +3,8 @@
 # Sistem Inventaris Aset Gereja
 
 **Status:** Active Roadmap  
-**Terakhir diperbarui:** 7 September 2026  
-**Current Development Stage:** Fase 1 — Platform Foundation (menutup Gate M1)  
+**Terakhir diperbarui:** 9 September 2026  
+**Current Development Stage:** Fase 2 — Access, Tenant & Application Shell (checkpoint 2.2)  
 **Blocker terbuka:** tidak ada — B-Fortify ditutup 7 September 2026 lewat [ADR-0008](adr/0008-fortify-dengan-fitur-dibatasi.md)  
 **Database:** MySQL — single database  
 **Frontend:** Inertia.js + React + TypeScript  
@@ -227,9 +227,9 @@ Implement token desain yang sudah dibekukan:
 | Sub | Isi                      | Status | Catatan                                                                                                                                                                              |
 | --- | ------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1.1 | Framework Scaffold       | `[x]`  | commit `1cf03e7`. Laravel 13.17, Inertia 3.0, React + TypeScript, Tailwind v4, shadcn/ui, Laravel Boost 2.7                                                                          |
-| 1.2 | Database Foundation      | `[x]`  | `.env` lokal sudah `mysql` / `inventory_yakobus`. **`.env.example` masih `sqlite`** — perlu disamakan                                                                                |
-| 1.3 | Development Quality      | `[~]`  | Pest 4.7 `[x]` · Pint `[x]` · Larastan/PHPStan `[x]` (di luar rencana, diterima) · build produksi `[x]` · **Vitest + Testing Library `[ ]` belum terpasang**                         |
-| 1.4 | Design System Foundation | `[ ]`  | Nilai token sudah dipulihkan ke `docs/design/FOUNDATION.md`, tapi `resources/css/app.css` masih bawaan shadcn — radius 10px, primary nyaris hitam, tanpa Archivo, tanpa warna tenant |
+| 1.2 | Database Foundation      | `[x]`  | `.env` dan `.env.example` sama-sama `mysql` / `inventory_yakobus`, `utf8mb4`. Belum ada tabel domain aset |
+| 1.3 | Development Quality      | `[x]`  | Pest 4.7 · Pint · Larastan/PHPStan (di luar rencana, diterima) · build produksi · Vitest + Testing Library. Vitest **tidak dipasang terpisah** — sudah dibundel `vite-plus`, dijalankan lewat `vp test` |
+| 1.4 | Design System Foundation | `[x]`  | commit `6b47eb6`. Token fondasi diterapkan ke `resources/css/app.css`; Archivo di `vite.config.ts`. Palet gelap turunan — [ADR-0009](adr/0009-palet-tema-gelap-turunan.md), masih _Proposed_ |
 
 > **Catatan tooling.** Roadmap 1.3 menyebut ESLint dan Prettier terpisah. Scaffold memakai `vite-plus` (`vp check` / `vp check --fix`) yang sudah menggabung lint dan format. Beda alat, tujuan sama — bukan gap.
 
@@ -237,19 +237,27 @@ Implement token desain yang sudah dibekukan:
 
 ## Gate Fase 1
 
-**Status: `[~]` belum tertutup.**
+**Status: `[x]` TERTUTUP — 9 September 2026. Milestone M1 Platform Ready tercapai.**
 
-| Syarat                           | Status                                                 |
-| -------------------------------- | ------------------------------------------------------ |
-| Laravel boots                    | `[x]`                                                  |
-| Baseline backend tests pass      | `[x]`                                                  |
-| Frontend build passes            | `[x]`                                                  |
-| TypeScript check passes          | `[x]`                                                  |
-| Design token foundation tersedia | `[ ]` — lihat 1.4                                      |
-| Git working tree clean           | `[~]` — ada perubahan dokumentasi yang belum di-commit |
+| Syarat                           | Status |
+| -------------------------------- | ------ |
+| Laravel boots                    | `[x]`  |
+| Baseline backend tests pass      | `[x]`  |
+| Frontend build passes            | `[x]`  |
+| TypeScript check passes          | `[x]`  |
+| Design token foundation tersedia | `[x]`  |
+| Git working tree clean           | `[x]`  |
 
-Sisa pekerjaan menuju M1: **1.4 design token**, **Vitest**, dan **`.env.example`**.
-Keputusan Fortify sudah ditutup (§25).
+Seluruh rantai pemeriksaan hijau bersamaan untuk pertama kalinya: `npm run build`,
+`composer ci:check`, `vendor/bin/phpstan analyse`, `npm run test`, `tsc --noEmit`.
+
+### Utang yang masih terbuka
+
+| Hal | Catatan |
+| --- | --- |
+| [ADR-0009](adr/0009-palet-tema-gelap-turunan.md) | Status _Proposed_ — palet gelap turunan belum diratifikasi. Perlu ditinjau di layar |
+| Komponen bawaan scaffold | Sebagian belum memakai token fondasi — mis. `input-error.tsx` masih `text-red-600` alih-alih `text-destructive`. Diperiksa sekalian saat Group A+B |
+| AD-01 bundler | `docs/architecture/overview.md` masih menulis bundler "sengaja belum diputuskan", padahal Vite dipakai sejak scaffold |
 
 ---
 
@@ -1316,7 +1324,7 @@ Pengembangan Group A+B dipecah menjadi:
 | Checkpoint                           | Status | Catatan                                                                                                                                               |
 | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2.1 Framework Scaffold               | `[x]`  | commit `1cf03e7`                                                                                                                                      |
-| 2.2 Infrastructure Schema            | `[ ]`  | **Tidak lagi terhalang** — bentuk PK, perilaku FK, dan collation ditetapkan ADR-0007. Skema 7 tabel siap di `docs/architecture/database-schema.md` §6 |
+| 2.2 Infrastructure Schema            | `[~]`  | **Berikutnya dikerjakan.** Bentuk PK, perilaku FK, dan collation ditetapkan ADR-0007. Skema 7 tabel siap di `docs/architecture/database-schema.md` §6 |
 | 2.3 TenantContext                    | `[ ]`  |                                                                                                                                                       |
 | 2.4 RBAC                             | `[ ]`  |                                                                                                                                                       |
 | 2.5 Authentication                   | `[ ]`  | Tidak lagi terhalang — ADR-0008 menetapkan Fortify dipakai dengan fitur dibatasi                                                                      |
@@ -1335,8 +1343,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** menutup Gate Fase 1 (design token, Vitest, `.env.example`) dan keputusan Fortify,
-lalu `2.2 Infrastructure Schema`.
+**Current next action:** `2.2 Infrastructure Schema`.
 
 ---
 
@@ -1394,7 +1401,7 @@ Status milestone saat ini — **7 September 2026**:
 
 ```text
 [x] M0 / Governance baseline — TERTUTUP PENUH (Gate Fase 0)
-[~] M1 / Platform Ready      — 1.1 ✓ 1.2 ✓ 1.3 sebagian 1.4 belum
+[x] M1 / Platform Ready      — TERTUTUP 9 September 2026 (Gate Fase 1)
 [ ] M2 / Secure Shell Ready
 [ ] M3 / Asset Registry Ready
 [ ] M4 / Asset Operations Ready
@@ -1404,8 +1411,8 @@ Status milestone saat ini — **7 September 2026**:
 [ ] M8 / Production Ready
 ```
 
-Sisa menuju M1: design token pada `resources/css/app.css`, Vitest + Testing Library,
-dan `.env.example` disamakan ke MySQL.
+Berikutnya: checkpoint 2.2 Infrastructure Schema — 7 tabel, spesifikasinya siap di
+`docs/architecture/database-schema.md` §6.
 
 ---
 
@@ -1426,10 +1433,12 @@ Database Schema Design             ✓  ce91f03 + ADR-0007
           ↓
 Design Foundation Recovery         ✓  FOUNDATION.md + _source/
           ↓
-GATE FASE 1                        ← CURRENT
-  design token · Vitest · .env.example
+Design Foundation di app.css       ✓  6b47eb6
           ↓
-Infrastructure Schema              siap jalan, tidak terhalang
+Gate Fase 1 / M1 Platform Ready    ✓  9 September 2026
+          ↓
+INFRASTRUCTURE SCHEMA (2.2)        ← CURRENT
+  7 tabel · database-schema.md §6 · ADR-0007
           ↓
 TenantContext
           ↓
