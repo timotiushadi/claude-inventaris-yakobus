@@ -38,10 +38,12 @@ class DevUserSeeder extends Seeder
             );
         }
 
-        // Fallback ditulis dengan ?: bukan argumen kedua env(): bila config
-        // sedang di-cache, env() mengembalikan null dan argumen kedua terlewat.
-        $email = (string) (env('DEV_ADMIN_EMAIL') ?: 'admin@paroki.test');
-        $password = (string) (env('DEV_ADMIN_PASSWORD') ?: 'password');
+        // Dibaca lewat config, bukan env(): env() di luar direktori config
+        // mengembalikan null begitu config di-cache, sehingga nilai dari .env
+        // tidak pernah sampai dan seeder diam-diam memakai fallback. Fallbacknya
+        // sendiri kini tinggal di config/dev.php.
+        $email = (string) config('dev.admin_email');
+        $password = (string) config('dev.admin_password');
 
         $adminRole = Role::query()->where('code', 'admin')->sole();
         $tenants = Tenant::query()->orderBy('code')->get();
