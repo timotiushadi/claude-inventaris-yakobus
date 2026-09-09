@@ -11,9 +11,13 @@ trait ProfileValidationRules
     /**
      * Get the validation rules used to validate user profiles.
      *
+     * Primary key pengguna berbentuk UUIDv7 CHAR(36) sejak ADR-0007, jadi
+     * $userId berupa string. Tipe int dipertahankan agar trait ini tetap
+     * dapat dipakai bila ada model berkunci angka.
+     *
      * @return array<string, array<int, ValidationRule|array<mixed>|string>>
      */
-    protected function profileRules(?int $userId = null): array
+    protected function profileRules(int|string|null $userId = null): array
     {
         return [
             'name' => $this->nameRules(),
@@ -36,7 +40,7 @@ trait ProfileValidationRules
      *
      * @return array<int, ValidationRule|array<mixed>|string>
      */
-    protected function emailRules(?int $userId = null): array
+    protected function emailRules(int|string|null $userId = null): array
     {
         return [
             'required',

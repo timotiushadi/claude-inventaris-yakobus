@@ -1324,9 +1324,9 @@ Pengembangan Group A+B dipecah menjadi:
 | Checkpoint                           | Status | Catatan                                                                                                                                               |
 | ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2.1 Framework Scaffold               | `[x]`  | commit `1cf03e7`                                                                                                                                      |
-| 2.2 Infrastructure Schema            | `[~]`  | **Berikutnya dikerjakan.** Bentuk PK, perilaku FK, dan collation ditetapkan ADR-0007. Skema 7 tabel siap di `docs/architecture/database-schema.md` §6 |
-| 2.3 TenantContext                    | `[ ]`  |                                                                                                                                                       |
-| 2.4 RBAC                             | `[ ]`  |                                                                                                                                                       |
+| 2.2 Infrastructure Schema            | `[x]`  | Selesai 9 September 2026 — commit `f2e52fa`, `d8c7d6b`, `7eb9e16`, `9ad67f8`. 7 tabel, 5 model, seeder 3 tenant / 7 role / 36 permission / 88 pemetaan. Empat test isolasi §8 ditunda, lihat catatan di bawah |
+| 2.3 TenantContext                    | `[ ]`  | **Berikutnya dikerjakan.** Membawa test isolasi §8 no. 1 (query bertenant tanpa konteks wajib throw)                                                  |
+| 2.4 RBAC                             | `[ ]`  | Membawa test isolasi §8 no. 3, 4, dan 5                                                                                                              |
 | 2.5 Authentication                   | `[ ]`  | Tidak lagi terhalang — ADR-0008 menetapkan Fortify dipakai dengan fitur dibatasi                                                                      |
 | 2.6 Tenant Selection                 | `[ ]`  |                                                                                                                                                       |
 | 2.7 Tenant Switcher                  | `[ ]`  |                                                                                                                                                       |
@@ -1343,7 +1343,18 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.2 Infrastructure Schema`.
+**Current next action:** `2.3 TenantContext`.
+
+> **Utang dari 2.2.** `docs/architecture/database-schema.md` §8 mendaftar lima test isolasi.
+> Hanya no. 2 — `UNIQUE(user_id, tenant_id)` ditegakkan database — yang dapat dijalankan pada
+> lapisan skema; empat sisanya bergantung pada TenantContext, RBAC, dan Authentication, dan
+> sudah ditempelkan ke checkpoint pemiliknya di tabel di atas. Jangan anggap ADR-0001 sudah
+> terpenuhi sebelum keempatnya hijau.
+>
+> **Satu batasan yang belum punya rumah.** Matriks PRD-10 menulis "Kelola master Mitra
+> _(khusus Admin tenant SY)_". `role_permissions` tidak dapat menyatakan batas per tenant;
+> permission diberikan ke `admin` dan pembatasannya menunggu Policy di Group G. Catatannya
+> ada di `database/seeders/RolePermissionSeeder.php`.
 
 ---
 
@@ -1411,8 +1422,8 @@ Status milestone saat ini — **7 September 2026**:
 [ ] M8 / Production Ready
 ```
 
-Berikutnya: checkpoint 2.2 Infrastructure Schema — 7 tabel, spesifikasinya siap di
-`docs/architecture/database-schema.md` §6.
+Berikutnya: checkpoint 2.3 TenantContext. Checkpoint 2.2 ditutup 9 September 2026 — tujuh
+tabel infrastruktur, model, dan seeder matriks kewenangan sudah masuk.
 
 ---
 
@@ -1437,10 +1448,11 @@ Design Foundation di app.css       ✓  6b47eb6
           ↓
 Gate Fase 1 / M1 Platform Ready    ✓  9 September 2026
           ↓
-INFRASTRUCTURE SCHEMA (2.2)        ← CURRENT
+Infrastructure Schema (2.2)        ✓  9 September 2026
   7 tabel · database-schema.md §6 · ADR-0007
           ↓
-TenantContext
+TENANTCONTEXT (2.3)                ← CURRENT
+  global scope · test isolasi §8 no. 1
           ↓
 RBAC
           ↓
