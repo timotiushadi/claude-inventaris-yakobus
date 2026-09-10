@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserTenantRole;
+use App\Support\Tenancy\TenantAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -130,7 +131,31 @@ class TenantContextTest extends TestCase
             ->assertJson(['tenant_id' => null]);
     }
 
+    /**
+     * Akun nonaktif tidak memegang satu tenant pun (PRD-10 FR-21 §Pencabutan).
+     *
+     * Diuji langsung pada TenantAccess, bukan lewat route: sejak checkpoint 2.5
+     * middleware EnsureAccountIsActive memutus sesi akun nonaktif sebelum
+     * ResolveTenantContext sempat berjalan, sehingga route tidak lagi dapat
+     * membuktikan apa pun tentang lapis ini.
+     */
     public function test_a_deactivated_account_loses_every_tenant_at_once(): void
+    {
+        $tenants = Tenant::factory()->count(2)->create();
+        $user = $this->userWithAccess($tenants->all());
+        $user->update(['is_active' => false]);
+
+        $granted = app(TenantAccess::class)->grantedTenants($user);
+
+        $this->assertTrue($granted->isEmpty());
+        $this->assertFalse(app(TenantAccess::class)->hasAccess($user, $tenants[0]->id));
+    }
+
+    /**
+     * Dan sesinya sendiri diputus sebelum konteks tenant dihitung — lapis di
+     * atas yang lahir bersama checkpoint 2.5.
+     */
+    public function test_a_deactivated_account_never_reaches_a_tenant_scoped_route(): void
     {
         $tenants = Tenant::factory()->count(2)->create();
         $user = $this->userWithAccess($tenants->all());
@@ -139,8 +164,8 @@ class TenantContextTest extends TestCase
         $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenants[0]->id])
             ->get('/__tenant-probe')
-            ->assertOk()
-            ->assertJson(['tenant_id' => null]);
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing(TenantContext::SESSION_KEY);
     }
 
     public function test_a_route_that_needs_a_tenant_is_closed_without_one(): void
