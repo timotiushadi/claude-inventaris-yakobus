@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -42,6 +43,13 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+
+            // Teks antarmuka tinggal di lang/id/ui.php dan dikirim ke React dari
+            // sini (ADR-0010). Satu grup `ui` saja — grup lain ditambahkan bila
+            // dan ketika layar yang memerlukannya lahir, supaya muatan tiap
+            // request tidak ikut tumbuh bersama seluruh sistem.
+            'locale' => app()->getLocale(),
+            'translations' => Lang::get('ui'),
         ];
     }
 }

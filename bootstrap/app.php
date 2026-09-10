@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireTenantContext;
@@ -19,10 +20,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        // ResolveTenantContext dipasang sebelum HandleInertiaRequests supaya
-        // tenant aktif sudah pasti saat props Inertia disusun.
+        // EnsureAccountIsActive dipasang sebelum ResolveTenantContext supaya
+        // konteks tenant tidak pernah dihitung untuk akun yang sudah mati, dan
+        // ResolveTenantContext sebelum HandleInertiaRequests supaya tenant aktif
+        // sudah pasti saat props Inertia disusun.
         $middleware->web(append: [
             HandleAppearance::class,
+            EnsureAccountIsActive::class,
             ResolveTenantContext::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

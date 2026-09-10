@@ -19,3 +19,11 @@ export type AuthLayoutProps = {
     title?: string;
     description?: string;
 };
+
+/**
+ * Kantong teks antarmuka yang dikirim HandleInertiaRequests dari lang/id/ui.php.
+ * Bersarang sedalam berkas PHP-nya, jadi bentuknya rekursif (ADR-0010).
+ */
+export type Translations = {
+    [key: string]: string | Translations;
+};

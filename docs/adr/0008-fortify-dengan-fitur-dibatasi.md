@@ -212,3 +212,59 @@ migration yang menghapus kolom — pekerjaan tersendiri, bukan bagian keputusan 
 Untuk fitur Fortify mana pun sesudah ini: mematikannya di config **selalu** menghapus
 route-nya, dan setiap berkas frontend yang mengimpor route itu akan gagal build.
 Periksa sisi klien sebelum menyatakan sebuah fitur "ditunda tapi dipertahankan".
+
+---
+
+## Klarifikasi 10 September 2026 — penanganan akun nonaktif dan sesi
+
+**Sumber:** keputusan eksplisit user pada awal checkpoint 2.5, atas empat pertanyaan yang
+tidak dijawab dokumen sumber mana pun. Bagian **Decision** di atas tidak disentuh.
+
+ADR ini menetapkan Fortify dipakai dengan fitur dibatasi, tetapi tidak mengatur bagaimana
+akun nonaktif diperlakukan — padahal `users.is_active` sudah ada sejak checkpoint 2.2 dan
+ROADMAP §7 2.2 menuntut "inactive user handling". Empat hal berikut mengisi celah itu.
+
+### 1. Akun nonaktif ditolak di lapis autentikasi, bukan hanya otorisasi
+
+`Fortify::authenticateUsing()` memverifikasi kredensial lebih dulu, lalu menolak akun
+dengan `is_active` false. Menolaknya hanya di lapis otorisasi akan membuat akun mati tetap
+memegang sesi yang seluruh tombolnya menolak.
+
+### 2. Pesannya eksplisit, bukan generik
+
+"Akun ini dinonaktifkan. Hubungi Admin paroki untuk mengaktifkannya kembali." — bukan
+"Email atau kata sandi tidak cocok."
+
+Alasan: sistem ini tidak punya registrasi publik (FR-21), jadi daftar emailnya bukan
+rahasia, dan penebak sandi harus sudah mengetahui alamatnya lebih dulu. Kejelasan bagi
+petugas sekretariat lebih berharga daripada perlindungan enumerasi yang di sini hampir
+tidak bernilai.
+
+### 3. Penonaktifan di tengah sesi memutus sesinya, tidak menunggu kedaluwarsa
+
+Middleware `EnsureAccountIsActive` memaksa logout, menginvalidasi sesi, dan membangkitkan
+ulang token CSRF pada request berikutnya. Dipasang sebelum `ResolveTenantContext` supaya
+konteks tenant tidak pernah dihitung untuk akun yang sudah mati.
+
+Ini yang dimaksud ROADMAP §7 2.2 dengan "safe session invalidation": tanpa itu, pencabutan
+baru berlaku setelah `SESSION_LIFETIME` habis — dua jam pada setelan sekarang.
+
+### 4. Rate limiting tetap lima per menit per email + IP
+
+Tidak ada NFR yang menuntut angka lain. Kuncinya per email, bukan per IP saja, sehingga
+satu orang yang salah ketik tidak ikut mengunci rekannya di komputer sekretariat yang sama.
+
+> **Koreksi yang ditemukan saat implementasi.** Rencana kerja sempat menyatakan bahwa
+> penolakan akun nonaktif tidak memakan jatah rate limit, karena kata sandinya benar dan
+> itu bukan percobaan menebak. **Itu salah.** Karena `config('fortify.limiters.login')`
+> terisi, `EnsureLoginIsNotThrottled` tidak dipasang di pipeline Fortify
+> (`AuthenticatedSessionController::loginPipeline`), dan yang membatasi adalah middleware
+> `throttle:login` di route — yang menghitung **setiap request** sebelum pipeline berjalan.
+> Melempar pengecualian dari `authenticateUsing` tidak melewatkan hitungan itu. Perilaku
+> sebenarnya dikunci oleh test `test_inactive_login_attempts_share_the_same_rate_limit`.
+
+### Yang tidak berubah
+
+"Remember me" **dipertahankan** apa adanya dari starter kit. Tujuan setelah login berhasil
+tetap `/dashboard` (`config('fortify.home')`); pengalihan yang sadar-tenant adalah milik
+checkpoint 2.6 Tenant Selection, bukan checkpoint ini.

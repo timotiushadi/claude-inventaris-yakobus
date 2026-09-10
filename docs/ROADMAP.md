@@ -1327,8 +1327,8 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.2 Infrastructure Schema            | `[x]`  | Selesai 9 September 2026 — commit `f2e52fa`, `d8c7d6b`, `7eb9e16`, `9ad67f8`. 7 tabel, 5 model, seeder 3 tenant / 7 role / 36 permission / 88 pemetaan. Empat test isolasi §8 ditunda, lihat catatan di bawah |
 | 2.3 TenantContext                    | `[x]`  | Selesai 9 September 2026. Test isolasi §8 no. 1 hijau — query bertenant tanpa konteks melempar. Sisi server saja, tanpa UI: SCR-A02 tetap milik 2.6   |
 | 2.4 RBAC                             | `[x]`  | Selesai 9 September 2026. `AbilityResolver` + `Gate::after`, `TenantRoleAssignment`, test isolasi §8 no. 3, 4, 5 hijau. `MenuBuilder` dipindah ke 2.9 |
-| 2.5 Authentication                   | `[ ]`  | **Berikutnya dikerjakan.** Tidak lagi terhalang — ADR-0008 menetapkan Fortify dipakai dengan fitur dibatasi |
-| 2.6 Tenant Selection                 | `[ ]`  |                                                                                                                                                       |
+| 2.5 Authentication                   | `[x]`  | Selesai 10 September 2026. Penolakan akun nonaktif di lapis autentikasi, `EnsureAccountIsActive` memutus sesi yang akunnya dimatikan, regenerasi dan invalidasi sesi terbukti lewat test, bahasa antarmuka Indonesia (ADR-0010). Klarifikasi keputusannya di ADR-0008 §Klarifikasi 10 September 2026 |
+| 2.6 Tenant Selection                 | `[ ]`  | **Berikutnya dikerjakan.** Pengalihan setelah login yang sadar-tenant milik checkpoint ini, bukan 2.5                                                  |
 | 2.7 Tenant Switcher                  | `[ ]`  |                                                                                                                                                       |
 | 2.8 Profile / Password / Error Pages | `[ ]`  | SCR-A04/A05 masuk scope sejak C10 ditutup                                                                                                             |
 | 2.9 Application Shell                | `[ ]`  | Termasuk `MenuBuilder` (ADR-0003), dipindah dari 2.4 pada 9 September 2026                                                                            |
@@ -1343,7 +1343,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.5 Authentication`.
+**Current next action:** `2.6 Tenant Selection`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1406,7 +1406,7 @@ Status yang digunakan:
 - `[!]` Blocked
 - `[-]` Deferred
 
-Status milestone saat ini — **7 September 2026**:
+Status milestone saat ini — **10 September 2026**:
 
 ```text
 [x] M0 / Governance baseline — TERTUTUP PENUH (Gate Fase 0)
@@ -1420,18 +1420,23 @@ Status milestone saat ini — **7 September 2026**:
 [ ] M8 / Production Ready
 ```
 
-Berikutnya: checkpoint 2.5 Authentication. Checkpoint 2.4 ditutup 9 September 2026 —
-`AbilityResolver` dengan memoisasi satu request, penyambungan ke Gate lewat `Gate::after`,
-`TenantRoleAssignment` sebagai satu-satunya penulis `user_tenant_roles` dan
-`user_tenant_role_events`, serta test isolasi §8 no. 3, 4, dan 5 hijau. `MenuBuilder` dipindah
-ke 2.9.
+Berikutnya: checkpoint 2.6 Tenant Selection. Checkpoint 2.5 ditutup 10 September 2026 —
+akun nonaktif ditolak di lapis autentikasi dengan pesan eksplisit, `EnsureAccountIsActive`
+memutus sesi yang akunnya dimatikan di tengah jalan, regenerasi dan invalidasi sesi terbukti
+lewat test, dan bahasa antarmuka pindah ke berkas `lang/id/` (ADR-0010). Rate limiting tetap
+lima per menit per email + IP.
+
+Checkpoint 2.4 ditutup 9 September 2026 — `AbilityResolver` dengan memoisasi satu request,
+penyambungan ke Gate lewat `Gate::after`, `TenantRoleAssignment` sebagai satu-satunya penulis
+`user_tenant_roles` dan `user_tenant_role_events`, serta test isolasi §8 no. 3, 4, dan 5
+hijau. `MenuBuilder` dipindah ke 2.9.
 
 ---
 
 # 24. Current Project Position
 
 ```text
-Documentation / ADR / PRD          ✓  ADR-0001..0007, PRD 00-13
+Documentation / ADR / PRD          ✓  ADR-0001..0010, PRD 00-13
           ↓
 Context Validation                 ✓  C1-C13 seluruhnya Closed
           ↓
@@ -1458,8 +1463,11 @@ TenantContext (2.3)                ✓  9 September 2026
 RBAC (2.4)                         ✓  9 September 2026
   AbilityResolver · Gate::after · test isolasi §8 no. 3, 4, 5
           ↓
-Authentication (2.5)               ← CURRENT
-  Fortify dengan fitur dibatasi (ADR-0008)
+Authentication (2.5)               ✓  10 September 2026
+  akun nonaktif · session hardening · bahasa Indonesia (ADR-0008, ADR-0010)
+          ↓
+Tenant Selection (2.6)             ← CURRENT
+  SCR-A02 · auto-select satu tenant
           ↓
 Group A+B
 ```
