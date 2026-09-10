@@ -71,6 +71,8 @@ Alur wajib untuk perubahan non-trivial — **jangan lewati tahapan ini**:
 
 Tidak pernah commit/push/merge tanpa persetujuan eksplisit user di tiap tahap review di atas.
 
+**Menjalankan lebih dari satu sesi Claude bersamaan**: seluruh sesi memakai satu working tree, satu `HEAD`, dan satu index yang sama — bukan salinan masing-masing. Aturan giliran git ada di [docs/PARALLEL_SESSIONS.md](docs/PARALLEL_SESSIONS.md); baca sebelum perintah git pertama.
+
 Menemukan konflik antar dokumen: **STOP, laporkan, jangan mengarang aturan** ([docs/ROADMAP.md](docs/ROADMAP.md) §22). Dokumen sumber tidak menjawab sesuatu: **katakan, jangan diisi sendiri.** Commit dipisah per maksud — jangan mencampur perubahan kode dengan format ulang.
 
 ## Environment & Setup
@@ -122,7 +124,8 @@ Berlaku bila sesi ini berjalan dari lingkungan agent, bukan langsung di Windows 
 - **MySQL di container harus MySQL 8, bukan MariaDB.** MariaDB 10.11 menolak `utf8mb4_0900_ai_ci` dengan `Unknown collation`. Pasang `mysql-server-8.0`, dan jalankan dengan `--defaults-file` berisi konfigurasi minimal — berkas `provider_*.cnf` sisa MariaDB di `/etc/mysql/mariadb.conf.d/` membuat `mysqld` gagal start dengan `unknown variable 'provider_bzip2'`.
 - **PHP di container agent 8.4, di Windows 8.3.** Belum pernah menimbulkan beda hasil, tapi ini alasan hasil dari container tidak menggantikan pemeriksaan di Windows. **Jangan menyatakan sesuatu hijau tanpa melihat outputnya.**
 - **Izin hapus berkas diminta sekali per sesi**, lewat aplikasi Claude di Windows. Tanpa itu `.git/index.lock` yang tertinggal tidak dapat dibersihkan dan perintah git berikutnya gagal dengan `cannot lock ref 'HEAD'`. Minta izinnya di awal; menambal dengan `mv` berkas lock ke nama lain hanya jalan keluar darurat.
-- **Tidak ada `gh` CLI dan tidak ada kredensial GitHub di lingkungan agent.** Push dan merge selalu dari Windows. Issue dapat dibuat lewat tautan berisi `?title=&body=`, atau lewat panel browser Claude yang sudah login GitHub.
+- **Tidak ada `gh` CLI dan tidak ada kredensial GitHub di lingkungan agent.** `git push`, `git fetch`, dan `git pull` gagal dengan `could not read Username for 'https://github.com'` — semuanya selalu dari Windows.
+- **Panel browser Claude belum tentu login GitHub.** Catatan lama yang menulis "panel browser Claude yang sudah login GitHub" **usang**; dikoreksi 10 September 2026 setelah panel ternyata membuka halaman `Sign in to GitHub`. Repo ini publik, jadi membaca daftar PR, halaman perbandingan, dan status CI tetap bisa tanpa login. Yang butuh login: membuat issue, membuat PR, dan merge. Agent tidak memasukkan kata sandi ke form mana pun — pemilik proyek yang login lebih dulu di panel itu, baru agent melanjutkan. Alternatif tanpa login: tautan berisi `?title=&body=` untuk issue, dan `/compare/<base>...<head>?expand=1&title=&body=` untuk PR.
 
 Remote: `https://github.com/timotiushadi/claude-inventaris-yakobus.git`, default branch `main` (sebelumnya `master`, diganti nama 9 September 2026).
 
