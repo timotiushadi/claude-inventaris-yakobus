@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslation } from '@/lib/translations';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -16,9 +17,21 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const t = useTranslation();
+
     return (
         <>
-            <Head title="Log in" />
+            <Head title={t('login.title')} />
+
+            {/* Satu panel untuk dua pesan yang sama-sama netral: tautan reset
+                kata sandi sudah dikirim, dan sesi diputus karena akunnya
+                dinonaktifkan. Polanya "Panel penegas" FOUNDATION.md §5 —
+                fondasi tidak memuat warna sukses, jadi tidak ada hijau di sini. */}
+            {status && (
+                <div className="bg-surface flex gap-2 px-3 py-2.5 text-[13px]">
+                    {status}
+                </div>
+            )}
 
             <Form
                 {...store.form()}
@@ -29,7 +42,9 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('login.email_label')}
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -38,21 +53,23 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder={t('login.email_placeholder')}
                                 />
                                 <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
+                                    <Label htmlFor="password">
+                                        {t('login.password_label')}
+                                    </Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
                                             className="ml-auto text-sm"
                                             tabIndex={5}
                                         >
-                                            Forgot your password?
+                                            {t('login.forgot_password')}
                                         </TextLink>
                                     )}
                                 </div>
@@ -62,7 +79,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder={t(
+                                        'login.password_placeholder',
+                                    )}
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -73,7 +92,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="remember"
                                     tabIndex={3}
                                 />
-                                <Label htmlFor="remember">Remember me</Label>
+                                <Label htmlFor="remember">
+                                    {t('login.remember')}
+                                </Label>
                             </div>
 
                             <Button
@@ -84,23 +105,20 @@ export default function Login({ status, canResetPassword }: Props) {
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Log in
+                                {t('login.submit')}
                             </Button>
                         </div>
                     </>
                 )}
             </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
         </>
     );
 }
 
+// Judul dan deskripsi diberikan sebagai kunci, bukan teks jadi: AuthLayout yang
+// menerjemahkannya, karena objek ini dievaluasi saat modul dimuat dan tidak
+// dapat memanggil hook (ADR-0010).
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'login.title',
+    description: 'login.description',
 };
