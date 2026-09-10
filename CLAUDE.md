@@ -30,13 +30,13 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 ## Status Proyek
 
-**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext** serta **2.4 RBAC** sudah selesai.
+**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext**, **2.4 RBAC** serta **2.5 Authentication** sudah selesai.
 
-Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), dan RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`).
+Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
 
-**Checkpoint berjalan: 2.5 Authentication.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
+**Checkpoint berjalan: 2.6 Tenant Selection.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
 
-**Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
+**Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi, bahasa antarmuka Indonesia lewat `lang/`) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
 
 **Utang yang tercatat, bukan terlupa**: kelima test isolasi `docs/architecture/database-schema.md` §8 sudah hijau sejak 2.4, jadi kewajiban pengujian isolasi ADR-0001 terpenuhi. Utang yang masih terbuka — BR-152, ADR-0009, komponen scaffold, AD-01 — ada di catatan handoff terakhir di [docs/handoff/](docs/handoff/).
 
@@ -54,7 +54,10 @@ Yang **sudah disepakati** dan berlaku sekarang:
 - **Setiap penulis `user_tenant_roles` wajib memanggil `AbilityResolver::flush()`** di request yang sama. `TenantRoleAssignment` sudah melakukannya; penulis lain harus ikut.
 - **PHPDoc `@property` lengkap di setiap model**, plus komentar yang menyebut nomor requirement/ADR yang jadi alasannya. Ikuti model yang sudah ada di `app/Models/`.
 - **Komentar dan pesan pengecualian ditulis bahasa Indonesia**; nama kelas, method, variabel, dan pesan commit bahasa Inggris.
-- **Warna di React ambil dari token Design Foundation** (`text-destructive`, bukan `text-red-600`). Sisa scaffold yang belum ikut masih ada — lihat daftar utang di handoff.
+- **Warna di React ambil dari token Design Foundation** (`text-destructive`, bukan `text-red-600`). `input-error.tsx` sudah ikut sejak 2.5; sisa scaffold yang belum ikut ada di daftar utang handoff.
+- **Fondasi desain tidak punya warna sukses.** Pesan netral memakai pola "Panel penegas" `FOUNDATION.md` §5 (`bg-surface`), bukan hijau. Jangan menambahkan warna di luar tiga ramp fondasi.
+- **Teks yang dilihat pengguna ditulis bahasa Indonesia, sumbernya `lang/id/`** ([ADR-0010](docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md)). Jangan menulis teks Indonesia langsung di komponen React. Komponen membacanya lewat `useTranslation()` di `resources/js/lib/translations.ts`; grup `ui` dikirim sebagai prop bersama dari `HandleInertiaRequests`. `lang/id/validation.php` sengaja tidak lengkap — tambahkan terjemahan saat aturannya mulai dipakai.
+- **Judul dan deskripsi layar auth diberikan sebagai kunci teks, bukan teks jadi.** Objek `Page.layout` statis dievaluasi saat modul dimuat dan tidak dapat memanggil hook; `AuthLayout` yang menerjemahkan.
 
 ## Cara Kerja (Workflow)
 
@@ -113,8 +116,12 @@ Registrasi publik tidak ada, jadi database yang baru di-seed tidak punya siapa p
 
 Berlaku bila sesi ini berjalan dari lingkungan agent, bukan langsung di Windows pemilik proyek:
 
-- **PHP tidak tersedia di lingkungan agent.** Migration, model, seeder, dan test dapat *ditulis* dari sana, tapi `php artisan`, `pest`, `pint`, dan `phpstan` hanya jalan di Windows pemilik proyek. Verifikasi adalah langkah bolak-balik: agent menulis, pemilik proyek menjalankan dan menempelkan hasilnya. **Jangan menyatakan sesuatu hijau tanpa melihat outputnya.**
-- **Lingkungan agent tidak dapat menghapus berkas di dalam `.git`.** Git meninggalkan `HEAD.lock` dan `index.lock` yang tidak dapat di-`rm`, dan commit berikutnya gagal dengan `cannot lock ref 'HEAD'`. Jalan keluarnya `mv` berkas itu ke nama lain sebelum tiap perintah git; sisanya dibersihkan dari Windows dengan `del /q .git\*.stale.*` lalu `git gc --prune=now`.
+- **PHP ada di container agent, tidak ada di VM jembatan.** Dikoreksi 10 September 2026; catatan lama yang menulis "PHP tidak tersedia di lingkungan agent" **usang**. Container agent membawa PHP 8.4 dan Node 22, jadi kelima mata rantai pemeriksaan dapat dijalankan di sana. VM jembatan ke Windows hanya punya Node.
+- **Cara memindahkan repo ke container agent.** `tar` sumber + `vendor/` + `public/build/manifest.json` dari Windows (±52 MB terkompresi), ekstrak di container. `composer install` di container **gagal** — unduhan ke `api.github.com` putus di proxy. Menyalin `vendor/` jauh lebih cepat dan lebih setia. Tanpa `public/build/manifest.json`, 7 test scaffold gagal dengan `ViteManifestNotFoundException` dan terlihat seperti kerusakan padahal bukan.
+- **`npm run build` di container butuh cache font.** `fonts.bunny.net` diblokir proxy dengan `403 Forbidden`, dan `laravel-vite-plugin` mengambil CSS font saat build. Salin `node_modules/.cache/laravel-vite-plugin/fonts/` (±250 KB, 14 berkas) dari Windows; plugin membaca cache itu dan tidak menyentuh jaringan.
+- **MySQL di container harus MySQL 8, bukan MariaDB.** MariaDB 10.11 menolak `utf8mb4_0900_ai_ci` dengan `Unknown collation`. Pasang `mysql-server-8.0`, dan jalankan dengan `--defaults-file` berisi konfigurasi minimal — berkas `provider_*.cnf` sisa MariaDB di `/etc/mysql/mariadb.conf.d/` membuat `mysqld` gagal start dengan `unknown variable 'provider_bzip2'`.
+- **PHP di container agent 8.4, di Windows 8.3.** Belum pernah menimbulkan beda hasil, tapi ini alasan hasil dari container tidak menggantikan pemeriksaan di Windows. **Jangan menyatakan sesuatu hijau tanpa melihat outputnya.**
+- **Izin hapus berkas diminta sekali per sesi**, lewat aplikasi Claude di Windows. Tanpa itu `.git/index.lock` yang tertinggal tidak dapat dibersihkan dan perintah git berikutnya gagal dengan `cannot lock ref 'HEAD'`. Minta izinnya di awal; menambal dengan `mv` berkas lock ke nama lain hanya jalan keluar darurat.
 - **Tidak ada `gh` CLI dan tidak ada kredensial GitHub di lingkungan agent.** Push dan merge selalu dari Windows. Issue dapat dibuat lewat tautan berisi `?title=&body=`, atau lewat panel browser Claude yang sudah login GitHub.
 
 Remote: `https://github.com/timotiushadi/claude-inventaris-yakobus.git`, default branch `main` (sebelumnya `master`, diganti nama 9 September 2026).
