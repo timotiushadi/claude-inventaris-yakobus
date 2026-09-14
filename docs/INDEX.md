@@ -69,8 +69,8 @@ Read:
 
 - `docs/design/DESIGN_HISTORY.md`
 - `docs/design/DASHBOARD_BLOCK_MAPPING.md` — pemetaan blok SCR-B01 per role, ratified
-- `requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`
-- `requirement/Fondasi Desain — Sistem Inventaris Aset.pdf`
+- `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`
+- `docs/requirement/Fondasi Desain — Sistem Inventaris Aset.pdf`
 
 Visual foundation is frozen unless explicitly approved otherwise.
 

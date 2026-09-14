@@ -121,6 +121,12 @@ Kerja sesi ini dipecah jadi dua branch dengan maksud terpisah:
 
 Keduanya dicabang dari `main` dan isinya tidak beririsan.
 
+> **Koreksi 13 September 2026 (sesi 2).** Paragraf di bawah sudah tidak berlaku. Kedua branch
+> **sudah ter-push dan ter-merge** ke `main`: `docs/parallel-session-protocol` lewat PR #14
+> (commit `ee875c0`), `audit/uib-sesi-01-instrumen` lewat PR #15 (commit `b915222`).
+> `main` kini `9906abd`. Diperiksa dengan `git log --oneline` dan `git branch -a`, bukan dari
+> catatan. Teks aslinya dipertahankan di bawah sebagai jejak keadaan saat sesi 1 ditutup.
+
 **Push dan merge belum dilakukan.** Lingkungan agent tidak punya kredensial GitHub —
 `git push` gagal dengan `could not read Username for 'https://github.com'`. Push selalu dari
 Windows. Sesudah ter-push, PR dapat dibuka lewat panel browser (pemilik proyek login lebih

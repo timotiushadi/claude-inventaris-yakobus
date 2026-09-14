@@ -152,6 +152,21 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   Yang masih tertinggal: berkas sementara `.git/objects/*/tmp_obj_*` yang juga gagal di-unlink.
   Tidak menyumbat apa pun; dibersihkan `git gc` dari Windows bila mengganggu.
 
+- **Ada gembok kedua: `.git/HEAD.lock`, dan bendera tadi tidak menolongnya.** `git commit`
+  meninggalkannya tiap kali dijalankan, karena commit memang wajib menulis ref sedangkan
+  `--no-optional-locks` hanya berlaku untuk perintah baca. Commit berikutnya mati dengan
+  `cannot lock ref 'HEAD'`. Selama izin hapus belum diberikan, **setiap commit butuh satu
+  `rm -f .git/HEAD.lock` dari Windows sebelum commit berikutnya**. Sesi ini memerlukannya dua
+  kali, untuk dua commit.
+
+  Ringkasnya, tiga keadaan yang berbeda dan jangan tertukar:
+
+  | Perintah | Gembok yang ditinggalkan | Obat |
+  | --- | --- | --- |
+  | `git status`, `git diff`, `git log` | `index.lock` | Jalankan dengan `git --no-optional-locks` — gembok tidak pernah dibuat |
+  | `git add` | tidak ada | Tidak perlu apa-apa; `add` me-rename lock jadi `index` |
+  | `git commit` | `HEAD.lock` | `rm -f .git/HEAD.lock` dari Windows sebelum commit berikutnya |
+
 - **Hapus lock dari Windows pakai perintah yang cocok dengan terminalnya.** Terminal VS Code di
   mesin ini Git Bash, jadi `rm -f .git/index.lock` — bukan `del`, yang milik cmd.exe dan
   menghasilkan `command not found` di Git Bash.
