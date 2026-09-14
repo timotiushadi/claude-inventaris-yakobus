@@ -30,10 +30,28 @@ assert len(ids)==len(set(ids)), 'ID ganda di §5'
 def members(letter):
     return [i for i in ids if i[4]==letter]
 
+ID_ONLY=re.compile(r'^(?:[\s,;`\u00b7]|SCR-[A-N][0-9]{2}(?:\s*[\u2013\u2014-]\s*[A-N]?[0-9]{2})?|seluruh\s+SCR-[A-N])+$')
+
+def id_cells(text):
+    """Hanya sel tabel yang SELURUHNYA berisi daftar ID yang dianggap baris milik layar.
+
+    Penyebutan ID di dalam kalimat — catatan AC-07 di §7, catatan RP di §8, kolom
+    State Khusus di §9.2 — bukan baris milik layar tersebut, jadi tidak dihitung.
+    Sebelum koreksi 15 September 2026 (sesi 3) seluruh teks bagian dipindai apa adanya,
+    sehingga SCR-A06 terbaca eksplisit di §7 dan §9.2 padahal tidak punya baris sendiri.
+    """
+    out=[]
+    for line in text.split('\n'):
+        if not line.lstrip().startswith('|'): continue
+        for cell in line.strip().strip('|').split('|'):
+            c=cell.strip()
+            if c and 'SCR-' in c and ID_ONLY.match(c): out.append(c)
+    return out
+
 def cover(text):
     """kembalikan dict id -> 'E' eksplisit | 'R' rentang | 'G' kolektif"""
     res={}
-    work=text
+    work='\n'.join(id_cells(text))
     # kolektif: "seluruh SCR-X"
     for m in re.finditer(r'seluruh\s+SCR-([A-N])\b',work):
         for i in members(m.group(1)): res.setdefault(i,'G')
@@ -64,6 +82,12 @@ o=[]
 o.append('# UIB_COVERAGE — Matriks Silang Cakupan Layar UI Blueprint')
 o.append('')
 o.append('**Dibuat:** 10 September 2026 · **Sesi:** 1 dari 10 (penyiapan alat ukur) · **Status:** alat ukur, bukan hasil audit')
+o.append('')
+o.append('**Pendeteksi baris dikoreksi 15 September 2026 (sesi 3).** Sebelumnya seluruh teks satu bagian')
+o.append('dipindai apa adanya, sehingga sebuah layar tertandai `✓` walau namanya hanya muncul di dalam')
+o.append('kalimat milik baris lain. Sekarang hanya sel yang **seluruhnya** berisi daftar ID yang dihitung.')
+o.append('Akibatnya `SCR-A06` berubah dari `✓` menjadi `R` di §7 dan menjadi kosong di §9.2 — lihat U-21')
+o.append('pada `docs/design/AUDIT_UIB.md`.')
 o.append('')
 o.append('Sumber tunggal matriks ini: `docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`,')
 o.append('salinan verbatim `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`')
@@ -157,6 +181,7 @@ o.append('- Apakah nama layar konsisten antar bagian (§5 menulis "Ubah Status A
 o.append('- Apakah ada layar yang disebut di §7/§8/§9.2/§10.1 tetapi **tidak ada** di §5.')
 o.append('- Apakah rujukan `R` dan `G` menutup layar yang benar-benar dimaksud penulis.')
 o.append('- Apakah §6 User Flow, §9.3, §10.2, dan §10.3 memuat layar yang tidak terdaftar.')
+o.append('- Penyebutan ID di dalam kalimat (catatan AC di §7, catatan RP di §8, kolom State Khusus di §9.2) — sengaja tidak dihitung sebagai baris milik layar itu.')
 o.append('')
 o.append('Cara membangkitkan ulang, dari akar repo:')
 o.append('')

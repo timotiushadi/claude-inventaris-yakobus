@@ -2,6 +2,12 @@
 
 **Dibuat:** 10 September 2026 · **Sesi:** 1 dari 10 (penyiapan alat ukur) · **Status:** alat ukur, bukan hasil audit
 
+**Pendeteksi baris dikoreksi 15 September 2026 (sesi 3).** Sebelumnya seluruh teks satu bagian
+dipindai apa adanya, sehingga sebuah layar tertandai `✓` walau namanya hanya muncul di dalam
+kalimat milik baris lain. Sekarang hanya sel yang **seluruhnya** berisi daftar ID yang dihitung.
+Akibatnya `SCR-A06` berubah dari `✓` menjadi `R` di §7 dan menjadi kosong di §9.2 — lihat U-21
+pada `docs/design/AUDIT_UIB.md`.
+
 Sumber tunggal matriks ini: `docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`,
 salinan verbatim `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`
 (sha256 `0ca540d22724a8f86a76952d1264059c36167b727b46eb5c4aa29ff924b06331`).
@@ -41,7 +47,7 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-A03` | Tenant Switcher | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-A04` | Profil Pengguna | ✓ | R | ✓ |  | ✓ |
 | `SCR-A05` | Ubah Kata Sandi | ✓ | R | ✓ |  | ✓ |
-| `SCR-A06` | Tanpa Wewenang (403) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A06` | Tanpa Wewenang (403) | ✓ | R | ✓ |  | ✓ |
 | `SCR-A07` | Tidak Ditemukan (404) | ✓ | R | ✓ |  | ✓ |
 
 ### Grup B — Dashboard
@@ -104,7 +110,7 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-F07` | Pinjam Antar Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F08` | Hibah Antar Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F09` | Koreksi Pemindahan | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-F10` | Konfirmasi Pemindahan saat Periode Audit | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-F10` | Konfirmasi Pemindahan saat Periode Audit | ✓ | ✓ | ✓ |  | ✓ |
 
 ### Grup G — Pemeliharaan & Purchase Order
 
@@ -225,9 +231,9 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | Bagian | Eksplisit `✓` | Rentang `R` | Kolektif `G` | Terisi | Kosong (calon temuan) |
 |---|---:|---:|---:|---:|---:|
 | §5 Screen Inventory | 114 | 0 | 0 | 114 | 0 |
-| §7 Akses Role | 99 | 8 | 0 | 107 | 7 |
+| §7 Akses Role | 98 | 9 | 0 | 107 | 7 |
 | §8 Responsif | 94 | 0 | 20 | 114 | 0 |
-| §9.2 State | 75 | 7 | 0 | 82 | 32 |
+| §9.2 State | 73 | 7 | 0 | 80 | 34 |
 | §10.1 Traceability | 102 | 12 | 0 | 114 | 0 |
 
 Total layar di §5: **114**.
@@ -248,9 +254,9 @@ _(tidak ada)_
 
 _(tidak ada)_
 
-**§9.2 State** — 32 calon temuan
+**§9.2 State** — 34 calon temuan
 
-`SCR-A04`, `SCR-A05`, `SCR-A07`, `SCR-C10`, `SCR-E01`, `SCR-E05`, `SCR-E06`, `SCR-E07`, `SCR-F01`, `SCR-F06`, `SCR-G02`, `SCR-G05`, `SCR-G07`, `SCR-G13`, `SCR-I04`, `SCR-I07`, `SCR-I14`, `SCR-I15`, `SCR-J02`, `SCR-J03`, `SCR-J05`, `SCR-L05`, `SCR-L08`, `SCR-L10`, `SCR-L11`, `SCR-L12`, `SCR-L13`, `SCR-L14`, `SCR-L15`, `SCR-M02`, `SCR-M05`, `SCR-N04`
+`SCR-A04`, `SCR-A05`, `SCR-A06`, `SCR-A07`, `SCR-C10`, `SCR-E01`, `SCR-E05`, `SCR-E06`, `SCR-E07`, `SCR-F01`, `SCR-F06`, `SCR-F10`, `SCR-G02`, `SCR-G05`, `SCR-G07`, `SCR-G13`, `SCR-I04`, `SCR-I07`, `SCR-I14`, `SCR-I15`, `SCR-J02`, `SCR-J03`, `SCR-J05`, `SCR-L05`, `SCR-L08`, `SCR-L10`, `SCR-L11`, `SCR-L12`, `SCR-L13`, `SCR-L14`, `SCR-L15`, `SCR-M02`, `SCR-M05`, `SCR-N04`
 
 **§10.1 Traceability** — 0 calon temuan
 
@@ -273,6 +279,7 @@ Yang **tidak** diperiksa matriks ini, dan karena itu tidak boleh disimpulkan dar
 - Apakah ada layar yang disebut di §7/§8/§9.2/§10.1 tetapi **tidak ada** di §5.
 - Apakah rujukan `R` dan `G` menutup layar yang benar-benar dimaksud penulis.
 - Apakah §6 User Flow, §9.3, §10.2, dan §10.3 memuat layar yang tidak terdaftar.
+- Penyebutan ID di dalam kalimat (catatan AC di §7, catatan RP di §8, kolom State Khusus di §9.2) — sengaja tidak dihitung sebagai baris milik layar itu.
 
 Cara membangkitkan ulang, dari akar repo:
 
