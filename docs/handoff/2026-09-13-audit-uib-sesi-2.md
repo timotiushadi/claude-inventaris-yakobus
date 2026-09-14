@@ -138,7 +138,7 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   kini 744 baris dan akan terus tumbuh delapan sesi lagi. Skrip yang dipakai sesi ini berhenti
   dengan pesan galat bila jangkarnya tidak ditemukan tepat satu kali — itu yang menjaga temuan
   sesi sebelumnya tidak terhapus diam-diam.
-- **Pakai `git --no-optional-locks` untuk setiap perintah git yang hanya membaca.** Ini
+- **Pakai `git --no-optional-locks` untuk perintah baca yang sederhana.** Ini
   menyelesaikan masalah `.git/index.lock` yang menyumbat sesi ini berjam-jam, dan sesi 2.5
   sebelumnya. Sebabnya: VM jembatan tidak boleh menghapus berkas di folder ter-mount, sedangkan
   `git status` dan `git diff` membuat lock lalu berusaha meng-`unlink`-nya. Gagal unlink berarti
@@ -163,9 +163,30 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
 
   | Perintah | Gembok yang ditinggalkan | Obat |
   | --- | --- | --- |
-  | `git status`, `git diff`, `git log` | `index.lock` | Jalankan dengan `git --no-optional-locks` — gembok tidak pernah dibuat |
+  | `git status`, `git log`, `git diff` tanpa argumen commit | `index.lock` | Jalankan dengan `git --no-optional-locks` — gembok tidak pernah dibuat |
+  | `git diff <commit>`, `git diff --cached <commit>` | `index.lock` — **tetap tertinggal meski memakai bendera** | Hindari bila bisa. Bendera itu hanya melewati penguncian opsional; perintah ini menyegarkan index, dan penyegaran itu wajib mengunci |
   | `git add` | tidak ada | Tidak perlu apa-apa; `add` me-rename lock jadi `index` |
   | `git commit` | `HEAD.lock` | `rm -f .git/HEAD.lock` dari Windows sebelum commit berikutnya |
+
+  Koreksi 14 September 2026: rumusan pertama butir ini menulis bahwa bendera tersebut menolong
+  "setiap perintah git yang hanya membaca". Itu terlalu luas, dan terbukti salah pada
+  `git diff <commit>` di sesi yang sama. Tabel di atas sudah dibetulkan.
+
+- **`git checkout` dan `git pull` bisa gagal separuh jalan di folder ter-mount, tanpa pesan galat
+  yang jelas.** Keduanya perlu menulis ulang berkas kerja, dan tulis-ulang itu butuh hapus. Yang
+  terjadi di sesi ini: `git checkout main` memindahkan `HEAD` tetapi tidak mengembalikan isi
+  berkas, sehingga tiga berkas terbaca sebagai "modifikasi belum di-commit" padahal isinya justru
+  versi yang benar. `git pull` sesudahnya berhasil di bagian `fetch` — `origin/main` turun ke
+  `f5deae0` — tetapi menolak memindahkan `main` karena melihat modifikasi itu.
+
+  **Obatnya `git reset --mixed origin/main` dari Windows.** Perintah itu memindahkan branch dan
+  index tanpa menyentuh berkas kerja sama sekali; karena isi berkasnya memang sudah sama dengan
+  tujuan, `git status` langsung bersih. **Jangan** memakai `git checkout .` atau
+  `git reset --hard` — keduanya menulis ulang berkas, dan justru itu yang bermasalah di sini.
+
+  Sebelum memakai obat itu, buktikan dulu isinya memang sudah benar:
+  `git --no-optional-locks diff origin/main --stat`. Berkas yang belum terlacak akan terbaca
+  seolah "terhapus" — itu wajar, bukan kehilangan.
 
 - **Hapus lock dari Windows pakai perintah yang cocok dengan terminalnya.** Terminal VS Code di
   mesin ini Git Bash, jadi `rm -f .git/index.lock` — bukan `del`, yang milik cmd.exe dan
