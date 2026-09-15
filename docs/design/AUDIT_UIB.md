@@ -107,7 +107,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-02 | Major | `Sekarang` | Prototipe Grup A+B hilang permanen; Blueprint kini satu-satunya pemegang spesifikasi layar | Seluruh dokumen | 1 | — | `Terbuka` | — |
 | U-03 | Minor | `Nanti` | §11 masih tertuju ke Google Stitch, sasarannya sudah pindah ke Figma | §11 | 1 | — | `Terbuka` | — |
 | U-04 | **Blocking** | `Sekarang` | Pemilihan Tenant simpul wajib di §3, dilompati di §6 UF-01 bila pengguna punya satu tenant; MRD FR-21 tahap 3 tanpa syarat | §3 · §6 | 2 | sesi 7 | `Terbuka` | — |
-| U-05 | Major | `Nanti` | Kolom "Yang TIDAK Boleh Muncul" menyembunyikan layar yang matriks berikan (Admin: sesi audit; Sarpras: penghapusan, master data) | §1 · §7 | 2 | sesi 5, sesi 7 | `Terbuka` | — |
+| U-05 | Major | `Nanti` | Kolom "Yang TIDAK Boleh Muncul" menyembunyikan layar yang matriks berikan (Admin: sesi audit; Sarpras: penghapusan, master data) | §1 · §7 | 2 | sesi 4 dan sesi 5 selesai, sesi 7 | `Terbuka` | — |
 | U-06 | Major | `Sekarang` | "Tugas Saya" tidak ada di §3 maupun shell desktop §4.1, padahal N-05 mengikat dan SCR-B02 in-scope | §3 · §4.1 · §4.2 | 2 | — | `Terbuka` | — |
 | U-07 | Minor | `Sekarang` | Pencarian global hanya di Top Bar desktop; tidak ada di header ponsel maupun simpul §3 | §4.1 · §4.2 | 2 | — | `Terbuka` | — |
 | U-08 | Minor | `Sekarang` | Notifikasi dan Profil muncul dua kali: simpul 13 di §3 dan Top Bar §4.1 | §3 · §4.1 | 2 | — | `Terbuka` | — |
@@ -137,7 +137,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-32 | Minor | `Nanti` | Dasar OCR SCR-C07/C08 (NFR-09) sedang digantung keputusan tertunda ROADMAP §9 4.11, termasuk privasi data invoice yang belum punya aturan | §5 Grup C | 3 | — | `Terbuka` | — |
 | U-33 | Minor | `Nanti` | §4.2 menugaskan tombol SCAN memilah pola nomor aset atau pola URL, tetapi §5 menulis SCR-D01 seolah hanya melayani nomor aset | §5 Grup D · §4.2 | 3 | — | `Terbuka` | — |
 | U-34 | Minor | `Nanti` | Elemen SCR-D02 hanya menyebut pemeriksaan login; pemeriksaan tenant (BR-167) hanya hidup di §9.2 | §5 Grup D | 3 | — | `Terbuka` | — |
-| U-35 | Major | `Nanti` | SCR-E01 memuat kolom "tenant pemilik" tanpa menyatakan daftarnya disaring ke tenant aktif; deret kode Lokasi Utama global lintas tenant (K-01, K-02, N-03, BR-167) | §5 Grup E | 4 | sesi 5 | `Terbuka` | — |
+| U-35 | Major | `Nanti` | SCR-E01 memuat kolom "tenant pemilik" tanpa menyatakan daftarnya disaring ke tenant aktif; deret kode Lokasi Utama global lintas tenant (K-01, K-02, N-03, BR-167) | §5 Grup E | 4 | sesi 5 selesai | `Terbuka` | — |
 | U-36 | Major | `Nanti` | SCR-E04 tidak punya field kode dua digit sub-lokasi, padahal FR-04 memakainya pada Nomor Ruangan dan BR-162 menuntut penomoran berjarak | §5 Grup E | 4 | — | `Terbuka` | — |
 | U-37 | Minor | `Nanti` | SCR-E03 dan SCR-D02 menampilkan ruangan beserta asetnya dengan susunan aksi berbeda, tanpa pembagian peran tertulis | §5 Grup E · §5 Grup D | 4 | — | `Terbuka` | — |
 | U-38 | Major | `Nanti` | Sembilan layar tanpa baris §9.2: E01, E05, E07, F06, F10, G02, G05, G07, G13 | §9.2 | 4 | sesi 7 | `Terbuka` | — |
@@ -145,8 +145,8 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-40 | Major | `Nanti` | §7 memberi Sarpras dan Romo `—` pada SCR-F08, padahal Section 8 dan BR-154 menjadikan keduanya penandatangan BA Hibah; AC-03 tidak menyebut F08 | §7 · §5 Grup F | 4 | sesi 7 | `Terbuka` | — |
 | U-41 | Minor | `Nanti` | SCR-F08 tidak menyebut kolom tanda tangan BA Hibah (BR-154), padahal SCR-G07, SCR-G12, dan SCR-J03 menyebutkannya | §5 Grup F | 4 | — | `Terbuka` | — |
 | U-42 | Major | `Sekarang` | Buku Perpindahan Antar Tenant dan status Tertahan yang wajib tampil di dashboard kedua tenant (BR-175, DD-50) tidak punya layar maupun blok | §5 Grup F · §5 Grup B · §3 | 4 | sesi 3 selesai, sesi 6 | `Terbuka` | Bentuknya diputuskan 15 September 2026 — layar sendiri di Grup F + blok SCR-B01 sendiri. Belum ditutup: kalimat pendamai K-01/BR-175 di PRD-05, dan U-23 sebagai prasyarat |
-| U-43 | Major | `Nanti` | SCR-F07 memisahkan "tenant tujuan" dari Peminjam, bertentangan dengan BR-155; siklus pinjam antar tenant tidak ditutup SCR-F05 maupun SCR-F06 | §5 Grup F | 4 | — | `Terbuka` | — |
-| U-44 | Major | `Nanti` | Pengecualian mutlak BR-165 — `mengunci_transaksi` tidak pernah memblokir penghapusan maupun hibah — tidak muncul di Grup F maupun pola ST-P4 | §5 Grup F · §9.1 | 4 | sesi 5, sesi 7 | `Terbuka` | — |
+| U-43 | Major | `Nanti` | SCR-F07 memisahkan "tenant tujuan" dari Peminjam, bertentangan dengan BR-155; siklus pinjam antar tenant tidak ditutup SCR-F05 maupun SCR-F06 | §5 Grup F | 4 | sesi 5 selesai | `Terbuka` | — |
+| U-44 | Major | `Nanti` | Pengecualian mutlak BR-165 — `mengunci_transaksi` tidak pernah memblokir penghapusan maupun hibah — tidak muncul di Grup F maupun pola ST-P4 | §5 Grup F · §9.1 | 4 | sesi 5 selesai, sesi 7 | `Terbuka` | — |
 | U-45 | Major | `Nanti` | SCR-F10 ditandai Desktop-first, padahal satu-satunya jalan masuknya SCR-F02 dan SCR-F03 yang Mobile-first; barisnya di §9.2 juga kosong | §8 · §9.2 · §5 Grup F | 4 | sesi 7 | `Terbuka` | — |
 | U-46 | Minor | `Nanti` | `docs/ROADMAP.md` §5.2 menulis Pemindahan Massal "same destination", bertentangan dengan BR-136, FR-10, dan SCR-F03 | `ROADMAP.md` | 4 | — | `Terbuka` | — |
 | U-47 | Major | `Nanti` | Tiga dari enam status PO tidak punya layar yang menyatakan perpindahannya: Dalam Pengerjaan, Selesai, Dibatalkan — sementara §10.2 mengklaim "Penuh" | §5 Grup G · §10.2 | 4 | sesi 7 | `Terbuka` | — |
@@ -158,17 +158,31 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-53 | Minor | `Nanti` | Status pembayaran PO tidak pernah dienumerasi di MRD, PRD, maupun Blueprint, padahal dipakai sebagai kolom dan filter SCR-G03 | §5 Grup G · §9.2 | 4 | — | `Terbuka` | — |
 | U-54 | Major | `Nanti` | Satu baris kolektif ST-P7 untuk tujuh layar Grup H: tidak ada state kamera bagi SCR-H03, tidak ada bentuk halaman terminal bagi SCR-H07 | §9.2 · §9.1 | 4 | sesi 7 | `Terbuka` | — |
 | U-55 | Minor | `Nanti` | SCR-H03 tidak menyatakan perilaku bila yang terbaca bukan QR aset, padahal K-05 mengenal dua objek QR dan Portal Vendor tidak punya §4.2 | §5 Grup H | 4 | — | `Terbuka` | — |
+| U-56 | Major | `Nanti` | SCR-I05 bertentangan dengan dirinya sendiri: §5 menaruh aset dipinjamkan di luar daftar pengecualian sebagai wajib ditandai, §9.2 memasukkannya ke dalam (BR-147) | §5 Grup I · §9.2 · §6 | 5 | sesi 7 | `Terbuka` | — |
+| U-57 | Major | `Nanti` | Skenario keenam FR-16 "barang fisik ada namun tidak terdaftar" tidak punya layar; urutan wajib skenario kelima juga tidak; §10.2 tetap mengklaim "Penuh — enam skenario" | §5 Grup I · §10.2 | 5 | sesi 7 | `Terbuka` | Bentuknya diputuskan 15 September 2026 (D-7): layar sendiri di Grup I untuk barang tak terdaftar, dan tombol Ubah Status dikunci sampai temuan tercatat. Jumlah layar naik 115 → 116 |
+| U-58 | Major | `Sekarang` | §7 memberi Auditor `✓` pada SCR-I01, I03, dan I14 yang elemennya memuat Buka Periode Baru, Tutup Periode, dan area unggah — aksi yang AC-04 dan Section 8 tidak berikan; legenda ✓, S-01, dan K-04 tidak dapat berlaku sekaligus | §7 · §5 Grup I · §9.3 | 5 | sesi 7 | `Terbuka` | Diputuskan 15 September 2026 (D-8): `✓` berarti layar dirender dengan tombol disaring per kapabilitas; legenda §7 diperbaiki, S-01 tetap berlaku |
+| U-59 | Minor | `Nanti` | Penggabungan otomatis temuan bertentangan (BR-84, NFR-12) hanya hidup di §10.3; elemen §5 SCR-I11 dan SCR-I15 serta §9.2 tidak menyebutnya | §5 Grup I · §10.3 | 5 | sesi 7 | `Terbuka` | — |
+| U-60 | Major | `Nanti` | Hibah keluar organisasi tidak punya requirement, PRD, maupun layar; MRD tidak pernah menyatakan FR-09 Hibah sama atau beda dengan FR-10 Hibah Antar Tenant; judul Grup J menjanjikannya dan §10.2 mengklaim FR-09 "Penuh" | §5 Grup J · §10.2 · `ROADMAP.md` | 5 | sesi 7 | `Ditunda` | Ditunda 15 September 2026 (D-6): hibah keluar organisasi masuk versi berikutnya; versi sekarang dikerjakan dari MRD dan PRD apa adanya. Dua cacat Blueprint-nya tidak ikut ditunda — judul Grup J dan klaim cakupan §10.2 dibetulkan sesi 8 |
+| U-61 | Major | `Nanti` | Section 8 tidak punya baris wewenang untuk menjalankan penyusutan tahunan; §7 tetap menetapkan SCR-K03 Admin `✓` dan Bendahara `L` tanpa dasar | §7 · §5 Grup K | 5 | sesi 7 | `Terbuka` | Diputuskan 15 September 2026 (D-9): penyusutan tahunan jadi pekerjaan terjadwal, dengan tombol Jalankan manual sebagai cadangan. Wewenang tombolnya masih perlu ditulis di PRD-08 |
+| U-62 | Major | `Nanti` | AC-06 menunjuk SCR-L12 dan SCR-K01 sebagai tempat Bendahara melihat Penanda Review Kelompok Pajak; elemen kedua layar tidak memuatnya, dan kewajiban review BR-156 tidak punya layar mana pun | §5 Grup K · §5 Grup L · §7 | 5 | sesi 7 | `Terbuka` | Diputuskan 15 September 2026 (D-10): penanda review tampil baca-saja pada SCR-L12 dan SCR-K01 sesuai bunyi AC-06; yang menyalakannya tetap Admin. Matriks kewenangan tidak berubah |
+| U-63 | Major | `Nanti` | Layar master Grup L tidak menyatakan mana yang seragam lintas tenant; SCR-L01 menampilkan L1/L2 bersama dan L3 bertenant sebagai satu pohon (K-01, BR-10, DD-51) | §5 Grup L | 5 | — | `Terbuka` | Diputuskan 15 September 2026 (D-11 dan D-12): panel penegas di tiap layar master + penanda jangkauan per simpul pada pohon kategori; angka pemakaian tampil per tenant beserta gabungannya, dan K-01 memerlukan pengecualian tertulis |
+| U-64 | Major | `Nanti` | SCR-L10 tidak menyatakan penyaringan donatur BR-151 (SY melihat seluruhnya, Stasi/Kapel hanya donaturnya), padahal §10.1 menelusurinya ke BR-151 dan SCR-L09 menyatakan BR-152 di tiga tempat | §5 Grup L | 5 | — | `Terbuka` | — |
+| U-65 | Minor | `Nanti` | SCR-K04 tidak punya tempat untuk jejak pelaku dan waktu tiap pelaksanaan (BR-172 e) maupun prasyarat penanda asal nilai; §10.1 tidak menyebut DD-49 | §5 Grup K · §10.1 | 5 | sesi 7 | `Terbuka` | — |
+| U-66 | Minor | `Nanti` | §10.2 menulis FR-18 "Penuh — seluruh 12 butir"; FR-18 hanya punya sebelas butir | §10.2 | 5 | sesi 7, sesi 3 selesai | `Terbuka` | — |
+| U-67 | Major | `Nanti` | Tiga belas layar tanpa baris §9.2: I04, I07, I15, J02, J05, L05, L08, L10, L11, L12, L13, L14, L15 | §9.2 | 5 | sesi 7 | `Terbuka` | — |
+| U-68 | Major | `Nanti` | SCR-I14 dan SCR-J03 layar dokumen K-09 tanpa baris §9.2, sehingga kunci ST-P5 "unggah terkunci sebelum dicetak" kehilangan sisi penerbitnya | §9.2 · §9.1 | 5 | sesi 7 | `Terbuka` | — |
+| U-69 | Minor | `Nanti` | §10.1 mengosongkan kolom BR/NFR pada SCR-I07, I08, I10, dan L11 padahal BR-89, BR-90, BR-22, BR-78, dan BR-148 mengikat keempatnya | §10.1 | 5 | sesi 7 | `Terbuka` | — |
 
 ### Rekapitulasi
 
 | Tingkat | Terbuka | Dalam Tinjauan | Ditunda | Ditutup | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Blocking | 1 | 0 | 0 | 0 | 0 | 1 |
-| Major | 27 | 0 | 0 | 0 | 0 | 27 |
-| Minor | 26 | 0 | 0 | 1 | 0 | 27 |
-| **Total** | **54** | **0** | **0** | **1** | **0** | **55** |
+| Major | 36 | 0 | 1 | 0 | 0 | 37 |
+| Minor | 30 | 0 | 0 | 1 | 0 | 31 |
+| **Total** | **67** | **0** | **1** | **1** | **0** | **69** |
 
-Menurut Urgensi Fase: `Sekarang` 19 · `Nanti` 36. Satu di antaranya (U-21) sudah `Ditutup`.
+Menurut Urgensi Fase: `Sekarang` 20 · `Nanti` 49. Satu sudah `Ditutup` (U-21) dan satu `Ditunda` (U-60).
 
 ---
 
@@ -183,7 +197,7 @@ Sesi 1–8 mengerjakan dokumen; sesi 9–10 mengerjakan Figma.
 | 2 | §0–§4 — batasan K-01…K-10, persona, IA, navigasi global | Selesai | U-04 s/d U-17 |
 | 3 | Grup A, B, C, D — 27 layar | Selesai | U-18 s/d U-34 |
 | 4 | Grup E, F, G, H — 38 layar | Selesai | U-35 s/d U-55 |
-| 5 | Grup I, J, K, L — 40 layar | Belum mulai | — |
+| 5 | Grup I, J, K, L — 40 layar | Selesai | U-56 s/d U-69 |
 | 6 | Grup M, N — 9 layar + lubang riwayat akun | Belum mulai | — |
 | 7 | §6–§10 sebagai satu kesatuan | Belum mulai | — |
 | 8 | Tulis Blueprint v2.0 utuh + §11 untuk Figma | Belum mulai | — |
@@ -358,7 +372,7 @@ Apakah pengguna yang hanya punya satu tenant tetap melewati SCR-A02, atau langsu
 
 ### U-05 — Kolom "Yang TIDAK Boleh Muncul" bertentangan dengan matriks kewenangan
 
-**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 2 · **Status:** `Terbuka` · **Lintas-seksi:** §1 ↔ §7 (sesi 7), Grup I/J/L (sesi 5)
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 2 · **Status:** `Terbuka` · **Lintas-seksi:** §1 ↔ §7 (sesi 7), Grup G/I/J/L (sesi 4 dan sesi 5 selesai)
 
 **Sumber**
 
@@ -398,6 +412,25 @@ Sisi Sarpras pada Grup G diperiksa. §1 P-03 melarang "sesi kerja vendor" dan "p
 Menurut AC-07, `L` tetap berarti layar dirender. Jadi layar yang isinya hasil sesi kerja vendor dirender bagi persona yang §1 nyatakan tidak boleh melihat sesi kerja vendor.
 
 Pola yang sama dengan Admin pada sesi audit: kolom persona menyembunyikan, matriks merender. Sisi penghapusan dan master data tetap jatah sesi 5.
+
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Sisi penghapusan dan master data diperiksa. §1 P-03 melarang keduanya muncul bagi Sarpras; §7 merender keenam belasnya:
+
+| Layar | Sarpras di §7 | Yang §1 larang |
+|---|---|---|
+| SCR-J03 Cetak BA Penghapusan | `✓` | "penghapusan" |
+| SCR-J05 Penggantian Aset | `✓` | "penghapusan" |
+| SCR-J06 Pelepasan Komponen Tipe B | `✓` | "penghapusan" |
+| SCR-J02 Daftar Proses Penghapusan | `L` | "penghapusan" |
+| SCR-L01, L07, L09, L10, L11, L12 | `L` | "master data" |
+| SCR-I01, I03, I11, I14 | `L` | "periode audit" |
+
+Yang menentukan: MRD Section 8 memihak §7, bukan §1. Dua barisnya memberi Sarpras `✓` — "Tanda tangan BA Penghapusan" dan "Penggantian aset" — dan BR-26 menjadikan Sie Sarpras salah satu dari empat penandatangan wajib BA Penghapusan. Jadi §1 melarang persona melihat dokumen yang ia sendiri wajib tandatangani.
+
+Untuk master data, larangannya ditulis polos: "master data", tanpa kata "kelola". Bandingkan §1 P-02 Inventaris, yang menulis "kelola master Mitra/Donatur" — rumusan yang `L` masih dapat penuhi karena `L` hanya baca. Rumusan P-03 tidak menyediakan celah itu.
+
+Dengan ini ketiga sisi U-05 sudah punya buktinya: Grup G (sesi 4), penghapusan dan master data (sesi 5). Sisi Admin pada sesi audit tetap jatah sesi 7.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -680,6 +713,35 @@ Seluruhnya kalimat yang dilihat pengguna, dan seluruhnya ditulis sebagai teks ja
 
 Portal Vendor menambah satu pertanyaan yang belum pernah muncul di grup mana pun sebelumnya: vendor adalah pihak ketiga tanpa akun, sedangkan ADR-0010 menetapkan bahasa antarmuka Indonesia lewat `lang/id/` untuk pengguna sistem. Apakah Portal Vendor memakai berkas bahasa yang sama belum dinyatakan di dokumen mana pun — dan jawabannya menentukan apakah `lang/id/` perlu grup teks tersendiri yang dikirim ke halaman tanpa sesi pengguna.
 
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Grup I–L menambah dua puluh teks antarmuka berbahasa Indonesia yang ditulis sebagai teks jadi di §5, bukan sebagai kunci `lang/id/`:
+
+| Layar | Teks |
+|---|---|
+| SCR-I02 | "Ruangan tertentu boleh dikecualikan" |
+| SCR-I05 | "N dari M aset ter-scan" |
+| SCR-I09 | "Penandaan dilakukan manual — sistem tidak menandai otomatis" |
+| SCR-I11 | Label sumber "Stock Opname" |
+| SCR-I12 | "Temuan tidak hilang otomatis walaupun aset terkait sudah diproses" |
+| SCR-I15 | "Lokasi tetap di ruangan lama sampai ada pemindahan resmi" |
+| SCR-J01 | "Aset tetap disusutkan selama proses BA berjalan" |
+| SCR-J05 | "Aset lama menjadi Nonaktif (Diganti) dan tertaut ke aset baru" |
+| SCR-J06 | "Status komponen menjadi Dihapus, jumlah per biji berkurang, TANPA Berita Acara" |
+| SCR-K02 | "Riwayat tidak pernah ditimpa" |
+| SCR-K04 | "Aset dengan nilai yang sudah diubah manual akan dilewati" · "Bendahara akan diberi tahu" |
+| SCR-L02 | "Kode kategori dipakai pada nomor aset dan tidak boleh diubah setelah terpakai" |
+| SCR-L03 | "Kosongkan untuk mewarisi nilai Kategori Induk" · rantai "aset > sub-kategori > kategori induk" |
+| SCR-L05 | "Definisi Sub-kategori mengungguli definisi Kategori Induk" |
+| SCR-L06 | "Satuan Hitung dipilih dari daftar ini, tidak diketik bebas" |
+| SCR-L07 | "Sedang dalam PO, sedang dipinjamkan, dan draft BUKAN status" |
+| SCR-L09 | "Hanya Mitra berperan Vendor yang memperoleh sesi kerja dan token" · "Master Mitra dikelola Admin tenant SY" |
+| SCR-L10 | "Donasi anonim diperbolehkan — pengisian donatur pada aset boleh dikosongkan" |
+| SCR-L13 | "Sistem memberi peringatan, bukan larangan" |
+| SCR-L15 | "Kode bersifat global lintas tenant, memakai kelipatan sepuluh" |
+
+Sebagian di antaranya panjang dan memuat nama status yang juga berasal dari master data — "Nonaktif (Diganti)", "Dihapus" — sehingga pertanyaan ADR-0010 bertambah satu lapis: nama status bawaan disemai ke basis data, sedangkan kalimat penegas yang menyebutnya tinggal di `lang/id/`. Keduanya wajib tetap sejalan.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Apakah dokumen hasil audit menambah satu batasan baru untuk bahasa antarmuka — nomor baru, K-01 s/d K-10 tetap identik — atau cukup satu catatan di §0 yang menunjuk ADR-0010. Penulisannya sesi 8.
@@ -799,6 +861,14 @@ Apakah Lupa Kata Sandi dan Atur Ulang Kata Sandi diberi ID baru di Grup A — da
 Dua dari tiga kewenangan tambahan v6.0 tercermin — ubah status saat audit ada di §2 P-07 no. 5, scan QR ada di no. 2. Yang ketiga tidak. §7 memberi Auditor SCR-I14 ✓, jadi Blueprint tidak salah soal wewenangnya; yang kurang adalah gambaran personanya.
 
 Akibat praktisnya kecil tetapi searah dengan U-05: persona dipakai untuk menentukan apa yang muncul, dan persona Auditor tidak menyebut dokumen cetak sama sekali, padahal ia menandatangani satu. P-07 juga satu-satunya persona berperangkat "Ponsel (dominan)" yang punya kewajiban dokumen — dan §8 menaruh SCR-I14 di Desktop-first.
+
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Sisi layarnya diperiksa dan memihak MRD, bukan persona. §7 memberi Auditor `✓` pada SCR-I14 BA Rekap Audit, dan elemen §5 SCR-I14 memuat "kolom TTD Auditor, Inventaris, Romo" — jadi Blueprint memang membangun layar tempat Auditor menandatangani, persis seperti BR-94 baris 813 dan Section 8 baris "Tanda tangan BA Rekap Audit" (Inventaris ✓, Romo ✓, Auditor ✓).
+
+Yang tetap tidak menyebutnya: §1 P-07, yang kolom Kebutuhan UI Utamanya hanya menulis "Alur scan berulang yang cepat, penghitung progres, kemampuan menggantung sesi"; dan §2 P-07, yang enam tugas utamanya berhenti di SCR-I10 Tutup Sesi. Dokumen siap cetak tidak muncul pada keduanya, padahal §2 P-06 Romo menuliskannya untuk persona lain dengan rumusan "Membuka & mencetak dokumen yang perlu ditandatangani (PO, BA Penghapusan, BA Rekap Audit, BA Hibah)".
+
+Jadi kekurangannya bukan di layar maupun di matriks — hanya di persona dan daftar tugas. Bentuk pertanyaannya tidak berubah.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -1148,6 +1218,14 @@ Karena basisnya tidak punya tempat di SCR-C15, angka di SCR-G01 tidak dapat dite
 
 SCR-G01 sendiri tidak memerlukan field basis — ia hanya membaca. Yang kurang tetap di SCR-C15. Dicatat di sini sebagai bukti bahwa akibat U-26 tidak berhenti di Grup C, dan bahwa satu keputusan yang sama menutup ketiganya.
 
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Akibatnya sampai ke layar yang memverifikasi. SCR-I07 Verifikasi Item Anak Tipe A menyediakan "penanda tenggat lewat" — penanda yang hanya dapat dihitung setelah tenggat berikutnya diketahui, dan tenggat berikutnya justru yang BR-35 tetapkan lewat dua basis: Basis Tenggat (tenggat lama + interval) atau Basis Tanggal (tanggal penuntasan aktual + interval).
+
+Basis itu hilang dari SCR-C12 tempat ia seharusnya dipilih, jadi SCR-I07 memverifikasi angka yang tidak punya asal. §10.1 memperkuatnya: baris SCR-I07 mengisi kolom BR/NFR dengan `—`, sehingga BR-35 maupun BR-89 tidak tercatat mengikatnya (lihat U-69).
+
+PRD-09 BR-89 menuntut dua hal diperiksa — "cek keberadaan dokumen fisik & status tenggat (lewat/tidak). Penyimpangan salah satunya = temuan". Elemen SCR-I07 memuat keduanya. Yang tidak ada hanyalah dasar perhitungan tenggatnya.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Tidak ada yang perlu diputuskan soal aturannya — MRD dan PRD sudah menetapkannya. Yang perlu diputuskan hanya bentuknya di layar, dan penulisannya sesi 8: menambahkan field basis ke elemen SCR-C12 dan SCR-C15.
@@ -1180,6 +1258,12 @@ Tidak ada yang perlu diputuskan soal aturannya — MRD dan PRD sudah menetapkann
 Tombol Ubah Status ada, kewajiban mencatat perubahannya ada, tempat membacanya tidak. Pola yang sama dengan U-15: sebuah aturan mewajibkan sesuatu yang tidak punya ID layar, sehingga ia tidak muncul di matriks cakupan, tidak punya baris §7, §8, §9.2, maupun §10.1.
 
 Dampaknya bukan kosmetik. BR-68 menuntun komponen rusak permanen ke status "Dihapus", dan jumlah per biji berkurang karenanya — angka yang berubah tanpa jejak yang dapat dibaca petugas adalah persis keadaan sistem lama yang hendak ditinggalkan.
+
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Grup J menambah satu tempat lagi yang seharusnya menerbitkan riwayat itu. SCR-J06 Pelepasan Komponen Tipe B mengubah status komponen menjadi "Dihapus" — elemennya menulis "Status komponen menjadi Dihapus, jumlah per biji berkurang, TANPA Berita Acara" — dan BR-65 mewajibkan perubahan status Item Anak Tipe B tercatat append-only, mengikuti aturan yang sama dengan aset (BR-21).
+
+§10.1 SCR-J06 menyebut BR-68 dan BR-74, tidak BR-65. Jadi dua layar kini mengubah status komponen — SCR-C13 dan SCR-J06 — dan tidak satu pun punya tempat untuk menampilkan riwayatnya, tidak ada tab pada SCR-C03, dan S-04 tetap tidak menyebutnya.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -1274,6 +1358,20 @@ Tidak ada aturan baru yang perlu diputuskan; BR-157 sudah menetapkannya. Sesi 8 
 **Akibat**
 
 Tiga dokumen melarang dua tombol, satu dokumen melarang satu tombol — dan yang melarang paling sedikit justru yang paling dekat dengan orang yang membangun layarnya. Pembangun yang membaca §5 saja akan meloloskan tombol ubah.
+
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Layar S-04 keempat, SCR-K02 Riwayat Penyusutan Aset, lebih longgar lagi daripada SCR-C14. Elemen §5-nya tidak menyebut tombol sama sekali — yang ada hanya penegasan isi, "Riwayat tidak pernah ditimpa" — sedangkan SCR-C14 setidaknya menulis "tanpa tombol hapus".
+
+Tiga bagian lain menyatakannya lengkap:
+
+| Tempat | Yang tertulis |
+|---|---|
+| §9.2 SCR-K02 | "Disabled mutlak: tidak ada tombol ubah/hapus" |
+| §9.3 S-04 | "Screen append-only (SCR-C14, SCR-E06, SCR-F01, SCR-K02) tidak boleh memiliki tombol ubah maupun hapus dalam keadaan apa pun" |
+| §10.3 NFR-13 | "Tidak ada tombol ubah/hapus pada riwayat penyusutan — SCR-K02" |
+
+Dengan ini keempat layar S-04 sudah terperiksa: SCR-C14 (sesi 3), SCR-E06 dan SCR-F01 (sesi 4), SCR-K02 (sesi 5). Keempatnya kendur di §5 dengan derajat berbeda, dan satu keputusan — menyamakan bunyi §5 dengan S-04 — menutup keempatnya sekaligus.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -1416,7 +1514,7 @@ Tidak ada. Sesi 8 menaikkan pemeriksaan tenant ke elemen SCR-D02, sejajar dengan
 
 ### U-35 — SCR-E01 menampilkan pemilik tenant pada daftar yang lingkupnya tidak dinyatakan
 
-**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka` · **Lintas-seksi:** SCR-L15 Master Lokasi Utama (sesi 5)
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka` · **Lintas-seksi:** SCR-L15 Master Lokasi Utama (sesi 5 selesai)
 
 **Sumber**
 
@@ -1445,6 +1543,24 @@ Kolom "tenant pemilik" hanya punya arti bila daftarnya memuat lebih dari satu te
 Kode 99 memperumitnya. MRD memberinya pemilik "semua", jadi satu baris memang dimiliki tiga tenant sekaligus; Blueprint tidak menyatakan bagaimana jumlah ruangan dan jumlah aset pada baris itu dihitung.
 
 Ini bukan soal gaya tabel. Tanpa keputusan, pembangun SCR-E01 harus memilih sendiri di antara dua bacaan, dan memilih diam-diam berarti mengarang aturan (`docs/ROADMAP.md` §22).
+
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Sisi Grup L diperiksa, dan pembagian peran kedua layar itu memang tidak pernah dinyatakan.
+
+| Hal | SCR-E01 Daftar Lokasi Utama | SCR-L15 Master Lokasi Utama |
+|---|---|---|
+| Tujuan di §5 | "Menelusuri lokasi utama" | "Mengelola pengelompokan lokasi" |
+| §7 | Admin `✓`, enam role lain `L` | Admin `✓`, enam role lain `—` |
+| Lingkup daftar | Tidak dinyatakan | "Kode bersifat global lintas tenant, memakai kelipatan sepuluh" |
+| Simpul §3 | 4.1 Lokasi Utama, di bawah LOKASI & RUANGAN | **Tidak ada** |
+| §9.2 | Tidak punya baris (U-38) | Tidak punya baris (U-67) |
+
+Tiga hal baru yang terbukti di sini:
+
+1. **SCR-L15 tidak punya simpul navigasi.** Simpul 11 MASTER DATA di §3 mendaftar Kategori, Custom Field, Satuan Hitung, Status Aset, Alasan Pemindahan, Mitra, Donatur, Peminjam, Kelompok Pajak, Kata Kunci, dan Divisi Pengelola — tidak Lokasi Utama. Satu-satunya simpulnya, 4.1, adalah milik SCR-E01. Jadi layar kelola tidak punya jalan masuk, dan layar telusur yang punya.
+2. **Keduanya memberi Admin `✓`.** Bila SCR-L15 layar kelola, SCR-E01 seharusnya `L` bagi Admin juga. Sebagaimana tertulis, Admin dapat mengelola di dua tempat.
+3. **Yang menjawab pertanyaan U-35 justru SCR-L15, bukan SCR-E01.** Sifat global lintas tenant dinyatakan di layar yang tidak terlihat siapa pun kecuali Admin, dan tidak dinyatakan di layar yang enam role lain lihat.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -1635,6 +1751,18 @@ Bacaan yang tidak mengarang aturan sudah tersedia: `docs/INDEX.md` § Source of 
 
 Satu hal yang memengaruhi bentuk itu: SCR-F08 memuat dua hal sekaligus. Langkah 1–3 adalah wizard pemindahan kepemilikan; langkah 4–5 adalah dokumen cetak dan unggah. Kewenangan keduanya tidak sama, dan Grup J sudah punya preseden pemisahannya — SCR-J01 mencatat penghapusan, SCR-J03 mencetak BA-nya sebagai layar tersendiri dengan kolom kewenangan berbeda.
 
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Grup J menyediakan pembanding yang menunjukkan SCR-F08 memang penyimpangan, bukan pola. SCR-J03 Cetak BA Penghapusan memikul kewajiban sejenis — BR-26 menuntut empat penandatangan: Pelaksana, Inventaris, Sie Sarpras, Romo — dan di sana §7 merender layarnya bagi seluruh penandatangan:
+
+| Layar | Penandatangan menurut MRD | Nilai §7 bagi mereka | AC-03 menyebutnya? |
+|---|---|---|---|
+| SCR-J03 BA Penghapusan | Inventaris, Sarpras, Romo (Section 8) | Inventaris `✓`, Sarpras `✓`, Romo `✓` | Ya |
+| SCR-I14 BA Rekap Audit | Inventaris, Romo, Auditor (Section 8, BR-94) | Inventaris `✓`, Romo `✓`, Auditor `✓` | Ya |
+| **SCR-F08 BA Hibah** | **Inventaris, Sarpras, Romo (BR-154)** | **Inventaris `✓`, Sarpras `—`, Romo `—`** | **Tidak** |
+
+Dua dari tiga dokumen BA memperlakukan penandatangannya secara konsisten, dan keduanya disebut AC-03. Hanya SCR-F08 yang tidak, pada kedua hal sekaligus. Itu memperkuat bacaan bahwa yang keliru §7 dan AC-03 pada baris F08, bukan aturan penandatangannya.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Apakah AC-03 diperluas memuat SCR-F08 — kolom Sarpras dan Romo menjadi ✓ dalam arti "membuka & mencetak" — atau langkah dokumen SCR-F08 dipecah menjadi layar tersendiri mengikuti pola SCR-J01 dan SCR-J03.
@@ -1729,7 +1857,7 @@ Keputusan (a) menambah satu layar. Jumlah screen naik dari 114 menjadi 115, dan 
 
 ### U-43 — SCR-F07 memisahkan tenant tujuan dari Peminjam, dan siklus pinjamnya tidak punya penutup
 
-**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka`
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka` · **Lintas-seksi:** SCR-L11 Master Peminjam (sesi 5 selesai)
 
 **Sumber**
 
@@ -1757,6 +1885,14 @@ Dua hal, dan keduanya menyentuh bentuk layar.
 
 Bila bacaan BR-155 diikuti, penutupnya sebenarnya gratis: peminjaman antar tenant adalah baris peminjaman biasa, jadi SCR-F05 dan SCR-F06 sudah melayaninya tanpa layar tambahan. Yang kurang hanya kalimat yang menyatakannya.
 
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Sisi Master Peminjam diperiksa. SCR-L11 menulis "Tabel: nama, instansi/paroki asal, nomor telepon, alamat — seluruhnya wajib", yang menyalin BR-148 baris 520 tepat. Yang tidak disalin: konvensi yang BR-155 baris 526 tetapkan — "Tenant tujuan dicatat sebagai entry Master Peminjam dengan format Instansi 'Internal — Tenant [Kode]'".
+
+Jadi kedua ujung mekanisme BR-155 sama-sama diam. SCR-F07 memisahkan "tenant tujuan" dari Peminjam seolah dua hal berbeda, dan SCR-L11 tidak menyediakan bentuk entri yang mendamaikannya. Satu keputusan — apakah SCR-F07 memakai Master Peminjam sesuai BR-155 — menutup keduanya; dua nomor akan menulis temuan yang sama dengan kata lain.
+
+§10.1 memperkuatnya sekali lagi: baris SCR-L11 mengisi kolom BR/NFR dengan `—`, sehingga BR-148 maupun BR-155 tidak tercatat mengikatnya (lihat U-69).
+
 **Yang perlu diputuskan pemilik proyek**
 
 Apakah elemen SCR-F07 diubah menjadi "pilih Peminjam dari master (entry Internal — Tenant [Kode])" mengikuti BR-155, dan apakah SCR-F05 serta SCR-F06 dinyatakan melayani kedua bentuk — atau pinjam antar tenant memperoleh layar pemantauan dan pengembaliannya sendiri.
@@ -1767,7 +1903,7 @@ Apakah elemen SCR-F07 diubah menjadi "pilih Peminjam dari master (entry Internal
 
 ### U-44 — Pengecualian mutlak BR-165 tidak muncul di Grup F
 
-**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka` · **Lintas-seksi:** Grup J penghapusan (sesi 5), §9.1 ST-P4 (sesi 7)
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka` · **Lintas-seksi:** Grup J penghapusan (sesi 5 selesai), §5 Grup L SCR-L07 (sesi 5 selesai), §9.1 ST-P4 (sesi 7)
 
 **Sumber**
 
@@ -1794,6 +1930,23 @@ Akibatnya paling berat di SCR-F08. Status "Dihibahkan" sendiri bernilai `mengunc
 Pola ST-P4 memperkuat arah yang salah: ia menyuruh menonaktifkan tombol yang terhalang penanda, tanpa menyebut bahwa tombol Hapus dan tombol Hibah dikecualikan. Layar detail yang dibangun dari ST-P4 apa adanya akan mematikan dua tombol yang seharusnya tetap hidup — dan asetnya terperangkap persis seperti yang diperingatkan BR-165 dengan kalimatnya sendiri.
 
 Tidak ada aturan baru yang dibutuhkan. BR-165 sudah menetapkannya dua kali di MRD; yang kurang hanya tempatnya di Blueprint. Sisi penghapusan jatuh di Grup J, jatah sesi 5; sisi hibah dicatat di sini.
+
+**Tambahan bukti — sesi 5, 15 September 2026**
+
+Sisi penghapusan diperiksa, dan pengecualian mutlak itu tidak muncul di tiga tempat yang memerlukannya.
+
+**(a) SCR-J01, layar tempat penghapusan dicatat.** Elemennya hanya menyebut pemilihan aset, alasan, catatan, dan penegasan penyusutan; §9.2 SCR-J01 hanya menambah peringatan yang sama. §10.1 yang paling menentukan:
+
+| Baris §10.1 | BR yang tercatat |
+|---|---|
+| SCR-J01 | BR-24, BR-103, BR-138 — **BR-165 tidak ada** |
+| SCR-J02, SCR-J03, SCR-J04 | BR-25, **BR-165** |
+
+BR-165 tercatat pada ketiga layar lanjutan — cetak, unggah, pantau — dan tidak pada satu-satunya layar yang pencatatannya memang tidak boleh diblokir. Justru terbalik dari yang aturan itu maksudkan.
+
+**(b) SCR-C03, tempat tombolnya berada.** §9.2 SCR-C03 menulis "Disabled beralasan untuk aksi yang terhalang `mengunci_transaksi`, PO aktif, atau proses penghapusan", tanpa pengecualian; ST-P4 menulis hal yang sama pada tingkat pola. Dibangun apa adanya, aset berstatus Hilang atau Rusak Berat — keduanya bernilai `mengunci_transaksi` pada matriks seed FR-20 — menemukan tombol Catat Penghapusan dalam keadaan nonaktif. Itu persis jebakan yang BR-165 sebutkan: "tanpa pengecualian ini aset berstatus Hilang atau Rusak Berat akan terperangkap, tidak dapat dipindahkan sekaligus tidak dapat dikeluarkan dari pembukuan".
+
+**(c) SCR-L07, tempat arti penanda dijelaskan.** Elemennya menyediakan "panel penjelasan arti tiap penanda", dan §10.1 menelusuri SCR-L07 ke "FR-20 seluruhnya" beserta BR-165. FR-20 memuat pengecualian itu sebagai bagian Batas Penanda, satu paragraf di bawah matriks seed. Panel penjelasannya tidak memuatnya, sehingga Admin yang membuat status baru tidak diberi tahu bahwa `mengunci_transaksi` punya satu batas yang tidak dapat ia ubah.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -2201,6 +2354,652 @@ Sisi shell utamanya sudah tercatat di **U-33**; ini sisi vendornya.
 Tidak ada. Sesi 8 menambahkan penolakan untuk kode non-aset pada elemen SCR-H03, dengan dasar K-05.
 
 **Catatan Penutupan:** —
+
+---
+
+### U-56 — SCR-I05 bertentangan dengan dirinya sendiri soal aset yang sedang dipinjamkan
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §9.2 dan §6 UF-11 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-I05 | "daftar pengecualian terpisah berisi aset berstatus keluar dan aset dalam PO aktif, dengan keterangan keberadaannya agar tidak disangka hilang; aset berpenanda sedang dipinjamkan muncul sebagai wajib ditandai" |
+| Blueprint §9.2, SCR-I05 | "Daftar pengecualian wajib tampil terpisah (aset berstatus keluar, aset dalam PO aktif, aset dipinjamkan)" |
+| Blueprint §6, UF-11 | "Dikecualikan dari kewajiban scan: aset berstatus keluar; aset dalam PO aktif (keberadaannya tetap ditampilkan agar tidak disangka hilang) — Aset sedang dipinjamkan: dikecualikan dari scan namun WAJIB ditandai auditor" |
+| MRD v9.5 BR-147, baris 517 | "Aset berpenanda 'sedang dipinjamkan' dikecualikan dari kewajiban scan saat audit, namun WAJIB DITANDAI oleh auditor" |
+| MRD v9.5 FR-16, Pengecualian dari Kewajiban Scan | Dua butir saja: aset berstatus keluar, dan aset dalam Purchase Order aktif. Aset dipinjamkan tidak disebut di sini |
+| MRD v9.5 FR-20, Batas Penanda | "Sedang dipinjamkan — Penanda tersendiri pada aset (DD-33) — BR-132, BR-147 (pengecualian scan, wajib ditandai auditor), BR-170" |
+| Blueprint §8, RP-02 | "SCR-I05 adalah screen mobile paling kritis di sistem. Auditor mengulang siklus scan puluhan kali per ruangan; setiap ketukan tambahan berlipat ganda" |
+
+**Kutipan**
+
+> aset berpenanda sedang dipinjamkan muncul sebagai wajib ditandai
+
+> Daftar pengecualian wajib tampil terpisah (aset berstatus keluar, aset dalam PO aktif, aset dipinjamkan)
+
+**Akibat**
+
+Kedua kalimat menempatkan aset yang sedang dipinjamkan di tempat yang berbeda pada layar yang sama. §5 menaruhnya di daftar kerja auditor sebagai baris yang **wajib ditandai**; §9.2 menaruhnya di daftar pengecualian, yang menurut §5 justru daftar "agar tidak disangka hilang" — daftar yang tidak menuntut tindakan apa pun.
+
+BR-147 memuat keduanya sekaligus, dan itulah sumber kerancuannya: aset dipinjamkan **dikecualikan dari scan** namun **wajib ditandai**. Dua sifat itu jatuh ke dua daftar yang berbeda di layar. FR-16 sendiri tidak mendaftarnya sebagai pengecualian — pengecualiannya hanya dua butir — sedangkan FR-20 mendaftarnya sebagai kondisi transaksi yang membawa BR-147.
+
+§6 UF-11 memihak §5: ia menulis kedua pengecualian sebagai satu baris, lalu menulis aset dipinjamkan sebagai baris terpisah dengan "WAJIB ditandai auditor" ditulis huruf besar. Jadi dua dari tiga bagian Blueprint sepakat, dan §9.2 yang menyendiri.
+
+Akibat praktisnya bukan soal rapi-rapian. Bila §9.2 yang dibangun, aset yang sedang dipinjamkan masuk daftar pengecualian, auditor melewatinya, dan kewajiban menandai BR-147 tidak pernah dijalankan — tidak ada yang memberi tahu auditor bahwa ada yang tertinggal. Bila §5 yang dibangun, perilakunya benar. Pembangun tidak punya dasar memilih tanpa mengarang aturan, dan ini terjadi pada layar yang Blueprint sendiri sebut paling kritis.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada keputusan requirement — BR-147 sudah jelas. Yang perlu: sesi 8 membetulkan baris §9.2 SCR-I05 agar daftar pengecualiannya memuat dua butir saja, dan aset dipinjamkan dinyatakan sebagai golongan ketiga yang wajib ditandai.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-57 — Skenario keenam FR-16 tidak punya layar, dan §10.2 tetap mengklaim cakupan penuh
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §10.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 FR-16, Penanganan Enam Skenario | Skenario 6: "Barang fisik ada namun tidak terdaftar sama sekali — Dicatat sebagai temuan. Tidak langsung didaftarkan sebagai aset" |
+| MRD v9.5 FR-16, Penanganan Enam Skenario | Skenario 5: "Kondisi aset berbeda dari catatan — Masuk temuan beserta catatan TERLEBIH DAHULU, baru status aset diperbarui" |
+| `docs/prd/09-audit-stock-opname.md` | Sama kata demi kata, termasuk penegasan "dulu" pada skenario 5 |
+| MRD v9.5 BR-85/BR-86 (PRD-09) | "Kondisi beda dari catatan → temuan+catatan dulu, baru status diperbarui. Barang tak terdaftar → temuan, tidak langsung jadi aset" |
+| Blueprint §5, SCR-I10 | "Ringkasan: cocok, tidak ditemukan, salah ruangan, selisih komponen, kewajiban menyimpang, karakteristik tidak sesuai, barang tak terdaftar" |
+| Blueprint §5, SCR-I05 | "tombol Ubah Status Aset (khusus dalam audit)" — tanpa urutan apa pun |
+| Blueprint §10.2 | "FR-16 Audit & Stock Opname \| SCR-I01–I15 \| Penuh — tiga tingkat, enam skenario, pengecualian scan" |
+| `docs/ROADMAP.md` §12 7.7 | "Cakupan scenario sesuai PRD, termasuk: … barang fisik belum terdaftar" |
+
+**Kutipan**
+
+> Ringkasan: cocok, tidak ditemukan, salah ruangan, selisih komponen, kewajiban menyimpang, karakteristik tidak sesuai, barang tak terdaftar
+
+**Akibat**
+
+Lima dari enam skenario FR-16 punya layarnya sendiri: cocok dan kondisi berbeda di SCR-I05, salah ruangan di SCR-I15, tidak ditemukan di SCR-I09, penggabungan temuan bertentangan berjalan otomatis. Skenario keenam tidak punya layar sama sekali.
+
+"Barang tak terdaftar" muncul dua kali di Blueprint, keduanya sebagai **hasil**, bukan sebagai tempat mencatat: sebagai angka pada ringkasan penutupan SCR-I10, dan sebagai cabang terakhir bagan §6 UF-11. Tidak ada satu pun elemen fungsional di §5 Grup I yang menyediakan tombol, form, atau daftar untuk mencatat barang fisik yang tidak terdaftar. Angka pada ringkasan SCR-I10 karena itu selalu nol — tidak ada jalan menaikkannya.
+
+Skenario kelima punya layarnya tetapi kehilangan aturannya. FR-16 dan BR-85/BR-86 menuntut urutan yang tegas: temuan beserta catatan dicatat **terlebih dahulu**, status aset diperbarui **sesudahnya**. SCR-I05 hanya menyediakan "tombol Ubah Status Aset (khusus dalam audit)" tanpa menyebut urutan itu, dan §9.2 SCR-I05 juga tidak. Dibangun apa adanya, auditor dapat mengubah status lebih dulu dan temuan yang menerangkan sebabnya tidak pernah terbit.
+
+Yang membuatnya berat: §10.2 menyatakan FR-16 tercakup "Penuh — tiga tingkat, **enam skenario**, pengecualian scan". Klaim itu menyebut jumlahnya secara eksplisit, dan jumlahnya tidak benar. Pembaca §10.2 tidak punya alasan memeriksa ulang. Bentuknya sama dengan U-47, yang menemukan §10.2 mengklaim "Penuh" pada FR-13 sementara tiga perpindahan status PO tidak punya layar.
+
+**Keputusan pemilik proyek — 15 September 2026 (D-7)**
+
+(a) **Barang fisik tidak terdaftar memperoleh layar sendiri di Grup I**, bukan tombol tambahan pada SCR-I05. Alasannya: layar sesi audit sudah layar ponsel paling padat di sistem (RP-02), dan pencatatan barang tak terdaftar menuntut form tersendiri — nama barang, jumlah, foto, catatan — yang tidak muat sebagai sisipan.
+
+**Akibatnya jumlah layar naik lagi: 115 menjadi 116.** Angka 115 sendiri berasal dari D-5 di sesi 4 (Buku Perpindahan Antar Tenant memperoleh ID layar sendiri di Grup F). Sesi 8 wajib menyesuaikan §5, §7, §8, §9.2, §10.1, §10.2, `UIB_COVERAGE.md`, dan aritmetika pembagian sesi di §5 berkas ini terhadap angka 116, bukan 114 maupun 115.
+
+(b) **Urutan wajib skenario kelima ditegakkan lewat kunci, bukan sekadar panel penegas.** Tombol Ubah Status pada SCR-I05 terkunci sampai temuan atas aset itu tercatat, disertai alasan tertulis pada tombolnya — kunci karena aturan bisnis, jadi tampil nonaktif beserta alasannya sesuai S-01, bukan disembunyikan.
+
+**Yang masih tersisa**
+
+Nama, ID, dan kolom layar barunya — jatah sesi 8. Temuan tetap `Terbuka` sampai layar itu ada di Blueprint.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-58 — §7 memberi Auditor `✓` pada tiga layar yang memuat aksi terlarang baginya
+
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §7 dan §9.3 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §7, cara membaca | "✓ = screen dirender lengkap dengan aksinya · L = dirender tetapi hanya baca (lihat saja) · — = tidak dirender sama sekali, termasuk menunya" |
+| Blueprint §7, AC-04 | "Auditor mendapat ✓ pada seluruh screen sesi audit, tetapi tetap — pada SCR-C11 (edit aset), SCR-E05 (karakteristik ruangan), SCR-I02/I13 (buka & tutup periode), dan SCR-I12 dalam arti menutup temuan" |
+| Blueprint §9.3, S-01 | "Tombol yang terkunci karena aturan bisnis ditampilkan nonaktif beserta alasannya; tombol yang terkunci karena wewenang tidak dirender sama sekali" |
+| Blueprint §0, K-04 | "Tidak ada screen atau tombol aksi yang role-nya tidak berwenang. Menu yang tidak berwenang disembunyikan, bukan sekadar dinonaktifkan" |
+| Blueprint §7 | SCR-I01 Auditor ✓ · SCR-I03 Auditor ✓ · SCR-I14 Auditor ✓ |
+| Blueprint §5, SCR-I01 | "…jumlah temuan terbuka; tombol Buka Periode Baru" |
+| Blueprint §5, SCR-I03 | "…tautan ke Daftar Temuan; tombol Tutup Periode" |
+| Blueprint §5, SCR-I14 | "…tombol Cetak; area unggah scan ber-TTD" |
+| MRD v9.5 Section 8 | "Buka Periode Stock Opname" — Auditor `-` · "Tutup Periode Stock Opname" — Auditor `-` · "Upload BA final" — hanya Admin ✓ dan Inventaris ✓ |
+| MRD v9.5 Section 8, catatan v6.0 | "Auditor TETAP tidak boleh mengedit field aset lain, mengubah karakteristik ruangan, membuka periode, maupun menutup temuan" |
+
+**Kutipan**
+
+> ✓ = screen dirender lengkap dengan aksinya
+
+> Auditor mendapat ✓ pada seluruh screen sesi audit, tetapi tetap — pada SCR-C11 (edit aset), SCR-E05 (karakteristik ruangan), SCR-I02/I13 (buka & tutup periode), dan SCR-I12 dalam arti menutup temuan
+
+**Akibat**
+
+AC-04 menangani pembatasan pada tingkat **layar**: SCR-I02 dan SCR-I13 memang `—` bagi Auditor di §7, dan itu benar. Yang tidak ditangani: kedua aksi terlarang itu juga duduk sebagai tombol di layar lain yang Auditor terima penuh.
+
+| Layar | Auditor di §7 | Tombol yang ikut terbawa | Wewenangnya di Section 8 |
+|---|---|---|---|
+| SCR-I01 Daftar Periode Stock Opname | `✓` | Buka Periode Baru | Auditor `-` |
+| SCR-I03 Detail & Progres Periode | `✓` | Tutup Periode | Auditor `-` |
+| SCR-I14 BA Rekap Audit | `✓` | Area unggah scan ber-TTD | Tidak ada baris yang memberi Auditor wewenang mengunggah |
+
+Tiga aturan tidak dapat berlaku sekaligus. Legenda §7 menyatakan ✓ berarti layar dirender **lengkap dengan aksinya**. S-01 menyatakan tombol yang terkunci karena wewenang **tidak dirender sama sekali**. K-04 mengulanginya sebagai batasan. Salah satu dari ketiganya harus mengalah, dan Blueprint tidak menyatakan yang mana.
+
+Mencetak BA Rekap memang hak Auditor — ia salah satu dari tiga penandatangan (BR-94), dan AC-03 menyebut SCR-I14 untuk kolom Romo dengan arti "dapat membuka & mencetak". Yang tidak punya dasar adalah area unggahnya: Section 8 hanya mengenal baris "Upload BA final" untuk Admin dan Inventaris, dan itu pun untuk BA Penghapusan.
+
+Urgensinya `Sekarang` walaupun layarnya Fase 7. Yang diputuskan bukan layar audit, melainkan **arti nilai ✓ itu sendiri** — dan arti itu dipakai `MenuBuilder` serta perenderan berbasis kapabilitas yang dibangun pada checkpoint 2.9. Bila ✓ boleh berarti "layar penuh, sebagian tombol disembunyikan menurut kapabilitas", mekanismenya satu; bila tidak, §7 wajib memakai nilai ketiga. Keputusan yang turun belakangan berarti membongkar mekanisme yang sudah jalan. Keluarganya sama dengan U-08.
+
+**Keputusan pemilik proyek — 15 September 2026 (D-8)**
+
+Opsi (a). **Nilai `✓` di §7 berarti "layar dirender, tombol disaring per kapabilitas".** Legenda §7 diperbaiki agar berbunyi demikian; S-01 tetap berlaku tanpa perubahan — tombol yang terkunci karena wewenang tetap tidak dirender sama sekali.
+
+Alasannya: itu memang cara kerja penyaringan yang sudah dibangun di repositori. Kapabilitas disambungkan ke Gate lewat `Gate::after` (ADR-0003), dan perenderan tombol per kapabilitas adalah mekanisme yang sama yang dipakai `MenuBuilder` pada checkpoint 2.9. Nilai keempat pada §7 akan menuntut tabel akses menyimpan daftar pengecualian per sel — pengetahuan yang sudah ada di matriks kewenangan dan tidak perlu disalin.
+
+Konsekuensi yang disengaja: §7 menjawab pertanyaan "layar ini dirender atau tidak", bukan "tombol mana yang tampil". Pertanyaan kedua dijawab matriks kewenangan MRD Section 8 lewat kapabilitas, bukan oleh Blueprint.
+
+**Yang masih tersisa**
+
+Sesi 8 menulis ulang kalimat legenda §7 dan memeriksa apakah ada sel lain yang mengandaikan bacaan lama. Temuan tetap `Terbuka` sampai legenda itu berubah.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-59 — Penggabungan otomatis temuan bertentangan hanya hidup di §10.3
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §10.3 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-84, baris 782 | "Bila satu aset menghasilkan dua temuan bertentangan — tercatat hilang di ruangan asal dan ditemukan di ruangan lain — sistem OTOMATIS MENGGABUNGKAN keduanya menjadi satu temuan" |
+| MRD v9.5 NFR-12, baris 2395 | "Sistem wajib mendeteksi & menggabungkan temuan bertentangan atas aset yang sama secara otomatis (BR-84)" |
+| Blueprint §10.3 | "NFR-12 Konsistensi Temuan \| Penggabungan temuan bertentangan berjalan otomatis, ditampilkan sebagai satu baris \| SCR-I11, SCR-I15" |
+| Blueprint §5, SCR-I11 | "Tabel: aset/objek, jenis temuan, ruangan, sesi asal, catatan auditor, status … filter status; tombol Tindak" — tanpa penggabungan |
+| Blueprint §5, SCR-I15 | "Kartu konfirmasi: aset terdaftar di ruangan A, di-scan di ruangan B; penegasan 'Lokasi tetap di ruangan lama sampai ada pemindahan resmi'; tombol Catat sebagai Temuan" — tanpa penggabungan |
+| Blueprint §9.2, SCR-I11 | "Label sumber 'Stock Opname' wajib tampil pada setiap baris. Empty positif: tidak ada temuan terbuka" — tanpa penggabungan |
+| Blueprint §10.1 | "SCR-I15 \| FR-16 Enam Skenario \| BR-84, NFR-12" |
+
+**Kutipan**
+
+> Penggabungan temuan bertentangan berjalan otomatis, ditampilkan sebagai satu baris
+
+**Akibat**
+
+Aturannya ada di Blueprint, tetapi hanya di §10.3 — tabel yang judulnya "NFR yang Berdampak Langsung ke UI", bukan tempat orang membaca spesifikasi layar. Elemen fungsional SCR-I11 dan SCR-I15 di §5 tidak menyebutnya, dan §9.2 SCR-I11 juga tidak.
+
+Yang hilang bukan sekadar catatan. Satu baris temuan gabungan berbeda dari baris temuan biasa: ia lahir dari dua sesi audit yang berbeda, dua ruangan yang berbeda, dan dua catatan auditor yang berbeda. Kolom "sesi asal" dan "ruangan" pada tabel SCR-I11 masing-masing hanya menyediakan satu nilai. Inventaris yang menindak baris itu perlu melihat kedua sisinya untuk menutupnya dengan catatan yang masuk akal.
+
+Bentuknya sama dengan U-34: aturan yang hidup di satu bagian Blueprint dan tidak pernah turun ke elemen layarnya.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menurunkan rumusan §10.3 ke elemen SCR-I11 — bentuk baris temuan gabungan, dan bagaimana dua sesi asal ditampilkan pada satu baris.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-60 — Hibah keluar organisasi tidak punya requirement, tidak punya PRD, dan tidak punya layar
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Ditunda` · **Lintas-seksi:** §10.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 FR-09, baris 1531 | "Hibah — Alur sama dengan penghapusan, status akhir 'Dihibahkan'" — tanpa kata "antar tenant" |
+| MRD v9.5 BR-28, baris 453 | "Aset yang keluar karena hibah memakai status 'Dihibahkan', tetap melalui proses BA yang sama" — tanpa kata "antar tenant" |
+| MRD v9.5 FR-10, baris 1554 | "Antar Tenant — Dua bentuk: Pinjam (data tetap di tenant asal) dan Hibah (aset asal ditutup, tenant tujuan mencatat aset baru)" |
+| MRD v9.5 BR-145, baris 508 | "HIBAH ANTAR TENANT: aset pada tenant asal diberi status 'Dihibahkan' … Tenant tujuan mencatat aset baru dengan nomor tenant tujuan" |
+| MRD v9.5 FR-19, baris 2140 | Satu-satunya dokumen hibah yang didaftar: "Berita Acara Hibah Antar Tenant" |
+| `docs/prd/04-traceability-siklus-hidup.md` | FR-09: "Hibah — Alur sama dengan penghapusan, status akhir 'Dihibahkan'" · BR-28 sama persis dengan MRD |
+| `docs/prd/05-pemindahan-aset.md` | Seluruh pembahasan hibah berjudul "Hibah Antar Tenant" — BR-144–146, BR-154 |
+| Blueprint §5, judul Grup J | "Grup J — Penghapusan, **Hibah** & Penggantian" — enam layar, tidak satu pun hibah |
+| Blueprint §3, simpul 8 | "PENGHAPUSAN & PENGGANTIAN" — tanpa hibah; hibah ada di simpul 5.5 "Antar Tenant (Pinjam · Hibah)" |
+| Blueprint §10.2 | "FR-09 Siklus Hidup Aset \| SCR-J01–J06, SCR-C14 \| Penuh" — SCR-F08 tidak didaftar |
+| `docs/ROADMAP.md` §13 8.3 | "External Grant / Hibah Keluar — Jika aset keluar organisasi." Ditaruh di Fase 8 Disposal, bukan Fase 5 Movement |
+
+**Kutipan**
+
+> Hibah — Alur sama dengan penghapusan, status akhir "Dihibahkan"
+
+> Aset yang keluar karena hibah memakai status "Dihibahkan", tetap melalui proses BA yang sama
+
+**Akibat**
+
+MRD memuat dua rumusan hibah dan tidak pernah menyatakan keduanya benda yang sama.
+
+Yang pertama, FR-09 dan BR-28, ditulis generik: aset **keluar**, alurnya sama dengan penghapusan, status akhirnya Dihibahkan. Yang kedua, FR-10 dan BR-145, ditulis spesifik: perpindahan antar tenant, aset asal ditutup, tenant tujuan mencatat aset baru yang tertaut. Keduanya memakai status yang sama, dan di situlah keduanya kabur menjadi satu.
+
+Dua bacaan sama-sama dapat dibela:
+
+- **Sama.** Setiap sebutan hibah lain di MRD memang "antar tenant", dan FR-19 hanya mengenal satu dokumen hibah. Bila begitu, tidak ada layar yang hilang — yang salah tinggal judul Grup J dan klaim §10.2.
+- **Berbeda.** BR-28 berbunyi "keluar", bukan "pindah tenant", dan pada perpindahan antar tenant aset tidak keluar dari organisasi — ia pindah rak. `docs/ROADMAP.md` menaruh "External Grant / Hibah Keluar" di **Fase 8 Disposal**, bukan Fase 5 Movement, jadi penulis ROADMAP membacanya sebagai proses tersendiri.
+
+**Pemilik proyek menetapkan bacaan kedua pada 15 September 2026:** hibah keluar organisasi adalah proses tersendiri, dan requirement-nya memang belum ada. Aset yang dihibahkan ke pihak di luar paroki tidak punya tenant tujuan, jadi tidak ada aset baru yang tertaut — ia keluar dari pembukuan lewat Berita Acara, persis seperti penghapusan, dengan status akhir Dihibahkan.
+
+Yang hilang karena itu bertingkat tiga, dan tidak satu pun dapat diisi Blueprint:
+
+1. **Requirement.** Tidak ada BR yang mengatur penandatangan BA Hibah Keluar, tidak ada FR-19 yang mendaftarkan dokumennya, tidak ada ketentuan apakah donatur atau pihak penerima dicatat.
+2. **PRD.** `docs/prd/04-traceability-siklus-hidup.md` menyalin FR-09 apa adanya, jadi ia membawa kekaburan yang sama.
+3. **Layar.** Grup J berjudul "Penghapusan, **Hibah** & Penggantian" tetapi tidak memuat satu pun layar hibah, dan §10.2 mengklaim FR-09 tercakup "Penuh" lewat `SCR-J01–J06, SCR-C14` — daftar yang bahkan tidak memuat SCR-F08.
+
+§0 Blueprint melarang Blueprint menambah atau menafsirkan ulang Business Rule maupun lifecycle. Perbaikannya karena itu **wajib turun lebih dulu di PRD, lalu ADR baru** — bukan di Blueprint (ROADMAP §22). Sampai itu terjadi, layar hibah keluar tidak dapat dibangun tanpa mengarang aturan, dan itulah sebabnya temuan ini Blocking. Urgensinya `Nanti` karena layarnya jatuh di Fase 8.
+
+**Keputusan pemilik proyek — 15 September 2026 (D-6)**
+
+**Hibah keluar organisasi ditunda ke versi berikutnya.** Versi sekarang dikerjakan dari MRD v9.5 dan PRD apa adanya — hibah yang dikenal sistem hanya hibah antar tenant, lewat SCR-F08. Tidak ada pasal requirement baru, tidak ada ADR baru, dan tidak ada layar baru untuk hibah keluar pada versi ini.
+
+Tingkat diturunkan dari Blocking menjadi Major karena itu. Blocking berarti pekerjaan pada layar terkait berhenti sampai temuan ditutup; bila layarnya memang tidak dibangun pada versi ini, tidak ada yang berhenti. Pertentangan dokumennya sendiri tidak hilang — ia tetap tercatat utuh di atas agar versi berikutnya tidak perlu menemukannya ulang.
+
+**Dua cacat Blueprint tidak ikut ditunda.** Keduanya nyata walau hibah keluar dibuang dari lingkup, dan keduanya dikerjakan sesi 8:
+
+1. **Judul Grup J** berbunyi "Penghapusan, **Hibah** & Penggantian" sementara keenam layarnya tidak memuat hibah sama sekali. Diubah menjadi "Penghapusan & Penggantian", selaras dengan simpul 8 §3 yang memang sudah berbunyi "PENGHAPUSAN & PENGGANTIAN".
+2. **Klaim cakupan §10.2** menyatakan FR-09 tercakup "Penuh" oleh `SCR-J01–J06, SCR-C14`. Daftar itu tidak memuat SCR-F08 Hibah Antar Tenant, padahal hibah adalah satu dari lima proses FR-09. SCR-F08 ditambahkan ke daftar.
+
+**Yang masih tersisa — versi berikutnya**
+
+Bila hibah keluar organisasi jadi dikerjakan: pasal Hibah Keluar di `docs/prd/04-traceability-siklus-hidup.md` (penandatangan Berita Acara, apakah pihak penerima dicatat sebagai master data, apakah dokumennya masuk daftar keluaran FR-19), ADR baru bila pasal itu menyimpang dari MRD v9.5, lalu layarnya di Grup J. Temuan berstatus `Ditunda`, bukan `Ditutup`, supaya tetap muncul saat lingkup versi berikutnya disusun.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-61 — Tidak ada baris wewenang untuk menjalankan penyusutan tahunan
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §7 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §7 | "SCR-K03 Eksekusi Penyusutan Tahunan — Admin ✓ · Inventaris — · Sarpras — · Bendahara `L` · Sekretariat — · Romo — · Auditor —" |
+| MRD v9.5 Section 8 | Tiga puluh tujuh baris aksi. Tidak satu pun menyebut menjalankan perhitungan penyusutan. Yang paling dekat, "Terapkan ulang klasifikasi finansial (BR-172)", adalah tindakan lain |
+| MRD v9.5 FR-17, Alur Perhitungan tahap 4 | "Eksekusi — Awal tahun berikutnya, atas tahun buku yang baru berakhir (kalender Jan–Des)" — waktunya, bukan pelakunya |
+| `docs/prd/08-penyusutan.md` | Sama: tahap 4 hanya menyebut waktu. Wewenang hanya disebut untuk BR-172, dan itu Admin |
+| Blueprint §0, K-04 | "Tidak ada screen atau tombol aksi yang role-nya tidak berwenang" — dasarnya Section 8 |
+| Blueprint §7, AC-07 | "Nilai `L` tetap berarti screen dirender" |
+| Blueprint §2, P-04 Bendahara | Lima tugas utama; tidak satu pun menjalankan penyusutan |
+| Blueprint §1, P-04 Bendahara | Yang TIDAK Boleh Muncul: "Seluruh tombol aksi operasional (input, pindah, hapus, PO, audit)" |
+
+**Kutipan**
+
+> SCR-K03 | Eksekusi Penyusutan Tahunan | Menjalankan perhitungan | Pilih tahun buku yang baru berakhir; pratinjau jumlah aset terdampak; daftar aset yang dikecualikan (nilai perolehan 0/kosong); tombol Jalankan; laporan hasil
+
+**Akibat**
+
+SCR-K03 adalah satu-satunya layar yang mengubah angka pembukuan seluruh tenant dalam satu ketukan, dan wewenangnya tidak berasal dari mana pun. Section 8 adalah dasar K-04 dan dasar seluruh kolom §7; ia tidak punya baris untuk tindakan ini. FR-17 menyebut kapan eksekusi berjalan, tidak menyebut siapa yang menjalankannya. PRD-08 menyalin keadaan yang sama.
+
+Blueprint karena itu menetapkan dua hal yang tidak dapat ditelusuri: Admin `✓` dan Bendahara `L`. Nilai Bendahara yang paling janggal — `L` berarti layar dirender, sehingga Bendahara melihat layar berisi tombol Jalankan yang tidak dapat ia tekan, sementara §1 P-04 menyatakan seluruh tombol aksi operasional tidak boleh muncul baginya. Bendahara juga pihak yang paling berkepentingan atas hasilnya, jadi merendernya masuk akal; yang tidak ada hanyalah dasarnya.
+
+Pertanyaan yang lebih dalam: apakah eksekusi tahunan memang tindakan manusia. FR-17 menyebutnya berjalan "awal tahun berikutnya" seperti pekerjaan terjadwal, sementara SCR-K03 memberinya tombol. Bila ia pekerjaan terjadwal, layar ini bukan layar eksekusi melainkan layar pemantauan, dan polanya bukan ST-P6.
+
+Bentuknya sama dengan U-47 dan U-50: aturan yang tidak pernah ditulis, bukan layar yang salah menuliskannya.
+
+**Keputusan pemilik proyek — 15 September 2026 (D-9)**
+
+Opsi (b) dengan satu tambahan. **Penyusutan tahunan berjalan sebagai pekerjaan terjadwal, dan SCR-K03 tetap menyediakan tombol Jalankan manual sebagai cadangan.**
+
+Alasannya: FR-17 tahap 4 memang menuliskannya seperti pekerjaan berjadwal — "awal tahun berikutnya, atas tahun buku yang baru berakhir" — dan menggantungkan perhitungan seluruh tenant pada seseorang yang ingat menekan tombol adalah titik gagal yang tidak perlu. Tombol manual tetap ada karena pekerjaan terjadwal dapat gagal, dan tanpa tombol tidak ada jalan mengulanginya tanpa masuk ke server.
+
+Akibatnya SCR-K03 berubah sifat: ia terutama **layar pemantauan** — kapan eksekusi terakhir berjalan, berapa aset terhitung, berapa dilewati, apa yang gagal — dengan tombol Jalankan sebagai tindakan cadangan, bukan jalan utama. Polanya tetap ST-P6 untuk sisi eksekusinya, tetapi keadaan Normal-nya bukan lagi "ringkasan sebelum jalan" melainkan hasil eksekusi terakhir.
+
+**Yang masih tersisa**
+
+Wewenang tombol manualnya tetap perlu dasar: Section 8 masih tidak punya barisnya, dan keputusan ini tidak menghapus kebutuhan itu — ia hanya mengecilkannya dari "siapa yang menjalankan penyusutan" menjadi "siapa yang boleh mengulanginya bila gagal". Tempatnya `docs/prd/08-penyusutan.md` lebih dulu, bukan Blueprint. Nilai Bendahara `L` ikut terjawab D-8: layar dirender baginya, tombol Jalankan disaring per kapabilitas. Temuan tetap `Terbuka` sampai pasal wewenangnya turun.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-62 — Penanda Review Kelompok Pajak tidak ada di kedua layar yang AC-06 tunjuk
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §7 dan §5 Grup K (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §7, AC-06 | "Penanda Review Kelompok Pajak pada SCR-L02/L03 dikelola Admin; Bendahara melihatnya melalui SCR-L12 dan SCR-K01 sebagai baca saja" |
+| Blueprint §5, SCR-L12 | "Tabel kelompok pajak dan masa manfaatnya; baca saja bagi selain Admin" — tanpa penanda review |
+| Blueprint §5, SCR-K01 | "Dua kolom berdampingan: Jalur Pembukuan (residu Rp 1) dan Jalur Pajak (residu Rp 0); total nilai perolehan, akumulasi penyusutan, nilai buku; jumlah aset tidak disusutkan; filter kategori & tahun buku" — tanpa penanda review |
+| Blueprint §5, SCR-L01/L02/L03 | "Penanda Review Kelompok Pajak" disebut pada ketiganya |
+| MRD v9.5 DD-41, baris 2681 | "kolom opsional tax_group_reviewed untuk tracking review Bendahara (BR-156, BR-161)" |
+| `docs/prd/08-penyusutan.md` BR-156 | "Bendahara wajib review & koreksi; nilai default tetap dipakai perhitungan walau belum direview" |
+| `docs/prd/08-penyusutan.md` | "⚠️ Wajib divalidasi Bendahara. Pemetaan disusun dari tabel referensi & sifat fisik barang, bukan oleh penasihat pajak" |
+| MRD v9.5 Section 8 | "Kelola master lain" — hanya Admin ✓ |
+| Blueprint §7 | SCR-L12 Bendahara `L` · SCR-L02, SCR-L03 Bendahara `—` |
+
+**Kutipan**
+
+> Penanda Review Kelompok Pajak pada SCR-L02/L03 dikelola Admin; Bendahara melihatnya melalui SCR-L12 dan SCR-K01 sebagai baca saja
+
+**Akibat**
+
+AC-06 menunjuk dua layar dengan nama, dan elemen fungsional kedua layar itu tidak memuat apa yang ditunjuk. SCR-L12 hanya menampilkan kelompok pajak dan masa manfaatnya; SCR-K01 hanya menampilkan angka penyusutan dua jalur. Tidak satu pun punya kolom, ikon, atau penanda yang menyatakan kategori mana sudah ditinjau Bendahara dan mana belum.
+
+Akibatnya lebih besar dari sekadar catatan yang meleset. BR-156 dan PRD-08 menjadikan peninjauan Bendahara sebuah **kewajiban**, dengan peringatan eksplisit bahwa pemetaan kelompok pajak disusun bukan oleh penasihat pajak dan dapat salah. DD-41 menyediakan kolomnya. Tetapi:
+
+- Bendahara `—` pada SCR-L02 dan SCR-L03, jadi ia tidak dapat menandai kategori sebagai sudah ditinjau;
+- Section 8 memberi "Kelola master lain" hanya kepada Admin, jadi wewenangnya pun tidak ada;
+- kedua layar yang AC-06 janjikan tidak menampilkan penandanya.
+
+Kewajiban yang MRD bebankan kepada Bendahara karena itu tidak punya satu pun tempat di antarmuka — tidak untuk melihatnya, tidak untuk menjalankannya. Yang ada hanyalah Admin yang dapat menyalakan penandanya sendiri, tanpa Bendahara pernah melihat daftar mana yang menunggu.
+
+**Keputusan pemilik proyek — 15 September 2026 (D-10)**
+
+Opsi (b). **Peninjauan kelompok pajak tetap tindakan Admin, atas permintaan Bendahara yang disampaikan di luar sistem.** Matriks kewenangan MRD Section 8 tidak berubah — "Kelola master lain" tetap hanya Admin, dan tidak ada baris baru.
+
+Yang tetap dikerjakan: **penandanya wajib tampil baca-saja pada SCR-L12 dan SCR-K01**, sesuai bunyi AC-06 yang selama ini menjanjikannya. Tanpa itu AC-06 menunjuk ke dua layar kosong, dan Bendahara tidak punya cara melihat kategori mana yang masih memakai nilai bawaan yang belum ia periksa — padahal PRD-08 memperingatkan pemetaan itu disusun bukan oleh penasihat pajak.
+
+Konsekuensi yang disengaja dan diterima: **tidak ada jejak siapa meninjau dan kapan.** Kolom `tax_group_reviewed` (DD-41) hanya mencatat sudah atau belum; yang menyalakannya Admin, bukan Bendahara. Peninjauan itu sendiri jadi percakapan, bukan transaksi sistem. Diterima karena jumlah kategorinya kecil — empat belas Kategori Induk dan dua puluh lima Sub-kategori — dan peninjauannya peristiwa sekali di awal, bukan pekerjaan berulang.
+
+**Yang masih tersisa**
+
+Sesi 8 menambahkan kolom penanda baca-saja pada elemen SCR-L12 dan SCR-K01, beserta bentuk tampilnya untuk kategori yang belum ditinjau. Temuan tetap `Terbuka` sampai kedua layar itu memuatnya.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-63 — Layar master Grup L tidak menyatakan mana yang seragam lintas tenant
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** —
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/architecture/overview.md` § Tabel Bersama (tanpa `tenant_id`) | `master_categories` (L1 & L2), `category_custom_fields`, `master_statuses`, `master_units`, `mitra`, `donors` |
+| `docs/architecture/overview.md` § Tabel Bertenant (dengan `tenant_id`) | `master_items` (Jenis Barang/L3), `divisions`, `borrowers`, `master_transfer_reasons`, `locations` |
+| `docs/architecture/overview.md` | "`master_categories` (L1 & L2) … Kode kategori dipakai di nomor aset, wajib seragam" |
+| MRD v9.5 DD-51, baris 2711 | "Master Satuan Hitung pada Central DB … Diletakkan di Central karena melekat pada master kategori yang wajib seragam lintas tenant" |
+| MRD v9.5 BR-10 | "Jenis Barang per tenant, rekap tidak digabung lintas tenant" |
+| Blueprint §0, K-01 | "Satu sesi hanya memiliki SATU tenant aktif. Tidak ada tampilan gabungan lintas tenant" |
+| Blueprint §5, SCR-L01 | "Tampilan pohon: Kategori Induk (kode 3 digit) → Sub-kategori → Jenis Barang" — satu pohon, tiga level |
+| Blueprint §5, SCR-L02 | Satu-satunya penegasan: "Kode kategori dipakai pada nomor aset dan tidak boleh diubah setelah terpakai" |
+| Blueprint §5, SCR-L09 | "hanya dapat diakses Admin tenant SY" — sifat lintas tenantnya dinyatakan |
+| Blueprint §5, SCR-L15 | "Kode bersifat global lintas tenant, memakai kelipatan sepuluh" — dinyatakan juga |
+
+**Kutipan**
+
+> Tampilan pohon: Kategori Induk (kode 3 digit) → Sub-kategori → Jenis Barang; pencarian; tombol Tambah pada tiap level
+
+**Akibat**
+
+SCR-L01 menampilkan tiga level sebagai satu pohon. Dua level teratas adalah baris bersama tanpa `tenant_id`; level ketiga bertenant. Layar itu tidak mengatakannya di mana pun, dan tidak ada yang membedakan kedua jenis simpul secara visual.
+
+Akibat langsungnya: Admin tenant JP yang menambah Sub-kategori mengubah pohon yang dilihat SY dan AG juga, sementara Jenis Barang yang ia tambahkan hanya milik JP. Dua tindakan yang tampak setara di layar yang sama punya jangkauan yang berbeda, dan satu-satunya penegasan yang Blueprint sediakan — SCR-L02 soal kode yang tidak boleh diubah setelah terpakai — tidak menyinggung jangkauan sama sekali.
+
+Kelompok yang sama menimpa empat layar lain. SCR-L05 Custom Field, SCR-L06 Satuan Hitung, dan SCR-L07 Master Status Aset seluruhnya menulis ke tabel bersama, dan tidak satu pun menyatakannya; SCR-L04 Jenis Barang menulis ke tabel bertenant dan juga tidak menyatakannya. Untuk SCR-L07 akibatnya paling tajam: penanda perilaku status menggerakkan pengecualian audit, larangan transaksi, dan perhitungan statistik di **seluruh** tenant, dan layar itu hanya menyebut "jumlah aset memakai" tanpa mengatakan jumlah itu lintas tenant.
+
+Blueprint terbukti bisa menyatakannya. SCR-L09 menulis pembatasan tenantnya, dan §7 serta §9.2 mengulanginya. SCR-L15 menulis "Kode bersifat global lintas tenant". Jadi yang hilang bukan kemampuan menuliskannya, melainkan konsistensinya — dan justru pada layar yang paling luas jangkauannya.
+
+K-01 memperberatnya. "Tidak ada tampilan gabungan lintas tenant" dibaca bersama layar yang isinya memang lintas tenant menghasilkan pertanyaan yang belum dijawab: apakah "jumlah aset per simpul" pada SCR-L01 dan "jumlah aset memakai" pada SCR-L07 dihitung untuk tenant aktif saja, atau untuk seluruhnya. Angka pertama melanggar kegunaannya — Admin tidak dapat tahu apakah aman mengubah sesuatu; angka kedua melanggar K-01 dan N-03.
+
+**Keputusan pemilik proyek — 15 September 2026 (D-11 dan D-12)**
+
+**D-11 — keduanya, bukan salah satu.** Tiap layar master Grup L memperoleh panel penegas tingkat layar yang menyatakan jangkauannya, **dan** pohon SCR-L01 memperoleh penanda jangkauan per simpul. Alasannya: panel tingkat layar tidak cukup untuk SCR-L01, karena satu layar itu memuat dua jangkauan sekaligus — Kategori Induk dan Sub-kategori berlaku bagi seluruh tenant, Jenis Barang hanya bagi tenant aktif. Admin perlu tahu sebelum menekan tombol Tambah yang mana, bukan sesudahnya.
+
+Pembagiannya, diambil dari § Data Ownership `docs/architecture/overview.md`:
+
+| Berlaku bagi seluruh tenant | Hanya tenant aktif |
+|---|---|
+| SCR-L01/L02/L03 Kategori Induk & Sub-kategori · SCR-L05 Custom Field · SCR-L06 Satuan Hitung · SCR-L07 Status Aset · SCR-L09 Mitra · SCR-L10 Donatur | SCR-L04 Jenis Barang · SCR-L08 Alasan Pemindahan · SCR-L11 Peminjam · SCR-L14 Divisi Pengelola |
+
+**D-12 — angka pemakaian tampil per tenant beserta gabungannya.** Pada SCR-L01 ("jumlah aset per simpul") dan SCR-L07 ("jumlah aset memakai"), angkanya dipecah per tenant lalu diberi totalnya — bukan satu angka tenant aktif, bukan satu angka gabungan tanpa rincian. Alasannya: Admin yang hendak menonaktifkan sebuah status atau kategori perlu tahu tenant mana yang akan terdampak, bukan sekadar bahwa ada yang terdampak.
+
+**Akibat yang wajib ditulis, bukan didiamkan.** Angka per tenant beserta gabungannya adalah tampilan gabungan lintas tenant, dan K-01 melarangnya — "Tidak ada tampilan gabungan lintas tenant", dasarnya BR-167 dan FR-21 tahap 4–5. N-03 mengulanginya sebagai aturan navigasi. Keputusan ini karena itu **menuntut pengecualian tertulis pada K-01**: layar master data dikecualikan dari larangan tampilan gabungan, terbatas pada angka pemakaian, karena objek yang dikelola memang satu baris yang dipakai bersama. Tanpa pengecualian itu, keputusan ini dan K-01 saling meniadakan.
+
+**Yang masih tersisa**
+
+Sesi 8 menulis panel penegas, penanda per simpul, bentuk angka per tenant, dan pengecualian K-01 di §0. Pengecualian K-01 menyentuh batasan yang Blueprint nyatakan bersumber dari MRD, jadi sesi 8 wajib memeriksa lebih dulu apakah rumusannya cukup ditulis sebagai kualifikasi di Blueprint atau perlu turun ke PRD-10 terlebih dahulu. Temuan tetap `Terbuka`.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-64 — SCR-L10 tidak menyatakan penyaringan donatur yang BR-151 tuntut
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** —
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-151, baris 835 | "Visibilitas Master Donatur mengikuti prinsip BR-59/BR-60: Paroki (SY) dapat melihat seluruh donatur lintas tenant; Stasi dan Kapel hanya dapat melihat donatur yang tercatat pernah menyumbang ke tenant mereka sendiri" |
+| Blueprint §5, SCR-L10 | "Tabel: nama (wajib), nomor telepon, alamat; tombol Tambah; catatan 'Donasi anonim diperbolehkan — pengisian donatur pada aset boleh dikosongkan'" |
+| Blueprint §10.1 | "SCR-L10 \| FR-11 Master Donatur \| BR-151" |
+| Blueprint §7 | "SCR-L10 Master Donatur — Admin ✓ · Inventaris `L` · Sarpras `L` · Bendahara `L` · sisanya —" — satu nilai untuk seluruh tenant |
+| Blueprint §9.2 | SCR-L10 tidak punya baris sama sekali |
+| Blueprint §5, SCR-L09 | "hanya dapat diakses Admin tenant SY" |
+| Blueprint §7, AC-05 | "SCR-L09 Master Mitra hanya dapat dikelola Admin tenant SY. Admin tenant JP dan AG melihatnya sebagai L (baca saja)" |
+| Blueprint §9.2, SCR-L09 | "Disabled tingkat screen: Admin tenant JP/AG melihat baca saja disertai keterangan 'Master Mitra dikelola Admin tenant SY'" |
+| `docs/architecture/overview.md` | `donors` — tabel bersama tanpa `tenant_id`: "Donatur bisa menyumbang ke >1 tenant" |
+
+**Kutipan**
+
+> Tabel: nama (wajib), nomor telepon, alamat; tombol Tambah; catatan "Donasi anonim diperbolehkan — pengisian donatur pada aset boleh dikosongkan"
+
+**Akibat**
+
+§10.1 menelusuri SCR-L10 ke BR-151, jadi Blueprint tahu aturan itu berlaku. Layarnya tidak menyebutnya. Tabel donatur ditulis seolah satu daftar yang sama bagi semua orang, padahal BR-151 menuntut isinya berbeda menurut tenant aktif: SY melihat seluruhnya, JP dan AG hanya donatur yang pernah menyumbang ke tenant mereka.
+
+Ini penyaringan baris, bukan pembatasan tombol — jenis aturan yang tidak dapat ditebak pembangun dari tabel wewenang. §7 memberi satu nilai per role untuk seluruh tenant, jadi kolom Admin `✓` tidak dapat membedakan Admin SY dari Admin JP. §9.2 tidak punya baris SCR-L10 sama sekali (lihat U-67), jadi tidak ada state yang menerangkan daftar yang tampak pendek bagi tenant kecil.
+
+Yang membuatnya tajam adalah tetangganya. SCR-L09 Master Mitra memikul pembatasan sejenis — BR-152 — dan Blueprint menyatakannya **tiga kali**: di elemen §5, di AC-05, dan di §9.2. Dua aturan bertetangga, satu nomor BR berurutan, satu dinyatakan menyeluruh dan satu tidak sama sekali.
+
+Akibat praktis bila dibangun apa adanya: Admin JP melihat seluruh donatur Paroki, termasuk nama dan nomor telepon penyumbang yang tidak pernah berhubungan dengan Kapel. Sejak AD-08 terbuka dan `donors` menjadi tabel bersama tanpa `tenant_id`, tidak ada lagi penjaga struktural yang menghalanginya — penyaringan itu wajib ditegakkan aplikasi, persis seperti BR-152.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada keputusan requirement — BR-151 sudah jelas. Yang perlu: sesi 8 menuliskan penyaringan itu di elemen SCR-L10, di catatan atas tabel akses seperti AC-05, dan di baris §9.2 yang baru — yakni bentuk keterangan bagi Stasi/Kapel bahwa daftarnya disaring, agar daftar pendek tidak disangka data hilang.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-65 — SCR-K04 tidak punya tempat untuk jejak pelaksanaan maupun prasyaratnya
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §10.1 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-172(e), baris 725 | "setiap pelaksanaan dicatat pelaku dan waktunya, dan Bendahara diberi tahu. Pemberitahuan bersifat informatif, bukan persetujuan" |
+| MRD v9.5 BR-172, penutup | "Ketentuan (c) hanya dapat dijalankan bila aset menyimpan penanda asal nilai" |
+| MRD v9.5 DD-49, baris 2705 | "Aset menyimpan penanda asal nilai untuk umur ekonomis dan Kelompok Pajak — dua penanda terpisah … Tanpa penanda ini, ketentuan BR-172(c) mustahil dijalankan" |
+| Blueprint §5, SCR-K04 | "Pilih satu Sub-kategori (batas maksimal per pelaksanaan); pratinjau aset terdampak; penegasan 'Aset dengan nilai yang sudah diubah manual akan dilewati'; penegasan 'Bendahara akan diberi tahu'; tombol Jalankan" |
+| Blueprint §10.1 | "SCR-K04 \| FR-21 Kewenangan Khusus \| BR-171, BR-172" — DD-49 tidak disebut |
+| Blueprint §9.2, SCR-K04 | "Warning wajib: lingkup maksimal satu Sub-kategori · aset dengan nilai yang diubah manual akan dilewati · Bendahara akan diberi tahu" |
+
+**Kutipan**
+
+> Pilih satu Sub-kategori (batas maksimal per pelaksanaan); pratinjau aset terdampak; penegasan "Aset dengan nilai yang sudah diubah manual akan dilewati"; penegasan "Bendahara akan diberi tahu"; tombol Jalankan
+
+**Akibat**
+
+Tiga dari lima ketentuan BR-172 tercermin di layar: wewenang Admin lewat §7, lingkup satu Sub-kategori, dan aset ber-override dilewati. Dua tidak.
+
+Ketentuan (e) menuntut setiap pelaksanaan dicatat pelaku dan waktunya. SCR-K04 tidak punya daftar riwayat, tab, maupun tautan ke tempat catatan itu dapat dibaca. Tindakan ini mengubah angka pembukuan satu Sub-kategori sekaligus dan menerbitkan baris penyesuaian lewat BR-102 — jenis tindakan yang justru paling perlu jejaknya terbaca. Bentuknya sama dengan U-27 dan U-50: aturan yang punya nomor tetapi tidak punya wujud.
+
+Prasyarat DD-49 juga tidak muncul. Ketentuan (c) — aset ber-override dilewati — hanya dapat dijalankan bila aset menyimpan penanda asal nilai. Layar menjanjikan "akan dilewati" tanpa menyediakan keadaan untuk aset lama yang tidak punya penanda itu, misalnya data hasil migrasi. §10.1 memperkuatnya dengan tidak menyebut DD-49 sama sekali.
+
+Pemberitahuan kepada Bendahara sendiri **punya** wujud dan bukan bagian temuan ini: SCR-N03 Pusat Notifikasi mendaftar "penerapan ulang klasifikasi finansial" sebagai salah satu kelompoknya, dan §2 P-04 tugas 5 menunjuk ke sana. Yang kurang hanya penelusurannya — §10.1 SCR-N03/N04 tidak menyebut BR-172.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menambahkan daftar riwayat pelaksanaan pada SCR-K04 (atau tautan ke tempatnya), keadaan untuk aset tanpa penanda asal nilai, dan melengkapi §10.1 dengan DD-49.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-66 — §10.2 menghitung butir FR-18 keliru
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §10.2 (sesi 7), Grup B (sesi 3 selesai)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §10.2 | "FR-18 Dashboard \| SCR-B01 \| Penuh — seluruh 12 butir" |
+| MRD v9.5 FR-18, baris 2098 | Sebelas butir, dihitung ulang dengan `grep`: total nilai aset · penurunan nilai buku tahunan · jumlah aset tidak disusutkan · jumlah aset dua angka · maintenance bulan berjalan · tenggat Item Anak Tipe A · PO aktif dan usulan vendor · progres Periode Stock Opname · Temuan Audit belum ditutup · aset dipinjamkan · statistik per kategori/jenis/ruangan |
+| `docs/handoff/2026-09-15-audit-uib-sesi-3.md` §5 | "Sebelas butir FR-18 vs delapan blok SCR-B01 — Cocok, butir demi butir" |
+
+**Kutipan**
+
+> FR-18 Dashboard | SCR-B01 | Penuh — seluruh 12 butir
+
+**Akibat**
+
+FR-18 punya sebelas butir; §10.2 menulis dua belas. Dihitung sendiri pada `docs/requirement/extracted_requirement.txt` baris 2098, dan sesi 3 menghitung sebelas juga saat memeriksa Grup B.
+
+Ringan sendirian — tidak ada isi dashboard yang hilang, dan sesi 3 sudah membuktikan kedelapan blok SCR-B01 mencakup kesebelas butir itu. Yang membuatnya layak dicatat adalah bentuknya: §10.2 menyebut angka untuk meyakinkan pembaca bahwa cakupannya diperiksa. Pada baris ini angkanya tidak pernah cocok, dan pada baris FR-16 angkanya menutupi layar yang benar-benar hilang (U-57). Klaim "Penuh" di §10.2 karena itu tidak dapat dipakai sebagai bukti tanpa dihitung ulang — tiga baris sudah terbukti demikian: FR-09 (U-60), FR-13 (U-47), FR-16 (U-57), dan sekarang FR-18.
+
+Dicatat di sesi 5 walau §10.2 jatah sesi 7 dan Grup B jatah sesi 3 yang sudah selesai, mengikuti aturan sesi ini: yang ditemukan di luar bagian sendiri dicatat sebagai temuan, tidak dikerjakan.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 membetulkan angkanya menjadi sebelas, dan memeriksa ulang seluruh klaim "Penuh" di §10.2 dengan menghitung, bukan dengan membaca.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-67 — Tiga belas layar Grup I, J, dan L tidak punya baris §9.2
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §9.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.1 | "Tujuh state wajib dipikirkan untuk setiap screen. Agar tidak diulang 114 kali, di bawah ini didefinisikan tujuh pola; Section 9.2 memetakan setiap screen ke pola dan menambahkan state khusus yang tidak tercakup pola" |
+| Blueprint §9.2 | Tujuh puluh empat baris. Satu-satunya rujukan kolektif: `SCR-H01–H07` |
+| `docs/design/UIB_COVERAGE.md` | Kolom §9.2 kosong pada ketiga belas layar di bawah |
+| `docs/ROADMAP.md` §21 | State wajib tersedia sebelum layar dianggap selesai |
+
+**Kutipan**
+
+> Section 9.2 memetakan setiap screen ke pola dan menambahkan state khusus yang tidak tercakup pola
+
+**Akibat**
+
+Tiga belas layar tidak punya baris di §9.2, jadi tidak punya pola dan tidak punya state khusus:
+
+| Layar | Pola yang wajar | Yang hilang karenanya |
+|---|---|---|
+| SCR-I04 Daftar Sesi Audit Ruangan | ST-P1 | Keadaan saat tidak ada periode berjalan; bentuk penanda sesi tergantung |
+| SCR-I07 Verifikasi Item Anak Tipe A | ST-P2 | Keadaan tenggat lewat; aset tanpa Item Anak Tipe A. Bandingkan SCR-I06 yang punya barisnya |
+| SCR-I15 Aset Ditemukan di Ruangan Lain | ST-P2 | Keadaan aset milik tenant lain; aset yang sudah ditandai hilang di ruangan asal |
+| SCR-J02 Daftar Proses Penghapusan | ST-P1 | Empty positif; peringatan BA yang menggantung lama |
+| SCR-J05 Penggantian Aset | ST-P2 | Galat aset lama terkunci; keadaan saat aset baru belum tersimpan |
+| SCR-L05 Custom Field per Kategori | ST-P2 | Keadaan field yang sudah terisi data aset; urutan tampil |
+| SCR-L08 Master Alasan Pemindahan | ST-P1 | Alasan yang sedang dipakai tidak dapat dihapus |
+| SCR-L10 Master Donatur | ST-P1 | Daftar tersaring bagi Stasi/Kapel — lihat U-64 |
+| SCR-L11 Master Peminjam | ST-P1 | Peminjam dengan pinjaman berjalan tidak dapat dinonaktifkan |
+| SCR-L12 Referensi Kelompok Pajak | ST-P1 | Bentuk baca-saja bagi selain Admin |
+| SCR-L13 Master Kata Kunci Barang Habis Pakai | ST-P1 | — |
+| SCR-L14 Master Divisi Pengelola | ST-P1 | Divisi yang masih memegang aset tidak dapat dinonaktifkan |
+| SCR-L15 Master Lokasi Utama | ST-P1 | Kode terpakai terkunci; lingkup tenant — lihat U-35 |
+
+Ketiga belasnya diperiksa satu per satu terhadap salinan provenance. Satu-satunya rujukan kolektif di §9.2 adalah `SCR-H01–H07`, yang tidak menutupi satu pun dari ketiga belas. Sel kosongnya nyata, bukan tertutup rujukan rentang.
+
+Beberapa di antaranya tidak berat — SCR-L13 layar daftar sederhana yang ST-P1 sudah cukup melayaninya. Yang berat adalah layar yang punya keadaan tak terduga dan tidak punya tempat untuk menuliskannya: SCR-I07 memverifikasi tenggat tanpa menyatakan bentuk tenggat lewat, SCR-I15 menangani skenario audit tanpa menyatakan apa yang terjadi bila asetnya sudah ditandai hilang, SCR-L10 menyaring barisnya menurut tenant tanpa keterangan.
+
+Dua layar dokumen dari kelompok yang sama — SCR-I14 dan SCR-J03 — dipisahkan menjadi **U-68** karena beratnya berbeda. Pemecahan dua ini disetujui pemilik proyek 15 September 2026, mengikuti preseden U-38 dan U-39 di sesi 4.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menambahkan tiga belas baris ke §9.2, memetakan pola dan state khususnya. Tabel di atas menyediakan usulan pemetaannya.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-68 — SCR-I14 dan SCR-J03 layar dokumen tanpa baris §9.2, sehingga kuncinya kehilangan sisi penerbit
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §9.2 dan §9.1 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.1, ST-P5 Screen Dokumen | "Disabled/Locked: Tombol unggah terkunci selama dokumen belum dicetak; dokumen yang sudah final tidak dapat diganti" |
+| Blueprint §9.2, SCR-J04 | "Disabled: terkunci sebelum BA draft dicetak. Success: status menjadi Dihapus + baris penghentian penyusutan terbit" |
+| Blueprint §9.2 | SCR-I14 dan SCR-J03 tidak punya baris sama sekali |
+| Blueprint §5, SCR-J03 | "Pratinjau BA dengan kolom TTD Pelaksana, Inventaris, Sarpras, Romo; memuat lokasi aset; tombol Cetak" |
+| Blueprint §5, SCR-I14 | "Pratinjau BA satu periode dengan kolom TTD Auditor, Inventaris, Romo; catatan lintas tenant …; tombol Cetak; area unggah scan ber-TTD" |
+| Blueprint §0, K-09 | "Tanda tangan dilakukan fisik. Tidak ada screen 'tanda tangan' di sistem — hanya cetak dan unggah hasil scan" |
+| MRD v9.5 BR-25, baris 443 | "BA Penghapusan terbit otomatis berstatus DRAFT tanpa tanda tangan. Final hanya setelah scan ber-tanda tangan diunggah" |
+| MRD v9.5 BR-93, baris 810 | "Berita Acara Rekap Audit terbit setelah periode ditutup … ditandatangani sekali" |
+| Blueprint §9.2, SCR-F08 dan SCR-G08 | Keduanya layar dokumen dan keduanya punya barisnya |
+
+**Kutipan**
+
+> Disabled/Locked | Tombol unggah terkunci selama dokumen belum dicetak; dokumen yang sudah final tidak dapat diganti
+
+**Akibat**
+
+Kunci ST-P5 bergantung pada satu fakta: apakah dokumennya sudah dicetak. Fakta itu lahir di layar cetak. SCR-J04 memikul kuncinya — "terkunci sebelum BA draft dicetak" — sedangkan SCR-J03, layar yang menerbitkan fakta tersebut, tidak punya baris §9.2 sama sekali. Jadi separuh mekanisme punya spesifikasi dan separuhnya tidak: tidak ada yang menyatakan apa yang tercatat saat tombol Cetak ditekan, apa yang terjadi bila dicetak dua kali, dan bagaimana keadaan "sudah dicetak" ditampilkan.
+
+SCR-I14 lebih berat lagi karena ia memegang **kedua** paruh dalam satu layar — pratinjau, tombol Cetak, dan area unggah scan ber-TTD sekaligus — dan tetap tidak punya baris. Akibatnya tidak ada yang menyatakan area unggahnya terkunci sebelum dicetak, tidak ada yang menyatakan BA final tidak dapat diganti, dan tidak ada yang menyatakan apa yang tampil bila periode belum ditutup padahal BR-93 mensyaratkan penutupan lebih dulu.
+
+Perbandingannya yang menentukan: setiap layar dokumen lain punya barisnya. SCR-J04 punya, SCR-G08 punya, SCR-F08 punya kombinasi ST-P2 + ST-P5. Hanya dua layar cetak ini yang kosong, dan keduanya BA ber-tanda tangan fisik yang K-09 jadikan batas antara sistem dan dunia luar.
+
+Dipisahkan dari **U-67** atas keputusan pemilik proyek 15 September 2026, mengikuti preseden U-38 dan U-39: layar biasa digabung, layar dengan berat tersendiri diberi nomor sendiri.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menambahkan dua baris ST-P5 ke §9.2: untuk SCR-J03, keadaan sebelum dan sesudah dicetak beserta perilaku cetak ulang; untuk SCR-I14, keduanya sekaligus ditambah keadaan periode belum ditutup.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-69 — Empat baris §10.1 mengosongkan kolom BR/NFR padahal aturannya ada
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 5 · **Status:** `Terbuka` · **Lintas-seksi:** §10.1 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §10.1 | "SCR-I07 \| FR-16 tahap 5, FR-07 Tipe A \| —" |
+| Blueprint §10.1 | "SCR-I08 \| FR-16 tahap 6, FR-03 \| —" |
+| Blueprint §10.1 | "SCR-I10 \| FR-16 tahap 8 \| —" |
+| Blueprint §10.1 | "SCR-L11 \| FR-11 Master Peminjam \| —" |
+| `docs/prd/09-audit-stock-opname.md` BR-89 | "Item Anak Tipe A: cek keberadaan dokumen fisik & status tenggat (lewat/tidak). Penyimpangan salah satunya = temuan" |
+| `docs/prd/09-audit-stock-opname.md` BR-90 | "Karakteristik Ruangan diverifikasi; auditor hanya catat temuan, tidak boleh ubah data" |
+| `docs/prd/09-audit-stock-opname.md` BR-78 | "Sesi audit ditutup manual oleh auditor, tidak otomatis. Boleh digantung & dilanjutkan hari lain" |
+| MRD v9.5 BR-148, baris 520 | "Peminjam dicatat sebagai MASTER DATA: nama, instansi/paroki asal, nomor telepon, alamat" |
+| MRD v9.5 BR-22, baris 429 | "Setiap perubahan karakteristik ruangan dicatat LENGKAP (sebelum → sesudah), termasuk perubahan penamaan" |
+
+**Kutipan**
+
+> SCR-I07 | FR-16 tahap 5, FR-07 Tipe A | —
+
+**Akibat**
+
+Empat layar diberi tanda `—` pada kolom BR/NFR, yang dibaca sebagai "tidak ada Business Rule yang mengikat layar ini". Untuk keempatnya itu tidak benar:
+
+| Layar | BR yang seharusnya tercatat | Isinya |
+|---|---|---|
+| SCR-I07 | BR-89 | Kedua hal yang diperiksa — dokumen fisik dan status tenggat — dan bahwa penyimpangan salah satunya menghasilkan temuan |
+| SCR-I08 | BR-90, BR-22 | Auditor hanya mencatat; dan bahwa perubahan karakteristik dicatat lengkap sebelum → sesudah |
+| SCR-I10 | BR-78 | Sesi ditutup manual, boleh digantung dan dilanjutkan hari lain |
+| SCR-L11 | BR-148 | Keempat field yang wajib, yang justru sudah disalin apa adanya ke elemen SCR-L11 |
+
+SCR-L11 yang paling jelas keliru: elemennya menulis "nama, instansi/paroki asal, nomor telepon, alamat — seluruhnya wajib", empat field yang berasal langsung dari BR-148, dan kolom penelusurannya tetap kosong.
+
+Ringan karena tidak ada layar yang bentuknya berubah. Layak dicatat karena §10.1 adalah tabel yang dipakai untuk memeriksa apakah sebuah aturan sudah punya layar — dan sesi audit ini sendiri berkali-kali memakainya begitu. Baris yang kosong padahal aturannya ada membuat alat pemeriksa itu melaporkan lubang palsu dan menyembunyikan lubang nyata. U-26 dan U-27 lahir dari pemeriksaan semacam itu.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 mengisi keempat baris, dan memeriksa ulang seluruh baris §10.1 yang berkolom `—` — di luar Grup I–L masih ada SCR-E03, SCR-E07, SCR-G02, SCR-G13, SCR-L14, dan SCR-A04/A05.
+
+**Catatan Penutupan:** —
+
 ## 7. Riwayat berkas
 
 | Tanggal | Sesi | Perubahan |
@@ -2209,3 +3008,4 @@ Tidak ada. Sesi 8 menambahkan penolakan untuk kode non-aset pada elemen SCR-H03,
 | 13 September 2026 | 2 | Audit §0–§4. Empat belas temuan baru U-04 s/d U-17. Kolom `Urgensi Fase` dan `Lintas-seksi` ditambahkan ke tabel status, tiga baris lama ikut diisi. §5 diisi pembagian sepuluh sesi yang disetujui pemilik proyek, menutup Q-A1 |
 | 15 September 2026 | 3 | Audit §5 Screen Inventory Grup A–D, 27 layar. Tujuh belas temuan baru U-18 s/d U-34, satu di antaranya langsung `Ditutup`. Bukti tambahan pada U-04, U-06, U-13, U-14, U-15 tanpa nomor baru; kolom Lintas-seksi U-04 dialihkan ke sesi 7 setelah kutipannya terbukti berasal dari §6, bukan §5. Pendeteksi baris `uib_coverage.py` diperbaiki dan matriks dibangkitkan ulang |
 | 15 September 2026 | 4 | Audit §5 Screen Inventory Grup E–H, 38 layar. Dua puluh satu temuan baru U-35 s/d U-55. Bukti tambahan pada U-05, U-13, dan U-26 tanpa nomor baru. Sebelas sel kosong §9.2 diverifikasi nyata lalu dipecah menjadi U-38 dan U-39; tujuh sel kosong §7 Grup H diverifikasi tertutup AC-01 dan dicatat sebagai bukan temuan |
+| 15 September 2026 | 5 | Audit §5 Screen Inventory Grup I–L, 40 layar. Empat belas temuan baru U-56 s/d U-69. Bukti tambahan pada U-05, U-13, U-16, U-26, U-27, U-30, U-35, U-40, U-43, dan U-44 tanpa nomor baru. Lima belas sel kosong §9.2 diverifikasi nyata lalu dipecah menjadi U-67 dan U-68 mengikuti preseden U-38 dan U-39. Tujuh keputusan pemilik proyek D-6 s/d D-12 dicatat pada U-57, U-58, U-60, U-61, U-62, dan U-63; U-60 diturunkan ke Major dan berstatus `Ditunda`; jumlah layar naik 115 → 116 lewat D-7 |
