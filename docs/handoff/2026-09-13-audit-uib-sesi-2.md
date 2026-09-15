@@ -132,6 +132,21 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   dibuktikan setia terhadap `.docx`-nya di sesi ini. Nomor barisnya berguna: Section 8 matriks
   kewenangan mulai baris 2077, FR-20 mulai 1606, FR-21 mulai 1729, Section 1.5 Out of Scope
   baris 96.
+
+  > **Koreksi 15 September 2026 (sesi 3).** Keempat nomor baris di atas **salah** dan tidak
+  > pernah cocok — berkasnya tidak berubah sejak 28 Agustus 2026 (md5 `5197af01768876167904bf244b25841a`).
+  > Nomor yang benar, diperiksa dengan `grep -n` pada berkas yang sama:
+  >
+  > | Yang dicari | Baris |
+  > | --- | --- |
+  > | Section 1.5 Di Luar Lingkup (Out of Scope) | 125 |
+  > | Section 8 Role & Hak Akses | 2783 |
+  > | FR-18 Dashboard | 2098 |
+  > | FR-20 Master Status Aset | 2151 |
+  > | FR-21 Pengelolaan Pengguna, Role & Akses | 2301 |
+  >
+  > Teks aslinya dipertahankan di atas sebagai jejak. Kesimpulan sesi 2 yang bersandar pada
+  > isi pasal-pasal itu tidak terpengaruh — yang keliru penunjuk barisnya, bukan bacaannya.
 - **VM jembatan punya `python3`, `unzip`, dan `node`; tidak punya PHP dan tidak punya kredensial
   GitHub.** Ekstraksi `.docx` cukup pustaka bawaan (`zipfile` + `re`); `python-docx` tidak perlu.
 - **Sunting `AUDIT_UIB.md` lewat skrip berjangkar, bukan tulis ulang seluruh berkas.** Berkasnya
