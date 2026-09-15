@@ -106,7 +106,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-01 | Minor | `Nanti` | Label versi dokumen bertentangan dengan dirinya sendiri: `v1_1` vs "UIB v1.0" | Nama berkas · baris penutup | 1 | — | `Terbuka` | — |
 | U-02 | Major | `Sekarang` | Prototipe Grup A+B hilang permanen; Blueprint kini satu-satunya pemegang spesifikasi layar | Seluruh dokumen | 1 | — | `Terbuka` | — |
 | U-03 | Minor | `Nanti` | §11 masih tertuju ke Google Stitch, sasarannya sudah pindah ke Figma | §11 | 1 | — | `Terbuka` | — |
-| U-04 | **Blocking** | `Sekarang` | Pemilihan Tenant simpul wajib di §3, dilompati di §5 bila pengguna punya satu tenant; MRD FR-21 tahap 3 tanpa syarat | §3 · §5 | 2 | sesi 3 | `Terbuka` | — |
+| U-04 | **Blocking** | `Sekarang` | Pemilihan Tenant simpul wajib di §3, dilompati di §6 UF-01 bila pengguna punya satu tenant; MRD FR-21 tahap 3 tanpa syarat | §3 · §6 | 2 | sesi 7 | `Terbuka` | — |
 | U-05 | Major | `Nanti` | Kolom "Yang TIDAK Boleh Muncul" menyembunyikan layar yang matriks berikan (Admin: sesi audit; Sarpras: penghapusan, master data) | §1 · §7 | 2 | sesi 5, sesi 7 | `Terbuka` | — |
 | U-06 | Major | `Sekarang` | "Tugas Saya" tidak ada di §3 maupun shell desktop §4.1, padahal N-05 mengikat dan SCR-B02 in-scope | §3 · §4.1 · §4.2 | 2 | — | `Terbuka` | — |
 | U-07 | Minor | `Sekarang` | Pencarian global hanya di Top Bar desktop; tidak ada di header ponsel maupun simpul §3 | §4.1 · §4.2 | 2 | — | `Terbuka` | — |
@@ -117,20 +117,37 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-12 | Minor | `Nanti` | Dasar K-03 (FR-21 tahap 4) dan K-04 (Section 8) tidak memuat kalimat batasannya | §0 | 2 | — | `Terbuka` | — |
 | U-13 | Minor | `Sekarang` | §0 tidak punya batasan bahasa antarmuka; label Indonesia ditulis sebagai teks jadi, bukan kunci `lang/id/` (ADR-0010) | §0 · §1–§4 | 2 | sesi 8 | `Terbuka` | — |
 | U-14 | Minor | `Nanti` | Shell tidak menyediakan tempat kendali tema; berlaku bila ADR-0009 naik ke Accepted | §4.1 · §4.2 | 2 | — | `Terbuka` | — |
-| U-15 | Major | `Sekarang` | "Lupa Kata Sandi" ditautkan SCR-A01 tapi tidak punya ID layar; halamannya sudah hidup di repo | §5 Grup A | 2 | sesi 3 | `Terbuka` | — |
+| U-15 | Major | `Sekarang` | "Lupa Kata Sandi" ditautkan SCR-A01 tapi tidak punya ID layar; halamannya sudah hidup di repo | §5 Grup A | 2 | sesi 3 selesai | `Terbuka` | — |
 | U-16 | Minor | `Nanti` | Kewenangan Auditor v6.0 "TTD BA Rekap Audit" tidak tercermin di §1 maupun §2 | §1 · §2 | 2 | sesi 7 | `Terbuka` | — |
 | U-17 | Minor | `Sekarang` | N-02 menambah kewajiban konfirmasi dan pendaratan di Dashboard, di luar FR-21 tahap 5 | §4.3 | 2 | — | `Terbuka` | — |
+| U-18 | Major | `Sekarang` | SCR-A04 tidak menyatakan apakah pengguna boleh mengubah nama dan email sendiri; halaman `settings/profile` yang hidup justru menyediakannya | §5 Grup A | 3 | — | `Terbuka` | — |
+| U-19 | Minor | `Sekarang` | K-03 dan §4.1 mewajibkan indikator tenant di SEMUA screen tanpa pengecualian layar pra-tenant; §5 Grup A sendiri tidak konsisten | §0 · §4.1 · §5 Grup A | 3 | — | `Terbuka` | — |
+| U-20 | Major | `Sekarang` | SCR-A04, A05, A06, A07 tidak punya baris §9.2; tidak satu pun dari tujuh pola cocok untuk layar pesan 403/404 | §9.2 · §9.1 | 3 | sesi 7 | `Terbuka` | — |
+| U-21 | Minor | `Sekarang` | Matriks cakupan menandai SCR-A06 (dan SCR-F10) eksplisit padahal namanya hanya muncul di dalam baris layar lain | `UIB_COVERAGE.md` | 3 | sesi 4 | `Ditutup` | Ditutup 15 September 2026 — pendeteksi baris diperbaiki di `uib_coverage.py`, commit `107e241`, matriks dibangkitkan ulang |
+| U-22 | Major | `Sekarang` | `DASHBOARD_BLOCK_MAPPING.md` (Ratified) memuat tujuh isi dashboard yang tidak ada di FR-18 maupun di elemen SCR-B01 | §5 Grup B | 3 | — | `Terbuka` | — |
+| U-23 | Major | `Sekarang` | Urutan Source of Truth di `INDEX.md` tidak menyebut `DASHBOARD_BLOCK_MAPPING.md`, padahal Ratified dan jadi alat uji utama Grup B | `INDEX.md` | 3 | — | `Terbuka` | — |
+| U-24 | Minor | `Sekarang` | `DESIGN_HISTORY.md` §8 butir A dan B masih tertulis belum selesai padahal C7/C8 sudah Closed lewat pemetaan yang Ratified | `DESIGN_HISTORY.md` | 3 | — | `Terbuka` | — |
+| U-25 | Major | `Sekarang` | Isi SCR-B02 seluruhnya pekerjaan operasional; Bendahara, Sekretariat, dan Romo tetap dirender `L` dan slot ponselnya diisi notifikasi milik SCR-N03 | §5 Grup B · §4.2 · §7 | 3 | sesi 6 | `Terbuka` | — |
+| U-26 | Major | `Nanti` | SCR-C12 dan SCR-C15 tidak memuat pilihan basis interval (Basis Tenggat vs Basis Tanggal, BR-35), padahal "Tenggat Berikutnya" dihitung darinya | §5 Grup C | 3 | — | `Terbuka` | — |
+| U-27 | Major | `Nanti` | Riwayat status Item Anak Tipe B wajib append-only (BR-65) tetapi tidak punya layar, tab, maupun baris S-04 | §5 Grup C · §9.3 | 3 | sesi 7 | `Terbuka` | — |
+| U-28 | Major | `Nanti` | SCR-C04 menulis satu field tanggal perolehan; BR-119 menyimpannya sebagai tiga kolom terpisah agar data bertahun-saja tetap dapat dicatat | §5 Grup C | 3 | — | `Terbuka` | — |
+| U-29 | Minor | `Nanti` | SCR-C05 tidak menyebut batas 100 unit per submit (BR-157) maupun galat pemblokirnya | §5 Grup C · §9.2 | 3 | — | `Terbuka` | — |
+| U-30 | Minor | `Nanti` | §5 SCR-C14 hanya menulis "tanpa tombol hapus"; §9.2, S-04, dan `FOUNDATION.md` mewajibkan tanpa ubah dan tanpa hapus | §5 Grup C | 3 | — | `Terbuka` | — |
+| U-31 | Minor | `Nanti` | SCR-C10 tidak punya baris §9.2 dan tidak menyebut BR-130 (stiker sekali seumur hidup, tidak dicetak ulang saat pindah) | §5 Grup C · §9.2 | 3 | — | `Terbuka` | — |
+| U-32 | Minor | `Nanti` | Dasar OCR SCR-C07/C08 (NFR-09) sedang digantung keputusan tertunda ROADMAP §9 4.11, termasuk privasi data invoice yang belum punya aturan | §5 Grup C | 3 | — | `Terbuka` | — |
+| U-33 | Minor | `Nanti` | §4.2 menugaskan tombol SCAN memilah pola nomor aset atau pola URL, tetapi §5 menulis SCR-D01 seolah hanya melayani nomor aset | §5 Grup D · §4.2 | 3 | — | `Terbuka` | — |
+| U-34 | Minor | `Nanti` | Elemen SCR-D02 hanya menyebut pemeriksaan login; pemeriksaan tenant (BR-167) hanya hidup di §9.2 | §5 Grup D | 3 | — | `Terbuka` | — |
 
 ### Rekapitulasi
 
 | Tingkat | Terbuka | Dalam Tinjauan | Ditunda | Ditutup | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Blocking | 1 | 0 | 0 | 0 | 0 | 1 |
-| Major | 5 | 0 | 0 | 0 | 0 | 5 |
-| Minor | 11 | 0 | 0 | 0 | 0 | 11 |
-| **Total** | **17** | **0** | **0** | **0** | **0** | **17** |
+| Major | 13 | 0 | 0 | 0 | 0 | 13 |
+| Minor | 19 | 0 | 0 | 1 | 0 | 20 |
+| **Total** | **33** | **0** | **0** | **1** | **0** | **34** |
 
-Menurut Urgensi Fase: `Sekarang` 10 · `Nanti` 7.
+Menurut Urgensi Fase: `Sekarang` 18 · `Nanti` 16. Satu di antaranya (U-21) sudah `Ditutup`.
 
 ---
 
@@ -143,7 +160,7 @@ Sesi 1–8 mengerjakan dokumen; sesi 9–10 mengerjakan Figma.
 |---|---|---|---|
 | 1 | Ekstraksi `.docx`, matriks silang 114 layar, rangka register temuan | Selesai | U-01, U-02, U-03 |
 | 2 | §0–§4 — batasan K-01…K-10, persona, IA, navigasi global | Selesai | U-04 s/d U-17 |
-| 3 | Grup A, B, C, D — 27 layar | Belum mulai | — |
+| 3 | Grup A, B, C, D — 27 layar | Selesai | U-18 s/d U-34 |
 | 4 | Grup E, F, G, H — 38 layar | Belum mulai | — |
 | 5 | Grup I, J, K, L — 40 layar | Belum mulai | — |
 | 6 | Grup M, N — 9 layar + lubang riwayat akun | Belum mulai | — |
@@ -277,9 +294,9 @@ dipindah ke lampiran. Keputusan ini jatuh tempo di sesi 9, bukan sekarang.
 
 ---
 
-### U-04 — Pemilihan Tenant: simpul wajib di §3, dilompati di §5
+### U-04 — Pemilihan Tenant: simpul wajib di §3, dilompati di §6 UF-01
 
-**Tingkat:** Blocking · **Urgensi Fase:** Sekarang · **Sesi:** 2 · **Status:** `Terbuka` · **Lintas-seksi:** §3 ↔ §5 (sesi 3)
+**Tingkat:** Blocking · **Urgensi Fase:** Sekarang · **Sesi:** 2 · **Status:** `Terbuka` · **Lintas-seksi:** §3 ↔ §6 (sesi 7)
 
 **Sumber**
 
@@ -287,7 +304,9 @@ dipindah ke lampiran. Keputusan ini jatuh tempo di sesi 9, bukan sekarang.
 |---|---|
 | Blueprint §3, kalimat pembuka | "Tidak ada simpul di atas tenant selain Pemilihan Tenant" |
 | Blueprint §3, pohon navigasi | `[LOGIN] └── [PEMILIHAN TENANT] └── ═══ APLIKASI (satu tenant aktif) ═══` — satu jalur, tanpa cabang |
-| Blueprint §5, alur SCR-A01 | "punya 1 tenant → langsung SCR-B01 Dashboard (tenant tersebut)" |
+| Blueprint §6 UF-01, baris 494 salinan provenance | "punya 1 tenant → langsung SCR-B01 Dashboard (tenant tersebut)" — **dikoreksi sesi 3**: kalimat ini berada di §6, bukan §5 |
+| Blueprint §5, SCR-A02 | "Memilih satu tenant aktif setelah login" — tanpa syarat jumlah tenant |
+| Blueprint §5, Grup A | Tidak memuat alur percabangan apa pun; seluruh grup hanya tabel elemen per layar |
 | MRD v9.5 FR-21, tahap 3 | "Sistem menampilkan daftar tenant tempat ia memiliki role" — tanpa syarat jumlah |
 | `docs/prd/10-multi-tenant-user-akses.md` FR-21, tahap 3 | "Pengguna masuk · Sistem tampilkan daftar tenant tempat ia punya role" |
 | `docs/ROADMAP.md` §20 | Checkpoint 2.6 Tenant Selection — "**Berikutnya dikerjakan**" |
@@ -298,9 +317,15 @@ dipindah ke lampiran. Keputusan ini jatuh tempo di sesi 9, bukan sekarang.
 
 **Akibat**
 
-Dua bagian Blueprint memberi jawaban berbeda untuk pertanyaan yang sama: apakah pengguna bertenant tunggal melihat SCR-A02. §3 menggambarkannya sebagai simpul yang selalu dilewati; §5 melompatinya. MRD dan PRD menulis tahap 3 tanpa syarat, jadi pelompatan itu bukan penerjemahan struktural melainkan aturan tambahan — persis yang dilarang Blueprint sendiri di §0.
+Dua bagian Blueprint memberi jawaban berbeda untuk pertanyaan yang sama: apakah pengguna bertenant tunggal melihat SCR-A02. §3 menggambarkannya sebagai simpul yang selalu dilewati; §6 UF-01 melompatinya. MRD dan PRD menulis tahap 3 tanpa syarat, jadi pelompatan itu bukan penerjemahan struktural melainkan aturan tambahan — persis yang dilarang Blueprint sendiri di §0.
 
 Ini satu-satunya temuan sesi ini yang mengenai checkpoint yang sedang dikerjakan. Checkpoint 2.6 Tenant Selection membangun SCR-A02 dan pengalihan setelah login. Memilih salah satu bacaan tanpa keputusan berarti mengarang aturan (ROADMAP §22).
+
+**Tambahan bukti — sesi 3, 15 September 2026**
+
+Sisi §5 sudah diperiksa, dan hasilnya mengubah alamat temuan ini, bukan isinya. §5 Grup A **tidak memuat percabangan itu sama sekali** — tidak ada alur di sana, hanya tabel elemen per layar. Kalimat "punya 1 tenant → langsung SCR-B01" berada di §6 UF-01, baris 494 salinan provenance. Baris Sumber dan kolom Bagian sudah dibetulkan; pemeriksa sisi seberang berpindah dari sesi 3 ke sesi 7, yang memegang §6.
+
+Pertentangannya tidak berkurang: §3 tetap menaruh Pemilihan Tenant sebagai simpul tunggal, MRD FR-21 tahap 3 tetap tanpa syarat, dan checkpoint 2.6 tetap terhalang.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -374,6 +399,10 @@ N-05 mengikat seluruh 114 layar, tetapi jalan masuk yang diwajibkannya hanya ada
 Akibat praktisnya jatuh pada persona yang justru paling butuh: P-01 Admin memakai laptop/desktop dan memegang draft impor; P-03 Sie Sarpras memegang PO menunggu unggah TTD. Keduanya tidak punya jalan ke SCR-B02 di perangkat utamanya.
 
 Menambahkan tautan dari Dashboard atau membuat grup ke-14 sama-sama akan menjadi aturan karangan. Prototipe yang bisa menjawab bentuknya sudah hilang permanen (U-02).
+
+**Tambahan bukti — sesi 3, 15 September 2026**
+
+Kewajiban desktopnya dinyatakan Blueprint sendiri di dua tempat lain. §7 memberi SCR-B02 kepada tujuh role — `✓` bagi Admin, Inventaris, Sarpras, Auditor; `L` bagi Bendahara, Sekretariat, Romo. §8 menaruhnya pada prioritas **Both**, yang didefinisikan "Dipakai serius di kedua perangkat — dua tata letak yang sama matangnya, bukan satu yang diperkecil". Sebuah layar yang wajib matang di desktop tetap tidak punya satu pun jalan masuk di §3 maupun §4.1.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -599,6 +628,14 @@ Blueprint mendahului ADR-0010, jadi ketiadaan ini wajar. Akibatnya tetap nyata: 
 
 Perbedaan bunyi antar dokumen sudah mulai muncul: Blueprint menulis pita draft "DRAFT — Belum Bernomor", `FOUNDATION.md` §4 menulis "DRAFT — Belum bernomor · QR terbit setelah finalisasi · Tidak dihitung pada statistik dan tidak masuk audit". Dengan teks tinggal di `lang/id/`, perbedaan semacam ini punya satu tempat penyelesaian.
 
+**Tambahan bukti — sesi 3, 15 September 2026**
+
+§5 Grup A–D memuat teks jadi yang sama sifatnya. Sebelas di antaranya, kata demi kata:
+
+"Pilih Tenant" (SCR-A02) · "Berpindah tenant akan menutup pekerjaan yang sedang berjalan dan membawa Anda ke Dashboard" (SCR-A03) · "Hubungi Admin untuk mendapatkan akses" (§9.2 SCR-A02) · "Draft tidak dihitung pada statistik dan tidak masuk audit" (SCR-C02) · "menggantung >1 bulan" (SCR-C02) · "Hanya kewajiban foto yang dilonggarkan. Baris gagal tidak dipaksa masuk" (SCR-C06) · "Hasil OCR wajib dikonfirmasi sebelum disimpan" (SCR-C07) · "Nomor aset terbit permanen dan tidak pernah dipakai ulang — pastikan jumlah barang sudah dihitung" (SCR-C09) · "Penempelan stiker menjadi tanggung jawab Inventaris" (SCR-C10) · "Komponen tidak memiliki nomor & QR sendiri dan tidak dapat dipisahkan dari induk" (SCR-C13) · "Aset tanpa jadwal tidak akan muncul sebagai rekomendasi" (SCR-C15).
+
+Seluruhnya kalimat yang dilihat pengguna, dan seluruhnya ditulis sebagai teks jadi, bukan kunci `lang/id/`. Jumlahnya akan bertambah di grup lain; sesi 4–6 tidak perlu membuka nomor baru untuk hal ini.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Apakah dokumen hasil audit menambah satu batasan baru untuk bahasa antarmuka — nomor baru, K-01 s/d K-10 tetap identik — atau cukup satu catatan di §0 yang menunjuk ADR-0010. Penulisannya sesi 8.
@@ -629,6 +666,10 @@ Apakah dokumen hasil audit menambah satu batasan baru untuk bahasa antarmuka —
 Palet gelap sudah ada di `app.css` tetapi tidak ada tempat di shell untuk menyalakannya, dan tidak ada dokumen yang menyatakan apakah tema mengikuti sistem operasi atau dipilih pengguna. Selama ADR-0009 masih Proposed, ini belum menghalangi apa pun.
 
 Temuan dicatat agar sesi yang meninjau ADR-0009 tahu bahwa keputusan "dipakai" membawa serta pertanyaan shell yang belum dijawab Blueprint.
+
+**Tambahan bukti — sesi 3, 15 September 2026**
+
+Halamannya sudah hidup di repositori, jadi temuan ini tidak lagi sepenuhnya bersyarat ADR-0009. `routes/settings.php` baris 24 memuat `Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit')`, dan `resources/js/pages/settings/appearance.tsx` ada. Layar itu tidak punya ID di §5 Grup A, dan karena itu tidak punya baris §7, §8, §9.2, maupun §10.1 — pola yang sama persis dengan U-15.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -663,6 +704,25 @@ Ditunda sampai ADR-0009 ditinjau. Bila naik ke Accepted: di mana kendali temanya
 Ini pengulangan C10 pada tautan yang berbeda: shell mewajibkan sebuah jalan keluar, tujuannya tidak punya ID di daftar screen, dan tautan ke halaman kosong sudah ditolak secara eksplisit di `DESIGN_HISTORY` §7. Bedanya, kali ini halamannya justru **sudah ada di repositori** dan aktif — jadi yang bolong adalah dokumennya, bukan kodenya.
 
 Akibat langsungnya pada audit: layar yang hidup tetapi tidak ber-ID tidak muncul di matriks cakupan 114 layar, tidak punya baris §7, tidak punya baris §8 responsif, dan tidak punya baris §9.2 state. Empat lubang sekaligus, semuanya tak terlihat karena layarnya tak pernah didaftar.
+
+**Tambahan bukti — sesi 3, 15 September 2026**
+
+Seluruh tautan dan tombol di §5 Grup A–D sudah ditelusuri satu per satu.
+
+| Tautan / tombol | Tujuan | Keadaan |
+|---|---|---|
+| SCR-A01 "tautan Lupa Kata Sandi" | tidak ber-ID | Lubang — `resources/js/pages/auth/forgot-password.tsx` dan `reset-password.tsx` hidup |
+| Layar Konfirmasi Kata Sandi | tidak ber-ID | Lubang — `confirm-password.tsx` hidup, dipakai middleware `RequirePassword` pada route `settings/security` |
+| SCR-A04 "tombol Ubah Kata Sandi" | SCR-A05 | Utuh |
+| SCR-A06 dan SCR-A07 "Kembali ke Dashboard" | SCR-B01 | Utuh |
+| SCR-C01 "Catat Aset Baru" · "Cetak Stiker" | SCR-C04 · SCR-C10 | Utuh |
+| SCR-C01 "tombol Ekspor" | SCR-N01 / SCR-N02 | Layarnya ada di Grup N, tetapi §5 tidak menautkannya. Bukan lubang layar; diserahkan ke sesi 6 |
+| SCR-C02 "Lanjutkan Isi · Finalkan · Buang" | SCR-C04 · SCR-C09 | Utuh |
+| SCR-C03 sembilan tab | pohon §3 butir 2.3 | Sama persis, urutannya pun sama |
+| SCR-D02 "belum login" dan "ruangan tenant lain" | SCR-A01 · SCR-A06 | Utuh, tetapi hanya dinyatakan di §9.2 — lihat U-34 |
+| Pengaturan tema `settings/appearance` | tidak ber-ID | Lubang — dicatat pada U-14, bukan di sini |
+
+Jadi tiga layar auth bernasib sama, bukan dua: Lupa Kata Sandi, Atur Ulang Kata Sandi, dan Konfirmasi Kata Sandi.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -735,9 +795,575 @@ Apakah "selalu mendarat di Dashboard" ditegaskan sebagai keputusan UI dengan das
 
 **Catatan Penutupan:** —
 
+---
+
+### U-18 — SCR-A04 tidak menyatakan apakah pengguna boleh mengubah identitasnya sendiri
+
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-A04 | Tujuan "Melihat identitas & role sendiri". Elemen: "Nama, email; daftar tenant + role per tenant (baca saja); tombol Ubah Kata Sandi; tombol Keluar" |
+| MRD v9.5 FR-21, Alur Pembuatan Pengguna tahap 1 | "Admin membuat akun — Nama, email, dan status aktif". Tidak ada tahap pengguna mengubah identitasnya sendiri |
+| `docs/prd/10-multi-tenant-user-akses.md` | "1. Admin buat akun — Nama, email, status aktif" — sama, tanpa jalur swasunting |
+| Repositori, `routes/settings.php` baris 11–12 | `Route::get('settings/profile', …)` dan `Route::patch('settings/profile', [ProfileController::class, 'update'])` |
+| Repositori, `resources/js/pages/settings/profile.tsx` | Form berisi field Name dan Email address, deskripsi "Update your name and email address" |
+| `docs/ROADMAP.md` §20 | Checkpoint 2.8 Profile / Password / Error Pages — "SCR-A04/A05 masuk scope sejak C10 ditutup" |
+
+**Kutipan**
+
+> SCR-A04 | Profil Pengguna | Melihat identitas & role sendiri | Nama, email; daftar tenant + role per tenant (baca saja); tombol Ubah Kata Sandi; tombol Keluar
+
+**Akibat**
+
+Keterangan "(baca saja)" hanya melekat pada daftar tenant dan role. Nama dan email tidak dinyatakan baca saja, tidak pula dinyatakan dapat diubah — sementara halaman bawaan starter kit yang sudah hidup di repositori justru mengubah keduanya lewat `PATCH`.
+
+Checkpoint 2.8 karena itu harus memilih antara mencopot form itu atau mempertahankannya, dan dua-duanya tanpa dasar tertulis. Pilihan itu bukan soal selera: nama pengguna melekat pada dokumen yang ditandatangani, dan FR-21 mempertahankan akun yang tidak terpakai justru "agar jejak riwayat tetap terbaca" (BR-08, BR-18). Siapa yang boleh mengubah nama itu adalah pertanyaan requirement, bukan pertanyaan layar.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah pengguna boleh mengubah nama dan emailnya sendiri, atau keduanya hanya lewat Admin sesuai FR-21 tahap 1. Bila boleh, PRD-10 ditambah lebih dulu, lalu elemen SCR-A04 menyusul di sesi 8 (§0). Bila tidak boleh, form pada `settings/profile` dicopot di checkpoint 2.8, bukan sekadar disembunyikan.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-19 — Indikator tenant "wajib di semua screen" tidak punya pengecualian, dan Grup A tidak konsisten
+
+**Tingkat:** Minor · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §0, K-03 | "Tenant aktif wajib terlihat jelas dan permanen di layar" — dasar FR-21 tahap 4 |
+| Blueprint §4.1, Top Bar tengah | "Indikator Tenant Aktif … Wajib terlihat di SEMUA screen" |
+| Blueprint §9.3, S-05 | "Loading tidak pernah menyembunyikan indikator tenant aktif" |
+| Blueprint §5, SCR-A06 | "Pesan; keterangan tenant aktif & role saat ini; tombol Kembali ke Dashboard" |
+| Blueprint §5, SCR-A07 | "Pesan; tombol Kembali ke Dashboard" — tanpa keterangan tenant |
+| Blueprint §5, SCR-A01 dan SCR-A02 | Tidak memuat indikator tenant; pada kedua layar itu belum ada tenant aktif |
+| MRD v9.5 FR-21, tahap 4 | "Pengguna memilih tenant aktif" — indikator baru punya isi setelah tahap ini |
+
+**Kutipan**
+
+> Indikator Tenant Aktif — kode + nama tenant + warna pembeda per tenant. Wajib terlihat di SEMUA screen
+
+**Akibat**
+
+Dibaca harfiah, aturan itu mustahil dipenuhi pada SCR-A01 dan SCR-A02: tenant aktif belum ada. Blueprint tidak pernah menuliskan pengecualiannya, jadi pembangun shell harus menyimpulkannya sendiri — persis yang dilarang ROADMAP §22.
+
+Ketidakkonsistenannya terlihat di dalam satu grup yang sama: SCR-A06 memuat keterangan tenant aktif, SCR-A07 tidak, padahal keduanya layar pesan yang sama-sama dapat muncul di dalam maupun di luar sesi bertenant. Keduanya dibangun di checkpoint 2.8.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Rumusan pengecualiannya — misalnya "wajib pada seluruh screen di dalam shell aplikasi, tidak berlaku pada layar sebelum tenant dipilih" — dan apakah SCR-A07 ikut memuat keterangan tenant saat 404 terjadi di dalam sesi yang sudah bertenant.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-20 — Empat layar Grup A tidak punya baris state, dan dua di antaranya tidak punya pola yang cocok
+
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka` · **Lintas-seksi:** §9.1 ↔ §5 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.2 | Baris Grup A berhenti pada SCR-A03, lalu langsung SCR-B01. SCR-A04, A05, A06, A07 tidak punya baris |
+| `docs/design/UIB_COVERAGE.md` | Sel §9.2 kosong untuk keempatnya, setelah pendeteksi baris diperbaiki (lihat U-21) |
+| Blueprint §9.1 | Tujuh pola: Daftar/Tabel, Form/Wizard, Scan/Kamera, Detail, Dokumen, Proses Massal, Portal Vendor |
+| `docs/ROADMAP.md` §21 | Definition of Done: "error/loading/empty state tersedia" |
+| `docs/ROADMAP.md` §20 | Checkpoint 2.8 Profile / Password / Error Pages |
+
+**Kutipan**
+
+> SCR-A03 | ST-P1 | Warning: konfirmasi kehilangan pekerjaan berjalan. Disabled: tenant aktif tidak dapat dipilih ulang
+
+**Akibat**
+
+SCR-A04 dan SCR-A05 masih dapat diperkirakan — keduanya form, ST-P2. SCR-A06 dan SCR-A07 tidak: keduanya halaman pesan, bukan daftar, bukan form, bukan detail, bukan dokumen, bukan proses massal. Tidak satu pun dari tujuh pola menggambarkannya, jadi §9.2 tidak dapat diisi tanpa menambah pola baru — dan menambah pola adalah keputusan, bukan penerjemahan.
+
+Checkpoint 2.8 menuntut state tersedia sebelum layar dianggap selesai, sementara dokumennya tidak menetapkan satu pun. Ini lubang yang sama bentuknya dengan U-02: layar dibangun tanpa spesifikasi, hanya di tempat lain.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Pola untuk SCR-A04 dan SCR-A05 (usulan: ST-P2), dan apakah §9.1 menambah pola kedelapan untuk layar pesan 403/404 — atau kedua layar itu dinyatakan tidak punya state selain Normal. Penulisannya sesi 8; keputusannya dibutuhkan lebih awal karena checkpoint 2.8 menyusul.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-21 — Matriks cakupan menandai layar tanpa baris sendiri sebagai eksplisit
+
+**Tingkat:** Minor · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Ditutup` · **Lintas-seksi:** Grup F (sesi 4)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/design/UIB_COVERAGE.md` sebelum koreksi | `SCR-A06` bertanda `✓` pada §7 **dan** §9.2 |
+| Blueprint §7 | Satu-satunya penyebutan `SCR-A06` ada di catatan AC-07, bukan di baris matriks. Barisnya sendiri adalah rentang `SCR-A04–A07` |
+| Blueprint §9.2 | Satu-satunya penyebutan `SCR-A06` ada di dalam kolom State milik baris `SCR-D02` |
+| Blueprint §9.2 | Hal yang sama menimpa `SCR-F10`, yang namanya hanya muncul di dalam baris `SCR-F02` |
+| `docs/handoff/2026-09-10-audit-uib-sesi-1.md` §1 | "§9.2 State … Kosong 32" |
+
+**Kutipan**
+
+> AC-07 | Nilai L tetap berarti screen dirender. Nilai — berarti screen dan menunya tidak dirender; akses langsung lewat URL berakhir di SCR-A06 | K-04
+
+**Akibat**
+
+Alat ukur melaporkan cakupan yang lebih baik daripada kenyataan. Setiap sesi verifikasi yang mempercayai `✓` akan melewati layar yang sebenarnya tidak punya baris — dan itu hampir terjadi pada SCR-A06 di sesi ini. Angka sesi 1 kurang dua: sel kosong §9.2 sebenarnya 34, bukan 32.
+
+**Tindakan**
+
+Pendeteksi baris di `docs/design/_source/tools/uib_coverage.py` diperbaiki: hanya sel tabel yang **seluruhnya** berisi daftar ID, rentang, dan rujukan kolektif yang kini dihitung sebagai baris milik layar. Penyebutan di dalam kalimat tidak lagi terhitung. Matriks dibangkitkan ulang dengan alat itu, bukan disunting tangan, dan alatnya tetap idempoten.
+
+SCR-F10 berada di Grup F, jatah sesi 4. Yang ditutup di sini alatnya; isi sel SCR-F10 diverifikasi sesi 4.
+
+**Catatan Penutupan:** Ditutup 15 September 2026 lewat perbaikan `uib_coverage.py` pada commit `107e241` dan pembangkitan ulang `UIB_COVERAGE.md`. Keputusan pemilik proyek: alat diperbaiki, bukan sekadar dicatat.
+
+---
+
+### U-22 — Pemetaan blok dashboard memuat isi yang tidak ada di FR-18 maupun di SCR-B01
+
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-B01 | Delapan blok: nilai, jumlah, pemeliharaan, kewajiban, PO, audit, peminjaman, distribusi. Ditutup kalimat "Blok yang tidak berwenang bagi role tidak dirender" |
+| MRD v9.5 FR-18 | Sebelas butir isi dashboard — seluruhnya tertutup delapan blok itu; diperiksa butir demi butir di sesi ini dan **cocok** |
+| `docs/design/DASHBOARD_BLOCK_MAPPING.md` | Berstatus **Ratified** 28 Agustus 2026; memuat tujuh isi yang tidak ada di dua sumber di atas |
+| Berkas yang sama, catatan pembuka | "Bila requirement lain di masa depan secara eksplisit mengatur ini, requirement itu yang berlaku — laporkan sebagai konflik, jangan menimpa diam-diam" |
+| `docs/ROADMAP.md` §20 | Checkpoint 2.10 Dashboard Provider dan 2.11 Dashboard UI — "Komposisi 7/7 role sudah Ratified" |
+
+**Blok demi blok**
+
+| Isi pada pemetaan | Ada di FR-18? | Ada di elemen SCR-B01? |
+|---|---|---|
+| Antrian "Perlu Tanda Tangan" (Romo, Level 1) | Tidak | Tidak |
+| Notifikasi ringkas + tautan ke SCR-N03 (Sekretariat, Level 1) | Tidak — notifikasi milik FR-19/SCR-N03 | Tidak |
+| Draft aset menggantung di antrian Level 1 (Inventaris, Admin) | Tidak — draft ada di SCR-B02 | Tidak |
+| Ringkasan pengeluaran pemeliharaan (Bendahara, Level 2) | Tidak — ada di FR-19 sebagai laporan | Tidak |
+| Jalur penyusutan pajak berdampingan dengan pembukuan (Bendahara, Level 2) | Tidak — FR-18 menyebut "(jalur pembukuan)" saja | Tidak — §5 menyalin "(jalur pembukuan)" |
+| Pintasan ke laporan FR-19 (Bendahara, Level 3) | Tidak | Tidak |
+| Karakteristik ruangan yang perlu perhatian (Sarpras, Level 3) | Tidak | Tidak |
+
+**Kutipan**
+
+> Level 1 — Perlu Tanda Tangan: daftar dokumen yang menunggu TTD-nya, digabung dari keempat sumber di atas … sebagai satu antrian
+
+**Akibat**
+
+Dua dokumen yang sama-sama berlaku memberi isi dashboard yang berbeda. Yang **bukan** soal: tiga level visual — §5 menyatakan sendiri kolom Elemen Fungsional "mencantumkan komponen yang wajib ada — bukan tata letak", jadi pengelompokan Level 1/2/3 tidak bertentangan dengan apa pun. Yang jadi soal hanya isi blok.
+
+Dua di antaranya berat. Antrian TTD Romo dan notifikasi Sekretariat adalah satu-satunya isi Level 1 bagi kedua role itu; tanpa keduanya, dashboard mereka kosong di tingkat teratas. Jadi memilih Blueprint apa adanya berarti dua role kehilangan komposisi yang sudah Ratified, sementara memilih pemetaan berarti dashboard memuat blok yang tidak ada dasarnya di FR-18.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah ketujuh isi itu diangkat ke FR-18 lewat `docs/prd/11-dashboard-laporan.md` lebih dulu — lalu elemen SCR-B01 menyusul di sesi 8 sesuai §0 — atau pemetaan dipangkas ke isi FR-18 dan dua role kehilangan Level 1-nya. Jatuh tempo sebelum checkpoint 2.10.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-23 — Urutan sumber kebenaran tidak menyebut dokumen yang jadi alat uji Grup B
+
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/INDEX.md` §Source of Truth Priority | Tujuh baris: Accepted ADR · Current PRD · UI/UX Blueprint · Architecture Overview · Design Foundation · Design History · Archived Master Requirement. `DASHBOARD_BLOCK_MAPPING.md` tidak ada di daftar |
+| `docs/INDEX.md` § UI / UX | Menyebut berkas itu — "pemetaan blok SCR-B01 per role, ratified" — tetapi di bagian bacaan, bukan di urutan precedence |
+| `docs/design/DASHBOARD_BLOCK_MAPPING.md` | "**Status:** Ratified — keputusan eksplisit user (28 Agustus 2026)" |
+| `docs/CONTEXT_VALIDATION_CONFLICTS.md` C7, C8 | Keduanya **Closed** dengan berkas itu sebagai penutupnya |
+| `docs/design/FOUNDATION.md` §Referensi dan `docs/ROADMAP.md` §7 | Keduanya merujuk berkas itu sebagai rujukan berlaku |
+
+**Kutipan**
+
+> Gunakan urutan berikut ketika mengambil keputusan: 1. Accepted ADR 2. Current PRD 3. UI/UX Blueprint 4. Architecture Overview 5. Design Foundation 6. Design History 7. Archived Master Requirement / extracted requirement
+
+**Akibat**
+
+Sebuah dokumen berstatus Ratified yang menutup dua konflik dan mengikat checkpoint 2.10–2.11 tidak punya kelas dalam urutan yang dipakai untuk memutuskan. Saat ia bertentangan dengan Blueprint — dan itu sudah terjadi, lihat U-22 — tidak ada aturan yang menyatakan mana yang menang.
+
+Jalan keluar daruratnya ada: `INDEX.md` menyuruh melaporkan konflik, bukan memilih diam-diam. Tetapi itu obat untuk kasus tunggal, bukan pengganti urutan.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Di mana `DASHBOARD_BLOCK_MAPPING.md` berdiri dalam urutan — di bawah PRD dan di atas Blueprint, atau sejajar Design Foundation — dan apakah dokumen "keputusan produk turunan" lain yang lahir kelak mendapat kelas yang sama tanpa perlu pertanyaan ini diulang.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-24 — `DESIGN_HISTORY.md` §8 masih menyatakan dua hal belum selesai padahal sudah ditutup
+
+**Tingkat:** Minor · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/design/DESIGN_HISTORY.md` §8 butir A | "Dashboard block visibility per role is _inferred_ … Not written anywhere as such" |
+| `docs/design/DESIGN_HISTORY.md` §8 butir B | "**Romo and Sekretariat dashboard compositions** — deferred … Needs at least a minimal composition before release" |
+| `docs/design/DASHBOARD_BLOCK_MAPPING.md` | "**Menggantikan:** status 'inferensi tak bersumber' yang diakui sendiri di `DESIGN_HISTORY.md` §8 item A"; komposisi Romo dan Sekretariat ditulis lengkap, Ratified 28 Agustus 2026 |
+| `docs/CONTEXT_VALIDATION_CONFLICTS.md` C7 | "**Closed** — Komposisi dashboard Romo & Sekretariat diputuskan user" |
+| `docs/CONTEXT_VALIDATION_CONFLICTS.md` C8 | "**Closed — 7/7 role**" |
+| Pemeriksaan isi berkas | `DESIGN_HISTORY.md` tidak memuat satu pun rujukan ke `DASHBOARD_BLOCK_MAPPING.md` |
+
+**Kutipan**
+
+> **B** | **Romo and Sekretariat dashboard compositions** — deferred, but both roles can log in and reach SCR-B01. Needs at least a minimal composition before release.
+
+**Akibat**
+
+Rujukannya satu arah: pemetaan menyebut `DESIGN_HISTORY` §8, `DESIGN_HISTORY` tidak menyebut pemetaan. Pembaca yang mulai dari §8 menyimpulkan komposisi Romo dan Sekretariat masih tertunda, padahal sudah Ratified sejak 28 Agustus dan sudah menjadi dasar checkpoint 2.11.
+
+Butir A tidak seluruhnya usang. Kalimatnya tetap benar dalam satu hal — pemetaan itu memang bukan requirement tertulis, dan berkasnya mengakui itu sendiri. Yang usang adalah statusnya sebagai hal yang belum diputuskan. Sisa pertanyaannya kini hidup di U-22.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah §8 butir A dan B diberi catatan bertanggal yang menunjuk `DASHBOARD_BLOCK_MAPPING.md` dan U-22, atau dibiarkan apa adanya sebagai jejak sejarah dengan risiko dibaca sebagai keadaan sekarang.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-25 — SCR-B02 tidak punya isi bagi tiga role yang tetap dirender
+
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka` · **Lintas-seksi:** SCR-N03, Grup N (sesi 6)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-B02 | "Daftar draft aset menggantung >1 bulan; sesi audit tergantung; temuan belum ditutup; tindak lanjut belum ditangani; PO menunggu unggah TTD. Isi menyesuaikan role" |
+| Blueprint §7 | SCR-B02 — Bendahara `L`, Sekretariat `L`, Romo `L` |
+| Blueprint §7, AC-07 | "Nilai L tetap berarti screen dirender" |
+| Blueprint §4.2, slot Tugas Saya | "Bendahara/Sekretariat/Romo → notifikasi" |
+| Blueprint §9.2, SCR-B02 | "Empty positif: 'Tidak ada pekerjaan tergantung'" |
+| Blueprint §1, P-04/P-05/P-06 | Kolom Yang TIDAK Boleh Muncul: "Seluruh tombol aksi operasional" bagi ketiganya |
+| `docs/design/DESIGN_HISTORY.md` §5 | Temuan gate desain: lonceng sempat menunjuk SCR-B02, "it belongs to SCR-N03 — two different screens with different purposes" |
+
+**Kutipan**
+
+> Slot "Tugas Saya" | Isi berbeda per role: Inventaris → tindak lanjut + temuan + draft menggantung; Auditor → sesi audit tergantung; Sarpras → PO menunggu; Bendahara/Sekretariat/Romo → notifikasi
+
+**Akibat**
+
+Kelima jenis isi SCR-B02 seluruhnya pekerjaan operasional, dan ketiga role itu tidak punya wewenang operasional satu pun. Akibatnya dua-duanya buruk: layar yang dirender tetapi kosong selamanya — §9.2 bahkan sudah menyediakan kalimat "empty positif"-nya — atau layar yang diisi notifikasi, yang berarti SCR-B02 dan SCR-N03 menjadi satu. Penggabungan itu sudah pernah diperiksa dan ditolak di gate desain.
+
+§4.2 sudah memilih jalan kedua untuk ponsel. §5 tidak mengikutinya, dan §7 tetap merender layarnya. Checkpoint 2.12 membangun layar ini.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah SCR-B02 ditutup bagi Bendahara, Sekretariat, dan Romo — yang berarti baris §7 berubah dari `L` menjadi `—` — atau slot ponsel ketiganya dialihkan ke SCR-N03 dan rumusan §4.2 diperbaiki agar tidak terbaca sebagai isi SCR-B02. Terpisah dari U-06, yang menyoal jalan masuk desktop, bukan isi.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-26 — Pilihan basis interval hilang dari SCR-C12 dan SCR-C15
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 FR-07, tabel dua tipe | Tipe A, baris Jadwal & tenggat: "Ada (3 field tanggal, interval, **basis**)" |
+| `docs/prd/06-item-anak-penanda-aset.md`, Pola Interval (BR-35) | "**Basis Tenggat**: tenggat berikutnya = tenggat lama + interval (siklus tidak bergeser walau telat). **Basis Tanggal**: tenggat berikutnya = tanggal penuntasan aktual + interval" |
+| Berkas yang sama | "Pola ini dipakai ulang oleh **Jadwal Pemeliharaan Aset** (BR-169)" |
+| Blueprint §5, SCR-C12 | Mendaftar tipe interval, tidak menyebut basis |
+| Blueprint §5, SCR-C15 | "Field interval; tanggal pemeliharaan terakhir; tanggal jatuh tempo berikutnya" — tidak menyebut basis |
+| Blueprint §9.2, SCR-C12 | Hanya warning tenggat mendekati dan lewat |
+
+**Kutipan**
+
+> per baris: nama, Tenggat Pembayaran, Tanggal Pembayaran, Tenggat Berikutnya (otomatis), pola interval (setiap N hari/minggu/bulan/tahun, tanggal tetap bulanan, tanggal tetap tahunan, sekali saja), biaya, penanda mendekati/lewat tenggat, pengaturan CC email
+
+**Akibat**
+
+"Tenggat Berikutnya (otomatis)" tidak dapat dihitung tanpa basis, dan selisih kedua basis itu nyata: STNK yang jatuh tempo 17 Maret lalu dibayar 25 Maret menghasilkan tenggat berikutnya 17 Maret tahun depan pada basis tenggat, dan 25 Maret pada basis tanggal. Setahun kemudian selisihnya menumpuk.
+
+Field wajib yang hilang di dua layar sekaligus, dan keduanya memakai pola yang sama — jadi satu keputusan menutup keduanya.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada yang perlu diputuskan soal aturannya — MRD dan PRD sudah menetapkannya. Yang perlu diputuskan hanya bentuknya di layar, dan penulisannya sesi 8: menambahkan field basis ke elemen SCR-C12 dan SCR-C15.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-27 — Riwayat status Item Anak Tipe B wajib ada, layarnya tidak
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka` · **Lintas-seksi:** §9.3 S-04 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-65 | "Riwayat perubahan status Item Anak Tipe B mengikuti aturan yang sama dengan aset (BR-21) — wajib tercatat, append-only" |
+| `docs/prd/06-item-anak-penanda-aset.md` | Tabel dua tipe, baris Riwayat: Tipe B "Riwayat perubahan status" |
+| Blueprint §5, SCR-C13 | Elemen: daftar komponen, tombol Tambah, tombol Ubah Status, catatan kesatuan, panel penghitung per biji — tanpa riwayat |
+| Blueprint §5, Grup C | Tidak ada layar riwayat komponen. SCR-C14 adalah Riwayat Status **Aset** |
+| Blueprint §9.3, S-04 | "Screen append-only (SCR-C14, SCR-E06, SCR-F01, SCR-K02)" — SCR-C13 tidak termasuk |
+| `docs/design/FOUNDATION.md` §8 | Daftar yang sama, empat layar |
+
+**Kutipan**
+
+> SCR-C13 | Item Anak Tipe B | Mengelola komponen fisik | Daftar komponen; per baris: nama, jumlah, satuan, status komponen (memakai master status yang sama); tombol Tambah; tombol Ubah Status; catatan "Komponen tidak memiliki nomor & QR sendiri dan tidak dapat dipisahkan dari induk"; panel penghitung per biji
+
+**Akibat**
+
+Tombol Ubah Status ada, kewajiban mencatat perubahannya ada, tempat membacanya tidak. Pola yang sama dengan U-15: sebuah aturan mewajibkan sesuatu yang tidak punya ID layar, sehingga ia tidak muncul di matriks cakupan, tidak punya baris §7, §8, §9.2, maupun §10.1.
+
+Dampaknya bukan kosmetik. BR-68 menuntun komponen rusak permanen ke status "Dihapus", dan jumlah per biji berkurang karenanya — angka yang berubah tanpa jejak yang dapat dibaca petugas adalah persis keadaan sistem lama yang hendak ditinggalkan.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah riwayat komponen menjadi tab di dalam SCR-C13, layar tersendiri ber-ID baru di Grup C, atau bagian dari SCR-C14 — dan apakah S-04 ikut menyebutnya sebagai layar append-only.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-28 — SCR-C04 menyederhanakan tanggal perolehan menjadi satu field
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-119 | "Tanggal Perolehan disimpan sebagai TIGA KOLOM TERPISAH (tanggal, bulan, tahun) agar data lama yang hanya diketahui tahunnya tetap dapat dicatat. Bila bulan kosong, perhitungan pro-rata (BR-97) menganggapnya Januari" |
+| MRD v9.5 BR-173 | "Bila tahun perolehan kosong atau tidak masuk akal — **kondisi yang berlaku pada sebagian besar data migrasi** — dipakai tahun pencatatan" |
+| MRD v9.5 NFR-02 | "Tahun Perolehan wajib date-picker/validasi rentang 1950–tahun berjalan" |
+| `docs/prd/03-perolehan-aset.md` | "**BR-119** — Tanggal Perolehan = **3 kolom terpisah** (tanggal/bulan/tahun)" |
+| Blueprint §5, SCR-C04 langkah 2 | "tanggal perolehan dengan validasi rentang" |
+| Blueprint §9.2, SCR-C04 | "Error: tahun perolehan di luar rentang 1950–tahun berjalan" |
+| Blueprint §5, SCR-C11 | "Form sama dengan SCR-C04 langkah 2–4 dalam mode edit" |
+
+**Kutipan**
+
+> (2) Data barang — dropdown Kategori → Sub-kategori → Jenis Barang bertingkat, merek, nomor seri (boleh kosong), tanggal perolehan dengan validasi rentang, ruangan, divisi, penanda Benda Sendiri/Wadah-Set, custom field yang muncul otomatis mengikuti kategori
+
+**Akibat**
+
+Satu date-picker tidak dapat menyatakan "hanya tahunnya yang diketahui" — persis keadaan yang BR-119 dibuat untuk menampungnya, dan menurut BR-173 itu keadaan sebagian besar data lama. NFR-02 dan BR-119 sama-sama berlaku dan menarik ke arah berbeda; Blueprint memilih satu tanpa menyatakannya.
+
+Merembet ke tiga layar lain yang memakai form yang sama: SCR-C05 Input Massal, SCR-C11 Edit Aset, dan pemetaan kolom SCR-C06 Impor Excel — jalur masuk utama data migrasi.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Bentuk masukan tanggal perolehan: tiga field terpisah, atau satu date-picker dengan tingkat ketelitian yang dapat dipilih (tahun saja / bulan-tahun / tanggal penuh). Bila yang dipilih menyimpang dari rumusan NFR-02, PRD-13 diperjelas lebih dulu.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-29 — Batas 100 unit Input Massal tidak punya wujud di layar
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-157 | Batas Input Massal maksimal 100 unit per submit |
+| `docs/prd/03-perolehan-aset.md` | "Satu pengisian → banyak record. Boleh tersebar ke ruangan berbeda. Maks **100 unit**/submit (BR-157)" |
+| Blueprint §5, SCR-C05 | "field jumlah unit; tabel rincian per unit … ringkasan 'akan terbit N nomor aset'" |
+| Blueprint §9.2, SCR-C05 | Hanya warning pembagian biaya lain-lain dan success daftar nomor terbit |
+| Blueprint §9.3, S-03 | "Warning tidak pernah memblokir; error selalu memblokir" |
+
+**Kutipan**
+
+> Sama seperti SCR-C04 pada data induk, ditambah: field jumlah unit; tabel rincian per unit (nomor seri & ruangan boleh berbeda per unit)
+
+**Akibat**
+
+Batas yang memblokir tidak disebut di elemen maupun di state. Petugas baru mengetahuinya setelah submit ditolak server, dan bentuk penolakannya tidak ditetapkan — padahal S-03 mewajibkan error dan warning dibedakan secara visual.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada aturan baru yang perlu diputuskan; BR-157 sudah menetapkannya. Sesi 8 menambahkan batas itu ke elemen SCR-C05 beserta galat pemblokirnya di §9.2.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-30 — §5 SCR-C14 hanya melarang tombol hapus, bukan tombol ubah
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-C14 | "Linimasa append-only: tanggal, status lama → status baru, pelaku, sumber perubahan …, catatan; **tanpa tombol hapus**" |
+| Blueprint §9.2, SCR-C14 | "Disabled mutlak: tidak ada tombol hapus/edit sama sekali (append-only)" |
+| Blueprint §9.3, S-04 | "Screen append-only … tidak boleh memiliki tombol ubah maupun hapus dalam keadaan apa pun" |
+| `docs/design/FOUNDATION.md` §8 | "Tidak ada tombol pada baris linimasa — tidak ada ikon pensil, tidak ada menu tiga titik. Koreksi selalu berupa **baris baru**" (BR-20, BR-102, BR-143) |
+| MRD v9.5 BR-20, BR-102 | Riwayat append-only; koreksi berupa baris pembatalan, bukan penyuntingan |
+
+**Kutipan**
+
+> SCR-C14 | Riwayat Status Aset | Menelusuri perubahan status | Linimasa append-only: tanggal, status lama → status baru, pelaku, sumber perubahan (manual / audit / usulan vendor disetujui), catatan; tanpa tombol hapus
+
+**Akibat**
+
+Tiga dokumen melarang dua tombol, satu dokumen melarang satu tombol — dan yang melarang paling sedikit justru yang paling dekat dengan orang yang membangun layarnya. Pembangun yang membaca §5 saja akan meloloskan tombol ubah.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada; S-04 sudah mengikat. Sesi 8 menyamakan rumusan §5 dengan §9.2 dan S-04.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-31 — SCR-C10 tidak punya baris state, dan tidak menyebut BR-130
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.2 | Tidak memuat baris SCR-C10 — satu-satunya sel kosong §9.2 di Grup C |
+| Blueprint §5, SCR-C10 | "Daftar aset terpilih; pratinjau lembar cetak; pengaturan jumlah per lembar; tombol Cetak; catatan 'Penempelan stiker menjadi tanggung jawab Inventaris'" |
+| MRD v9.5 BR-130 | "Nomor aset TIDAK BERUBAH saat aset dipindahkan. Stiker QR cukup ditempel sekali seumur hidup aset dan tidak perlu dicetak ulang" |
+| MRD v9.5 FR-06 | QR Aset: "Stiker cetak ±2x2 cm, ditempel di aset" — cocok dengan elemen §5 |
+| Blueprint §10.1 | SCR-C10 → FR-06 QR Aset, NFR-04 |
+| Blueprint §8 | SCR-C10 Desktop-first |
+
+**Kutipan**
+
+> SCR-C10 | Cetak Stiker QR | Menyiapkan stiker ±2×2 cm | Daftar aset terpilih; pratinjau lembar cetak; pengaturan jumlah per lembar; tombol Cetak
+
+**Akibat**
+
+Layar cetak massal tanpa pola state berarti tidak ada ketentuan untuk keadaan sedang menyiapkan berkas, gagal menyiapkan, atau tidak ada aset terpilih. ST-P5 (Dokumen cetak & unggah) adalah kandidat yang jelas, tetapi Blueprint tidak menyatakannya.
+
+BR-130 relevan justru di layar ini: cetak massal adalah tempat orang tergoda mencetak ulang stiker aset lama yang baru dipindahkan. Catatan yang ada di layar hanya menyebut tanggung jawab penempelan.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Pola state SCR-C10 — usulan ST-P5 — dan apakah penegasan BR-130 masuk ke elemennya.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-32 — Dasar OCR SCR-C07 dan SCR-C08 sedang digantung keputusan yang belum turun
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 NFR-09 | "OCR memakai library open-source & gratis, menghindari biaya berlangganan API komersial" |
+| Blueprint §10.1 | SCR-C07 → FR-05 tahap 2 & 4, NFR-09 |
+| Blueprint §5, SCR-C07 | "hasil baca OCR dalam field yang dapat diedit; peringatan 'Hasil OCR wajib dikonfirmasi sebelum disimpan'; keadaan gagal baca → form kosong siap isi manual" |
+| MRD v9.5 BR-117, BR-118 | Hasil mentah OCR tidak disimpan; gagal baca → form kosong, lanjut manual |
+| `docs/ROADMAP.md` §9 4.11 | "Pembacaan Invoice — Keputusan Tertunda". Pemilik proyek menyampaikan modul ini "kemungkinan besar akan memakai Gemini"; enam hal wajib diselesaikan lebih dulu |
+| Berkas yang sama, butir 3 | "**Privasi data invoice** — belum pernah dibahas dokumen mana pun … keputusan privasi, bukan sekadar keputusan teknis" |
+
+**Kutipan**
+
+> Perubahan ini menabrak dua aturan yang berstatus berlaku, jadi mengikuti §22 Change Control — PRD dan Architecture Overview direvisi lebih dulu, baru ADR baru ditulis
+
+**Akibat**
+
+Terhadap requirement yang berlaku hari ini, kedua layar itu benar dan tidak bertentangan dengan apa pun. Yang dicatat di sini keadaannya, bukan kesalahannya — keputusan tertunda bukan alasan menunda pencatatan.
+
+Bila Gemini jadi dipakai, empat hal di layar ikut berubah: peringatan bahwa isi invoice dikirim ke pihak ketiga, perilaku saat layanan tak terjangkau atau kuota habis (sekarang aturannya "OCR gagal → form kosong"), apakah pemilahan item di SCR-C08 tetap manual, dan apakah hasil mentah tetap tidak disimpan (BR-117).
+
+**Yang perlu diputuskan pemilik proyek**
+
+Jatuh temponya Fase 4 sesuai ROADMAP, bukan sekarang. Yang perlu diketahui sesi 8: bila keputusan belum turun saat Blueprint ditulis ulang, kedua layar ditulis mengikuti NFR-09 yang masih berlaku, disertai penunjuk ke §9 4.11.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-33 — Satu pemindai melayani dua objek, tetapi §5 hanya menulis satu
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §0, K-05 | "QR Aset (nomor polos) dan QR Ruangan (URL halaman) adalah dua objek berbeda dengan alur berbeda" — dasar FR-06 |
+| Blueprint §4.2, tombol SCAN | "Membuka pemindai. Setelah membaca kode, sistem menentukan sendiri: pola nomor aset → SCR-D01; pola URL ruangan → SCR-D02" |
+| Blueprint §5, SCR-D01 | "Pemindai QR Aset … Jendela kamera; kotak bidik; tombol ganti kamera & senter; field masukan manual nomor aset sebagai cadangan; hasil baca → kartu ringkas aset" |
+| Blueprint §3, simpul 3 | "SCAN ← titik masuk lapangan" dengan 3.1 Pemindai QR Aset dan 3.2 Halaman QR Ruangan |
+| Blueprint §4.1 | Shell desktop tidak punya tombol SCAN |
+| MRD v9.5 FR-06 | Dua baris terpisah: isi QR Aset "Nomor aset polos", QR Ruangan "Link/URL menuju halaman ruangan" |
+
+**Kutipan**
+
+> Tombol SCAN | Membuka pemindai. Setelah membaca kode, sistem menentukan sendiri: pola nomor aset → SCR-D01; pola URL ruangan → SCR-D02
+
+**Akibat**
+
+Jendela kameranya satu dan harus membaca dua pola, tetapi §5 menulis SCR-D01 seolah hanya melayani nomor aset. Pemilah polanya tidak punya tempat yang dinyatakan: bukan elemen SCR-D01, bukan layar tersendiri, dan §4.2 menaruhnya pada tombol — yang tidak ada di shell desktop.
+
+Akibat praktisnya: pengguna desktop yang membuka simpul 3.1 dari sidebar mendapat pemindai yang, menurut §5, tidak tahu harus berbuat apa dengan QR ruangan.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah pemilah pola dinyatakan bagian dari SCR-D01 — yang membuat namanya perlu berubah — atau tetap milik tombol SCAN, dengan SCR-D01 dipersempit menjadi layar hasil baca. Dan apakah desktop punya jalan masuk pemindai sama sekali.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-34 — Pemeriksaan tenant SCR-D02 hanya hidup di §9.2
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-D02 | "Memeriksa login terlebih dahulu; header ruangan: nomor ruangan, nama, lokasi utama, foto; …; tombol muncul hanya bila role berwenang" |
+| Blueprint §9.2, SCR-D02 | "Error: ruangan milik tenant lain → SCR-A06" |
+| MRD v9.5 BR-167 | "Satu sesi pengguna memiliki SATU tenant aktif; seluruh query di-scope ke tenant aktif tersebut" |
+| MRD v9.5 FR-06 | "halaman web memungkinkan pemeriksaan login lebih dulu" — menyebut login, tidak menyebut tenant |
+| Blueprint §0, K-01 | "Satu sesi hanya memiliki SATU tenant aktif. Tidak ada tampilan gabungan lintas tenant" |
+
+**Kutipan**
+
+> SCR-D02 | Halaman QR Ruangan | Halaman tujuan dari QR ruangan | Memeriksa login terlebih dahulu; header ruangan: nomor ruangan, nama, lokasi utama, foto; blok karakteristik ruangan; daftar aset di ruangan tersebut dengan jumlah
+
+**Akibat**
+
+QR ruangan adalah URL yang dapat dibuka siapa pun yang memegang kameranya, termasuk pengguna tenant lain yang punya akun sah. Elemen §5 hanya menyebut pemeriksaan login; pemeriksaan tenantnya hanya ada di kolom state. Bila layar dibangun dari §5 saja — dan itu keadaan yang berlaku sejak prototipe hilang (U-02) — saringan tenantnya lolos.
+
+Tidak ada aturan baru yang dibutuhkan: BR-167 dan K-01 sudah menetapkannya, dan §9.2 sudah menuliskan perilakunya. Yang kurang hanya tempatnya.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menaikkan pemeriksaan tenant ke elemen SCR-D02, sejajar dengan pemeriksaan login.
+
+**Catatan Penutupan:** —
+
 ## 7. Riwayat berkas
 
 | Tanggal | Sesi | Perubahan |
 |---|---|---|
 | 10 September 2026 | 1 | Berkas dibuka. Rangka register, penomoran, tabel status. Temuan U-01, U-02, U-03 dicatat sebagai hal yang sudah diketahui sebelum audit dimulai |
 | 13 September 2026 | 2 | Audit §0–§4. Empat belas temuan baru U-04 s/d U-17. Kolom `Urgensi Fase` dan `Lintas-seksi` ditambahkan ke tabel status, tiga baris lama ikut diisi. §5 diisi pembagian sepuluh sesi yang disetujui pemilik proyek, menutup Q-A1 |
+| 15 September 2026 | 3 | Audit §5 Screen Inventory Grup A–D, 27 layar. Tujuh belas temuan baru U-18 s/d U-34, satu di antaranya langsung `Ditutup`. Bukti tambahan pada U-04, U-06, U-13, U-14, U-15 tanpa nomor baru; kolom Lintas-seksi U-04 dialihkan ke sesi 7 setelah kutipannya terbukti berasal dari §6, bukan §5. Pendeteksi baris `uib_coverage.py` diperbaiki dan matriks dibangkitkan ulang |
