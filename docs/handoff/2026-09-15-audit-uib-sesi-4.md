@@ -20,6 +20,12 @@ Sesi ini **tidak menulis kode aplikasi** dan tidak menyentuh `app/`, `routes/`, 
 | `docs/design/AUDIT_UIB.md` | Dua puluh satu temuan baru **U-35 s/d U-55**. Bukti tambahan pada U-05, U-13, dan U-26 tanpa nomor baru. Tabel kemajuan §5 baris sesi 4 jadi Selesai; rekapitulasi dan riwayat diperbarui. 1.370 → 2.199 baris |
 | `docs/handoff/2026-09-15-audit-uib-sesi-4.md` | Catatan ini |
 
+> **Koreksi 15 September 2026 (sesi 5).** Angka "2.199 baris" pada baris tabel di atas
+> **salah**. Yang benar **2.211 baris** — dihitung dengan `wc -l` pada berkas yang sama.
+> Angka itu diambil sebelum keputusan U-42 (D-5) disisipkan ke blok U-42 dan tidak dihitung
+> ulang sesudahnya, jadi melesetnya dua belas baris. Angka yang sama muncul lagi di §6 dan
+> dikoreksi di sana juga. Teks aslinya dipertahankan sebagai jejak.
+
 Rekapitulasi register setelah sesi ini: **55 temuan** — 1 Blocking, 27 Major, 27 Minor.
 54 `Terbuka`, 1 `Ditutup`. Menurut Urgensi Fase: 19 `Sekarang`, 36 `Nanti`.
 
@@ -180,6 +186,9 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   satu pun tertutup rujukan rentang. Alatnya benar setelah perbaikan sesi 3.
 - **Sel kosong §7 Grup H tidak perlu diperiksa lagi.** AC-01 menutupnya; lihat §5 di atas.
 - **Sunting `AUDIT_UIB.md` lewat skrip berjangkar.** Berkasnya kini **2.199 baris**. Skrip
+
+  > **Koreksi 15 September 2026 (sesi 5).** **2.211**, bukan 2.199 — lihat koreksi di §1.
+  > Sisa butir ini tetap berlaku.
   sesi ini memeriksa delapan jangkar lebih dulu, menolak menulis bila ada satu saja yang
   tidak cocok tepat satu kali, dan menolak jalan dua kali (ia memeriksa apakah `U-35` sudah
   ada). Hasilnya diperiksa ulang secara mekanis sesudahnya: 55 blok §6 berurutan menaik,
@@ -187,6 +196,29 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   tidak seragam.
 - **Periksa pipa di dalam sel tabel.** Tiga baris sumber sesi ini mengutip teks yang memuat
   `|` dan akan memecah tabelnya. Ketahuan lewat penghitung kolom, bukan lewat mata.
+- **Form GitHub memulihkan draf dari penyimpanan lokal dan mengabaikan parameter URL.**
+  Membuka ulang tautan `?title=&body=` tidak menimpa draf yang sudah tersimpan di peramban —
+  yang muncul draf lama, bukan isi parameter. Dua jebakan lain pada textarea badan issue:
+  `ctrl+End` **tidak** memindahkan kursor ke akhir, sehingga ketikan tersisip di tengah badan
+  dan memecah baris tabel Markdown; dan `ctrl+z` tidak mengembalikannya.
+
+  Yang berhasil: set `value` textarea lewat setter native
+  `HTMLTextAreaElement.prototype`, lalu kirim event `input` dan `change` agar kerangka
+  kerja peramban GitHub menyadari perubahannya.
+
+  ```js
+  const setNative = (el, v) => {
+    const proto = el instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+    el.dispatchEvent(new Event('input',  { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  ```
+
+  Verifikasi isinya — panjang, awal, dan akhir — sebelum tombol ditekan.
+
 - **Izin hapus berkas diminta di awal sesi dan diberikan.** `rm -f .git/HEAD.lock` berjalan
   dari VM jembatan.
 - **Gembok git — tabel di handoff sesi 2 tetap berlaku.** `git --no-optional-locks` untuk
