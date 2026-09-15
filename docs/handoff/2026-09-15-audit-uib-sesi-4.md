@@ -196,6 +196,29 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   tidak seragam.
 - **Periksa pipa di dalam sel tabel.** Tiga baris sumber sesi ini mengutip teks yang memuat
   `|` dan akan memecah tabelnya. Ketahuan lewat penghitung kolom, bukan lewat mata.
+- **Form GitHub memulihkan draf dari penyimpanan lokal dan mengabaikan parameter URL.**
+  Membuka ulang tautan `?title=&body=` tidak menimpa draf yang sudah tersimpan di peramban —
+  yang muncul draf lama, bukan isi parameter. Dua jebakan lain pada textarea badan issue:
+  `ctrl+End` **tidak** memindahkan kursor ke akhir, sehingga ketikan tersisip di tengah badan
+  dan memecah baris tabel Markdown; dan `ctrl+z` tidak mengembalikannya.
+
+  Yang berhasil: set `value` textarea lewat setter native
+  `HTMLTextAreaElement.prototype`, lalu kirim event `input` dan `change` agar kerangka
+  kerja peramban GitHub menyadari perubahannya.
+
+  ```js
+  const setNative = (el, v) => {
+    const proto = el instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+    el.dispatchEvent(new Event('input',  { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  ```
+
+  Verifikasi isinya — panjang, awal, dan akhir — sebelum tombol ditekan.
+
 - **Izin hapus berkas diminta di awal sesi dan diberikan.** `rm -f .git/HEAD.lock` berjalan
   dari VM jembatan.
 - **Gembok git — tabel di handoff sesi 2 tetap berlaku.** `git --no-optional-locks` untuk
