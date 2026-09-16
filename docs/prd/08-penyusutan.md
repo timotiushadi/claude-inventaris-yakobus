@@ -55,9 +55,15 @@ Mengisi `default_useful_life_years` (Pembukuan) & `default_tax_group` (Pajak) sa
 | 1. Penentuan kelayakan | Nilai perolehan **0 atau kosong/tidak diketahui** → **sama**: tidak disusutkan, tidak ada baris penyusutan, nilai buku = residu per jalur langsung, tanpa riwayat mundur (BR-166) |
 | 2. Penentuan dasar     | Jalur pembukuan: umur ekonomis. Jalur pajak: masa manfaat Kelompok Pajak                                                                                                          |
 | 3. Tahun pertama       | Pro-rata bulanan sesuai bulan perolehan                                                                                                                                           |
-| 4. Eksekusi            | **Awal tahun berikutnya**, atas tahun buku yang baru berakhir (kalender Jan–Des)                                                                                                  |
+| 4. Eksekusi            | **Awal tahun berikutnya**, atas tahun buku yang baru berakhir (kalender Jan–Des). Dijalankan sebagai **pekerjaan terjadwal**; lihat Pelaksanaan Penyusutan Tahunan _(diubah 16 Sep 2026)_ |
 | 5. Penyimpanan         | Dua baris riwayat (pembukuan & pajak): tahun buku, nilai awal, jumlah penyusutan, nilai akhir, masa manfaat berlaku                                                               |
 | 6. Pembaruan cache     | Nilai buku tabel aset diperbarui **seketika** saat nilai perolehan/masa manfaat/kelompok pajak berubah — tidak menunggu job tahunan                                               |
+
+### Pelaksanaan Penyusutan Tahunan _(baru 16 Sep 2026)_
+
+- Penyusutan tahunan berjalan sebagai **pekerjaan terjadwal** di awal tahun, bukan menunggu seseorang menekan tombol.
+- Tombol **Jalankan manual** tersedia sebagai cadangan, bila pekerjaan terjadwal gagal atau perlu diulang. Wewenang: **Admin dan Bendahara** (lihat [10-multi-tenant-user-akses.md](10-multi-tenant-user-akses.md)).
+- Layar eksekusi terutama berfungsi sebagai **pemantauan**: kapan eksekusi terakhir berjalan, berapa aset terhitung, berapa dilewati, dan apa yang gagal.
 
 ### Perlakuan Kasus Khusus
 
@@ -89,7 +95,7 @@ Klasifikasi finansial (umur ekonomis + kelompok pajak) diselesaikan **sekali** s
 - **BR-95** — Dua perhitungan paralel atas aset sama: Pembukuan & Pajak, disimpan baris terpisah.
 - **BR-96** — Residu Pembukuan **Rp 1** (memorandum, agar aset habis masa manfaat tetap tercatat). Residu Pajak **Rp 0**.
 - **BR-97** — Tahun pertama pro-rata bulanan sesuai bulan perolehan.
-- **BR-98** — Eksekusi di **awal tahun berikutnya**, menghitung tahun buku yang baru berakhir. Tahun buku: kalender **Januari–Desember**.
+- **BR-98** — Eksekusi di **awal tahun berikutnya**, menghitung tahun buku yang baru berakhir. Tahun buku: kalender **Januari–Desember**. Dijalankan terjadwal, dengan tombol manual Admin/Bendahara sebagai cadangan _(baru 16 Sep 2026)_.
 - ~~**BR-99**~~ — DILEBUR ke **BR-166** (v9.3).
 - **BR-100/BR-107** — Kini merujuk **BR-166** (aturan tunggal, v9.3).
 - **BR-166** _(baru v9.3, aturan tunggal)_ — Nilai perolehan 0 **maupun** kosong/tidak diketahui: **sama** — nilai buku = residu per jalur, **tidak** hasilkan baris penyusutan, **tidak** diisi mundur. Nilai perolehan asli tetap tersimpan apa adanya (tidak diubah jadi 1). Konsekuensi disengaja: aset ini bernilai buku lebih besar dari nilai perolehannya (fungsi nilai memorandum, bukan kekeliruan). Tetap terbitkan baris penghentian saat dihapus.
@@ -105,3 +111,12 @@ Klasifikasi finansial (umur ekonomis + kelompok pajak) diselesaikan **sekali** s
 - **BR-176** _(baru v9.4)_ — Aset bernilai namun tanpa tahun perolehan → mulai disusutkan dari tahun pencatatan, bulan ikut BR-119.
 - **BR-150** _(baru v9.1)_ — Biaya pemeliharaan **≥75% Nilai Perolehan asli** → dikapitalisasi sebagai baris penyesuaian nilai perolehan (mekanisme BR-102), bukan Pengeluaran murni. Di bawah threshold tetap BR-54 standar.
 - **BR-156** _(baru v9.1, diperluas v9.2)_ — Seed/tambah kategori: sistem otomatis isi `default_tax_group` dari tabel nilai seed sebagai nilai sementara. Bendahara wajib review & koreksi; nilai default tetap dipakai perhitungan walau belum direview.
+
+## Perubahan dari MRD v9.5
+
+Dicatat 16 September 2026. Keputusan diambil pemilik proyek, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` (blok temuan U-61 dan §8). Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
+
+| No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
+| --- | --- | --- | --- | --- |
+| 1 | FR-17 tahap 4 dan BR-98 (cara eksekusi) | "Eksekusi di awal tahun berikutnya", tanpa menyatakan terjadwal atau manual | Pekerjaan terjadwal, dengan tombol Jalankan manual sebagai cadangan dan layar eksekusi sebagai layar pemantauan | D-9 (penyusutan tahunan menjadi pekerjaan terjadwal, keputusan 15 September 2026), menjawab temuan U-61 |
+| 2 | Wewenang tombol Jalankan manual | Section 8 tidak punya baris untuk menjalankan penyusutan | Admin dan Bendahara | H-51 (wewenang tombol Jalankan manual), menjawab temuan U-61 |
