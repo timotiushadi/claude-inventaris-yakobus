@@ -337,6 +337,8 @@ Semantik UI:
 - `L` = read-only, aksi mutasi tidak dirender
 - `—` = screen/menu tidak dirender; direct URL harus ditolak server-side
 
+Sumber nilai `✓` / `L` / `—` _(baru 16 Sep 2026)_: kapabilitas lihat per modul ditambah kapabilitas tindakan, keduanya di matriks `docs/prd/10-multi-tenant-user-akses.md`. Layar baca dirender bila role memegang kapabilitas lihat modulnya; layar tindakan dirender bila role memegang kapabilitas tindakannya; tombol disaring per kapabilitas tindakan.
+
 Bedakan:
 
 ```text
@@ -364,6 +366,7 @@ Authorized but business-rule blocked
 - global search shell
 - notification control
 - profile control
+- menu hanya memuat simpul yang layarnya **sudah dibangun**; simpul untuk modul fase berikutnya tidak dirender sampai layarnya ada, meski role berwenang _(baru 16 Sep 2026)_
 
 ### Mobile
 
@@ -517,6 +520,14 @@ Sesuai PRD:
 - Kelompok Pajak
 - kata kunci barang habis pakai
 - master referensi lain yang ditetapkan requirement
+
+## 3.8 Pengguna & Akses _(baru 16 Sep 2026)_
+
+Layar kelola pengguna dan role (Daftar Pengguna, Form Pengguna, Pemberian Role, Ganti Role, Detail Pengguna beserta riwayat hak akses dan riwayat perubahan nama/email) dibangun di fase ini, bersama master data.
+
+- wewenang `user-role.manage`, diperiksa terhadap tenant sasaran sesuai pengecualian di PRD-10
+- galat "pengguna sudah punya role di tenant ini"; ganti role sebagai tindakan sendiri
+- riwayat hak akses dari `user_tenant_role_events`, hanya-tambah
 
 ## Gate Fase 3
 
@@ -695,7 +706,7 @@ History append-only.
 ## 5.2 Pemindahan Massal
 
 - multi-select
-- same destination
+- ruangan tujuan **boleh berbeda per aset** (BR-136, PRD-05) _(diubah 16 Sep 2026)_
 - per-asset result tracking
 
 ## 5.3 Peminjaman
@@ -718,12 +729,17 @@ Loan
 
 Cross-tenant operation hanya melalui explicit service boundary.
 
+_(diubah 16 Sep 2026)_ Tidak punya layar sendiri. Dicatat lewat Peminjaman (5.3) dengan Peminjam "Internal — Tenant [Kode]" (BR-155), dikembalikan lewat Pengembalian (5.4), dan setiap langkahnya tercatat di Buku Perpindahan Antar Tenant (BR-175).
+
 ## 5.6 Hibah Antar Tenant
 
 - transfer ownership tenant
 - documentation
 - history
 - authorization eksplisit
+- cetak dan unggah BA Hibah final (Admin, Inventaris) _(baru 16 Sep 2026)_
+- layar **Terima Hibah** di tenant tujuan: membuka Input Tunggal berisi data hibah, menautkan nomor lama, dan menutup catatan Buku Perpindahan (PRD-05) _(baru 16 Sep 2026)_
+- status Tertahan tampil di dashboard tenant asal dan tujuan, masing-masing hanya sisinya sendiri _(baru 16 Sep 2026)_
 
 ## Gate Fase 5
 
@@ -1331,7 +1347,7 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.6 Tenant Selection                 | `[ ]`  | **Berikutnya dikerjakan.** Pengalihan setelah login yang sadar-tenant milik checkpoint ini, bukan 2.5                                                  |
 | 2.7 Tenant Switcher                  | `[ ]`  |                                                                                                                                                       |
 | 2.8 Profile / Password / Error Pages | `[ ]`  | SCR-A04/A05 masuk scope sejak C10 ditutup                                                                                                             |
-| 2.9 Application Shell                | `[ ]`  | Termasuk `MenuBuilder` (ADR-0003), dipindah dari 2.4 pada 9 September 2026                                                                            |
+| 2.9 Application Shell                | `[ ]`  | Termasuk `MenuBuilder` (ADR-0003), dipindah dari 2.4 pada 9 September 2026. Prasyarat sejak 16 September 2026: kapabilitas lihat per modul sudah di-seed; menu tidak merender simpul yang layarnya belum dibangun |
 | 2.10 Dashboard Provider              | `[ ]`  | Kontrak ada di ADR-0004                                                                                                                               |
 | 2.11 Dashboard UI                    | `[ ]`  | Komposisi 7/7 role sudah Ratified                                                                                                                     |
 | 2.12 Tugas Saya                      | `[ ]`  |                                                                                                                                                       |
