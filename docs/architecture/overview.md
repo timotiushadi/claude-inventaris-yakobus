@@ -75,18 +75,21 @@ satu database terpisah yang di-mount.
 | Entitas                                                                   | Alasan                                                                                                                                                                                          |
 | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `tenants, users, roles, permissions, role_permissions, user_tenant_roles` | Satu akun lintas tenant (Romo memegang role di 3 tenant)                                                                                                                                        |
+| `user_tenant_role_events`, `user_identity_events` _(baru 16 Sep 2026)_ | Riwayat hak akses dan riwayat perubahan nama/email. Membawa `tenant_id` sebagai **lingkup peristiwa** (riwayat hak akses), bukan sebagai penanda kepemilikan: keduanya dibaca lintas tenant oleh layar Detail Pengguna dan tidak memakai scope tenant aktif |
 | `master_categories` (L1 & L2), `category_custom_fields`                   | Kode kategori dipakai di nomor aset, wajib seragam                                                                                                                                              |
 | `master_statuses`                                                         | Perilaku sistem wajib seragam; 3 kolom penanda perilaku (DD-46)                                                                                                                                 |
 | `mitra` (gabungan Vendor & Supplier)                                      | Satu badan usaha bisa layani beberapa tenant                                                                                                                                                    |
 | `donors`                                                                  | Donatur bisa menyumbang ke >1 tenant                                                                                                                                                            |
-| `notification_settings`                                                   | Konfigurasi provider terpusat                                                                                                                                                                   |
+| Konfigurasi kanal & provider notifikasi _(diubah 16 Sep 2026)_                                | Kolom konfigurasi provider (NFR-10) tetap terpusat. Susunan penerima **tidak lagi** di sini — pindah ke `notification_settings` bertenant (lihat di bawah). Bentuk penyimpanan konfigurasi provider (tabel bersama atau konfigurasi aplikasi) diputuskan di Fase 10 |
 | `master_units` (Satuan Hitung) — _(v9.5)_                                 | Daftar tertutup, melekat pada master kategori (BR-177, DD-51)                                                                                                                                   |
 | Jejak Penulisan tabel bersama — _(v9.5)_                                  | Tenant asal & pelaku tiap tulis (BR-180, DD-52) — ditegakkan lewat Ability/Gate ([ADR-0003](../adr/0003-laravel-native-tenant-rbac.md)), bukan lagi gerbang aplikasi lintas-DB                  |
 | Buku Perpindahan Antar Tenant — _(v9.4)_                                  | Tabel **transaksi** yang sengaja tidak dipisah per tenant (BR-175, DD-50) — kini pemindahan lintas tenant adalah update `tenant_id` pada baris yang sama, bukan operasi lintas koneksi database |
 
 ### Tabel Bertenant (dengan `tenant_id`)
 
-`locations, location_characteristics, location_characteristic_histories`, `master_items` (Jenis Barang/L3), `divisions`, `master_work_types`, `borrowers`, `master_transfer_reasons`, `asset_number_counters`, `asset_maintenance_schedules`, `po_number_counters`, `assets` + seluruh tabel transaksi/riwayat/audit — semuanya membawa kolom `tenant_id`, satu skema yang sama untuk seluruh tenant (bukan lagi "database identik per tenant", karena hanya ada satu database).
+`locations, location_characteristics, location_characteristic_histories`, `master_items` (Jenis Barang/L3), `divisions`, `master_work_types`, `borrowers`, `master_transfer_reasons`, `asset_number_counters`, `asset_maintenance_schedules`, `po_number_counters`, `notification_settings` _(pindah dari tabel bersama, 16 Sep 2026: susunan penerima utama, tembusan, dan pengingat per jenis notifikasi berlaku per tenant)_, `assets` + seluruh tabel transaksi/riwayat/audit — semuanya membawa kolom `tenant_id`, satu skema yang sama untuk seluruh tenant (bukan lagi "database identik per tenant", karena hanya ada satu database).
+
+**Penulis tabel bersama** _(baru 16 Sep 2026)_: seluruh tabel data induk bersama **hanya ditulis Admin**, dengan pembatasan tambahan per tabel bila ada (Master Mitra: Admin tenant SY saja, BR-152). Setiap penulisan mencatat pelaku, tenant asal, dan waktu (BR-180), dan ketiganya tampil di riwayat tabel tersebut (BR-181). Tabel akses (`users`, `user_tenant_roles`) ditulis Admin lewat layar Pengguna & Akses, dengan wewenang diperiksa terhadap tenant sasaran — lihat [PRD-10](../prd/10-multi-tenant-user-akses.md) § Jangkauan Admin.
 
 **Implikasi implementasi:** setiap query Eloquent pada tabel bertenant wajib
 melalui global scope yang mengikat ke `active_tenant_id` sesi (lihat [ADR-0001](../adr/0001-single-database-tenant-isolation.md)
@@ -161,12 +164,12 @@ Ringkasan per area — nomor DD dipertahankan untuk traceability ke dokumen sumb
 - `asset_maintenances` ≥75% nilai perolehan asli → baris penyesuaian di `asset_depreciations` (DD-35).
 - Visibilitas `donors` di-scope via query layer per riwayat donasi tenant (DD-36).
 - Permission layer batasi create/update/delete `mitra` ke Admin tenant SY (DD-37).
-- `work_sessions` dapat kolom `last_activity_at` untuk idle-timeout 30 hari (DD-38).
+- `work_sessions` dapat kolom `last_activity_at` untuk idle-timeout **60 hari** (DD-38; semula 30 hari, diubah 16 Sep 2026 mengikuti PRD-07).
 - `asset_disposals` (pola Hibah) simpan penandatangan eksplisit tenant asal (DD-39).
 - `borrowers` dapat entry "internal tenant" format "Internal — Tenant [Kode]" — tanpa tabel baru (DD-40).
 - `master_categories.default_tax_group` diisi seed value saat seeding (bukan NULL); kolom opsional `tax_group_reviewed` (DD-41).
 - Endpoint Input Massal validasi maks 100 unit (DD-42).
-- Notifikasi keterlambatan peminjaman multi-recipient via `notification_settings` (tabel bersama) (DD-43).
+- Notifikasi keterlambatan peminjaman multi-recipient via `notification_settings` (DD-43). _(diubah 16 Sep 2026)_ Tabelnya kini bertenant: susunan penerima berlaku per tenant.
 - Placeholder "Tidak Diketahui" di-seed 2 tingkat + kolom penanda verifikasi lokasi migrasi di `assets` (DD-44).
 - `audit_findings` dapat kolom status "Ditindaklanjuti — Proses Terpisah" + penaut ke transaksi terkait (DD-45).
 
@@ -204,6 +207,8 @@ Ringkasan per area — nomor DD dipertahankan untuk traceability ke dokumen sumb
 | `audit_sessions`                           | Sesi audit per ruangan: auditor, waktu mulai/tutup, status                                                |
 | `asset_audit_logs`                         | Hasil scan per aset dalam satu sesi                                                                       |
 | `audit_findings`                           | Daftar Temuan: jenis, catatan, penaut penggabungan, status & penutupan                                    |
+| `user_tenant_role_events` _(baru 16 Sep 2026)_              | Riwayat hak akses: diberikan, dicabut, diaktifkan kembali, diganti — tampil di layar Detail Pengguna      |
+| `user_identity_events` _(baru 16 Sep 2026)_                 | Riwayat perubahan nama dan email akun: nilai lama & baru, pelaku, waktu — tampil di layar Detail Pengguna |
 
 ## Pointer ke PRD
 
