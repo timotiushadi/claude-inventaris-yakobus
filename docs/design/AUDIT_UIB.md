@@ -172,17 +172,32 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-67 | Major | `Nanti` | Tiga belas layar tanpa baris §9.2: I04, I07, I15, J02, J05, L05, L08, L10, L11, L12, L13, L14, L15 | §9.2 | 5 | sesi 7 | `Terbuka` | — |
 | U-68 | Major | `Nanti` | SCR-I14 dan SCR-J03 layar dokumen K-09 tanpa baris §9.2, sehingga kunci ST-P5 "unggah terkunci sebelum dicetak" kehilangan sisi penerbitnya | §9.2 · §9.1 | 5 | sesi 7 | `Terbuka` | — |
 | U-69 | Minor | `Nanti` | §10.1 mengosongkan kolom BR/NFR pada SCR-I07, I08, I10, dan L11 padahal BR-89, BR-90, BR-22, BR-78, dan BR-148 mengikat keempatnya | §10.1 | 5 | sesi 7 | `Terbuka` | — |
+| U-70 | Major | `Nanti` | SCR-M02 dan SCR-N04 tidak punya baris §9.2; keadaan bawaan "kolom penyedia kosong" yang diwajibkan NFR-10 pun tanpa spesifikasi | §9.2 | 6 | sesi 7 | `Terbuka` | — |
+| U-71 | Major | `Nanti` | SCR-M05 layar riwayat tanpa baris §9.2; ST-P4 dan S-04 memberi jawaban berlawanan soal tombol terkunci dan tidak ada baris yang memilih | §9.2 · §9.1 | 6 | sesi 7 | `Terbuka` | — |
+| U-72 | Major | `Nanti` | ADR-0003 dan skema database menyebut SCR-M04 "Log Perubahan Hak Akses" sebagai pemegang riwayat hak akses; Blueprint menaruhnya di SCR-M05 yang tidak punya jalan masuk | §5 Grup M · §6 | 6 | sesi 7 | `Terbuka` | — |
+| U-73 | Major | `Nanti` | S-04 tidak menyebut layar riwayat hak akses meski BR-181 mewajibkan pola hanya-tambah; dua dari empat jenis peristiwa tidak punya wujud di §5 | §9.3 · §5 Grup M | 6 | sesi 7 | `Terbuka` | — |
+| U-74 | Major | `Nanti` | Galat "baris pengguna–tenant–role ganda" membolehkan dua role dalam satu tenant, bertentangan dengan ADR-0002; tidak ada layar untuk mengganti role | §9.2 · §5 Grup M | 6 | sesi 7 | `Terbuka` | — |
+| U-75 | Major | `Nanti` | SCR-M01, M03, dan M05 menampilkan gabungan lintas tenant tanpa pengecualian tertulis atas K-01; jangkauan Admin antar tenant tidak dinyatakan di mana pun | §5 Grup M · §0 · §7 | 6 | sesi 7 | `Terbuka` | — |
+| U-76 | Major | `Nanti` | BR-179, BR-180, dan BR-181 tidak punya wujud di Grup M; §10.1 hanya menelusurinya ke BR-08, BR-18, dan BR-167 | §5 Grup M · §10.1 | 6 | sesi 7 | `Terbuka` | — |
+| U-77 | Minor | `Nanti` | §10.1 menelusuri Grup M ke BR-08 yang mewajibkan dua lapis pembuangan, padahal FR-21 mencabut lapis keduanya bagi pengguna | §10.1 | 6 | sesi 7 | `Terbuka` | — |
+| U-78 | Major | `Sekarang` | Tidak ada fase ROADMAP yang membangun SCR-M01–M05; penyusun menu checkpoint 2.9 akan merender simpul 12 yang layarnya belum dijadwalkan | `docs/ROADMAP.md` · §3 | 6 | sesi 7 | `Terbuka` | — |
+| U-79 | Minor | `Nanti` | SCR-N01 dan §10.2 menulis "13 keluaran"; FR-19 hanya punya dua belas, sejenis U-66 | §5 Grup N · §10.2 | 6 | sesi 7 | `Terbuka` | — |
+| U-80 | Major | `Nanti` | FR-19 keluaran ke-12 menjanjikan filter per tenant; K-01, N-03, BR-167, dan kalimat SCR-N01 sendiri melarangnya | §5 Grup N · §0 | 6 | sesi 7 | `Terbuka` | — |
+| U-81 | Major | `Nanti` | Tombol Buat seragam SCR-N01 tidak cocok bagi lima dokumen cetak (K-09, AC-02); lima filter SCR-N02 tidak memenuhi "filterable seluruh field" | §5 Grup N · §10.2 | 6 | sesi 7 | `Terbuka` | — |
+| U-82 | Major | `Nanti` | SCR-N03 mendaftar kelompok "usulan status vendor" yang tidak diwajibkan aturan mana pun, dan melewatkan pengingat aset terlewat jadwal FR-12 | §5 Grup N · §0 | 6 | sesi 7 | `Terbuka` | — |
+| U-83 | Major | `Nanti` | SCR-N04 bertujuan "Mengatur penerima" tetapi tidak memuat susunan penerima BR-158 dan DD-43; §7 memberinya kepada Admin tanpa baris di Section 8 | §5 Grup N · §7 · §10.3 | 6 | sesi 7 | `Terbuka` | — |
+| U-84 | Major | `Sekarang` | SCR-N04 tidak punya simpul di §3 maupun jalan masuk mana pun, sementara penyusun menu checkpoint 2.9 menyusun sidebar dari simpul §3 | §3 · §4.1 · §5 Grup N | 6 | sesi 7 | `Terbuka` | — |
 
 ### Rekapitulasi
 
 | Tingkat | Terbuka | Dalam Tinjauan | Ditunda | Ditutup | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Blocking | 1 | 0 | 0 | 0 | 0 | 1 |
-| Major | 36 | 0 | 1 | 0 | 0 | 37 |
-| Minor | 30 | 0 | 0 | 1 | 0 | 31 |
-| **Total** | **67** | **0** | **1** | **1** | **0** | **69** |
+| Major | 49 | 0 | 1 | 0 | 0 | 50 |
+| Minor | 32 | 0 | 0 | 1 | 0 | 33 |
+| **Total** | **82** | **0** | **1** | **1** | **0** | **84** |
 
-Menurut Urgensi Fase: `Sekarang` 20 · `Nanti` 49. Satu sudah `Ditutup` (U-21) dan satu `Ditunda` (U-60).
+Menurut Urgensi Fase: `Sekarang` 22 · `Nanti` 62. Satu sudah `Ditutup` (U-21) dan satu `Ditunda` (U-60).
 
 ---
 
@@ -198,7 +213,7 @@ Sesi 1–8 mengerjakan dokumen; sesi 9–10 mengerjakan Figma.
 | 3 | Grup A, B, C, D — 27 layar | Selesai | U-18 s/d U-34 |
 | 4 | Grup E, F, G, H — 38 layar | Selesai | U-35 s/d U-55 |
 | 5 | Grup I, J, K, L — 40 layar | Selesai | U-56 s/d U-69 |
-| 6 | Grup M, N — 9 layar + lubang riwayat akun | Belum mulai | — |
+| 6 | Grup M, N — 9 layar + lubang riwayat akun | Selesai | U-70 s/d U-84 |
 | 7 | §6–§10 sebagai satu kesatuan | Belum mulai | — |
 | 8 | Tulis Blueprint v2.0 utuh + §11 untuk Figma | Belum mulai | — |
 | 9 | Figma: design system + 5 komponen bersama | Belum mulai | — |
@@ -536,6 +551,12 @@ Dibaca harfiah, sidebar desktop memuat grup 13 NOTIFIKASI · PROFIL sekaligus To
 
 Catatan sejarah menunjukkan area ini pernah salah tunjuk sekali: pada prototipe yang kini hilang, lonceng mengarah ke SCR-B02, bukan SCR-N03.
 
+**Tambahan bukti — sesi 6, 15 September 2026**
+
+Grup N menambah lapis ketiga pada penggandaan yang sama, kali ini di kulit ponsel. §4.2 memberi header ponsel sebuah lonceng notifikasi, dan pada saat yang sama mengisi slot "Tugas Saya" di bar bawah dengan notifikasi bagi Bendahara, Sekretariat, dan Romo. Bagi ketiga role itu bar bawah dan header menuju tempat yang sama — SCR-N03 Pusat Notifikasi — dari dua tombol yang berjauhan di satu layar yang sama. Sisi SCR-B02-nya tercatat di U-25.
+
+Simpul 13 juga terbukti tidak lengkap, bukan sekadar berganda. SCR-N04 Pengaturan Notifikasi tidak punya simpul maupun anak simpul di §3, sementara simpul 11 Master Data dipecah lengkap menjadi delapan anak simpul — jadi ketiadaan pemecahan pada simpul 13 bukan gaya penulisan. Dicatat tersendiri sebagai U-84 karena mendesak lebih dulu: penyusun menu di checkpoint 2.9 menyusun sidebar dari simpul §3.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Apakah sidebar desktop memuat dua belas grup (13 diangkat seluruhnya ke Top Bar), atau tiga belas grup dengan Top Bar sebagai jalan pintas. Berlaku untuk checkpoint 2.9 dan `MenuBuilder`.
@@ -741,6 +762,26 @@ Grup I–L menambah dua puluh teks antarmuka berbahasa Indonesia yang ditulis se
 | SCR-L15 | "Kode bersifat global lintas tenant, memakai kelipatan sepuluh" |
 
 Sebagian di antaranya panjang dan memuat nama status yang juga berasal dari master data — "Nonaktif (Diganti)", "Dihapus" — sehingga pertanyaan ADR-0010 bertambah satu lapis: nama status bawaan disemai ke basis data, sedangkan kalimat penegas yang menyebutnya tinggal di `lang/id/`. Keduanya wajib tetap sejalan.
+
+**Tambahan bukti — sesi 6, 15 September 2026**
+
+Grup M dan N menambah lima belas teks antarmuka berbahasa Indonesia yang ditulis sebagai teks jadi, bukan sebagai kunci `lang/id/`:
+
+| Layar | Teks |
+|---|---|
+| SCR-M02 | "Akun baru belum memiliki akses ke tenant mana pun sampai diberi role" |
+| SCR-M03 | "Satu baris untuk satu pasangan pengguna–tenant–role. Tidak ada pewarisan antar tenant" |
+| SCR-M03 (§9.2) | "tidak ada pewarisan akses antar tenant" — peringatan tetap, bunyinya berbeda tipis dari kalimat §5 di atasnya |
+| SCR-M04 | "Akses ke tenant lain tidak terpengaruh" |
+| SCR-M04 | "Seluruh akses hilang. Akun tidak dihapus agar jejak riwayat tetap terbaca" |
+| SCR-N01 | "seluruh laporan ter-scope pada tenant aktif" |
+| SCR-N01 (§9.2) | "seluruh laporan hanya mencakup tenant aktif" — peringatan tetap, lagi-lagi berbunyi berbeda dari kalimat §5 |
+| SCR-N03 (§9.2) | "tidak ada notifikasi baru" |
+| SCR-N04 | "sistem tetap berjalan dengan Email" |
+
+Label tombol dan menu yang ikut ditulis jadi: "Tambah Pengguna", "Tambah Baris", "Cabut Role", "Nonaktifkan Akun", "Buat", "Unduh".
+
+Dua di antaranya menunjukkan mengapa teks perlu tinggal di satu tempat: kalimat lingkup laporan dan kalimat pewarisan akses masing-masing ditulis **dua kali dengan bunyi berbeda** — sekali di §5 sebagai kalimat penegas, sekali lagi di §9.2 sebagai peringatan tetap. Dengan teks tinggal di `lang/id/`, keduanya satu kunci, bukan dua kalimat yang dapat menyimpang sendiri-sendiri.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -1176,6 +1217,16 @@ Apakah §8 butir A dan B diberi catatan bertanggal yang menunjuk `DASHBOARD_BLOC
 Kelima jenis isi SCR-B02 seluruhnya pekerjaan operasional, dan ketiga role itu tidak punya wewenang operasional satu pun. Akibatnya dua-duanya buruk: layar yang dirender tetapi kosong selamanya — §9.2 bahkan sudah menyediakan kalimat "empty positif"-nya — atau layar yang diisi notifikasi, yang berarti SCR-B02 dan SCR-N03 menjadi satu. Penggabungan itu sudah pernah diperiksa dan ditolak di gate desain.
 
 §4.2 sudah memilih jalan kedua untuk ponsel. §5 tidak mengikutinya, dan §7 tetap merender layarnya. Checkpoint 2.12 membangun layar ini.
+
+**Tambahan bukti — sesi 6, 15 September 2026, sisi Grup N**
+
+Pertanyaan yang diserahkan ke sesi ini: apakah SCR-N03 Pusat Notifikasi sanggup memikul slot bar bawah ponsel bagi Bendahara, Sekretariat, dan Romo. Jawabannya terbagi dua.
+
+**Sanggup dari sisi perangkat.** SCR-N03 satu-satunya layar Grup N yang §8 tandai `Both` — dirancang matang di ponsel maupun desktop. SCR-N01, SCR-N02, dan SCR-N04 seluruhnya Desktop-first. Jadi bila slot itu memang dialihkan ke Pusat Notifikasi, tidak ada pertentangan dengan tabel prioritas perangkat, dan pola U-45 tidak terulang.
+
+**Tidak sanggup tanpa menciptakan penggandaan.** §4.2 sudah menaruh lonceng notifikasi di header ponsel, dan lonceng itu menuju SCR-N03 juga. Mengisi slot bar bawah dengan notifikasi berarti dua tombol pada satu layar yang sama menuju satu tujuan yang sama, sementara tiga slot lain di bar itu — Dashboard, Aset, SCAN — masing-masing menuju tempat yang berbeda. Bagi Bendahara dan Romo, yang §1 nyatakan tidak boleh melihat tombol aksi operasional apa pun, slot Aset dan SCAN pun sudah dipertanyakan; menambah slot keempat yang menduplikasi header membuat bar bawah mereka praktis berisi dua tujuan untuk lima slot.
+
+Satu hal lagi yang memperkuat sisi kedua: isi SCR-N03 tidak berbeda per role. Kelima kelompok notifikasinya sama bagi siapa pun yang membukanya, sedangkan slot "Tugas Saya" menurut §4.2 justru berisi hal yang berbeda per role. Mengalihkan slot itu ke SCR-N03 berarti tiga role memperoleh slot yang isinya tidak personal sama sekali, sementara nama slotnya tetap "Tugas Saya".
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -1834,6 +1885,16 @@ Ada ketegangan yang wajib dinyatakan, bukan dipecahkan sendiri di sini: K-01 dan
 
 Urgensinya `Sekarang` atas keputusan pemilik proyek 15 September 2026, walau pemindahan antar tenant sendiri baru Fase 5. Alasannya: blok dashboard adalah milik checkpoint 2.10 dan 2.11 yang ada di dalam fase berjalan, dan komposisi dashboard 7/7 role di `docs/design/DASHBOARD_BLOCK_MAPPING.md` sudah berstatus Ratified. Keputusan yang turun belakangan berarti menyisipkan blok ke pemetaan yang sudah beku.
 
+**Tambahan bukti — sesi 6, 15 September 2026, sisi notifikasi**
+
+Pertanyaan yang diserahkan ke sesi ini: apakah status Tertahan menerbitkan notifikasi, dan apakah §5 menyebutnya.
+
+**Tidak, dan tidak.** BR-175 baris 850 menyebut satu tempat saja: "Status perpindahan memiliki nilai Tertahan yang wajib tampil pada **dashboard** kedua tenant bila salah satu langkah gagal atau belum dijalankan." Kata notifikasi tidak muncul, tidak di BR-175, tidak di DD-50, dan tidak di `docs/prd/05-pemindahan-aset.md`. Daftar kelompok notifikasi pada SCR-N03 memang tidak menyebut Tertahan, dan itu **benar** terhadap requirement — bukan lubang.
+
+Jadi bentuk yang diputuskan D-5 tetap utuh: blok SCR-B01 tersendiri, dan layar Buku Perpindahan Antar Tenant sendiri di Grup F. Tidak ada sisi Grup N yang perlu ditambahkan.
+
+Satu akibat yang perlu dicatat justru muncul dari sini. BR-175 menuntut Tertahan tampil di dashboard **kedua** tenant, sementara satu sesi hanya memegang satu tenant aktif (K-01). Pengguna yang tidak punya baris role di tenant seberang tidak akan pernah melihatnya dari sisi sana. Bila perpindahan tertahan karena tenant seberang belum menjalankan langkahnya, dan tidak ada notifikasi yang menyeberang, satu-satunya cara tenant seberang mengetahuinya adalah seseorang di sana kebetulan membuka dashboardnya. Itu persis keadaan yang BR-175 hendak cegah dengan kalimat penutupnya — "perpindahan yang gagal separuh jalan tidak terlihat oleh siapa pun sampai stock opname berikutnya". Apakah itu berarti Tertahan **perlu** menerbitkan notifikasi adalah pertanyaan requirement, bukan pertanyaan Blueprint, dan tempatnya PRD-05.
+
 **Yang perlu diputuskan pemilik proyek**
 
 **Sudah diputuskan pemilik proyek, 15 September 2026.** Dua-duanya:
@@ -2313,6 +2374,18 @@ ST-P7 ditulis untuk halaman polos berlingkup satu PO. Dua dari tujuh layar tidak
 Ini pengulangan pola **U-20**: pola yang tersedia tidak ada yang cocok untuk layar yang isinya pesan.
 
 Baris kolektif `SCR-H01–H07` sendiri sah menurut dokumen dan sudah dinyatakan begitu sejak sesi 1 — ia ditandai `R` di matriks cakupan, bukan sel kosong. Yang jadi temuan bukan bentuk rujukannya, melainkan bahwa satu pola dipakai untuk tujuh layar yang tidak sejenis.
+
+**Tambahan bukti — sesi 6, 15 September 2026, Grup M**
+
+Pola yang sama terulang di §7 untuk Grup M: satu baris rentang `SCR-M01–M05 — Pengguna & Akses — ✓ bagi Admin, — bagi enam role lain` memikul lima layar sekaligus. Bedanya dengan Grup H, kelima layar Grup M memang seragam kewenangannya, jadi nilainya tidak salah. Yang disembunyikan tetap ada:
+
+| Yang disembunyikan | Keterangan |
+|---|---|
+| SCR-M05 tidak punya aksi sama sekali | Ia layar riwayat yang isinya tidak boleh diubah. Nilai `✓` berarti "dirender lengkap dengan aksinya" pada legenda lama, dan "dirender dengan tombol disaring per kapabilitas" setelah D-8 — keduanya mengandaikan ada aksi yang disaring. Bagi layar tanpa aksi, `L` (dirender, baca saja) lebih tepat |
+| Jangkauan Admin antar tenant | Baris rentang tidak dapat menyatakan bahwa SCR-M03 memberikan role di tenant selain tenant aktif, sementara kalimat pembuka §7 justru menyatakan seluruh barisnya berlaku dalam lingkup satu tenant aktif. Dicatat tersendiri sebagai U-75 |
+| Tidak ada tempat untuk pembatasan sejenis BR-152 | Master Mitra memperoleh catatan AC-05 karena kewenangannya berbeda antar tenant. Grup M tidak punya catatan setara, dan baris rentang tidak menyediakan tempat menuliskannya |
+
+Jadi pemecahan baris rentang Grup M tidak sepenting Grup H — tetapi tetap perlu bila jawaban U-75 membedakan kewenangan antar tenant, karena satu baris tidak dapat memikul dua jangkauan.
 
 **Yang perlu diputuskan pemilik proyek**
 
@@ -2826,6 +2899,16 @@ Prasyarat DD-49 juga tidak muncul. Ketentuan (c) — aset ber-override dilewati 
 
 Pemberitahuan kepada Bendahara sendiri **punya** wujud dan bukan bagian temuan ini: SCR-N03 Pusat Notifikasi mendaftar "penerapan ulang klasifikasi finansial" sebagai salah satu kelompoknya, dan §2 P-04 tugas 5 menunjuk ke sana. Yang kurang hanya penelusurannya — §10.1 SCR-N03/N04 tidak menyebut BR-172.
 
+**Tambahan bukti — sesi 6, 15 September 2026, sisi Grup N**
+
+Diperiksa dari sisi seberang dan **terbukti**. Baris §10.1 untuk Grup N berbunyi:
+
+> SCR-N03, SCR-N04 | FR-07 Notifikasi, FR-05 Draft, FR-10 Peminjaman, FR-21 | NFR-10
+
+BR-172 tidak disebut, padahal SCR-N03 sendiri mendaftar "penerapan ulang klasifikasi finansial" sebagai salah satu dari lima kelompok notifikasinya, dan BR-172 butir (e) — aturan yang menetapkan tiap pelaksanaan Penerapan Ulang Klasifikasi Finansial dicatat pelaku serta waktunya dan Bendahara diberi tahu — adalah satu-satunya aturan yang mewajibkan pemberitahuan itu. Sisi SCR-K04-nya sudah tercatat di temuan ini sejak sesi 5; sisi Grup N-nya sekarang lengkap.
+
+Satu rujukan lain juga hilang dari baris yang sama: FR-15, yang memayungi usulan status vendor. SCR-N03 mendaftarnya sebagai kelompok notifikasi keempat, sementara §10.1 tidak menelusurinya ke FR-15 sama sekali. Perbedaannya dengan BR-172: FR-15 memang **tidak** mewajibkan notifikasi, sehingga yang bermasalah bukan penelusurannya melainkan keberadaan kelompoknya. Itu dicatat tersendiri sebagai U-82, dan sisi §10.1-nya sebagai bukti pada U-69.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Tidak ada. Sesi 8 menambahkan daftar riwayat pelaksanaan pada SCR-K04 (atau tautan ke tempatnya), keadaan untuk aset tanpa penanda asal nilai, dan melengkapi §10.1 dengan DD-49.
@@ -2994,9 +3077,768 @@ SCR-L11 yang paling jelas keliru: elemennya menulis "nama, instansi/paroki asal,
 
 Ringan karena tidak ada layar yang bentuknya berubah. Layak dicatat karena §10.1 adalah tabel yang dipakai untuk memeriksa apakah sebuah aturan sudah punya layar — dan sesi audit ini sendiri berkali-kali memakainya begitu. Baris yang kosong padahal aturannya ada membuat alat pemeriksa itu melaporkan lubang palsu dan menyembunyikan lubang nyata. U-26 dan U-27 lahir dari pemeriksaan semacam itu.
 
+**Tambahan bukti — sesi 6, 15 September 2026, Grup N**
+
+Baris §10.1 untuk SCR-N03 dan SCR-N04 memuat cacat yang sejenis, walaupun kolomnya tidak kosong. Ia menyebut FR-07, FR-05, FR-10, dan FR-21 pada kolom FR, serta NFR-10 pada kolom NFR — sementara dua dari lima kelompok notifikasi di SCR-N03 tidak punya rujukannya:
+
+| Kelompok di SCR-N03 | Rujukan yang seharusnya ada | Ada di §10.1 |
+|---|---|---|
+| Penerapan ulang klasifikasi finansial | BR-172 butir (e) | Tidak — lihat U-65 |
+| Usulan status vendor menunggu | FR-15 | Tidak — dan aturannya sendiri dipertanyakan di U-82 |
+| Peminjaman lewat tenggat | BR-134, BR-158 | Hanya FR-10 yang disebut; kedua BR-nya tidak |
+
+BR-158 yang paling terasa: ia satu-satunya aturan yang menyebut susunan penerima notifikasi, dan SCR-N04 adalah layar yang seharusnya memikulnya. Kolom BR/NFR baris itu tidak menyebutnya sama sekali.
+
+Berbeda dari empat layar Grup I dan L di atas, di sini kolomnya tidak kosong melainkan **tidak lengkap** — yang membuat lubangnya lebih sulit terlihat, karena baris yang terisi sebagian terbaca seperti baris yang sudah selesai.
+
 **Yang perlu diputuskan pemilik proyek**
 
 Tidak ada. Sesi 8 mengisi keempat baris, dan memeriksa ulang seluruh baris §10.1 yang berkolom `—` — di luar Grup I–L masih ada SCR-E03, SCR-E07, SCR-G02, SCR-G13, SCR-L14, dan SCR-A04/A05.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-70 — Form Pengguna dan Pengaturan Notifikasi tidak punya baris §9.2
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §9.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.1 | "Tujuh state wajib dipikirkan untuk setiap screen. Agar tidak diulang 114 kali, di bawah ini didefinisikan tujuh pola; Section 9.2 memetakan setiap screen ke pola dan menambahkan state khusus yang tidak tercakup pola" |
+| Blueprint §9.2 | Tujuh puluh empat baris. Satu-satunya rujukan kolektif: `SCR-H01–H07` |
+| `docs/design/UIB_COVERAGE.md` | Kolom §9.2 kosong pada `SCR-M02` dan `SCR-N04` |
+| `docs/ROADMAP.md` §21 | Daftar syarat sebuah sub-pengembangan boleh disebut selesai; salah satunya "error/loading/empty state tersedia" |
+| Blueprint §5, SCR-M02 | "Field nama, email, saklar aktif; catatan 'Akun baru belum memiliki akses ke tenant mana pun sampai diberi role'" |
+| Blueprint §5, SCR-N04 | "Kolom konfigurasi penyedia (disediakan kosong, sistem tetap berjalan dengan Email); pengaturan CC email untuk Item Anak Tipe A" |
+
+**Kutipan**
+
+> Section 9.2 memetakan setiap screen ke pola dan menambahkan state khusus yang tidak tercakup pola
+
+**Akibat**
+
+Dua layar isian tidak punya baris di §9.2, jadi tidak punya pola dan tidak punya state khusus:
+
+| Layar | Pola yang wajar | Yang hilang karenanya |
+|---|---|---|
+| SCR-M02 Form Pengguna | ST-P2 (pola layar isian) | Galat email sudah terpakai — dan email adalah kolom unik di basis data; keadaan saat saklar aktif dimatikan pada akun yang masih memegang role di tenant lain; apakah email akun yang pernah bertransaksi terkunci |
+| SCR-N04 Pengaturan Notifikasi | ST-P2 (pola layar isian) | Keadaan saat kolom penyedia memang dibiarkan kosong — keadaan yang justru diwajibkan NFR-10 (aturan kesiapan integrasi notifikasi: modul tidak terikat penyedia tertentu, kolom konfigurasi disediakan kosong, sistem tetap berjalan dengan Email); galat alamat CC tidak sah; tanda bahwa pengaturan sudah tersimpan |
+
+Keduanya diperiksa mesin terhadap salinan provenance: satu-satunya rujukan kolektif di §9.2 adalah tujuh layar Portal Vendor, dan itu tidak menutupi satu pun dari keduanya. Sel kosongnya nyata, bukan tertutup rujukan borongan.
+
+Yang paling berat pada SCR-N04: keadaan "kolom penyedia kosong" bukan keadaan luar biasa yang jarang muncul, melainkan keadaan **bawaan** sistem menurut NFR-10. Layar yang keadaan bawaannya tidak punya spesifikasi berarti pembangunnya menebak sendiri apakah kolom kosong itu perlu diberi keterangan, peringatan, atau dibiarkan polos.
+
+Layar ketiga dari kelompok yang sama — SCR-M05 Detail Pengguna — dipisahkan menjadi **U-71** karena jenisnya berbeda: ia layar riwayat yang isinya tidak boleh diubah, bukan layar isian. Pemecahan dua ini disetujui pemilik proyek 15 September 2026, mengikuti preseden U-38 dan U-39 di sesi 4 serta U-67 dan U-68 di sesi 5.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menambahkan dua baris ke §9.2, memetakan pola dan state khususnya. Tabel di atas menyediakan usulan pemetaannya.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-71 — SCR-M05 Detail Pengguna, satu-satunya layar riwayat tanpa baris §9.2
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §9.2 dan §9.3 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-M05 | "Detail Pengguna — Melihat riwayat akses satu akun — Identitas; daftar role per tenant; riwayat pemberian & pencabutan role" |
+| Blueprint §9.2 | SCR-M05 tidak punya baris sama sekali |
+| Blueprint §9.1, ST-P4 Screen Detail | "Disabled/Locked: Tombol aksi yang terhalang penanda mengunci_transaksi ditampilkan nonaktif disertai alasannya, bukan disembunyikan — pengguna berwenang perlu tahu mengapa" |
+| Blueprint §9.3, S-04 | "Screen append-only (SCR-C14, SCR-E06, SCR-F01, SCR-K02) tidak boleh memiliki tombol ubah maupun hapus dalam keadaan apa pun" |
+| `docs/design/UIB_COVERAGE.md` | Kolom §9.2 kosong pada `SCR-M05` |
+| Repositori | Tabel `user_tenant_role_events` hidup sejak checkpoint 2.2, hanya punya `created_at` tanpa `updated_at` — isinya tidak pernah diubah |
+
+**Kutipan**
+
+> Screen append-only (SCR-C14, SCR-E06, SCR-F01, SCR-K02) tidak boleh memiliki tombol ubah maupun hapus dalam keadaan apa pun
+
+**Akibat**
+
+SCR-M05 adalah satu-satunya layar di Grup M yang menampilkan riwayat, dan satu-satunya yang datanya berasal dari tabel yang isinya tidak pernah boleh diubah. Ia tidak punya baris §9.2, sehingga tidak ada satu kalimat pun yang menyatakan:
+
+| Keadaan | Yang tidak dinyatakan |
+|---|---|
+| Kosong | Akun yang belum pernah diberi role sama sekali — keadaan yang pasti terjadi, karena SCR-M02 sendiri menegaskan "Akun baru belum memiliki akses ke tenant mana pun" |
+| Terkunci | Apakah baris riwayatnya benar-benar tanpa tombol ubah dan hapus. ST-P4 justru sebaliknya: pola itu menyuruh tombol terkunci **ditampilkan nonaktif disertai alasan** |
+| Galat | Akun yang dicari tidak ada; akun yang sudah dinonaktifkan |
+| Peringatan | Akun yang seluruh role-nya sudah dicabut tetapi akunnya masih aktif |
+
+Beratnya bukan karena baris §9.2 itu hilang — tiga belas layar lain juga (U-67). Beratnya karena **ST-P4 dan S-04 memberi jawaban yang berlawanan** untuk layar ini, dan tidak ada baris yang memilih salah satunya. ST-P4 adalah pola yang paling wajar bagi layar bernama "Detail", dan ST-P4 menyuruh menampilkan tombol terkunci beserta alasannya. S-04 menyuruh layar riwayat tidak punya tombol itu sama sekali. Pembangun layar harus memilih tanpa dasar — persis yang dilarang ROADMAP §22.
+
+Sisi keanggotaan SCR-M05 dalam daftar S-04 dicatat tersendiri sebagai **U-73**; yang di sini hanya ketiadaan barisnya di §9.2.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada di temuan ini. Sesi 8 menambahkan satu baris §9.2 untuk SCR-M05, dan bunyinya mengikuti apa pun yang diputuskan pada U-73.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-72 — ADR-0003 dan skema database menyebut layar riwayat hak akses yang tidak ada di Blueprint
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §5 Grup M · §6 UF-14 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/adr/0003-laravel-native-tenant-rbac.md` | Accepted. "`user_tenant_role_events` append-only (event: granted / revoked / reactivated / role_changed). Re-grant terhadap user yang pernah dicabut aksesnya me-reaktivasi baris current-state, bukan menimpanya — kalau ditimpa, riwayat yang dibutuhkan **SCR-M04 (Log Perubahan Hak Akses)** hilang" |
+| `docs/architecture/database-schema.md` §6.7 | "Tanpa tabel ini, pemberian ulang role akan mengaktifkan kembali baris `user_tenant_roles` yang sama dan riwayat lama hilang — padahal **SCR-M04** membutuhkannya (ADR-0003)" |
+| `database/migrations/2026_09_09_010006_create_user_tenant_role_events_table.php` | Komentar yang sama, menyebut **SCR-M04** |
+| `app/Models/UserTenantRoleEvent.php` | Komentar yang sama, menyebut **SCR-M04** |
+| Blueprint §5, SCR-M04 | "Pencabutan Akses — Mencabut role / menonaktifkan akun — Tombol Cabut Role per baris dengan konfirmasi …; tombol Nonaktifkan Akun dengan konfirmasi …". Tidak ada riwayat |
+| Blueprint §5, SCR-M05 | "Detail Pengguna — Melihat riwayat akses satu akun — Identitas; daftar role per tenant; riwayat pemberian & pencabutan role" |
+| Blueprint §6, UF-14 | "SCR-M01 → SCR-M02 buat akun … → SCR-M03 tambah baris pengguna–tenant–role … Pencabutan: SCR-M04 → cabut satu role … atau nonaktifkan akun". SCR-M05 tidak disebut |
+| Blueprint §2, P-01 Admin | Delapan tugas utama beserta screen masuknya; tidak satu pun SCR-M05 |
+| Blueprint §3 | Simpul 12 "PENGGUNA & AKSES ← Admin", tanpa anak simpul |
+
+**Kutipan**
+
+> kalau ditimpa, riwayat yang dibutuhkan SCR-M04 (Log Perubahan Hak Akses) hilang
+
+**Akibat**
+
+Empat berkas di repositori — satu di antaranya ADR berstatus Accepted — menunjuk **SCR-M04** sebagai layar pemegang riwayat hak akses, dan menyebutnya dengan nama **"Log Perubahan Hak Akses"**. Nama itu tidak ada di Blueprint mana pun. Blueprint memberi SCR-M04 nama "Pencabutan Akses" dengan isi dua tombol, dan menaruh riwayatnya di SCR-M05 "Detail Pengguna".
+
+Ini bukan sekadar salah tunjuk nomor. Kedua bacaan menghasilkan layar yang berbeda:
+
+| Bacaan | Bentuk layarnya |
+|---|---|
+| ADR-0003 dan skema database | Satu layar log berisi peristiwa lintas pengguna — "Log Perubahan Hak Akses" berbunyi seperti daftar peristiwa, bukan detail satu akun |
+| Blueprint §5 | Riwayat melekat pada satu akun, dibuka dari detail akun itu — tidak ada tempat melihat seluruh peristiwa sekaligus |
+
+Keduanya sah; yang tidak ada adalah dasar untuk memilih. Urutan sumber kebenaran di `docs/INDEX.md` menaruh ADR Accepted di atas UI Blueprint, jadi dibaca harfiah ADR-0003 yang menang — dan konsekuensinya Blueprint kehilangan satu layar sekaligus memperoleh satu layar baru bernama lain. Itu perubahan yang terlalu besar untuk diputuskan diam-diam.
+
+Keadaan SCR-M05 memperberatnya: layar itu **tidak punya jalan masuk di mana pun**. Tidak disebut di daftar tugas Admin (§2), tidak punya simpul di pohon navigasi (§3), dan alur UF-14 "Membuat Pengguna & Memberi Akses" (§6) melompatinya sama sekali — alur itu berhenti di SCR-M04. SCR-M05 hanya hidup di daftar layar §5 dan di rujukan borongan `SCR-M01–M05` pada §7, §8, dan §10.1. Tidak ada satu baris pun yang menyatakan dari mana pengguna sampai ke sana.
+
+Pertentangan ini dilaporkan, bukan diselesaikan sepihak — ADR-0003 berstatus Accepted dan tidak dibuka ulang oleh sesi audit (ROADMAP §22).
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tiga hal, dan ketiganya menentukan bentuk layar:
+
+1. Layar mana yang memegang riwayat hak akses — SCR-M04 seperti ditulis ADR-0003, atau SCR-M05 seperti ditulis Blueprint.
+2. Apakah namanya "Log Perubahan Hak Akses" (daftar peristiwa lintas pengguna) atau "Detail Pengguna" (riwayat satu akun), atau keduanya ada sebagai dua layar terpisah.
+3. Dari mana layar itu dicapai: baris pada SCR-M01 yang dapat diklik, tombol pada SCR-M04, atau simpul tersendiri di bawah simpul 12 pohon navigasi.
+
+Bila jawabannya mengubah rujukan di ADR-0003, perubahannya **bukan** pekerjaan sesi audit: ADR Accepted diubah lewat klarifikasi bertanggal seperti yang sudah dilakukan pada ADR-0008, bukan lewat penulisan ulang Blueprint.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-73 — Layar riwayat hak akses tidak masuk daftar layar hanya-tambah, dan hanya memuat separuh peristiwanya
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §9.3 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.3, S-04 | "Screen append-only (SCR-C14, SCR-E06, SCR-F01, SCR-K02) tidak boleh memiliki tombol ubah maupun hapus dalam keadaan apa pun" — dasarnya BR-20, BR-102, NFR-13 |
+| Blueprint §5, SCR-M05 | "riwayat pemberian & pencabutan role" — dua jenis peristiwa |
+| MRD v9.5 BR-181, baris 847 | "Tabel data induk pada Central DB WAJIB mengikuti pola riwayat append-only yang sama dengan tabel tenant (BR-18 s/d BR-22, NFR-08), agar penulisan yang keliru dari tenant mana pun dapat ditelusuri dan dikembalikan" |
+| `docs/architecture/overview.md` § Data Ownership | `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles` seluruhnya tabel bersama tanpa `tenant_id` |
+| `database/migrations/2026_09_09_010006_…` | Kolom `event` bertipe daftar tertutup berisi **empat** nilai: `granted`, `revoked`, `reactivated`, `role_changed`. Tabel hanya punya `created_at`, tanpa `updated_at` |
+| `docs/adr/0003-laravel-native-tenant-rbac.md` | "`user_tenant_role_events` append-only (event: granted / revoked / reactivated / role_changed)" |
+| `app/Support/Authorization/TenantRoleAssignment.php` | Satu-satunya penulis tabel itu; punya `grant`, `revoke`, dan `changeRole` |
+
+**Kutipan**
+
+> Tabel data induk pada Central DB WAJIB mengikuti pola riwayat append-only yang sama dengan tabel tenant
+
+**Akibat**
+
+Dua lubang yang saling menguatkan.
+
+**Pertama, daftar S-04 tidak menyebut layar ini.** Aturan S-04 mendaftar empat layar yang isinya hanya boleh bertambah dan karena itu dilarang punya tombol ubah maupun hapus: riwayat status aset (SCR-C14), riwayat karakteristik ruangan (SCR-E06), buku pemindahan (SCR-F01), dan riwayat penyusutan (SCR-K02). Riwayat hak akses memenuhi syarat yang sama persis — BR-181 (aturan bahwa tabel data induk bersama wajib memakai pola riwayat hanya-tambah, supaya penulisan keliru dari tenant mana pun dapat ditelusuri dan dikembalikan) mewajibkannya, dan tabelnya di repositori memang sudah dibangun begitu sejak checkpoint 2.2. Layarnya tidak ada di daftar.
+
+Bentuknya sama persis dengan **U-27**, yang menemukan riwayat status komponen fisik wajib hanya-tambah tetapi tidak punya layar, tab, maupun baris S-04. Bedanya di sini layarnya ada — yang tidak ada hanya pernyataannya.
+
+**Kedua, dua dari empat peristiwa tidak punya wujud di layar mana pun.** Tabelnya mencatat empat jenis peristiwa; §5 hanya menyebut dua:
+
+| Peristiwa di basis data | Arti | Di Blueprint |
+|---|---|---|
+| `granted` | Role diberikan | Ada — "riwayat pemberian" |
+| `revoked` | Role dicabut | Ada — "riwayat pencabutan" |
+| `reactivated` | Role diberikan lagi kepada pengguna yang pernah dicabut; baris keadaan-kini diaktifkan kembali, bukan dibuat baru | **Tidak ada** |
+| `role_changed` | Role seseorang di satu tenant diganti dengan role lain | **Tidak ada** |
+
+Peristiwa `reactivated` bukan kehalusan teknis. ADR-0003 menyatakan pemberian ulang **mengaktifkan kembali** baris lama alih-alih membuat baris baru, justru supaya riwayatnya tidak hilang. Layar yang hanya mengenal "pemberian" dan "pencabutan" akan menampilkan pemberian ulang itu sebagai pemberian biasa, sehingga pembaca riwayat tidak dapat membedakan akun yang baru pertama kali diberi akses dari akun yang aksesnya pernah dicabut lalu dikembalikan. Itu justru pertanyaan yang paling sering diajukan orang kepada sebuah log hak akses.
+
+Peristiwa `role_changed` menyentuh lubang yang lebih besar dan dicatat tersendiri di **U-74**: tidak ada satu layar pun untuk mengganti role.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Dua hal:
+
+1. Apakah layar riwayat hak akses masuk daftar S-04 — dan bila ya, apakah kalimat S-04 diperluas dari "append-only" versi tabel tenant menjadi mencakup tabel bersama, dengan BR-181 ditambahkan sebagai dasarnya di samping BR-20, BR-102, dan NFR-13.
+2. Apakah keempat jenis peristiwa ditampilkan apa adanya, atau `reactivated` dan `role_changed` diterjemahkan menjadi bentuk lain bagi pembaca — misalnya "diberikan kembali" dan "diganti dari X menjadi Y".
+
+Penulisannya sesi 8. Yang mana layar pemegangnya menunggu U-72.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-74 — "Baris ganda" pada layar Pemberian Role bertentangan dengan satu-role-per-tenant, dan tidak ada layar untuk mengganti role
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §9.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §9.2, SCR-M03 | "ST-P2 — Error: baris pengguna–tenant–role ganda. Warning tetap: tidak ada pewarisan akses antar tenant" |
+| Blueprint §5, SCR-M03 | "Tabel baris pemberian: pengguna–tenant–role; tombol Tambah Baris; penegasan 'Satu baris untuk satu pasangan pengguna–tenant–role. Tidak ada pewarisan antar tenant'; pilihan role terbatas pada tujuh role sistem" |
+| `docs/adr/0002-one-role-per-tenant.md` | Accepted, revisi 2. "**Satu user hanya boleh punya satu role per tenant**: `UNIQUE(user_id, tenant_id)` pada tabel `user_tenant_roles`. Seluruh ability pengguna untuk tenant tersebut diturunkan dari role tunggal itu — tidak ada union dari beberapa role" |
+| `docs/architecture/database-schema.md` §6.6 | "Constraint `UNIQUE(user_id, tenant_id)` adalah wujud ADR-0002 di database" |
+| MRD v9.5 FR-21, baris 2301, tahap 2 | "Satu baris per pasangan pengguna–tenant–role. Pengguna yang perlu bekerja di tiga tenant menerima tiga baris terpisah" |
+| MRD v9.5 FR-21, Pencabutan | "Cabut satu role — Akses pengguna ke tenant tersebut hilang" |
+| `database/migrations/2026_09_09_010006_…` | Peristiwa `role_changed` ada di daftar tertutup kolom `event` |
+| `app/Support/Authorization/TenantRoleAssignment.php` | Menyediakan `changeRole` |
+| Blueprint §5 dan §6 | Tidak ada satu pun elemen atau langkah alur bernama ubah role, ganti role, atau sejenisnya |
+
+**Kutipan**
+
+> Error: baris pengguna–tenant–role ganda
+
+**Akibat**
+
+**Pertama, kalimat galatnya terlalu longgar.** Dibaca harfiah, yang dilarang hanya baris yang ketiga unsurnya sama persis — pengguna yang sama, tenant yang sama, role yang sama. Baris kedua dengan role berbeda untuk pengguna dan tenant yang sama tidak termasuk "ganda", jadi menurut Blueprint ia sah. ADR-0002 dan batasan keunikan di basis data melarangnya mentah-mentah.
+
+Kalimat penegas di §5 mengulang kelonggaran yang sama: "Satu baris untuk satu pasangan pengguna–tenant–role" — "pasangan" di situ adalah tiga serangkai, bukan pasangan pengguna–tenant. Rumusan MRD FR-21 tahap 2 memang berbunyi begitu juga, dan ADR-0002 sendiri mencatat bahwa kalimat itulah yang membuat kardinalitasnya perlu diputuskan eksplisit. Blueprint menyalin rumusan yang ambigu tanpa menyalin keputusannya.
+
+Akibat praktisnya bukan kosmetik. ADR-0002 mencatat harga yang sudah diverifikasi dan diterima: orang yang perlu mencatat aset sekaligus mengaudit di tenant yang sama **wajib punya dua akun terpisah**. Layar yang galatnya dibaca harfiah akan menerima baris kedua, lalu basis data menolaknya dengan galat batasan keunikan — galat teknis, bukan galat yang menjelaskan bahwa yang dibutuhkan adalah akun kedua.
+
+**Kedua, tidak ada layar untuk mengganti role.** Di bawah satu-role-per-tenant, mengganti role adalah tindakan yang paling sering dibutuhkan setelah pemberian pertama — petugas naik jabatan, tugas berpindah. Blueprint menyediakan Tambah Baris (SCR-M03) dan Cabut Role (SCR-M04), tidak ada Ubah Role di mana pun. Sementara itu repositori sudah mengenal penggantian role sebagai peristiwa tersendiri dan menyediakan mekanismenya sejak checkpoint 2.5.
+
+Tanpa layar itu, penggantian role dikerjakan sebagai cabut lalu beri lagi. Tiga akibat yang tidak dinyatakan dokumen mana pun: pengguna kehilangan akses seluruhnya di antara kedua langkah; riwayatnya mencatat pencabutan lalu pengaktifan kembali, bukan penggantian; dan bila langkah kedua gagal, akun tertinggal tanpa role tanpa ada yang tahu.
+
+**Ketiga, peringatan tetapnya menjawab pertanyaan yang tidak ditanya.** Peringatan tetap pada SCR-M03 berbunyi "tidak ada pewarisan akses antar tenant" — benar, dan sesuai BR-167. Tetapi kesalahan yang paling mungkin dilakukan Admin pada layar ini bukan mengira akses menurun antar tenant, melainkan mengira satu orang boleh memegang dua role di satu tenant. Peringatan untuk itu tidak ada.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tiga hal:
+
+1. Rumusan galat yang benar pada SCR-M03: melarang baris kedua untuk pasangan pengguna–tenant yang sama, apa pun role-nya — dan bunyi pesannya, yang sebaiknya menyebut jalan keluar "buat akun terpisah" sesuai harga yang sudah diterima di ADR-0002.
+2. Apakah penggantian role memperoleh layar atau tindakan sendiri, atau dinyatakan tegas sebagai cabut-lalu-beri-lagi. Bila yang kedua, peristiwa `role_changed` di basis data kehilangan penulisnya dan itu perlu dinyatakan.
+3. Apakah peringatan tetap SCR-M03 ditambah satu kalimat tentang satu-role-per-tenant.
+
+Perbaikan rumusan MRD FR-21 tahap 2 **bukan** pekerjaan Blueprint: bila kalimat "satu baris per pasangan pengguna–tenant–role" perlu dipertegas, tempatnya `docs/prd/10-multi-tenant-user-akses.md` lebih dulu.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-75 — Daftar Pengguna dan Detail Pengguna menampilkan gabungan lintas tenant
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §0 K-01 · §4.3 N-03 · §7 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-M01 | "Tabel: nama, email, aktif/nonaktif, **jumlah tenant yang diberi role, daftar ringkas role**; filter aktif; pencarian; tombol Tambah Pengguna; tidak ada tombol Hapus" |
+| Blueprint §5, SCR-M05 | "Identitas; **daftar role per tenant**; riwayat pemberian & pencabutan role" |
+| Blueprint §5, SCR-M03 | "Tabel baris pemberian: pengguna–tenant–role" — baris untuk seluruh tenant, bukan tenant aktif saja |
+| Blueprint §0, K-01 | "Satu sesi hanya memiliki SATU tenant aktif. Tidak ada tampilan gabungan lintas tenant" |
+| Blueprint §0, K-02 | "Tidak ada dashboard agregat lintas tenant" |
+| Blueprint §4.3, N-03 | "Tidak ada satu pun elemen navigasi yang menampilkan angka gabungan lintas tenant" |
+| Blueprint §7, kalimat pembuka | "Seluruh baris berlaku dalam lingkup satu tenant aktif. Tidak ada wewenang yang menembus batas tenant secara otomatis" |
+| MRD v9.5 BR-167, baris 838 | "Satu sesi pengguna memiliki SATU tenant aktif; seluruh query di-scope ke tenant aktif tersebut … Konsekuensi: tidak tersedia dashboard maupun laporan agregat lintas tenant dalam satu tampilan" |
+| `docs/architecture/overview.md` § Data Ownership | "`tenants, users, roles, permissions, role_permissions, user_tenant_roles` — Satu akun lintas tenant (Romo memegang role di 3 tenant)". Kelimanya tabel bersama tanpa `tenant_id` |
+
+**Kutipan**
+
+> Tabel: nama, email, aktif/nonaktif, jumlah tenant yang diberi role, daftar ringkas role
+
+**Akibat**
+
+Tiga dari lima layar Grup M menampilkan data yang jangkauannya menembus tenant aktif:
+
+| Layar | Yang ditampilkan lintas tenant |
+|---|---|
+| SCR-M01 Daftar Pengguna | "jumlah tenant yang diberi role" — sebuah angka gabungan lintas tenant, persis bentuk yang dilarang N-03. "daftar ringkas role" — role di tenant mana saja |
+| SCR-M03 Pemberian Role per Tenant | Seluruh baris pengguna–tenant–role; kolom tenant tidak ada artinya bila daftarnya disaring ke tenant aktif |
+| SCR-M05 Detail Pengguna | "daftar role per tenant" — dinyatakan sendiri sebagai tampilan per tenant dalam satu layar |
+
+Empat aturan melarang bentuk itu: batasan K-01 dan K-02 di Blueprint sendiri, aturan navigasi N-03, dan BR-167 di MRD. §7 bahkan menyatakan dengan kalimatnya sendiri bahwa seluruh barisnya berlaku dalam lingkup satu tenant aktif — sementara baris `SCR-M01–M05` ada di tabel itu.
+
+Ini bukan berarti layarnya salah. Pengelolaan pengguna memang **tidak bisa** bekerja di dalam satu tenant: kelima tabelnya tabel bersama tanpa kolom penanda tenant, justru supaya satu akun dapat memegang role di tiga tenant — alasan yang ditulis apa adanya di § Data Ownership. Admin yang hendak memberi role tidak mungkin memilih tenant tujuan kalau daftar tenantnya disaring ke tenant aktif.
+
+Yang hilang adalah **pernyataannya**. Blueprint tidak menyatakan di mana pun bahwa Grup M adalah pengecualian terhadap K-01, dan tidak menyatakan sampai mana pengecualian itu berlaku. Akibatnya dua pertanyaan tidak punya jawaban:
+
+1. Apakah Admin tenant Kapel JP melihat seluruh pengguna sistem, atau hanya pengguna yang punya baris role di tenant JP.
+2. Apakah Admin tenant JP dapat memberikan role di tenant Paroki SY lewat SCR-M03.
+
+Pertanyaan kedua berbahaya. Bila jawabannya ya, Admin tenant mana pun dapat memberi dirinya sendiri role Admin di tenant lain — dan seluruh pemisahan tenant runtuh dari satu layar. Tidak ada satu kalimat pun di Blueprint, MRD, maupun PRD yang menjawabnya. Pembatasan sejenis memang sudah ada preseden tertulisnya untuk master lain: BR-152 membatasi pengelolaan Master Mitra pada Admin tenant Paroki SY saja, dan catatan AC-05 menyatakan sisi layarnya. Untuk Grup M tidak ada yang setara.
+
+Bentuknya sama dengan **U-63**, yang menemukan layar master Grup L tidak menyatakan mana yang seragam lintas tenant. Keputusan D-12 sudah membuka pengecualian tertulis pada K-01 untuk angka pemakaian di layar master; Grup M memerlukan pengecualian yang sejenis tetapi lebih luas, karena yang lintas tenant di sini bukan sekadar angka melainkan seluruh isi layarnya.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tiga hal:
+
+1. Rumusan pengecualian K-01 untuk Grup M — cukup kualifikasi di Blueprint seperti yang sedang ditimbang untuk U-63, atau turun ke `docs/prd/10-multi-tenant-user-akses.md` lebih dulu.
+2. Apakah daftar pengguna di SCR-M01 memuat seluruh pengguna sistem atau hanya yang punya baris role di tenant aktif.
+3. Apakah Admin satu tenant dapat memberikan role di tenant lain — dan bila tidak, di mana pembatasan itu ditulis, mengingat BR-152 sudah menjadi preseden untuk master lain.
+
+Pertanyaan ketiga menyentuh aturan akses, bukan bentuk layar. Bila jawabannya membatasi, tempatnya PRD-10 lebih dulu, lalu ADR baru — bukan Blueprint.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-76 — Grup M tidak menyatakan kewenangan menulis, jejak penulisan, maupun pola riwayat tabel bersama
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §10.1 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-179, baris 841 | "Kewenangan MENULIS ke setiap tabel Central DB wajib ditetapkan eksplisit per tabel, tidak boleh diandaikan dari kewenangan membaca … Tabel Central tanpa daftar kewenangan tulis yang tertulis diperlakukan sebagai tidak dapat ditulis" |
+| MRD v9.5 BR-180, baris 844 | "Seluruh penulisan ke Central DB dari konteks tenant WAJIB melalui satu gerbang tunggal, dan setiap penulisan WAJIB mencatat tenant asal serta pelakunya. Tidak ada jalur tulis samping" |
+| MRD v9.5 BR-181, baris 847 | "Tabel data induk pada Central DB WAJIB mengikuti pola riwayat append-only yang sama dengan tabel tenant" |
+| MRD v9.5 DD-52, baris 2714 | "Mencatat tenant asal dan pelaku setiap penulisan ke Central DB (BR-180, DD-52)" |
+| `docs/architecture/overview.md` § Data Ownership | "Jejak Penulisan tabel bersama — Tenant asal & pelaku tiap tulis (BR-180, DD-52) — ditegakkan lewat Ability/Gate (ADR-0003), bukan lagi gerbang aplikasi lintas-DB" |
+| Blueprint §10.1 | "SCR-M01–M05 — FR-21 Alur Pembuatan, Pencabutan, Batasan — BR-08, BR-18, BR-167". BR-179, BR-180, dan BR-181 tidak disebut |
+| Blueprint §5, Grup M | Tidak ada satu elemen pun yang menyebut pelaku, tenant asal, atau jejak penulisan |
+| `database/migrations/2026_09_09_010006_…` | Tabel riwayatnya punya kolom `actor_id` (pelaku) dan `tenant_id` (lingkup), tetapi **tidak** punya kolom tenant asal penulisan |
+
+**Kutipan**
+
+> Tabel Central tanpa daftar kewenangan tulis yang tertulis diperlakukan sebagai tidak dapat ditulis
+
+**Akibat**
+
+Tiga aturan v9.5 mengikat setiap tabel yang dipakai bersama seluruh tenant. Kelima tabel Grup M adalah tabel semacam itu, dan SCR-M02, SCR-M03, serta SCR-M04 adalah penulis utamanya. Tidak satu pun dari ketiga aturan itu punya wujud di Grup M:
+
+| Aturan | Isi ringkasnya | Wujudnya di Grup M |
+|---|---|---|
+| BR-179 | Kewenangan menulis tiap tabel bersama wajib ditulis eksplisit per tabel; yang tidak punya daftar dianggap tidak dapat ditulis | Tidak ada. §7 hanya menyatakan layarnya dirender bagi Admin — itu kewenangan membaca layar, bukan daftar kewenangan menulis per tabel, dan BR-179 melarang yang kedua diandaikan dari yang pertama |
+| BR-180 | Tiap penulisan lewat satu pintu, wajib mencatat tenant asal dan pelakunya | Tidak ada. Tidak ada elemen yang menampilkan pelaku maupun tenant asal pada layar mana pun di Grup M |
+| BR-181 | Tabel data induk bersama wajib memakai pola riwayat hanya-tambah | Tidak ada — dicatat tersendiri di U-73 dari sisi aturan state |
+
+Dibaca harfiah, BR-179 membuat keadaan sekarang berbahaya: tanpa daftar kewenangan tulis yang tertulis untuk `users`, `roles`, dan `user_tenant_roles`, ketiganya **diperlakukan sebagai tidak dapat ditulis** — padahal seluruh Grup M pekerjaannya menulis ke sana.
+
+Sisi repositorinya setengah jalan. Tabel riwayat hak akses sudah mencatat pelaku lewat kolom `actor_id`, jadi separuh BR-180 terpenuhi di lapisan data. Yang tidak ada: kolom tenant asal penulisan, dan tempat menampilkan keduanya di layar.
+
+Ringan pada bentuk layar SCR-M02 dan SCR-M04 — keduanya cukup ditambah keterangan. Berat pada SCR-M05, karena jejak pelaku dan tenant asal itulah justru isi sebuah log hak akses.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Dua hal, dan yang pertama bukan pekerjaan Blueprint:
+
+1. Daftar kewenangan menulis per tabel bersama untuk `users`, `roles`, `permissions`, `role_permissions`, dan `user_tenant_roles`, sesuai tuntutan BR-179. Tempatnya `docs/prd/10-multi-tenant-user-akses.md` atau `docs/architecture/overview.md`, bukan Blueprint. Ia juga menjawab pertanyaan ketiga pada U-75.
+2. Apakah pelaku dan waktu ditampilkan pada layar riwayat hak akses — dan apakah tenant asal penulisan ikut ditampilkan, mengingat kolomnya belum ada di basis data sehingga jawaban "ya" menyentuh skema.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-77 — Pengguna tidak mengikuti pola master data dua lapis, tetapi §10.1 tetap menelusurinya ke aturan itu
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §10.1 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 BR-08, baris 297 | "Master data TIDAK PERNAH dihapus permanen. Dua mekanisme: `is_active=false` (nonaktif sementara) dan `deleted_at` (dibuang, namun data lama tetap terbaca)" |
+| MRD v9.5 DD-05, baris 2573 | "Seluruh master data punya `is_active` **dan** `deleted_at`" |
+| MRD v9.5 FR-21, baris 2301, Pencabutan | "Hapus pengguna — TIDAK tersedia. Pengguna yang pernah melakukan transaksi atau menandatangani dokumen wajib tetap terbaca namanya" |
+| Blueprint §10.1 | "SCR-M01–M05 — FR-21 Alur Pembuatan, Pencabutan, Batasan — **BR-08**, BR-18, BR-167" |
+| Blueprint §5, SCR-M01 | "tidak ada tombol Hapus" |
+| Blueprint §9.2, SCR-M01 | "Disabled mutlak: tidak ada tombol Hapus Pengguna" |
+| Blueprint §5, SCR-M02 | "Field nama, email, saklar aktif" — hanya lapis pertama |
+| `docs/architecture/database-schema.md` §6.2 | Kolom `deleted_at` ada pada tabel `users`, dengan keterangan "Hapus pengguna **tidak tersedia** di UI" |
+
+**Kutipan**
+
+> Master data TIDAK PERNAH dihapus permanen. Dua mekanisme: is_active=false (nonaktif sementara) dan deleted_at (dibuang, namun data lama tetap terbaca)
+
+**Akibat**
+
+Seluruh master data memakai dua lapis pembuangan: dinonaktifkan sementara, atau dibuang tetapi tetap terbaca. Pengguna hanya memakai lapis pertama — FR-21 menyatakan penghapusan pengguna tidak tersedia sama sekali, dengan alasan yang jelas: nama orang yang pernah bertransaksi atau menandatangani dokumen wajib tetap terbaca.
+
+Blueprint mengikuti FR-21 dengan benar: SCR-M01 menyatakan tidak ada tombol Hapus, dan §9.2 menegaskannya sebagai keadaan terkunci mutlak. Yang keliru penelusurannya. Baris §10.1 untuk Grup M menyebut **BR-08** sebagai dasar — aturan yang justru mewajibkan **dua** mekanisme, termasuk yang sengaja tidak dipakai di sini. Pembaca yang menelusuri dari §10.1 ke BR-08 akan menyimpulkan layar pengguna seharusnya punya tindakan "buang", dan tidak menemukan alasannya tidak ada.
+
+Sisi basis datanya menambah kebingungan: kolom `deleted_at` **ada** pada tabel pengguna, hanya tidak pernah dipakai dari antarmuka. Jadi bacaan BR-08 tidak sepenuhnya salah di lapisan data, dan itu justru membuat pengecualiannya perlu ditulis, bukan dianggap sudah jelas.
+
+Ringan karena tidak ada layar yang bentuknya berubah — SCR-M01 dan SCR-M02 sudah benar apa adanya. Layak dicatat karena §10.1 adalah tabel yang dipakai untuk memeriksa apakah sebuah aturan sudah punya layar, dan baris yang menunjuk aturan yang sebagiannya sengaja tidak berlaku membuat alat pemeriksa itu melaporkan lubang palsu. Alasan yang sama melahirkan U-69 di sesi 5.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 menambahkan satu kalimat pada baris §10.1 Grup M yang menyatakan lapis kedua BR-08 sengaja tidak berlaku bagi pengguna, dengan FR-21 sebagai dasarnya — atau mengganti rujukan BR-08 dengan rujukan langsung ke FR-21 bagian Pencabutan.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-78 — Tidak ada fase ROADMAP yang membangun kelima layar Pengguna & Akses
+
+**Tingkat:** Major · **Urgensi Fase:** **Sekarang** · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §3 · §7 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/ROADMAP.md` §4 | Dua belas fase pengembangan beserta sub-pengembangannya. Fase 2 "Access, Tenant & Shell — Auth, tenant, role, permission, profile, shell, dashboard fixture" |
+| `docs/ROADMAP.md` §7, 2.1 Infrastructure Schema | Daftar tabel infrastruktur, termasuk `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles` |
+| `docs/ROADMAP.md` §7, 2.5 Authorization / RBAC | Rantai hak akses, semantik nilai tabel akses, `MenuBuilder`. Tidak ada layar |
+| `docs/ROADMAP.md` §20 | Empat belas checkpoint Fase 2, dari 2.1 Framework Scaffold sampai 2.14 Phase Gate. Seluruhnya Grup A+B; tidak satu pun menyebut layar Grup M |
+| `docs/ROADMAP.md` §8 s/d §17 | Fase 3 sampai 12. Tidak satu pun menyebut pengelolaan pengguna, role, atau akun sebagai sub-pengembangan |
+| `docs/INDEX.md` § Current Development Phase | "Phase 2 — Group A+B". Deferred: "Semua Group C dan setelahnya belum boleh diimplementasikan" |
+| Blueprint §3 | Simpul 12 "PENGGUNA & AKSES ← Admin", satu dari tiga belas grup menu |
+| Blueprint §4.1 | "Sidebar kiri — 13 grup menu Section 3, hanya grup yang role-nya berwenang" |
+| `docs/ROADMAP.md` §20, checkpoint 2.9 | "Application Shell — Termasuk `MenuBuilder` (ADR-0003), dipindah dari 2.4 pada 9 September 2026" |
+| `docs/CONTEXT_VALIDATION_CONFLICTS.md`, C10 | Preseden: menu tanpa halaman tujuan bertentangan dengan larangan route placeholder; itu yang dulu memaksa dua layar profil masuk lingkup Fase 2 |
+
+**Kutipan**
+
+> Sidebar kiri | 13 grup menu Section 3, hanya grup yang role-nya berwenang | Grup tanpa wewenang tidak dirender sama sekali
+
+**Akibat**
+
+Setiap grup layar punya fase yang membangunnya: Grup A dan B di Fase 2, Grup L dan E di Fase 3, Grup C di Fase 4, Grup F di Fase 5, Grup G dan H di Fase 6, Grup I di Fase 7, Grup J di Fase 8, Grup K di Fase 9, Grup N di Fase 10. **Grup M tidak punya fase sama sekali.**
+
+Fase 2 membangun tabelnya (checkpoint 2.1) dan mesin hak aksesnya (checkpoint 2.5 pada penomoran isi, 2.4 pada penomoran checkpoint kerja), tetapi tidak satu pun dari empat belas checkpoint Fase 2 membangun layarnya — seluruhnya Grup A dan B. Fase 3 sampai 12 tidak menyebutnya. Akibatnya kelima layar yang menjadi satu-satunya cara membuat akun dan memberi role tidak pernah dijadwalkan dibangun, sementara sistem ini sengaja tidak punya registrasi publik: tanpa layar itu, satu-satunya cara menambah pengguna adalah lewat seeder pengembangan.
+
+Yang membuatnya mendesak sekarang, bukan nanti: **checkpoint 2.9 Application Shell membangun penyusun menu sidebar berisi tiga belas grup**, dan simpul 12 "Pengguna & Akses" salah satunya. Penyusun menu akan merender item menu bagi Admin yang tujuannya belum dijadwalkan dibangun sama sekali. Itu pengulangan persis masalah C10 — menu tanpa halaman tujuan — yang dulu diselesaikan dengan memasukkan dua layar profil ke dalam lingkup Fase 2 daripada membiarkan menunya menunjuk ke tempat kosong.
+
+Masalah yang sama sebenarnya berlaku bagi sebelas simpul menu lain, yang layarnya dibangun di fase-fase berikutnya. Bedanya sebelas simpul itu punya fase; simpul 12 tidak punya. Jadi bagi sebelas simpul itu pertanyaannya "bagaimana menu berperilaku sampai fasenya tiba", sedangkan bagi simpul 12 pertanyaannya "fasenya kapan".
+
+Pertentangan ini bukan salah Blueprint — Blueprint menuliskan kelima layarnya lengkap. Yang kurang ada di ROADMAP. Dicatat di sini mengikuti keputusan D-3 sesi 4, yang menetapkan pertentangan semacam itu tetap masuk register ini; preseden langsungnya U-46.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Dua hal:
+
+1. Fase mana yang membangun SCR-M01 s/d SCR-M05. Tiga kandidat yang masuk akal: ditarik ke Fase 2 seperti C10 dulu menarik layar profil, karena tanpa layar ini tidak ada cara sah membuat akun; ditaruh di Fase 3 bersama master data lain; atau fase tersendiri sebelum go-live di Fase 12.
+2. Bagaimana penyusun menu di checkpoint 2.9 memperlakukan simpul menu yang layarnya belum dibangun — berlaku bagi kedua belas simpul, bukan hanya simpul 12.
+
+Perbaikannya di `docs/ROADMAP.md`, bukan di Blueprint, dan karena itu **bukan pekerjaan sesi 8**.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-79 — Pusat Laporan dan §10.2 menghitung tiga belas keluaran; daftar resminya dua belas
+
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §10.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-N01 | "Daftar **13 keluaran** FR-19 dalam kartu, masing-masing dengan format (.pdf / .xlsx / Cetak / Unduh); tombol Buat per kartu; seluruh laporan ter-scope pada tenant aktif" |
+| Blueprint §10.2 | "FR-19 Laporan & Dokumen — SCR-N01, N02 + screen cetak terkait — Penuh — **13 keluaran**" |
+| MRD v9.5 FR-19, baris 2110 | Tabel dua kolom Format dan Isi. **Tiga belas baris tabel: satu baris judul kolom dan dua belas baris keluaran.** Dihitung langsung dari `word/document.xml` dokumen sumber, bukan dari teks hasil ekstraksi |
+| `docs/prd/11-dashboard-laporan.md` | Tabel yang sama, **dua belas** baris keluaran |
+
+**Kutipan**
+
+> Daftar 13 keluaran FR-19 dalam kartu, masing-masing dengan format (.pdf / .xlsx / Cetak / Unduh)
+
+**Akibat**
+
+Daftar keluaran resmi — pasal FR-19, yang mendaftar berkas apa saja yang wajib dapat dihasilkan sistem beserta formatnya — berisi dua belas keluaran:
+
+| # | Format | Isi |
+|---|---|---|
+| 1 | .pdf | Jadwal maintenance bulanan |
+| 2 | .pdf | Jumlah & total nominal aset baru per bulan |
+| 3 | .xlsx | List data aset lengkap (kondisi, nilai buku) |
+| 4 | .pdf | Aset dengan nilai buku sudah 0 |
+| 5 | Cetak | Purchase Order |
+| 6 | Cetak | Draft Konfirmasi Penyelesaian Pemeliharaan |
+| 7 | Cetak | Berita Acara Penghapusan draft |
+| 8 | Cetak | Berita Acara Rekap Audit per periode |
+| 9 | Cetak | Berita Acara Hibah Antar Tenant |
+| 10 | Unduh | QR Code Ruangan |
+| 11 | .pdf | Rekap Pengeluaran Pemeliharaan & Item Anak Tipe A |
+| 12 | .xlsx | Detail Pengeluaran Pemeliharaan & Item Anak Tipe A |
+
+Angka tiga belas hampir pasti berasal dari menghitung baris tabel termasuk baris judul kolomnya. SCR-N01 memakai angka itu sebagai jumlah kartu yang wajib ada di layar, jadi pembangun yang menurutinya akan mencari kartu ketiga belas yang tidak pernah ada.
+
+Bentuknya sama persis dengan **U-66**, yang menemukan §10.2 menulis isi dashboard "seluruh 12 butir" padahal daftarnya sebelas. Dua angka yang keliru dengan cara yang sama, di tabel yang sama, tidak pernah diperiksa selama lima sesi. Keduanya diberi nomor terpisah karena satu baris status tidak dapat ditutup untuk dua pasal yang berbeda.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tidak ada. Sesi 8 mengganti kedua angka menjadi dua belas, dan memeriksa ulang seluruh angka jumlah lain di §10.2 dengan cara yang sama — dihitung dari dokumen sumber, bukan disalin.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-80 — Keluaran laporan kedua belas menyaring per tenant, bertentangan dengan larangan tampilan gabungan
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §0 K-01 · §4.3 N-03 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| MRD v9.5 FR-19, baris 2110, keluaran ke-12 | ".xlsx (BARU v9.1) — Detail Pengeluaran Pemeliharaan & Item Anak Tipe A — filterable per periode/**tenant**/kategori/jenis pekerjaan. Sumber data gabungan `asset_maintenances` + `asset_child_item_histories`" |
+| `docs/prd/11-dashboard-laporan.md` | Rumusan yang sama: "filterable per periode/tenant/kategori/jenis pekerjaan" |
+| Blueprint §5, SCR-N01 | "seluruh laporan ter-scope pada tenant aktif" |
+| Blueprint §9.2, SCR-N01 | "ST-P1 — Warning tetap: seluruh laporan hanya mencakup tenant aktif" |
+| Blueprint §0, K-01 | "Satu sesi hanya memiliki SATU tenant aktif. Tidak ada tampilan gabungan lintas tenant" |
+| Blueprint §4.3, N-03 | "Tidak ada satu pun elemen navigasi yang menampilkan angka gabungan lintas tenant" |
+| MRD v9.5 BR-167, baris 838 | "Konsekuensi: tidak tersedia dashboard maupun laporan agregat lintas tenant dalam satu tampilan — 'laporan gabungan' pada AD-08 berarti JOIN tabel tenant dengan tabel central, bukan agregasi antar tenant" |
+| Blueprint §10.1 | "SCR-N01, SCR-N02 — FR-19 seluruhnya — BR-167" |
+
+**Kutipan**
+
+> filterable per periode/tenant/kategori/jenis pekerjaan
+
+**Akibat**
+
+Sebuah filter per tenant hanya masuk akal bila laporannya memuat lebih dari satu tenant. Kalau laporan sudah dibatasi ke tenant aktif, filter itu hanya punya satu pilihan dan tidak ada gunanya. Jadi rumusan FR-19 pada keluaran kedua belas menjanjikan laporan lintas tenant.
+
+Blueprint menyatakan sebaliknya, dua kali: di elemen SCR-N01 ("seluruh laporan ter-scope pada tenant aktif") dan sebagai peringatan tetap di §9.2 ("seluruh laporan hanya mencakup tenant aktif"). Batasan K-01 dan aturan navigasi N-03 berdiri di pihak Blueprint, begitu pula BR-167 yang menyatakan dengan huruf tegas bahwa laporan agregat lintas tenant tidak tersedia.
+
+Yang membuatnya tidak dapat diselesaikan sendiri: §10.1 justru menelusuri SCR-N01 dan SCR-N02 ke **BR-167** — aturan yang melarang — sementara isi yang ditelusurinya, FR-19, memuat satu keluaran yang melanggarnya. Dua pasal MRD bertentangan, dan Blueprint memihak salah satunya tanpa menyatakan bahwa ia sedang memihak.
+
+Keputusan D-12 pada sesi 5 sudah membuka pengecualian sejenis: angka pemakaian pada layar master ditampilkan per tenant beserta gabungannya, dan sesi 5 mencatat bahwa itu menuntut pengecualian tertulis pada K-01. Pertanyaannya sekarang apakah laporan kena pengecualian yang sama. Dua alasan mengapa jawabannya tidak otomatis ya:
+
+| Angka pemakaian di layar master (D-12) | Laporan pengeluaran (keluaran ke-12) |
+|---|---|
+| Ditampilkan di layar, dibaca Admin yang memang mengelola master lintas tenant | Diunduh sebagai berkas, dapat beredar ke luar sistem |
+| Isinya jumlah baris, bukan data operasional | Isinya nominal pengeluaran per tenant — data keuangan tenant lain |
+| Dibutuhkan agar Admin tahu tenant mana terdampak sebelum menonaktifkan sesuatu | Kebutuhannya belum pernah dinyatakan di dokumen mana pun |
+
+**Yang perlu diputuskan pemilik proyek**
+
+Dua hal, dan yang pertama bukan pekerjaan Blueprint:
+
+1. Mana yang berlaku — FR-19 keluaran ke-12 yang menjanjikan filter per tenant, atau BR-167 dan K-01 yang melarangnya. Bila filternya dipertahankan, rumusan pengecualiannya wajib naik ke `docs/prd/11-dashboard-laporan.md` lebih dulu, seperti yang berlaku pada U-63 dan D-12; bila dicabut, koreksinya di PRD-11 dan MRD, bukan di Blueprint.
+2. Bila filter itu dipertahankan, siapa yang boleh memakainya. Bendahara tenant Kapel JP mengunduh nominal pengeluaran tenant Paroki SY adalah akibat langsungnya, dan §7 memberi seluruh tujuh role nilai penuh pada SCR-N01 dan SCR-N02.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-81 — Pusat Laporan dan Penyusun Laporan tidak sanggup memikul daftar keluaran resmi
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §0 K-09 · §7 AC-02 · §10.2 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-N01 | "Daftar 13 keluaran FR-19 dalam kartu, masing-masing dengan format (.pdf / .xlsx / Cetak / Unduh); **tombol Buat per kartu**" |
+| Blueprint §5, SCR-N02 | "Pilihan periode; filter kategori/ruangan/divisi/jenis pekerjaan; pratinjau jumlah baris; tombol Unduh" |
+| MRD v9.5 FR-19, baris 2110, keluaran ke-3 | ".xlsx — List data aset lengkap (kondisi, nilai buku) — **filterable seluruh field**" |
+| MRD v9.5 FR-19, baris 2110 | Lima keluaran berformat Cetak: Purchase Order, Draft Konfirmasi Penyelesaian Pemeliharaan, Berita Acara Penghapusan draft, Berita Acara Rekap Audit per periode, Berita Acara Hibah Antar Tenant |
+| Blueprint §0, K-09 | "Tanda tangan dilakukan fisik. Tidak ada screen 'tanda tangan' di sistem — hanya cetak dan unggah hasil scan" |
+| Blueprint §7, AC-02 | "Baris 'Tanda tangan …' pada matriks MRD Section 8 adalah tanda tangan fisik, bukan aksi sistem. Karena itu tidak ada screen 'tanda tangan' — yang ada hanya screen Cetak dan screen Unggah scan" |
+| Blueprint §10.2 | "FR-19 Laporan & Dokumen — SCR-N01, N02 **+ screen cetak terkait**" |
+| Blueprint §5, SCR-G07 · SCR-G12 · SCR-I14 · SCR-J03 · SCR-F08 | Kelima layar cetak dokumen itu masing-masing punya tombol Cetak sendiri di modulnya |
+| Blueprint §9.2, SCR-N02 | "ST-P6 — Empty: parameter menghasilkan nol baris → tawarkan melonggarkan filter sebelum mengunduh berkas kosong" |
+
+**Kutipan**
+
+> Daftar 13 keluaran FR-19 dalam kartu, masing-masing dengan format (.pdf / .xlsx / Cetak / Unduh); tombol Buat per kartu
+
+**Akibat**
+
+Dua hal yang tidak cocok antara kedua layar ini dan daftar keluaran resminya.
+
+**Pertama, tombol Buat seragam pada lima kartu yang bukan laporan.** Lima dari dua belas keluaran berformat Cetak, dan kelimanya dokumen yang terbit dari transaksinya sendiri, bukan dari pusat laporan:
+
+| Dokumen | Terbit dari | Prasyaratnya |
+|---|---|---|
+| Purchase Order | SCR-G07 | PO sudah ada dan berstatus tertentu |
+| Draft Konfirmasi Penyelesaian Pemeliharaan | SCR-G12 | Sesi kerja vendor sudah selesai |
+| Berita Acara Penghapusan draft | SCR-J03 | Proses penghapusan sudah berjalan |
+| Berita Acara Rekap Audit per periode | SCR-I14 | Periode stock opname sudah ditutup |
+| Berita Acara Hibah Antar Tenant | SCR-F08 | Hibah sudah dicatat |
+
+"Buat" pada kartu semacam itu menyesatkan: pengguna akan mengira pusat laporan dapat menerbitkan sebuah Berita Acara Penghapusan, padahal berita acara itu hanya terbit setelah prosesnya berjalan. Batasan K-09 dan catatan AC-02 sama-sama menegaskan yang ada hanyalah layar cetak dan layar unggah hasil pindai, bukan layar penerbit dokumen. §10.2 sendiri mengakuinya dengan menulis "SCR-N01, N02 **+ screen cetak terkait**" — jadi sebagian keluaran memang dipikul layar lain, dan §5 tidak menyatakannya.
+
+**Kedua, Penyusun Laporan hanya punya lima filter.** Keluaran ketiga menuntut daftar aset lengkap yang dapat disaring pada **seluruh field**. SCR-N02 menyediakan periode, kategori, ruangan, divisi, dan jenis pekerjaan. Tidak ada status aset, tidak ada rentang nilai buku, tidak ada tahun perolehan, tidak ada divisi pengelola versus penanda aset, tidak ada custom field per kategori — padahal custom field justru dapat berbeda per kategori sehingga "seluruh field" tidak dapat ditulis sebagai daftar tetap.
+
+Selain itu tiga dari lima filter yang ada tidak berlaku bagi sebagian besar keluaran: "jenis pekerjaan" hanya bermakna bagi dua keluaran pengeluaran pemeliharaan, "ruangan" tidak bermakna bagi laporan aset bernilai buku nol. Blueprint tidak menyatakan apakah SCR-N02 menampilkan filter yang sama untuk setiap keluaran atau menyesuaikan diri.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Dua hal:
+
+1. Apakah kartu berformat Cetak pada SCR-N01 memakai tombol yang berbeda — misalnya "Buka daftar" yang membawa ke layar modulnya — atau kelima keluaran itu dikeluarkan dari SCR-N01 dan disebutkan hanya di §10.2 sebagai dipikul layar cetak masing-masing.
+2. Apakah SCR-N02 menyesuaikan filternya per keluaran, dan bagaimana "filterable seluruh field" diwujudkan untuk daftar aset lengkap mengingat custom field berbeda per kategori.
+
+Penulisannya sesi 8. Keduanya tidak menyentuh requirement, jadi tidak perlu turun ke PRD.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-82 — Pusat Notifikasi memuat satu kelompok tanpa aturan, dan melewatkan satu aturan tanpa kelompok
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §0 · §10.1 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-N03 | "Daftar notifikasi berkelompok: tenggat Item Anak Tipe A, peminjaman lewat tenggat, draft menggantung >1 bulan, **usulan status vendor menunggu**, penerapan ulang klasifikasi finansial; penanda sudah/belum dibaca; tautan ke objek terkait" |
+| Blueprint §0 | "Blueprint ini tidak menambah, mengubah, atau menafsirkan ulang Business Rule, Functional Requirement, Role, aturan Tenant, maupun lifecycle yang sudah ditetapkan pada MRD v9.5" |
+| MRD v9.5 FR-15, baris 1785 | Empat butir tentang usulan status vendor dan Daftar Tindak Lanjut. **Tidak satu pun menyebut notifikasi** |
+| `docs/prd/07-mitra-po-pemeliharaan.md`, BR-43 dan BR-45 | Vendor hanya dapat mengusulkan; usulan ditolak tetap di daftar sampai ada tindakan nyata. Tidak menyebut notifikasi |
+| MRD v9.5 FR-18, baris 2098 | "Daftar PO aktif per status; **usulan status vendor menunggu persetujuan**; Daftar Tindak Lanjut belum ditangani" — sebagai isi **dashboard**, bukan notifikasi |
+| MRD v9.5 FR-12, baris 1719, Jalur A | "Aset terlewat jadwal memunculkan **pengingat terpisah**" |
+| `docs/prd/07-mitra-po-pemeliharaan.md`, BR-168 | Jadwal Pemeliharaan Aset menjadi sumber rekomendasi PO Jalur A, **pengingat dashboard**, dan laporan jadwal bulanan |
+| MRD v9.5 BR-123, baris 391 | "Draft yang tidak difinalkan lebih dari satu bulan memicu notifikasi" |
+| MRD v9.5 BR-134, baris 475 | "Peminjaman yang melewati tanggal rencana pengembalian memicu notifikasi, masuk daftar peringatan, dan diberi penanda keterlambatan" |
+| MRD v9.5 BR-172, baris 725, butir (e) | "setiap pelaksanaan dicatat pelaku dan waktunya, dan Bendahara diberi tahu" |
+| `docs/prd/06-item-anak-penanda-aset.md` | Item Anak Tipe A: "Notifikasi — Ada, CC email opsional"; Tipe B: "Tidak ada" |
+
+**Kutipan**
+
+> Daftar notifikasi berkelompok: tenggat Item Anak Tipe A, peminjaman lewat tenggat, draft menggantung >1 bulan, usulan status vendor menunggu, penerapan ulang klasifikasi finansial
+
+**Akibat**
+
+Lima kelompok notifikasi didaftar. Empat punya aturan yang mewajibkannya; satu tidak:
+
+| Kelompok di SCR-N03 | Aturan yang mewajibkan notifikasi |
+|---|---|
+| Tenggat Item Anak Tipe A | Ada — PRD-06 menyatakan Tipe A punya notifikasi dengan CC email opsional, Tipe B tidak punya |
+| Peminjaman lewat tenggat | Ada — BR-134 (peminjaman lewat tanggal rencana kembali memicu notifikasi, masuk daftar peringatan, diberi penanda keterlambatan) |
+| Draft menggantung lebih dari sebulan | Ada — BR-123 (draft yang tidak difinalkan lebih dari sebulan memicu notifikasi) |
+| Penerapan ulang klasifikasi finansial | Ada — BR-172 butir (e), Bendahara diberi tahu tiap pelaksanaan |
+| **Usulan status vendor menunggu** | **Tidak ada.** FR-15 tidak menyebut notifikasi sama sekali, begitu pula BR-43 dan BR-45 di PRD. Yang ada hanyalah butir FR-18 yang menaruhnya di **dashboard** |
+
+Sebaliknya, satu aturan yang menyebut pengingat tidak punya kelompok: FR-12 Jalur A menyatakan "aset terlewat jadwal memunculkan pengingat terpisah". BR-168 di PRD memperjelas bahwa yang dimaksud pengingat dashboard — tetapi FR-18 sudah memuat butir dashboardnya sendiri untuk hal itu, sehingga kata "terpisah" pada FR-12 tidak punya penjelasan.
+
+Dua akibatnya berlawanan arah dan sama beratnya. Yang pertama, Blueprint menambah kewajiban yang tidak ada di requirement — persis yang dilarang batasan §0 yang dinyatakan Blueprint sendiri. Bila kelompok usulan vendor dibangun sebagai notifikasi, sistem menerbitkan pemberitahuan yang tidak pernah diminta, dan tidak ada aturan yang menyatakan siapa penerimanya. Yang kedua, "pengingat terpisah" pada FR-12 jatuh di antara dua bacaan — dashboard atau notifikasi — tanpa ada yang memilih.
+
+Pembatas antara dashboard dan notifikasi itu sendiri tidak pernah ditulis di dokumen mana pun. FR-18 mendaftar sebelas butir isi dashboard; tiga di antaranya juga muncul sebagai kelompok notifikasi di SCR-N03 (tenggat Item Anak Tipe A, peminjaman lewat tenggat, usulan status vendor menunggu). Tidak ada kalimat yang menyatakan apakah munculnya di dashboard berarti otomatis juga jadi notifikasi, atau sebaliknya.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tiga hal:
+
+1. Apakah kelompok "usulan status vendor menunggu" dicabut dari SCR-N03 — mengembalikannya ke dashboard saja sesuai FR-18 — atau dipertahankan, dan bila dipertahankan, aturan yang mewajibkannya wajib naik ke `docs/prd/07-mitra-po-pemeliharaan.md` lebih dulu beserta penerimanya.
+2. Apakah "pengingat terpisah" untuk aset terlewat jadwal berarti notifikasi atau butir dashboard. Bila notifikasi, SCR-N03 memerlukan kelompok keenam.
+3. Apakah dokumen hasil audit memuat satu kalimat yang membedakan isi dashboard dari kelompok notifikasi. Tanpa itu pertanyaan yang sama akan muncul lagi pada tiap butir FR-18 berikutnya.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-83 — Pengaturan Notifikasi bertujuan mengatur penerima, tetapi tidak punya satu pun elemen penerima
+
+**Tingkat:** Major · **Urgensi Fase:** Nanti · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §7 · §10.1 · §10.3 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §5, SCR-N04 | "Pengaturan Notifikasi — **Mengatur penerima** — Kolom konfigurasi penyedia (disediakan kosong, sistem tetap berjalan dengan Email); pengaturan CC email untuk Item Anak Tipe A" |
+| MRD v9.5 BR-158, baris 529 | "Notifikasi keterlambatan peminjaman (BR-134) dikirim ke Inventaris & Sie Sarpras tenant terkait sebagai **penerima utama (actionable)**, dengan **CC ke Sekretariat**. Reminder tambahan opsional dikirim langsung ke kontak Peminjam (telepon/email dari BR-148) via jalur notifikasi provider-agnostic (NFR-10)" |
+| MRD v9.5 DD-43, baris 2687 | "Notifikasi keterlambatan peminjaman multi-recipient (Inventaris, Sarpras, CC Sekretariat, opsional Peminjam) via `notification_settings` (Central, BR-158)" |
+| `docs/architecture/overview.md` § Data Ownership | "`notification_settings` — Konfigurasi provider terpusat". Tabel bersama tanpa `tenant_id` |
+| MRD v9.5 NFR-10, baris 2387 | "Kesiapan **Integrasi** Notifikasi — Modul notifikasi provider-agnostic. Kolom konfigurasi disediakan kosong; sistem tetap berjalan dengan Email" |
+| Blueprint §10.3 | "NFR-10 **Kesiapan Notifikasi** — Kolom konfigurasi penyedia disediakan kosong; sistem tetap berjalan dengan Email — SCR-N04" |
+| Blueprint §7 | "SCR-N04 Pengaturan Notifikasi — Admin ✓, enam role lain —" |
+| MRD v9.5 Section 1 | Persona Sekretariat: "Lihat dashboard & laporan; **penerima notifikasi utama**" |
+| Blueprint §1, P-05 Sekretariat | "**Penerima notifikasi utama.** Melihat dashboard dan laporan, mengarsipkan dokumen" |
+| MRD v9.5 Section 8 | Tiga puluh tujuh baris aksi. Tidak ada baris untuk mengatur notifikasi |
+
+**Kutipan**
+
+> Notifikasi keterlambatan peminjaman (BR-134) dikirim ke Inventaris & Sie Sarpras tenant terkait sebagai penerima utama (actionable), dengan CC ke Sekretariat
+
+**Akibat**
+
+Tujuan layar ini dinyatakan sendiri: "Mengatur penerima". Dua elemennya tidak mengatur penerima apa pun — yang pertama mengatur penyedia pengiriman, yang kedua mengatur satu alamat CC untuk satu jenis notifikasi dari lima yang ada.
+
+Satu-satunya aturan yang menyebut penerima notifikasi secara rinci adalah BR-158 (aturan penerima notifikasi keterlambatan peminjaman: Inventaris dan Sie Sarpras tenant terkait sebagai penerima utama yang perlu bertindak, Sekretariat sebagai CC, dan kontak Peminjam sebagai pengingat tambahan yang opsional). DD-43 menyatakan susunan itu disimpan di tabel `notification_settings` — tabel yang memang sudah tercatat sebagai tabel bersama di § Data Ownership. Tidak ada satu elemen pun di SCR-N04 yang mengaturnya. Layar yang menjadi satu-satunya tempat mengatur notifikasi tidak punya tempat untuk susunan penerima satu-satunya yang punya aturan.
+
+Empat lubang yang mengikutinya:
+
+| Lubang | Keterangan |
+|---|---|
+| Susunan penerima BR-158 | Tidak ada elemennya, padahal tabel penyimpannya sudah ditetapkan DD-43 |
+| Penerima empat kelompok notifikasi lain | Tenggat Item Anak Tipe A hanya punya pengaturan CC; draft menggantung, usulan vendor, dan penerapan ulang klasifikasi finansial tidak punya pengaturan penerima sama sekali |
+| Jangkauan tenant | `notification_settings` tabel bersama tanpa penanda tenant, sementara BR-158 menyebut "tenant terkait". Apakah susunan penerimanya satu untuk seluruh tenant atau satu per tenant tidak dinyatakan di mana pun — pertanyaan yang sama dengan U-75 pada Grup M |
+| Dasar kewenangan | §7 memberi SCR-N04 hanya kepada Admin. Matriks kewenangan MRD Section 8 tidak punya baris untuk mengatur notifikasi, jadi nilai itu tidak punya dasar di sana. Bentuknya sama dengan U-61, yang menemukan §7 memberi nilai untuk menjalankan penyusutan padahal Section 8 tidak punya barisnya |
+
+Sisi Sekretariat perlu dipisahkan supaya tidak salah dibaca. Baik MRD maupun Blueprint menyebut Sekretariat "penerima notifikasi utama", sementara BR-158 justru menaruhnya sebagai CC dan menaruh Inventaris serta Sarpras sebagai penerima utama. Itu pertentangan di dalam MRD sendiri, bukan salah Blueprint — Blueprint menyalin persona apa adanya. Yang **bukan** pertentangan: §7 memberi SCR-N04 hanya kepada Admin. Menerima notifikasi dan mengatur penerimanya adalah dua hal berbeda, dan Sekretariat tetap memperoleh SCR-N03 Pusat Notifikasi secara penuh.
+
+Satu kekeliruan kecil ikut tercatat di sini: §10.3 menulis nama NFR-10 sebagai "Kesiapan Notifikasi"; nama resminya "Kesiapan Integrasi Notifikasi".
+
+**Yang perlu diputuskan pemilik proyek**
+
+Tiga hal:
+
+1. Apakah SCR-N04 memperoleh elemen susunan penerima per jenis notifikasi — penerima utama, CC, dan pengingat opsional — sesuai BR-158 dan DD-43.
+2. Apakah susunan penerima berlaku satu untuk seluruh tenant atau satu per tenant. Jawabannya menyentuh skema `notification_settings` yang saat ini tidak punya penanda tenant, jadi tempatnya `docs/architecture/overview.md` lebih dulu bila jawabannya per tenant.
+3. Apakah matriks kewenangan memperoleh baris "atur notifikasi". Tempatnya `docs/prd/10-multi-tenant-user-akses.md`, bukan Blueprint — sejalan dengan cara U-61 diperlakukan.
+
+Pertentangan "penerima notifikasi utama" antara persona dan BR-158 dilaporkan, tidak diselesaikan di sini; perbaikannya di PRD, mengikuti ROADMAP §22.
+
+**Catatan Penutupan:** —
+
+---
+
+### U-84 — Pengaturan Notifikasi tidak punya simpul navigasi dan tidak punya jalan masuk
+
+**Tingkat:** Major · **Urgensi Fase:** **Sekarang** · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §3 · §4.1 · §6 (sesi 7)
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint §3 | Tiga belas simpul. Simpul 10 "LAPORAN & DOKUMEN", simpul 11 "MASTER DATA ← Admin" dengan delapan anak simpul, simpul 12 "PENGGUNA & AKSES ← Admin", simpul 13 "NOTIFIKASI · PROFIL". Tidak ada simpul maupun anak simpul untuk pengaturan notifikasi |
+| Blueprint §4.1 | "Sidebar kiri — **13 grup menu Section 3**, hanya grup yang role-nya berwenang"; "Top Bar kanan — Pencarian global · Lonceng notifikasi + jumlah · Menu profil" |
+| Blueprint §4.2 | "Header — Tombol menu · Chip Tenant Aktif · Lonceng notifikasi"; "Drawer 'Menu Lainnya' — Seluruh grup Section 3 yang berwenang, dalam bentuk daftar" |
+| Blueprint §2, P-01 Admin | Delapan tugas utama beserta screen masuknya: SCR-L01, SCR-E01, SCR-M01, SCR-C06, SCR-L09/L10/L11, SCR-L07, SCR-K04, SCR-I02. SCR-N04 tidak ada |
+| Blueprint §6 | Empat belas alur pengguna, UF-01 s/d UF-14. SCR-N04 tidak disebut di satu pun |
+| Blueprint §5, SCR-N03 | Elemennya tidak menyebut tautan ke pengaturan |
+| Blueprint §7 | SCR-N04 punya barisnya sendiri: Admin ✓ |
+| Blueprint §8 | SCR-N04 didaftar sendiri pada baris Desktop-first |
+| `docs/ROADMAP.md` §20, checkpoint 2.9 | "Application Shell — Termasuk `MenuBuilder` (ADR-0003)" |
+
+**Kutipan**
+
+> Sidebar kiri | 13 grup menu Section 3, hanya grup yang role-nya berwenang | Grup tanpa wewenang tidak dirender sama sekali
+
+**Akibat**
+
+SCR-N04 punya baris sendiri di tabel akses §7, baris sendiri di tabel prioritas perangkat §8, baris penelusuran di §10.1 dan §10.3 — tetapi tidak punya satu pun tempat yang menyatakan bagaimana pengguna sampai ke sana.
+
+Sidebar menyusun dirinya dari tiga belas simpul pohon navigasi, dan tidak satu pun dari ketiga belas simpul itu adalah pengaturan notifikasi. Kandidat yang paling dekat, simpul 13 "NOTIFIKASI · PROFIL", tidak pernah dipecah menjadi anak simpul, sehingga tidak dapat dipastikan apakah pengaturan notifikasi ada di dalamnya. Simpul 11 "MASTER DATA" justru dipecah lengkap menjadi delapan anak simpul — jadi ketiadaan pemecahan pada simpul 13 bukan gaya penulisan, melainkan lubang.
+
+Jalan masuk lain juga tidak ada: bukan tugas utama Admin di §2, tidak disinggung satu pun dari empat belas alur pengguna di §6, dan Pusat Notifikasi sendiri tidak menyebut tautan ke pengaturannya. Lonceng notifikasi di bilah atas maupun di header ponsel menuju SCR-N03, bukan SCR-N04.
+
+Mendesak sekarang, bukan nanti, karena **checkpoint 2.9 Application Shell membangun penyusun menu sidebar**. Penyusun menu itu perlu daftar simpul beserta layar tujuannya. SCR-N04 adalah layar yang wajib dapat dicapai Admin sementara tidak punya simpul — jadi ia jatuh ke luar daftar dan tidak akan pernah dirender, tanpa ada yang menyadarinya. Pertanyaannya perlu dijawab sebelum penyusun menu ditulis, bukan setelah Grup N dibangun di Fase 10.
+
+Sisi lain simpul 13 sudah tercatat di **U-08**, yang menemukan Notifikasi dan Profil muncul dua kali — sebagai simpul 13 di pohon navigasi dan sebagai isi bilah atas di §4.1. Temuan ini menambah lapisnya: simpul yang sudah berganda itu ternyata juga tidak lengkap.
+
+Layar kedua yang senasib, SCR-M05 Detail Pengguna, dicatat sebagai bukti pada **U-72** karena persoalannya di sana bagian dari pertentangan yang lebih besar.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Dua hal:
+
+1. Di mana SCR-N04 tinggal — anak simpul di bawah simpul 13, tautan dari SCR-N03, atau anak simpul di bawah simpul 11 Master Data bersama pengaturan lain yang juga khusus Admin.
+2. Apakah simpul 13 dipecah menjadi anak simpul seperti simpul 11, yang sekaligus menjawab U-08.
+
+Jawabannya dibutuhkan checkpoint 2.9, jadi tidak dapat menunggu penulisan ulang Blueprint di sesi 8.
 
 **Catatan Penutupan:** —
 
@@ -3009,3 +3851,4 @@ Tidak ada. Sesi 8 mengisi keempat baris, dan memeriksa ulang seluruh baris §10.
 | 15 September 2026 | 3 | Audit §5 Screen Inventory Grup A–D, 27 layar. Tujuh belas temuan baru U-18 s/d U-34, satu di antaranya langsung `Ditutup`. Bukti tambahan pada U-04, U-06, U-13, U-14, U-15 tanpa nomor baru; kolom Lintas-seksi U-04 dialihkan ke sesi 7 setelah kutipannya terbukti berasal dari §6, bukan §5. Pendeteksi baris `uib_coverage.py` diperbaiki dan matriks dibangkitkan ulang |
 | 15 September 2026 | 4 | Audit §5 Screen Inventory Grup E–H, 38 layar. Dua puluh satu temuan baru U-35 s/d U-55. Bukti tambahan pada U-05, U-13, dan U-26 tanpa nomor baru. Sebelas sel kosong §9.2 diverifikasi nyata lalu dipecah menjadi U-38 dan U-39; tujuh sel kosong §7 Grup H diverifikasi tertutup AC-01 dan dicatat sebagai bukan temuan |
 | 15 September 2026 | 5 | Audit §5 Screen Inventory Grup I–L, 40 layar. Empat belas temuan baru U-56 s/d U-69. Bukti tambahan pada U-05, U-13, U-16, U-26, U-27, U-30, U-35, U-40, U-43, dan U-44 tanpa nomor baru. Lima belas sel kosong §9.2 diverifikasi nyata lalu dipecah menjadi U-67 dan U-68 mengikuti preseden U-38 dan U-39. Tujuh keputusan pemilik proyek D-6 s/d D-12 dicatat pada U-57, U-58, U-60, U-61, U-62, dan U-63; U-60 diturunkan ke Major dan berstatus `Ditunda`; jumlah layar naik 115 → 116 lewat D-7 |
+| 15 September 2026 | 6 | Audit §5 Screen Inventory Grup M dan N, 9 layar, beserta lubang riwayat akun. Lima belas temuan baru U-70 s/d U-84. Bukti tambahan pada U-08, U-13, U-25, U-42, U-54, U-65, dan U-69 tanpa nomor baru. Tiga sel kosong §9.2 diverifikasi nyata lalu dipecah menjadi U-70 dan U-71, mengikuti preseden U-38/U-39 sesi 4 dan U-67/U-68 sesi 5. Delapan keputusan pemilik proyek F-1 s/d F-8 dicatat. Lubang riwayat akun terbukti bukan ketiadaan layar melainkan pertentangan nomor layar antara ADR-0003 dan Blueprint (U-72) |

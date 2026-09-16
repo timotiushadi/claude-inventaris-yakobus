@@ -245,6 +245,25 @@ Dicatat supaya sesi berikutnya tidak memeriksanya ulang.
   Sisa tabel gembok di handoff sesi 2 tetap berlaku: `git --no-optional-locks` untuk perintah
   baca, `git add` aman tanpa bendera, `git commit` meninggalkan `HEAD.lock`.
 
+- **Varian keempat kegagalan git, ditambahkan 15 September 2026 (sesi 6).** Gejalanya berkas
+  kerja mundur ke commit lama sementara `HEAD` tidak pindah, dan `git checkout main` gagal
+  dengan `Unable to create '.git/HEAD.lock': File exists`.
+
+  **Penyebabnya bukan gembok itu sendiri melainkan ref `main` lokal yang basi.** Checkout
+  menuju commit lama, menarik berkas mundur, lalu gagal menulis `HEAD`. Gemboknya akibat,
+  bukan sebab — membersihkannya saja tidak menyelesaikan apa pun.
+
+  **Obatnya `git checkout -B main origin/main`**, yang memindahkan sekaligus menyetel ulang
+  `main` ke `origin/main` dalam satu perintah. `git checkout main` biasa tidak cukup karena
+  ia hanya berpindah ke ref yang justru sedang basi. `git reset --mixed` juga tidak cukup —
+  ia membetulkan index, sedangkan yang salah di sini berkas kerjanya. `git fetch` wajib
+  dijalankan lebih dulu, kalau tidak `origin/main` ikut basi. Bersihkan gembok sebelum
+  mencoba, dengan pola `mv` di butir ini.
+
+  Jangan tertukar dengan kegagalan yang dicatat handoff sesi 2 §6: di sana `HEAD` pindah
+  tetapi isi berkas tidak, dan obatnya `git reset --mixed origin/main`. Di sini kebalikannya
+  — isi berkas mundur tetapi `HEAD` tidak pindah — dan obat itu justru tidak menolong.
+
 - **PRD memuat aturan yang tidak ada di `extracted_requirement.txt`, dan sebaliknya.**
   Empat temuan sesi ini lahir dari PRD, bukan MRD: U-57 (BR-85/BR-86 soal urutan temuan
   sebelum status, hanya lengkap di PRD-09), U-62 (peringatan "wajib divalidasi Bendahara"
