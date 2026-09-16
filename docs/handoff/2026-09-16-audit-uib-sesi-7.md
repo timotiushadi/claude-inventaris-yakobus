@@ -15,6 +15,21 @@ Kode referensi di catatan ini selalu disertai penjelasannya. Pemilik proyek mene
 satu kali karena laporan review memakai kode telanjang dan ditulis dalam bahasa Inggris —
 laporannya diulang. Aturan itu berlaku untuk pesan percakapan juga, bukan hanya berkas.
 
+> **Tambahan 16 September 2026, setelah sesi ditutup.** Pemilik proyek memutuskan 51 pertanyaan
+> terbuka sebelum sesi 8. Keputusannya bernomor H-1 s/d H-51 dan tercatat di
+> `docs/design/AUDIT_UIB.md` §8, bersama daftar pekerjaan sesi khusus dan perkiraan jumlah layar
+> baru (sekitar 120).
+>
+> Yang paling mengubah rencana di catatan ini:
+>
+> - **H-1:** perbaikan PRD, ROADMAP, ADR, dan dokumen arsitektur dikerjakan di **sesi khusus
+>   sebelum sesi 8**. Sesi 8 yang menemukan dokumen-dokumen itu belum berubah wajib berhenti dan
+>   melapor.
+> - **§8 dan §9 catatan ini** harus dibaca bersama `AUDIT_UIB.md` §8. Banyak pertanyaan yang di
+>   sini tertulis "belum dijawab" kini sudah punya keputusan.
+>
+> Teks asli di bawah dipertahankan sebagai jejak keadaan saat sesi 7 ditutup.
+
 ---
 
 ## 1. Yang selesai
