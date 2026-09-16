@@ -8,11 +8,19 @@ Gunakan urutan berikut ketika mengambil keputusan:
 
 1. Accepted ADR
 2. Current PRD
-3. UI/UX Blueprint
-4. Architecture Overview
-5. Design Foundation
-6. Design History
-7. Archived Master Requirement / extracted requirement
+3. Dashboard Block Mapping (`docs/design/DASHBOARD_BLOCK_MAPPING.md`) — hanya untuk isi dashboard per role
+4. UI/UX Blueprint
+5. Architecture Overview
+6. Design Foundation
+7. Design History
+8. Archived Master Requirement / extracted requirement
+
+> _(Diubah 16 September 2026.)_ Pemetaan blok dashboard ditempatkan **di bawah PRD
+> dan di atas UI Blueprint**. Isinya sudah dinaikkan ke kebutuhan dashboard di
+> `docs/prd/11-dashboard-laporan.md`; berkas pemetaan tetap menentukan blok mana
+> untuk role mana. Bila bertentangan dengan PRD-11, PRD-11 yang berlaku. Dasar:
+> keputusan pemilik proyek H-18 (kedudukan pemetaan blok dashboard), menjawab
+> temuan audit U-23 (urutan sumber kebenaran tidak menyebut berkas ini).
 
 Jika ADR secara eksplisit menggantikan keputusan lama di MRD,
 maka ADR berlaku.
@@ -68,7 +76,7 @@ Read:
 Read:
 
 - `docs/design/DESIGN_HISTORY.md`
-- `docs/design/DASHBOARD_BLOCK_MAPPING.md` — pemetaan blok SCR-B01 per role, ratified
+- `docs/design/DASHBOARD_BLOCK_MAPPING.md` — pemetaan blok dashboard (layar Dashboard Tenant Aktif) per role, ratified; berkedudukan di bawah PRD dan di atas Blueprint
 - `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`
 - `docs/requirement/Fondasi Desain — Sistem Inventaris Aset.pdf`
 
