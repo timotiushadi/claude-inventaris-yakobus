@@ -18,7 +18,7 @@
 | 2. Unggah invoice (opsional) | Gambar/PDF. OCR baca nama, deskripsi, nominal. OCR gagal → form kosong, isi manual                                                                                                                                                      |
 | 3. Pemilahan item invoice    | Petugas pilih baris mana jadi aset — ongkir/pajak/jasa pasang dicatat sebagai biaya lain-lain, bukan aset                                                                                                                               |
 | 4. Konfirmasi manual         | Hasil OCR **wajib** dikonfirmasi/diedit sebelum tersimpan. Tidak ada penyimpanan otomatis                                                                                                                                               |
-| 5. Pengisian data            | Jenis Barang (dropdown), lokasi, divisi, merek, no. seri (boleh kosong), tanggal perolehan, sumber perolehan, penanda Benda Sendiri/Wadah-Set, custom field. Umur ekonomis & Kelompok Pajak terisi otomatis dari kategori, dapat diubah |
+| 5. Pengisian data            | Jenis Barang (dropdown), lokasi, divisi, merek, no. seri (boleh kosong), tanggal perolehan (**wajib lengkap**: tanggal, bulan, tahun _(diubah 16 Sep 2026)_), sumber perolehan, penanda Benda Sendiri/Wadah-Set, custom field. Umur ekonomis & Kelompok Pajak terisi otomatis dari kategori, dapat diubah |
 | 6. Foto                      | Ikut saklar Wajib Foto kategori. Input massal: 1 foto untuk semua unit                                                                                                                                                                  |
 | 7. Simpan draft (opsional)   | Pencatatan dapat digantung. Draft belum punya nomor aset/QR                                                                                                                                                                             |
 | 8. Finalisasi                | Nomor aset terbit dari counter (row locking), QR dibuat, stiker dicetak. Status awal otomatis **"Baik"**                                                                                                                                |
@@ -56,7 +56,7 @@
 | Sifat       | Fitur **permanen**, bukan hanya migrasi awal                                                         |
 | Wewenang    | Admin saja                                                                                           |
 | Validasi    | Sama seperti input manual — Jenis Barang wajib master, tanggal wajib valid, kategori wajib terdaftar |
-| Pelonggaran | **Hanya** kewajiban foto. Aset tanpa foto ditandai khusus                                            |
+| Pelonggaran | **Dua saja** _(diubah 16 Sep 2026)_: (1) kewajiban foto — aset tanpa foto ditandai khusus; (2) tanggal perolehan boleh **tahun saja**, bulan dan tanggal boleh kosong |
 | Baris gagal | Ditampilkan ke Admin + alasan, **tidak dipaksa masuk**                                               |
 
 > Tanpa pembatasan ini, impor bisa jadi jalan pintas yang melewati seluruh pertahanan kualitas data — mengulang pola kerja lama.
@@ -89,10 +89,20 @@ Isi halaman QR ruangan: detail karakteristik, daftar aset, tombol aksi (tambah a
 - **BR-114/115** — Nilai Perolehan = harga + biaya lain (dibagi rata; sisa pembulatan ke aset pertama).
 - **BR-116** — File invoice disalin ke tiap aset hasil invoice tsb.
 - **BR-117/118** — Hasil OCR mentah **tidak disimpan**; OCR gagal → form kosong diisi manual.
-- **BR-119** — Tanggal Perolehan = **3 kolom terpisah** (tanggal/bulan/tahun); bulan kosong → dianggap Januari untuk pro-rata (BR-97).
+- **BR-119** — Tanggal Perolehan = **3 kolom terpisah** (tanggal/bulan/tahun); bulan kosong → dianggap Januari untuk pro-rata (BR-97). _(diubah 16 Sep 2026)_ Input aset baru (tunggal, massal, dari invoice) **wajib mengisi ketiganya**. Kolom boleh kosong hanya untuk impor Excel dan data lama hasil migrasi.
 - **BR-120 / BR-173** _(diperjelas v9.4/v9.5)_ — Nomor aset pakai **tahun perolehan** saja; kosong/tidak masuk akal (def. persis BR-14) → tahun pencatatan. Konsekuensi diterima sadar: nomor **tidak dapat dibaca** sebagai penanda tahun perolehan (dua sebab beda hasilkan tahun sama). Laporan **wajib** baca kolom tanggal perolehan, **dilarang** menguraikan dari nomor.
 - **BR-121** — Kewajiban foto ikut saklar kategori; aktif → tanpa foto **ditolak**.
 - **BR-122/123** — Draft: belum ada nomor/QR, tidak masuk statistik/audit; notifikasi bila >1 bulan menggantung.
 - **BR-124–126** — Impor Excel: fitur permanen, hanya Admin, validasi penuh kecuali foto; hasil impor tanpa foto ditandai khusus untuk pelengkapan via edit.
 - **BR-127/128** — Mitra = gabungan Vendor+Supplier; hanya peran Vendor dapat sesi kerja/token — lihat [07-mitra-po-pemeliharaan.md](07-mitra-po-pemeliharaan.md).
 - **BR-129** — Donatur = master data (nama, telepon, alamat), boleh kosong (anonim).
+
+## Perubahan dari MRD v9.5
+
+Dicatat 16 September 2026. Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(diubah 16 Sep 2026)_ di tempatnya. Perubahan yang sama tercatat di PRD-03 dan PRD-13.
+
+| No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
+| --- | --- | --- | --- | --- |
+| 1 | BR-119 dan FR-05 tahap 5 (tanggal perolehan) | Tanggal perolehan disimpan tiga kolom terpisah "agar data lama yang hanya diketahui tahunnya tetap dapat dicatat"; tidak ada kewajiban isian lengkap | Penyimpanan tiga kolom tetap. Input aset baru wajib mengisi tanggal, bulan, dan tahun | H-24 (tanggal perolehan lengkap untuk input baru), menjawab temuan U-28 |
+| 2 | NFR-02 (validasi input) | "Tahun Perolehan wajib date-picker/validasi rentang 1950–tahun berjalan" | Input baru: date-picker lengkap, 1 Januari 1950 sampai hari ini. Impor dan data lama: tahun 1950–tahun berjalan, bulan dan tanggal boleh kosong | H-24, dengan batas atas "hari ini" dipilih pemilik proyek 16 September 2026 |
+| 3 | NFR-15 dan pelonggaran impor | "Seluruh ketentuan input manual tetap berlaku kecuali kewajiban foto" | Pengecualian kedua: kelengkapan tanggal perolehan (impor boleh tahun saja) | H-24 (impor Excel boleh tahun saja); pertentangan dengan integritas impor dilaporkan dan dikonfirmasi pemilik proyek 16 September 2026 |
