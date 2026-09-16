@@ -112,7 +112,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-07 | Minor | `Sekarang` | Pencarian global hanya di Top Bar desktop; tidak ada di header ponsel maupun simpul §3 | §4.1 · §4.2 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-13), lihat §8 |
 | U-08 | Minor | `Sekarang` | Notifikasi dan Profil muncul dua kali: simpul 13 di §3 dan Top Bar §4.1 | §3 · §4.1 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-12), lihat §8 |
 | U-09 | Major | `Sekarang` | Bentuk tiga kanal hanya "disarankan"; kewajiban tiga komponen terpisah cuma ada di `FOUNDATION.md` yang berperingkat lebih rendah | §4.4 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-8), lihat §8 |
-| U-10 | Minor | `Nanti` | Isi Kanal 2 berbeda di MRD, Blueprint, dan `FOUNDATION.md`; penanda BR-126 hilang dari Blueprint | §4.4 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-21), lihat §8 |
+| U-10 | Minor | `Nanti` | Isi Kanal 2 berbeda di MRD, Blueprint, dan `FOUNDATION.md`; penanda BR-126 hilang dari Blueprint | §4.4 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-21), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/02-master-status-aset.md` (daftar tertutup kondisi transaksi). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-11 | Minor | `Sekarang` | "Badge padat berwarna" mengundang warna di luar fondasi dan pemetaan berbasis nama status | §4.4 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-8), lihat §8 |
 | U-12 | Minor | `Nanti` | Dasar K-03 (FR-21 tahap 4) dan K-04 (Section 8) tidak memuat kalimat batasannya | §0 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-9), lihat §8 |
 | U-13 | Minor | `Sekarang` | §0 tidak punya batasan bahasa antarmuka; label Indonesia ditulis sebagai teks jadi, bukan kunci `lang/id/` (ADR-0010) | §0 · §1–§4 | 2 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-7), lihat §8 |
@@ -120,17 +120,17 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-15 | Major | `Sekarang` | "Lupa Kata Sandi" ditautkan SCR-A01 tapi tidak punya ID layar; halamannya sudah hidup di repo | §5 Grup A | 2 | sesi 3 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-4), lihat §8 |
 | U-16 | Minor | `Nanti` | Kewenangan Auditor v6.0 "TTD BA Rekap Audit" tidak tercermin di §1 maupun §2 | §1 · §2 | 2 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-50), lihat §8 |
 | U-17 | Minor | `Sekarang` | N-02 menambah kewajiban konfirmasi dan pendaratan di Dashboard, di luar FR-21 tahap 5 | §4.3 | 2 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-15), lihat §8 |
-| U-18 | Major | `Sekarang` | SCR-A04 tidak menyatakan apakah pengguna boleh mengubah nama dan email sendiri; halaman `settings/profile` yang hidup justru menyediakannya | §5 Grup A | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-16), lihat §8 |
+| U-18 | Major | `Sekarang` | SCR-A04 tidak menyatakan apakah pengguna boleh mengubah nama dan email sendiri; halaman `settings/profile` yang hidup justru menyediakannya | §5 Grup A | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-16), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Identitas Akun Sendiri; `docs/architecture/database-schema.md` §6.9 `user_identity_events`. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-19 | Minor | `Sekarang` | K-03 dan §4.1 mewajibkan indikator tenant di SEMUA screen tanpa pengecualian layar pra-tenant; §5 Grup A sendiri tidak konsisten | §0 · §4.1 · §5 Grup A | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-17), lihat §8 |
 | U-20 | Major | `Sekarang` | SCR-A04, A05, A06, A07 tidak punya baris §9.2; tidak satu pun dari tujuh pola cocok untuk layar pesan 403/404 | §9.2 · §9.1 | 3 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-5, H-6), lihat §8 |
 | U-21 | Minor | `Sekarang` | Matriks cakupan menandai SCR-A06 (dan SCR-F10) eksplisit padahal namanya hanya muncul di dalam baris layar lain | `UIB_COVERAGE.md` | 3 | sesi 4 | `Ditutup` | Ditutup 15 September 2026 — pendeteksi baris diperbaiki di `uib_coverage.py`, commit `107e241`, matriks dibangkitkan ulang |
-| U-22 | Major | `Sekarang` | `DASHBOARD_BLOCK_MAPPING.md` (Ratified) memuat tujuh isi dashboard yang tidak ada di FR-18 maupun di elemen SCR-B01 | §5 Grup B | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-18), lihat §8 |
-| U-23 | Major | `Sekarang` | Urutan Source of Truth di `INDEX.md` tidak menyebut `DASHBOARD_BLOCK_MAPPING.md`, padahal Ratified dan jadi alat uji utama Grup B | `INDEX.md` | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-18), lihat §8 |
-| U-24 | Minor | `Sekarang` | `DESIGN_HISTORY.md` §8 butir A dan B masih tertulis belum selesai padahal C7/C8 sudah Closed lewat pemetaan yang Ratified | `DESIGN_HISTORY.md` | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-19), lihat §8 |
+| U-22 | Major | `Sekarang` | `DASHBOARD_BLOCK_MAPPING.md` (Ratified) memuat tujuh isi dashboard yang tidak ada di FR-18 maupun di elemen SCR-B01 | §5 Grup B | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-18), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/11-dashboard-laporan.md` § Isi Dashboard Tambahan. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
+| U-23 | Major | `Sekarang` | Urutan Source of Truth di `INDEX.md` tidak menyebut `DASHBOARD_BLOCK_MAPPING.md`, padahal Ratified dan jadi alat uji utama Grup B | `INDEX.md` | 3 | — | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-18), lihat §8 · Ditutup 16 September 2026 (H-18) — `docs/INDEX.md` menempatkan `DASHBOARD_BLOCK_MAPPING.md` di bawah PRD dan di atas Blueprint, sesi perbaikan dokumen pra-sesi 8 |
+| U-24 | Minor | `Sekarang` | `DESIGN_HISTORY.md` §8 butir A dan B masih tertulis belum selesai padahal C7/C8 sudah Closed lewat pemetaan yang Ratified | `DESIGN_HISTORY.md` | 3 | — | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-19), lihat §8 · Ditutup 16 September 2026 (H-19) — `docs/design/DESIGN_HISTORY.md` §8 butir A dan B diberi catatan bertanggal, sesi perbaikan dokumen pra-sesi 8 |
 | U-25 | Major | `Sekarang` | Isi SCR-B02 seluruhnya pekerjaan operasional; Bendahara, Sekretariat, dan Romo tetap dirender `L` dan slot ponselnya diisi notifikasi milik SCR-N03 | §5 Grup B · §4.2 · §7 | 3 | sesi 6 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-11), lihat §8 |
 | U-26 | Major | `Nanti` | SCR-C12 dan SCR-C15 tidak memuat pilihan basis interval (Basis Tenggat vs Basis Tanggal, BR-35), padahal "Tenggat Berikutnya" dihitung darinya | §5 Grup C | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-22), lihat §8 |
 | U-27 | Major | `Nanti` | Riwayat status Item Anak Tipe B wajib append-only (BR-65) tetapi tidak punya layar, tab, maupun baris S-04 | §5 Grup C · §9.3 | 3 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-23), lihat §8 |
-| U-28 | Major | `Nanti` | SCR-C04 menulis satu field tanggal perolehan; BR-119 menyimpannya sebagai tiga kolom terpisah agar data bertahun-saja tetap dapat dicatat | §5 Grup C | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-24), lihat §8 |
+| U-28 | Major | `Nanti` | SCR-C04 menulis satu field tanggal perolehan; BR-119 menyimpannya sebagai tiga kolom terpisah agar data bertahun-saja tetap dapat dicatat | §5 Grup C | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-24), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/03-perolehan-aset.md` dan `docs/prd/13-non-functional-requirements.md` (tanggal lengkap untuk input baru, impor boleh tahun saja). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-29 | Minor | `Nanti` | SCR-C05 tidak menyebut batas 100 unit per submit (BR-157) maupun galat pemblokirnya | §5 Grup C · §9.2 | 3 | — | `Terbuka` | — |
 | U-30 | Minor | `Nanti` | §5 SCR-C14 hanya menulis "tanpa tombol hapus"; §9.2, S-04, dan `FOUNDATION.md` mewajibkan tanpa ubah dan tanpa hapus | §5 Grup C | 3 | — | `Terbuka` | — |
 | U-31 | Minor | `Nanti` | SCR-C10 tidak punya baris §9.2 dan tidak menyebut BR-130 (stiker sekali seumur hidup, tidak dicetak ulang saat pindah) | §5 Grup C · §9.2 | 3 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-25), lihat §8 |
@@ -144,18 +144,18 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-39 | Major | `Nanti` | SCR-E06 dan SCR-F01 layar append-only S-04 tanpa baris §9.2 sama sekali, sementara SCR-C14 dan SCR-K02 punya "Disabled mutlak" | §9.2 · §9.3 | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-5), lihat §8 |
 | U-40 | Major | `Nanti` | §7 memberi Sarpras dan Romo `—` pada SCR-F08, padahal Section 8 dan BR-154 menjadikan keduanya penandatangan BA Hibah; AC-03 tidak menyebut F08 | §7 · §5 Grup F | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-30), lihat §8 |
 | U-41 | Minor | `Nanti` | SCR-F08 tidak menyebut kolom tanda tangan BA Hibah (BR-154), padahal SCR-G07, SCR-G12, dan SCR-J03 menyebutkannya | §5 Grup F | 4 | — | `Terbuka` | — |
-| U-42 | Major | `Sekarang` | Buku Perpindahan Antar Tenant dan status Tertahan yang wajib tampil di dashboard kedua tenant (BR-175, DD-50) tidak punya layar maupun blok | §5 Grup F · §5 Grup B · §3 | 4 | sesi 3 selesai, sesi 6 | `Terbuka` | Bentuknya diputuskan 15 September 2026 — layar sendiri di Grup F + blok SCR-B01 sendiri. Belum ditutup: kalimat pendamai K-01/BR-175 di PRD-05, dan U-23 sebagai prasyarat |
+| U-42 | Major | `Sekarang` | Buku Perpindahan Antar Tenant dan status Tertahan yang wajib tampil di dashboard kedua tenant (BR-175, DD-50) tidak punya layar maupun blok | §5 Grup F · §5 Grup B · §3 | 4 | sesi 3 selesai, sesi 6 | `Terbuka` | Bentuknya diputuskan 15 September 2026 — layar sendiri di Grup F + blok SCR-B01 sendiri. Belum ditutup: kalimat pendamai K-01/BR-175 di PRD-05, dan U-23 sebagai prasyarat · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/05-pemindahan-aset.md` § Status Tertahan dan Batasan Satu Tenant Aktif; `docs/prd/11-dashboard-laporan.md` butir Tertahan. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-43 | Major | `Nanti` | SCR-F07 memisahkan "tenant tujuan" dari Peminjam, bertentangan dengan BR-155; siklus pinjam antar tenant tidak ditutup SCR-F05 maupun SCR-F06 | §5 Grup F | 4 | sesi 5 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-31), lihat §8 |
 | U-44 | Major | `Nanti` | Pengecualian mutlak BR-165 — `mengunci_transaksi` tidak pernah memblokir penghapusan maupun hibah — tidak muncul di Grup F maupun pola ST-P4 | §5 Grup F · §9.1 | 4 | sesi 5 selesai, sesi 7 selesai | `Terbuka` | — |
 | U-45 | Major | `Nanti` | SCR-F10 ditandai Desktop-first, padahal satu-satunya jalan masuknya SCR-F02 dan SCR-F03 yang Mobile-first; barisnya di §9.2 juga kosong | §8 · §9.2 · §5 Grup F | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-32), lihat §8 |
-| U-46 | Minor | `Nanti` | `docs/ROADMAP.md` §5.2 menulis Pemindahan Massal "same destination", bertentangan dengan BR-136, FR-10, dan SCR-F03 | `ROADMAP.md` | 4 | — | `Terbuka` | — |
+| U-46 | Minor | `Nanti` | `docs/ROADMAP.md` §5.2 menulis Pemindahan Massal "same destination", bertentangan dengan BR-136, FR-10, dan SCR-F03 | `ROADMAP.md` | 4 | — | `Ditutup` | Ditutup 16 September 2026 — `docs/ROADMAP.md` §5.2 kini menulis ruangan tujuan boleh berbeda per aset, sesi perbaikan dokumen pra-sesi 8 |
 | U-47 | Major | `Nanti` | Tiga dari enam status PO tidak punya layar yang menyatakan perpindahannya: Dalam Pengerjaan, Selesai, Dibatalkan — sementara §10.2 mengklaim "Penuh" | §5 Grup G · §10.2 | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-35), lihat §8 |
 | U-48 | Major | `Nanti` | BR-47 menyatakan penyelesaian sebagian sah, tetapi §9.2 SCR-G14 menulis jumlah tidak sesuai sebagai Error yang memblokir (S-03) | §9.2 · §5 Grup G | 4 | sesi 7 selesai | `Terbuka` | — |
 | U-49 | Minor | `Nanti` | SCR-G14 hanya membandingkan jumlah aset; BR-46 menuntut crosscheck memeriksa data dan foto sebelum/sesudah tiap aset | §5 Grup G | 4 | — | `Terbuka` | — |
-| U-50 | Major | `Nanti` | BR-153 — sesi kerja tanpa aktivitas 30 hari ditutup otomatis dan token dinonaktifkan — tidak muncul di SCR-G09, SCR-H01, SCR-H07, maupun ST-P7 | §5 Grup G · §5 Grup H | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-36), lihat §8 |
+| U-50 | Major | `Nanti` | BR-153 — sesi kerja tanpa aktivitas 30 hari ditutup otomatis dan token dinonaktifkan — tidak muncul di SCR-G09, SCR-H01, SCR-H07, maupun ST-P7 | §5 Grup G · §5 Grup H | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-36), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` (tutup otomatis 60 hari); `docs/architecture/overview.md` DD-38. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-51 | Minor | `Nanti` | BR-70 dan BR-52 menuntut catatan penyebut komponen pada PO; SCR-G04 dan SCR-G05 hanya punya catatan tingkat PO | §5 Grup G | 4 | — | `Terbuka` | — |
-| U-52 | Major | `Nanti` | MRD FR-15 bertentangan dengan dirinya sendiri soal usulan ditolak; Blueprint menyalin satu sisinya tanpa menyatakan asal baris Daftar Tindak Lanjut | §5 Grup G | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-37), lihat §8 |
-| U-53 | Minor | `Nanti` | Status pembayaran PO tidak pernah dienumerasi di MRD, PRD, maupun Blueprint, padahal dipakai sebagai kolom dan filter SCR-G03 | §5 Grup G · §9.2 | 4 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-38), lihat §8 |
+| U-52 | Major | `Nanti` | MRD FR-15 bertentangan dengan dirinya sendiri soal usulan ditolak; Blueprint menyalin satu sisinya tanpa menyatakan asal baris Daftar Tindak Lanjut | §5 Grup G | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-37), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` FR-15 dan BR-45 (usulan ditolak menerbitkan baris). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
+| U-53 | Minor | `Nanti` | Status pembayaran PO tidak pernah dienumerasi di MRD, PRD, maupun Blueprint, padahal dipakai sebagai kolom dan filter SCR-G03 | §5 Grup G · §9.2 | 4 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-38), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` FR-13 (tiga status pembayaran). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-54 | Major | `Nanti` | Satu baris kolektif ST-P7 untuk tujuh layar Grup H: tidak ada state kamera bagi SCR-H03, tidak ada bentuk halaman terminal bagi SCR-H07 | §9.2 · §9.1 | 4 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-6, H-40), lihat §8 |
 | U-55 | Minor | `Nanti` | SCR-H03 tidak menyatakan perilaku bila yang terbaca bukan QR aset, padahal K-05 mengenal dua objek QR dan Portal Vendor tidak punya §4.2 | §5 Grup H | 4 | — | `Terbuka` | — |
 | U-56 | Major | `Nanti` | SCR-I05 bertentangan dengan dirinya sendiri: §5 menaruh aset dipinjamkan di luar daftar pengecualian sebagai wajib ditandai, §9.2 memasukkannya ke dalam (BR-147) | §5 Grup I · §9.2 · §6 | 5 | sesi 7 selesai | `Terbuka` | — |
@@ -163,7 +163,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-58 | Major | `Sekarang` | §7 memberi Auditor `✓` pada SCR-I01, I03, dan I14 yang elemennya memuat Buka Periode Baru, Tutup Periode, dan area unggah — aksi yang AC-04 dan Section 8 tidak berikan; legenda ✓, S-01, dan K-04 tidak dapat berlaku sekaligus | §7 · §5 Grup I · §9.3 | 5 | sesi 7 selesai | `Terbuka` | Diputuskan 15 September 2026 (D-8): `✓` berarti layar dirender dengan tombol disaring per kapabilitas; legenda §7 diperbaiki, S-01 tetap berlaku |
 | U-59 | Minor | `Nanti` | Penggabungan otomatis temuan bertentangan (BR-84, NFR-12) hanya hidup di §10.3; elemen §5 SCR-I11 dan SCR-I15 serta §9.2 tidak menyebutnya | §5 Grup I · §10.3 | 5 | sesi 7 selesai | `Terbuka` | — |
 | U-60 | Major | `Nanti` | Hibah keluar organisasi tidak punya requirement, PRD, maupun layar; MRD tidak pernah menyatakan FR-09 Hibah sama atau beda dengan FR-10 Hibah Antar Tenant; judul Grup J menjanjikannya dan §10.2 mengklaim FR-09 "Penuh" | §5 Grup J · §10.2 · `ROADMAP.md` | 5 | sesi 7 selesai | `Ditunda` | Ditunda 15 September 2026 (D-6): hibah keluar organisasi masuk versi berikutnya; versi sekarang dikerjakan dari MRD dan PRD apa adanya. Dua cacat Blueprint-nya tidak ikut ditunda — judul Grup J dan klaim cakupan §10.2 dibetulkan sesi 8 |
-| U-61 | Major | `Nanti` | Section 8 tidak punya baris wewenang untuk menjalankan penyusutan tahunan; §7 tetap menetapkan SCR-K03 Admin `✓` dan Bendahara `L` tanpa dasar | §7 · §5 Grup K | 5 | sesi 7 selesai | `Terbuka` | Diputuskan 15 September 2026 (D-9): penyusutan tahunan jadi pekerjaan terjadwal, dengan tombol Jalankan manual sebagai cadangan. Wewenang tombolnya masih perlu ditulis di PRD-08 · Diputuskan 16 September 2026 sebelum sesi 8 (H-51), lihat §8 |
+| U-61 | Major | `Nanti` | Section 8 tidak punya baris wewenang untuk menjalankan penyusutan tahunan; §7 tetap menetapkan SCR-K03 Admin `✓` dan Bendahara `L` tanpa dasar | §7 · §5 Grup K | 5 | sesi 7 selesai | `Terbuka` | Diputuskan 15 September 2026 (D-9): penyusutan tahunan jadi pekerjaan terjadwal, dengan tombol Jalankan manual sebagai cadangan. Wewenang tombolnya masih perlu ditulis di PRD-08 · Diputuskan 16 September 2026 sebelum sesi 8 (H-51), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/08-penyusutan.md` § Pelaksanaan Penyusutan Tahunan; `docs/prd/10-multi-tenant-user-akses.md` baris Jalankan penyusutan manual. Seed kapabilitas menyusul di branch tersendiri. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-62 | Major | `Nanti` | AC-06 menunjuk SCR-L12 dan SCR-K01 sebagai tempat Bendahara melihat Penanda Review Kelompok Pajak; elemen kedua layar tidak memuatnya, dan kewajiban review BR-156 tidak punya layar mana pun | §5 Grup K · §5 Grup L · §7 | 5 | sesi 7 selesai | `Terbuka` | Diputuskan 15 September 2026 (D-10): penanda review tampil baca-saja pada SCR-L12 dan SCR-K01 sesuai bunyi AC-06; yang menyalakannya tetap Admin. Matriks kewenangan tidak berubah |
 | U-63 | Major | `Nanti` | Layar master Grup L tidak menyatakan mana yang seragam lintas tenant; SCR-L01 menampilkan L1/L2 bersama dan L3 bertenant sebagai satu pohon (K-01, BR-10, DD-51) | §5 Grup L | 5 | — | `Terbuka` | Diputuskan 15 September 2026 (D-11 dan D-12): panel penegas di tiap layar master + penanda jangkauan per simpul pada pohon kategori; angka pemakaian tampil per tenant beserta gabungannya, dan K-01 memerlukan pengecualian tertulis |
 | U-64 | Major | `Nanti` | SCR-L10 tidak menyatakan penyaringan donatur BR-151 (SY melihat seluruhnya, Stasi/Kapel hanya donaturnya), padahal §10.1 menelusurinya ke BR-151 dan SCR-L09 menyatakan BR-152 di tiga tempat | §5 Grup L | 5 | — | `Terbuka` | — |
@@ -174,25 +174,25 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-69 | Minor | `Nanti` | §10.1 mengosongkan kolom BR/NFR pada SCR-I07, I08, I10, dan L11 padahal BR-89, BR-90, BR-22, BR-78, dan BR-148 mengikat keempatnya | §10.1 | 5 | sesi 7 selesai | `Terbuka` | — |
 | U-70 | Major | `Nanti` | SCR-M02 dan SCR-N04 tidak punya baris §9.2; keadaan bawaan "kolom penyedia kosong" yang diwajibkan NFR-10 pun tanpa spesifikasi | §9.2 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-5), lihat §8 |
 | U-71 | Major | `Nanti` | SCR-M05 layar riwayat tanpa baris §9.2; ST-P4 dan S-04 memberi jawaban berlawanan soal tombol terkunci dan tidak ada baris yang memilih | §9.2 · §9.1 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-44), lihat §8 |
-| U-72 | Major | `Nanti` | ADR-0003 dan skema database menyebut SCR-M04 "Log Perubahan Hak Akses" sebagai pemegang riwayat hak akses; Blueprint menaruhnya di SCR-M05 yang tidak punya jalan masuk | §5 Grup M · §6 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-43), lihat §8 |
+| U-72 | Major | `Nanti` | ADR-0003 dan skema database menyebut SCR-M04 "Log Perubahan Hak Akses" sebagai pemegang riwayat hak akses; Blueprint menaruhnya di SCR-M05 yang tidak punya jalan masuk | §5 Grup M · §6 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-43), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/adr/0003-laravel-native-tenant-rbac.md` § Klarifikasi 16 September 2026; `docs/architecture/database-schema.md` §6.7. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-73 | Major | `Nanti` | S-04 tidak menyebut layar riwayat hak akses meski BR-181 mewajibkan pola hanya-tambah; dua dari empat jenis peristiwa tidak punya wujud di §5 | §9.3 · §5 Grup M | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-44), lihat §8 |
-| U-74 | Major | `Nanti` | Galat "baris pengguna–tenant–role ganda" membolehkan dua role dalam satu tenant, bertentangan dengan ADR-0002; tidak ada layar untuk mengganti role | §9.2 · §5 Grup M | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-45), lihat §8 |
-| U-75 | Major | `Nanti` | SCR-M01, M03, dan M05 menampilkan gabungan lintas tenant tanpa pengecualian tertulis atas K-01; jangkauan Admin antar tenant tidak dinyatakan di mana pun | §5 Grup M · §0 · §7 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-46), lihat §8 |
-| U-76 | Major | `Nanti` | BR-179, BR-180, dan BR-181 tidak punya wujud di Grup M; §10.1 hanya menelusurinya ke BR-08, BR-18, dan BR-167 | §5 Grup M · §10.1 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-46), lihat §8 |
+| U-74 | Major | `Nanti` | Galat "baris pengguna–tenant–role ganda" membolehkan dua role dalam satu tenant, bertentangan dengan ADR-0002; tidak ada layar untuk mengganti role | §9.2 · §5 Grup M | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-45), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Pencabutan (Ganti role dan galat role ganda). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
+| U-75 | Major | `Nanti` | SCR-M01, M03, dan M05 menampilkan gabungan lintas tenant tanpa pengecualian tertulis atas K-01; jangkauan Admin antar tenant tidak dinyatakan di mana pun | §5 Grup M · §0 · §7 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-46), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Jangkauan Admin; `docs/adr/0003-laravel-native-tenant-rbac.md` § Klarifikasi 16 September 2026. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
+| U-76 | Major | `Nanti` | BR-179, BR-180, dan BR-181 tidak punya wujud di Grup M; §10.1 hanya menelusurinya ke BR-08, BR-18, dan BR-167 | §5 Grup M · §10.1 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-46), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Batasan (penulis tabel bersama); `docs/architecture/overview.md` § Data Ownership. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-77 | Minor | `Nanti` | §10.1 menelusuri Grup M ke BR-08 yang mewajibkan dua lapis pembuangan, padahal FR-21 mencabut lapis keduanya bagi pengguna | §10.1 | 6 | sesi 7 selesai | `Terbuka` | — |
-| U-78 | Major | `Sekarang` | Tidak ada fase ROADMAP yang membangun SCR-M01–M05; penyusun menu checkpoint 2.9 akan merender simpul 12 yang layarnya belum dijadwalkan | `docs/ROADMAP.md` · §3 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-14), lihat §8 |
+| U-78 | Major | `Sekarang` | Tidak ada fase ROADMAP yang membangun SCR-M01–M05; penyusun menu checkpoint 2.9 akan merender simpul 12 yang layarnya belum dijadwalkan | `docs/ROADMAP.md` · §3 | 6 | sesi 7 selesai | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-14), lihat §8 · Ditutup 16 September 2026 (H-14) — `docs/ROADMAP.md` §3.8 Pengguna & Akses masuk Fase 3; §2.7 dan §20 baris 2.9 menyatakan menu tidak merender simpul yang layarnya belum dibangun. Sesi perbaikan dokumen pra-sesi 8 |
 | U-79 | Minor | `Nanti` | SCR-N01 dan §10.2 menulis "13 keluaran"; FR-19 hanya punya dua belas, sejenis U-66 | §5 Grup N · §10.2 | 6 | sesi 7 selesai | `Terbuka` | — |
-| U-80 | Major | `Nanti` | FR-19 keluaran ke-12 menjanjikan filter per tenant; K-01, N-03, BR-167, dan kalimat SCR-N01 sendiri melarangnya | §5 Grup N · §0 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-47), lihat §8 |
+| U-80 | Major | `Nanti` | FR-19 keluaran ke-12 menjanjikan filter per tenant; K-01, N-03, BR-167, dan kalimat SCR-N01 sendiri melarangnya | §5 Grup N · §0 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-47), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/11-dashboard-laporan.md` FR-19 keluaran ke-12 (filter per tenant dicabut). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-81 | Major | `Nanti` | Tombol Buat seragam SCR-N01 tidak cocok bagi lima dokumen cetak (K-09, AC-02); lima filter SCR-N02 tidak memenuhi "filterable seluruh field" | §5 Grup N · §10.2 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-48), lihat §8 |
-| U-82 | Major | `Nanti` | SCR-N03 mendaftar kelompok "usulan status vendor" yang tidak diwajibkan aturan mana pun, dan melewatkan pengingat aset terlewat jadwal FR-12 | §5 Grup N · §0 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-41), lihat §8 |
-| U-83 | Major | `Nanti` | SCR-N04 bertujuan "Mengatur penerima" tetapi tidak memuat susunan penerima BR-158 dan DD-43; §7 memberinya kepada Admin tanpa baris di Section 8 | §5 Grup N · §7 · §10.3 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-49), lihat §8 |
+| U-82 | Major | `Nanti` | SCR-N03 mendaftar kelompok "usulan status vendor" yang tidak diwajibkan aturan mana pun, dan melewatkan pengingat aset terlewat jadwal FR-12 | §5 Grup N · §0 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-41), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` FR-12 dan FR-15 (notifikasi usulan dicabut, pengingat jadwal di dashboard). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
+| U-83 | Major | `Nanti` | SCR-N04 bertujuan "Mengatur penerima" tetapi tidak memuat susunan penerima BR-158 dan DD-43; §7 memberinya kepada Admin tanpa baris di Section 8 | §5 Grup N · §7 · §10.3 | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-49), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/architecture/overview.md` dan `docs/architecture/database-schema.md` (`notification_settings` bertenant, susunan penerima per jenis notifikasi). Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-84 | Major | `Sekarang` | SCR-N04 tidak punya simpul di §3 maupun jalan masuk mana pun, sementara penyusun menu checkpoint 2.9 menyusun sidebar dari simpul §3 | §3 · §4.1 · §5 Grup N | 6 | sesi 7 selesai | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-12), lihat §8 |
-| U-85 | Major | `Nanti` | Lima tindakan punya layar tetapi tidak punya baris di matriks kewenangan maupun kapabilitas di repositori: unggah BA Hibah final, unggah Draft Konfirmasi final, pembayaran PO, penerbitan Draft Konfirmasi dari crosscheck, unggah BA Rekap Audit final | §7 · §5 Grup F, G, I | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-39), lihat §8 |
+| U-85 | Major | `Nanti` | Lima tindakan punya layar tetapi tidak punya baris di matriks kewenangan maupun kapabilitas di repositori: unggah BA Hibah final, unggah Draft Konfirmasi final, pembayaran PO, penerbitan Draft Konfirmasi dari crosscheck, unggah BA Rekap Audit final | §7 · §5 Grup F, G, I | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-39), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` (enam baris tindakan baru), `docs/prd/05-pemindahan-aset.md`, `docs/prd/07-mitra-po-pemeliharaan.md`. Seed kapabilitas menyusul di branch tersendiri. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-86 | Major | `Nanti` | §7 tidak merender layar Pinjam Antar Tenant bagi Sarpras, padahal aturan pinjam antar tenant (BR-155) menyatakan pencatatannya memakai mekanisme peminjaman biasa, dan baris matriks "Catat peminjaman & pengembalian" memberi Sarpras ✓ | §7 | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-31), lihat §8 |
 | U-87 | Minor | `Nanti` | Aturan state "galat selalu memblokir" (S-03) dan pola proses massal "tidak ada perubahan separuh jalan" (ST-P6) bertentangan dengan galat sebagian di Impor Excel dan Pemindahan Massal, serta galat yang tidak memblokir di OCR invoice | §9.3 · §9.1 · §9.2 | 7 | sesi 8 | `Terbuka` | — |
 | U-88 | Minor | `Nanti` | §10.1 dan §10.2 tidak saling cocok: 53 pasangan layar–FR hanya ada di §10.1 dan 2 hanya di §10.2, sementara §10.2 menyebut dirinya cakupan terbalik | §10.1 · §10.2 | 7 | sesi 8 | `Terbuka` | — |
-| U-89 | Major | `Sekarang` | Nilai "baca saja" (`L`) dan "tidak dirender" (`—`) di tabel akses tidak punya sumber kapabilitas: matriks kewenangan dan isi seed hanya memuat aksi, contoh kapabilitas lihat `asset.view` di keputusan arsitektur hak akses (ADR-0003) tidak pernah dibuat, sehingga penyusun menu checkpoint 2.9 tidak punya dasar membedakan layar baca-saja dari layar yang disembunyikan | §7 · ADR-0003 · `PermissionSeeder` | 7 | — | `Terbuka` | Diputuskan 16 September 2026 (G-9): kapabilitas lihat per modul ditambahkan ke matriks PRD-10 lalu di-seed; wajib selesai sebelum checkpoint 2.9. Belum ditutup: PRD-10 dan seed belum diubah, §7 ditulis ulang sesi 8 |
-| U-90 | Minor | `Nanti` | Pembuka §6 menjanjikan setiap langkah menyebut ID layar, tetapi alur peminjaman (UF-06), hibah antar tenant (UF-07), usulan vendor (UF-10), dan stock opname (UF-11) memuat langkah tanpa ID layar, termasuk pencatatan aset di tenant tujuan hibah | §6 | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-33), lihat §8 |
+| U-89 | Major | `Sekarang` | Nilai "baca saja" (`L`) dan "tidak dirender" (`—`) di tabel akses tidak punya sumber kapabilitas: matriks kewenangan dan isi seed hanya memuat aksi, contoh kapabilitas lihat `asset.view` di keputusan arsitektur hak akses (ADR-0003) tidak pernah dibuat, sehingga penyusun menu checkpoint 2.9 tidak punya dasar membedakan layar baca-saja dari layar yang disembunyikan | §7 · ADR-0003 · `PermissionSeeder` | 7 | — | `Terbuka` | Diputuskan 16 September 2026 (G-9): kapabilitas lihat per modul ditambahkan ke matriks PRD-10 lalu di-seed; wajib selesai sebelum checkpoint 2.9. Belum ditutup: PRD-10 dan seed belum diubah, §7 ditulis ulang sesi 8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Kapabilitas Lihat per Modul; `docs/adr/0003-laravel-native-tenant-rbac.md` § Klarifikasi 16 September 2026. **Seed kapabilitas menyusul di branch tersendiri; checkpoint 2.9 tetap menunggu seed itu**. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
+| U-90 | Minor | `Nanti` | Pembuka §6 menjanjikan setiap langkah menyebut ID layar, tetapi alur peminjaman (UF-06), hibah antar tenant (UF-07), usulan vendor (UF-10), dan stock opname (UF-11) memuat langkah tanpa ID layar, termasuk pencatatan aset di tenant tujuan hibah | §6 | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-33), lihat §8 · Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/05-pemindahan-aset.md` § Terima Hibah di Tenant Tujuan. Tetap terbuka sampai Blueprint ditulis ulang sesi 8 |
 | U-91 | Major | `Nanti` | SCR-F09 Koreksi Pemindahan tidak punya jalan masuk dari mana pun, dan SCR-L04 Form Jenis Barang tidak punya jalan masuk bagi Inventaris yang berwenang | §3 · §5 Grup F, L · §7 · §9.3 | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-34), lihat §8 |
 | U-92 | Minor | `Nanti` | §9.2 memakai ambang yang tidak ditetapkan dokumen mana pun: SCR-G03 "setelah sekian lama" dan SCR-I03 "menjelang akhir periode", padahal periode stock opname tidak punya tanggal akhir | §9.2 | 7 | sesi 8 | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-42), lihat §8 |
 | U-93 | Minor | `Sekarang` | Aturan state "setiap keadaan kosong menyebut langkah berikutnya" (S-02) tidak dipenuhi pola layar detail, dokumen, proses massal, dan Portal Vendor (ST-P4 s/d ST-P7), maupun lima baris "Empty positif" termasuk Tugas Saya | §9.3 · §9.1 · §9.2 | 7 | sesi 8 | `Terbuka` | — |
@@ -204,11 +204,11 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | Tingkat | Terbuka | Dalam Tinjauan | Ditunda | Ditutup | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Blocking | 1 | 0 | 0 | 0 | 0 | 1 |
-| Major | 53 | 0 | 1 | 0 | 0 | 54 |
-| Minor | 39 | 0 | 0 | 1 | 0 | 40 |
-| **Total** | **93** | **0** | **1** | **1** | **0** | **95** |
+| Major | 51 | 0 | 1 | 2 | 0 | 54 |
+| Minor | 37 | 0 | 0 | 3 | 0 | 40 |
+| **Total** | **89** | **0** | **1** | **5** | **0** | **95** |
 
-Menurut Urgensi Fase: `Sekarang` 25 · `Nanti` 70. Satu sudah `Ditutup` (U-21) dan satu `Ditunda` (U-60).
+Menurut Urgensi Fase: `Sekarang` 25 · `Nanti` 70. Lima sudah `Ditutup` (U-21, U-23, U-24, U-46, U-78) dan satu `Ditunda` (U-60).
 
 ---
 
@@ -676,7 +676,7 @@ Kolom Blueprint berjudul "Contoh", jadi ini belum tentu daftar tertutup. Tetapi 
 
 Apakah Kanal 2 punya daftar tertutup, dan bila ya, apakah isinya empat butir versi `FOUNDATION.md`. Keputusan ini juga menentukan status "Terlambat Dikembalikan": chip tersendiri, atau varian dari "Sedang Dipinjamkan".
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/02-master-status-aset.md` (daftar tertutup kondisi transaksi). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -1059,7 +1059,7 @@ Checkpoint 2.8 karena itu harus memilih antara mencopot form itu atau mempertaha
 
 Apakah pengguna boleh mengubah nama dan emailnya sendiri, atau keduanya hanya lewat Admin sesuai FR-21 tahap 1. Bila boleh, PRD-10 ditambah lebih dulu, lalu elemen SCR-A04 menyusul di sesi 8 (§0). Bila tidak boleh, form pada `settings/profile` dicopot di checkpoint 2.8, bukan sekadar disembunyikan.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Identitas Akun Sendiri; `docs/architecture/database-schema.md` §6.9 `user_identity_events`. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -1221,13 +1221,13 @@ Dua di antaranya berat. Antrian TTD Romo dan notifikasi Sekretariat adalah satu-
 
 Apakah ketujuh isi itu diangkat ke FR-18 lewat `docs/prd/11-dashboard-laporan.md` lebih dulu — lalu elemen SCR-B01 menyusul di sesi 8 sesuai §0 — atau pemetaan dipangkas ke isi FR-18 dan dua role kehilangan Level 1-nya. Jatuh tempo sebelum checkpoint 2.10.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/11-dashboard-laporan.md` § Isi Dashboard Tambahan. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
 ### U-23 — Urutan sumber kebenaran tidak menyebut dokumen yang jadi alat uji Grup B
 
-**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+**Tingkat:** Major · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Ditutup`
 
 **Sumber**
 
@@ -1253,13 +1253,13 @@ Jalan keluar daruratnya ada: `INDEX.md` menyuruh melaporkan konflik, bukan memil
 
 Di mana `DASHBOARD_BLOCK_MAPPING.md` berdiri dalam urutan — di bawah PRD dan di atas Blueprint, atau sejajar Design Foundation — dan apakah dokumen "keputusan produk turunan" lain yang lahir kelak mendapat kelas yang sama tanpa perlu pertanyaan ini diulang.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Ditutup 16 September 2026 (H-18) — `docs/INDEX.md` menempatkan `DASHBOARD_BLOCK_MAPPING.md` di bawah PRD dan di atas Blueprint, sesi perbaikan dokumen pra-sesi 8
 
 ---
 
 ### U-24 — `DESIGN_HISTORY.md` §8 masih menyatakan dua hal belum selesai padahal sudah ditutup
 
-**Tingkat:** Minor · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Terbuka`
+**Tingkat:** Minor · **Urgensi Fase:** Sekarang · **Sesi:** 3 · **Status:** `Ditutup`
 
 **Sumber**
 
@@ -1286,7 +1286,7 @@ Butir A tidak seluruhnya usang. Kalimatnya tetap benar dalam satu hal — pemeta
 
 Apakah §8 butir A dan B diberi catatan bertanggal yang menunjuk `DASHBOARD_BLOCK_MAPPING.md` dan U-22, atau dibiarkan apa adanya sebagai jejak sejarah dengan risiko dibaca sebagai keadaan sekarang.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Ditutup 16 September 2026 (H-19) — `docs/design/DESIGN_HISTORY.md` §8 butir A dan B diberi catatan bertanggal, sesi perbaikan dokumen pra-sesi 8
 
 ---
 
@@ -1463,7 +1463,7 @@ Merembet ke tiga layar lain yang memakai form yang sama: SCR-C05 Input Massal, S
 
 Bentuk masukan tanggal perolehan: tiga field terpisah, atau satu date-picker dengan tingkat ketelitian yang dapat dipilih (tahun saja / bulan-tahun / tanggal penuh). Bila yang dipilih menyimpang dari rumusan NFR-02, PRD-13 diperjelas lebih dulu.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/03-perolehan-aset.md` dan `docs/prd/13-non-functional-requirements.md` (tanggal lengkap untuk input baru, impor boleh tahun saja). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -2056,7 +2056,7 @@ Satu akibat yang perlu dicatat justru muncul dari sini. BR-175 menuntut Tertahan
 
 Keputusan (a) menambah satu layar. Jumlah screen naik dari 114 menjadi 115, dan itu menyentuh §5 (ID baru di Grup F), §7, §8, §9.2, §10.1, `docs/design/UIB_COVERAGE.md`, serta aritmetika pembagian sesi di §5 berkas ini yang sekarang berbunyi 27 + 38 + 40 + 9 = 114.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/05-pemindahan-aset.md` § Status Tertahan dan Batasan Satu Tenant Aktif; `docs/prd/11-dashboard-laporan.md` butir Tertahan. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -2226,7 +2226,7 @@ Apakah SCR-F10 berpindah ke Mobile-first mengikuti alur induknya, atau dinyataka
 
 ### U-46 — ROADMAP §5.2 menulis tujuan pemindahan massal harus sama
 
-**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Terbuka`
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 4 · **Status:** `Ditutup`
 
 **Sumber**
 
@@ -2252,7 +2252,7 @@ Dicatat di register ini, bukan di `docs/CONTEXT_VALIDATION_CONFLICTS.md`, atas k
 
 Tidak ada aturan yang perlu diputuskan; MRD, PRD, dan Blueprint sepakat. Yang diperlukan hanya koreksi `docs/ROADMAP.md` §5.2, dan itu di luar batas sesi ini.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Ditutup 16 September 2026 — `docs/ROADMAP.md` §5.2 kini menulis ruangan tujuan boleh berbeda per aset, sesi perbaikan dokumen pra-sesi 8
 
 ---
 
@@ -2431,7 +2431,7 @@ ST-P7 memang punya galat "sesi sudah ditutup", tetapi tidak membedakan sesi yang
 
 Apakah SCR-G09 memperoleh penanda umur sesi beserta peringatan menjelang batas 30 hari, dan apakah pesan pada SCR-H01 dan SCR-H07 dibedakan menurut sebab berakhirnya sesi.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` (tutup otomatis 60 hari); `docs/architecture/overview.md` DD-38. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -2515,7 +2515,7 @@ UF-10 menyalin sisi yang sama dengan §5. Kata "TETAP" mengandaikan aset sudah a
 
 Apakah usulan yang ditolak menerbitkan baris Daftar Tindak Lanjut. Perubahannya masuk `docs/prd/07-mitra-po-pemeliharaan.md` lebih dulu, baru Blueprint mengikutinya di sesi 8.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` FR-15 dan BR-45 (usulan ditolak menerbitkan baris). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -2549,7 +2549,7 @@ Ini bukan kelalaian Blueprint: dokumen sumber memang tidak menjawabnya, dan Blue
 
 Daftar nilai status pembayaran. `docs/ROADMAP.md` §6.12 memberi batasnya — pencatatan administratif, bukan sistem akuntansi penuh — sehingga daftar pendek sudah memenuhi, tetapi isinya tetap keputusan pemilik proyek dan tempatnya `docs/prd/07-mitra-po-pemeliharaan.md`, bukan Blueprint.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` FR-13 (tiga status pembayaran). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -3016,7 +3016,7 @@ Akibatnya SCR-K03 berubah sifat: ia terutama **layar pemantauan** — kapan ekse
 
 Wewenang tombol manualnya tetap perlu dasar: Section 8 masih tidak punya barisnya, dan keputusan ini tidak menghapus kebutuhan itu — ia hanya mengecilkannya dari "siapa yang menjalankan penyusutan" menjadi "siapa yang boleh mengulanginya bila gagal". Tempatnya `docs/prd/08-penyusutan.md` lebih dulu, bukan Blueprint. Nilai Bendahara `L` ikut terjawab D-8: layar dirender baginya, tombol Jalankan disaring per kapabilitas. Temuan tetap `Terbuka` sampai pasal wewenangnya turun.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/08-penyusutan.md` § Pelaksanaan Penyusutan Tahunan; `docs/prd/10-multi-tenant-user-akses.md` baris Jalankan penyusutan manual. Seed kapabilitas menyusul di branch tersendiri. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -3604,7 +3604,7 @@ Tiga hal, dan ketiganya menentukan bentuk layar:
 
 Bila jawabannya mengubah rujukan di ADR-0003, perubahannya **bukan** pekerjaan sesi audit: ADR Accepted diubah lewat klarifikasi bertanggal seperti yang sudah dilakukan pada ADR-0008, bukan lewat penulisan ulang Blueprint.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/adr/0003-laravel-native-tenant-rbac.md` § Klarifikasi 16 September 2026; `docs/architecture/database-schema.md` §6.7. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -3739,7 +3739,7 @@ Tiga hal:
 
 Perbaikan rumusan MRD FR-21 tahap 2 **bukan** pekerjaan Blueprint: bila kalimat "satu baris per pasangan pengguna–tenant–role" perlu dipertegas, tempatnya `docs/prd/10-multi-tenant-user-akses.md` lebih dulu.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Pencabutan (Ganti role dan galat role ganda). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -3807,7 +3807,7 @@ Tiga hal:
 
 Pertanyaan ketiga menyentuh aturan akses, bukan bentuk layar. Bila jawabannya membatasi, tempatnya PRD-10 lebih dulu, lalu ADR baru — bukan Blueprint.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Jangkauan Admin; `docs/adr/0003-laravel-native-tenant-rbac.md` § Klarifikasi 16 September 2026. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -3863,7 +3863,7 @@ Dua hal, dan yang pertama bukan pekerjaan Blueprint:
 1. Daftar kewenangan menulis per tabel bersama untuk `users`, `roles`, `permissions`, `role_permissions`, dan `user_tenant_roles`, sesuai tuntutan BR-179. Tempatnya `docs/prd/10-multi-tenant-user-akses.md` atau `docs/architecture/overview.md`, bukan Blueprint. Ia juga menjawab pertanyaan ketiga pada U-75.
 2. Apakah pelaku dan waktu ditampilkan pada layar riwayat hak akses — dan apakah tenant asal penulisan ikut ditampilkan, mengingat kolomnya belum ada di basis data sehingga jawaban "ya" menyentuh skema.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Batasan (penulis tabel bersama); `docs/architecture/overview.md` § Data Ownership. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -3912,7 +3912,7 @@ Tidak ada. Sesi 8 menambahkan satu kalimat pada baris §10.1 Grup M yang menyata
 
 ### U-78 — Tidak ada fase ROADMAP yang membangun kelima layar Pengguna & Akses
 
-**Tingkat:** Major · **Urgensi Fase:** **Sekarang** · **Sesi:** 6 · **Status:** `Terbuka` · **Lintas-seksi:** §3 · §7 (sesi 7 selesai)
+**Tingkat:** Major · **Urgensi Fase:** **Sekarang** · **Sesi:** 6 · **Status:** `Ditutup` · **Lintas-seksi:** §3 · §7 (sesi 7 selesai)
 
 **Sumber**
 
@@ -3964,7 +3964,7 @@ Dua hal:
 
 Perbaikannya di `docs/ROADMAP.md`, bukan di Blueprint, dan karena itu **bukan pekerjaan sesi 8**.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Ditutup 16 September 2026 (H-14) — `docs/ROADMAP.md` §3.8 Pengguna & Akses masuk Fase 3; §2.7 dan §20 baris 2.9 menyatakan menu tidak merender simpul yang layarnya belum dibangun. Sesi perbaikan dokumen pra-sesi 8
 
 ---
 
@@ -4073,7 +4073,7 @@ Dua hal, dan yang pertama bukan pekerjaan Blueprint:
 1. Mana yang berlaku — FR-19 keluaran ke-12 yang menjanjikan filter per tenant, atau BR-167 dan K-01 yang melarangnya. Bila filternya dipertahankan, rumusan pengecualiannya wajib naik ke `docs/prd/11-dashboard-laporan.md` lebih dulu, seperti yang berlaku pada U-63 dan D-12; bila dicabut, koreksinya di PRD-11 dan MRD, bukan di Blueprint.
 2. Bila filter itu dipertahankan, siapa yang boleh memakainya. Bendahara tenant Kapel JP mengunduh nominal pengeluaran tenant Paroki SY adalah akibat langsungnya, dan §7 memberi seluruh tujuh role nilai penuh pada SCR-N01 dan SCR-N02.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/11-dashboard-laporan.md` FR-19 keluaran ke-12 (filter per tenant dicabut). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -4201,7 +4201,7 @@ Tiga hal:
 2. Apakah "pengingat terpisah" untuk aset terlewat jadwal berarti notifikasi atau butir dashboard. Bila notifikasi, SCR-N03 memerlukan kelompok keenam.
 3. Apakah dokumen hasil audit memuat satu kalimat yang membedakan isi dashboard dari kelompok notifikasi. Tanpa itu pertanyaan yang sama akan muncul lagi pada tiap butir FR-18 berikutnya.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/07-mitra-po-pemeliharaan.md` FR-12 dan FR-15 (notifikasi usulan dicabut, pengingat jadwal di dashboard). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -4267,7 +4267,7 @@ Tiga hal:
 
 Pertentangan "penerima notifikasi utama" antara persona dan BR-158 dilaporkan, tidak diselesaikan di sini; perbaikannya di PRD, mengikuti ROADMAP §22.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/architecture/overview.md` dan `docs/architecture/database-schema.md` (`notification_settings` bertenant, susunan penerima per jenis notifikasi). Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -4380,7 +4380,7 @@ Dicatat sebagai satu nomor, karena obatnya sama untuk seluruh tindakan: baris we
 
 Siapa berwenang atas kelima tindakan. Wewenang itu ditulis sebagai baris di `docs/prd/10-multi-tenant-user-akses.md` lebih dulu, lalu §7 diselaraskan di sesi 8. Khusus SCR-G13: apakah Bendahara memperoleh wewenang mencatat pembayaran.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` (enam baris tindakan baru), `docs/prd/05-pemindahan-aset.md`, `docs/prd/07-mitra-po-pemeliharaan.md`. Seed kapabilitas menyusul di branch tersendiri. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -4591,7 +4591,7 @@ Sebelum penyusun menu checkpoint 2.9 ditulis:
    - (c) Pilihan lain dari pemilik proyek.
 2. Apakah nilai `L` dan `—` di §7 perlu dasar tertulis di PRD-10, atau cukup dinyatakan keputusan antarmuka.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/10-multi-tenant-user-akses.md` § Kapabilitas Lihat per Modul; `docs/adr/0003-laravel-native-tenant-rbac.md` § Klarifikasi 16 September 2026. **Seed kapabilitas menyusul di branch tersendiri; checkpoint 2.9 tetap menunggu seed itu**. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -4627,7 +4627,7 @@ Dua langkah tanpa ID lain sudah punya nomor, jadi tidak diulang di sini: barang 
 
 Satu hal: di layar mana tenant tujuan mencatat aset hasil hibah. Pertanyaan ini sebaiknya dijawab bersama U-42. Sisanya mekanis dan dikerjakan sesi 8.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Sisi dokumen di luar Blueprint selesai 16 September 2026: `docs/prd/05-pemindahan-aset.md` § Terima Hibah di Tenant Tujuan. Status tetap `Terbuka` sampai Blueprint ditulis ulang di sesi 8.
 
 ---
 
@@ -4852,6 +4852,7 @@ Tidak ada keputusan requirement. Sesi 8 menyelaraskan §10.3 dengan §10.1 dan e
 | 15 September 2026 | 6 | Audit §5 Screen Inventory Grup M dan N, 9 layar, beserta lubang riwayat akun. Lima belas temuan baru U-70 s/d U-84. Bukti tambahan pada U-08, U-13, U-25, U-42, U-54, U-65, dan U-69 tanpa nomor baru. Tiga sel kosong §9.2 diverifikasi nyata lalu dipecah menjadi U-70 dan U-71, mengikuti preseden U-38/U-39 sesi 4 dan U-67/U-68 sesi 5. Delapan keputusan pemilik proyek F-1 s/d F-8 dicatat. Lubang riwayat akun terbukti bukan ketiadaan layar melainkan pertentangan nomor layar antara ADR-0003 dan Blueprint (U-72) |
 | 16 September 2026 | 7 | Audit §6–§10 sebagai satu kesatuan: empat belas alur, tabel akses, prioritas perangkat, state, dan penelusuran. Sebelas temuan baru U-85 s/d U-95. Bukti tambahan pada empat puluh dua temuan yang menunggu sesi ini, ditambah U-11 dan U-19, tanpa nomor baru; kolom Lintas-seksi keempat puluh dua temuan itu menjadi `sesi 7 selesai`. Sembilan keputusan pemilik proyek G-1 s/d G-9 dicatat; G-1 menjawab U-04 (pengguna bertenant tunggal tetap melewati Pemilihan Tenant), sehingga checkpoint 2.6 tidak lagi terhalang; G-9 menjawab U-89 dengan kapabilitas lihat per modul di PRD-10 |
 | 16 September 2026 | 7 (lanjutan) | Keputusan pemilik proyek sebelum sesi 8 dicatat di §8: 51 keputusan H-1 s/d H-51 atas 60 temuan, beserta daftar pekerjaan sesi khusus perbaikan PRD, ROADMAP, ADR, dan dokumen arsitektur. Kolom Catatan Penutupan temuan terkait menunjuk nomor keputusannya; seluruh status tetap sesuai sebelumnya |
+| 16 September 2026 | Sesi khusus pra-sesi 8 | Pekerjaan §8.2 dikerjakan di luar Blueprint: PRD-02, 03, 05, 07, 08, 10, 11, 13, ROADMAP, dokumen arsitektur, klarifikasi ADR-0003, INDEX, DESIGN_HISTORY. Empat temuan ditutup karena perbaikannya seluruhnya di luar Blueprint: U-23 (urutan sumber kebenaran), U-24 (catatan riwayat desain), U-46 (pemindahan massal di ROADMAP), U-78 (fase layar Pengguna & Akses). Sembilan belas temuan lain memperoleh catatan "sisi dokumen selesai" dan tetap `Terbuka` sampai sesi 8. Hasil lengkap di §8.4 |
 
 ---
 
@@ -4949,3 +4950,24 @@ Jumlah layar 116 (keputusan D-5 dan D-7) berubah lagi. Perkiraan, dihitung ulang
 | H-31 | −1 — Pinjam Antar Tenant dilebur ke Catat Peminjaman |
 | H-32 | −1 — Konfirmasi Pemindahan saat Audit menjadi dialog |
 | **Perkiraan** | **120 layar** |
+
+### 8.4 Hasil sesi khusus
+
+Dikerjakan 16 September 2026 di branch `docs/perbaikan-dokumen-pra-sesi-8` (issue #31). Keputusan tambahan pemilik proyek di awal sesi: kapabilitas lihat mengikuti tabel akses Blueprint persis (lima belas baris); Admin mengelola role hanya di tenant tempat ia sendiri memegang role Admin, dan menonaktifkan akun hanya bila Admin di seluruh tenant pengguna itu; daftar kondisi transaksi empat butir ditambah draft sebagai pita; batas atas tanggal perolehan hari ini; layar Terima Hibah sebagai pintu masuk Input Tunggal.
+
+| Dokumen | Keadaan |
+|---|---|
+| `docs/prd/10-multi-tenant-user-akses.md` | Selesai. Seed kapabilitas dan angka pemeriksa `CLAUDE.md` dikerjakan di branch tersendiri setelah branch dokumen di-merge |
+| `docs/prd/07-mitra-po-pemeliharaan.md` | Selesai |
+| `docs/prd/08-penyusutan.md` | Selesai, termasuk pekerjaan terjadwal (D-9) yang belum tertulis sebelumnya |
+| `docs/prd/11-dashboard-laporan.md` | Selesai |
+| `docs/prd/02-master-status-aset.md` | Selesai |
+| `docs/prd/03-perolehan-aset.md` dan `docs/prd/13-non-functional-requirements.md` | Selesai, termasuk pengecualian kedua pada aturan integritas impor |
+| `docs/prd/05-pemindahan-aset.md` | Selesai |
+| `docs/prd/04-traceability-siklus-hidup.md` | Tidak disentuh: hibah keluar organisasi tetap ditunda (U-60, keputusan D-6) |
+| `docs/ROADMAP.md` | Selesai, termasuk §5.5 dan §5.6. Konfirmasi pemindahan saat audit tidak disebut ROADMAP, jadi tidak ada yang diubah untuk keputusan H-32 (konfirmasi itu menjadi dialog) |
+| `docs/architecture/overview.md`, `database-schema.md`, `database-schema.mmd` | Selesai. Tanpa migrasi |
+| `docs/adr/0003-laravel-native-tenant-rbac.md` | Klarifikasi bertanggal ditambahkan; bagian Decision tidak disentuh |
+| `docs/INDEX.md` dan `docs/design/DESIGN_HISTORY.md` | Selesai |
+
+Yang sengaja tidak disentuh: komentar kode `app/Support/Authorization/TenantRoleAssignment.php` yang masih menyebut "SCR-M04 Log Perubahan Hak Akses". Dicatat di handoff sesi ini untuk checkpoint yang berikutnya menyentuh berkas itu.
