@@ -32,7 +32,7 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 **Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext**, **2.4 RBAC** serta **2.5 Authentication** sudah selesai.
 
-Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 36 permission / 88 `role_permissions`), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
+Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 57 permission / 180 `role_permissions` — sejak 16 September 2026 termasuk 15 kapabilitas lihat per modul dan 6 kapabilitas tindakan baru; sebelumnya 36 / 88), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
 
 **Checkpoint berjalan: 2.6 Tenant Selection.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
 
@@ -101,8 +101,10 @@ php artisan tinker --execute "echo App\Models\Tenant::count(), ' tenant / ', App
 ```
 
 ```
-3 tenant / 7 role / 36 permission / 88 role_permissions
+3 tenant / 7 role / 57 permission / 180 role_permissions
 ```
+
+Angka ini diuji juga oleh `tests/Feature/Authorization/PermissionMatrixSeedTest.php`, yang membaca tabel Kapabilitas Lihat per Modul langsung dari PRD-10.
 
 Registrasi publik tidak ada, jadi database yang baru di-seed tidak punya siapa pun yang bisa login. Untuk pengembangan: `php artisan db:seed --class=DevUserSeeder` (kredensial dari `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` di `.env`; tanpa itu jatuh ke `admin@paroki.test` / `password`). Seeder ini menolak jalan di luar `local`/`testing`.
 
