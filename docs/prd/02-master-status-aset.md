@@ -58,15 +58,24 @@ Catatan pembacaan matriks:
 
 > **BR-165 — Pengecualian mutlak**: penanda `mengunci_transaksi` **TIDAK PERNAH** memblokir pencatatan penghapusan maupun hibah. Tanpa pengecualian ini, aset berstatus Hilang atau Rusak Berat akan terperangkap — tidak dapat dipindahkan sekaligus tidak dapat dikeluarkan dari pembukuan.
 
-### 3 Kondisi Transaksi BUKAN Status
+### Kondisi Transaksi BUKAN Status — Daftar Tertutup _(diubah 16 Sep 2026)_
 
-Bukan status, bukan turunan penanda — masing-masing dicek terpisah dengan pemilik yang tegas (BR-170):
+Bukan status, bukan turunan penanda — masing-masing dicek terpisah dengan pemilik yang tegas (BR-170). Daftarnya **tertutup**: kondisi baru hanya lahir lewat perubahan dokumen ini, bukan lewat master data. Sebaliknya, Admin **tetap boleh menambah status aset** (BR-164).
 
-| Kondisi                           | Pemilik                | Sumber                               | Aturan                                                |
-| --------------------------------- | ---------------------- | ------------------------------------ | ----------------------------------------------------- |
-| Sedang dalam Purchase Order aktif | Proses Purchase Order  | Relasi ke PO                         | BR-137 (larangan pindah), BR-87 (kecuali scan audit)  |
-| Sedang dipinjamkan                | Proses Peminjaman      | Penanda tersendiri pada aset (DD-33) | BR-132, BR-147 (kecuali scan, wajib ditandai auditor) |
-| Berupa draft belum difinalkan     | Proses Draft Perolehan | Tabel terpisah (DD-25)               | BR-122 (tidak masuk statistik/audit)                  |
+| Kondisi                           | Varian                    | Pemilik                | Sumber                               | Aturan                                                | Tampil sebagai |
+| --------------------------------- | ------------------------- | ---------------------- | ------------------------------------ | ----------------------------------------------------- | -------------- |
+| Dalam PO Aktif                    | —                         | Proses Purchase Order  | Relasi ke PO                         | BR-137 (larangan pindah), BR-87 (kecuali scan audit)  | Chip kondisi   |
+| Sedang Dipinjamkan                | Terlambat Dikembalikan    | Proses Peminjaman      | Penanda tersendiri pada aset (DD-33) | BR-132, BR-147 (kecuali scan, wajib ditandai auditor); varian dari BR-134 (penanda keterlambatan). Termasuk pinjam antar tenant (BR-155) | Chip kondisi |
+| Hasil Impor — Foto Belum Lengkap _(baru 16 Sep 2026)_ | —                      | Proses Impor Excel     | Penanda pada aset hasil impor        | BR-126 (aset impor tanpa foto ditandai khusus)        | Chip kondisi   |
+| Dalam Proses Hibah Antar Tenant _(baru 16 Sep 2026)_ | Tertahan               | Buku Perpindahan Antar Tenant | Catatan perpindahan jenis Hibah (DD-50) yang belum Selesai | BR-175 (Tertahan wajib tampil di dashboard kedua tenant) | Chip kondisi |
+| Berupa draft belum difinalkan     | —                         | Proses Draft Perolehan | Tabel terpisah (DD-25)               | BR-122 (tidak masuk statistik/audit)                  | Pita draft, bukan chip |
+
+Catatan pembacaan:
+
+- **Varian** tampil sebagai bentuk lain dari chip induknya, bukan chip kedua. Aset yang terlambat dikembalikan menyandang satu chip "Sedang Dipinjamkan" dalam varian terlambat.
+- **Dalam Proses Hibah Antar Tenant** berlaku sejak hibah diajukan sampai aset terbit di tenant tujuan. Setelah Selesai, aset asal berstatus "Dihibahkan" dan kondisinya hilang. Varian **Tertahan** mengikuti status Tertahan di Buku Perpindahan.
+- **Dalam Proses Penghapusan tetap status**, bukan kondisi: ia status bawaan yang menggerakkan penanda perilaku dan tetap disusutkan selama BA berjalan (BR-103).
+- Bentuk visual chip dan pita diatur `docs/design/FOUNDATION.md` §4.
 
 Pemisahan ini disengaja — menggabungkannya ke status akan membuat satu aset perlu dua status sekaligus (mis. "Baik" dan "Di Vendor"), mengulang pola kekacauan data sistem lama.
 
@@ -82,4 +91,12 @@ Perubahan status mengikuti matriks role (lihat [10-multi-tenant-user-akses.md](1
 
 - **BR-164** _(baru v9.3)_ — 8 status bawaan (lihat tabel di atas). Admin tetap dapat menambah status baru. Setiap status wajib memiliki nilai untuk tiga penanda perilaku.
 - **BR-165** _(baru v9.3)_ — Seluruh perilaku sistem yang bergantung pada status digerakkan oleh **penanda**, bukan daftar nama status: pengecualian audit dari `wajib_diaudit` (BR-57), larangan transaksi dari `mengunci_transaksi` (BR-138), statistik dari `dihitung_aset_aktif` (BR-74, BR-75). Status tambahan buatan Admin ikut berperilaku benar tanpa perubahan kode. **Pengecualian mutlak**: `mengunci_transaksi` tidak pernah memblokir penghapusan/hibah.
-- **BR-170** _(baru v9.4)_ — Tiga kondisi transaksi bukan-status memiliki pemilik tegas (lihat tabel di atas); pihak lain wajib menanyakannya kepada pemilik tersebut, bukan membaca datanya sendiri.
+- **BR-170** _(baru v9.4; daftar diperluas diubah 16 Sep 2026)_ — Kondisi transaksi bukan-status memiliki pemilik tegas dan membentuk daftar tertutup (lihat tabel di atas); pihak lain wajib menanyakannya kepada pemilik tersebut, bukan membaca datanya sendiri.
+
+## Perubahan dari MRD v9.5
+
+Dicatat 16 September 2026. Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
+
+| No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
+| --- | --- | --- | --- | --- |
+| 1 | FR-20 dan BR-170 (kondisi transaksi) | "Tiga kondisi transaksi yang bukan status": sedang dalam PO aktif, sedang dipinjamkan, draft belum difinalkan. Tidak dinyatakan tertutup | Daftar tertutup lima baris: tiga kondisi lama, ditambah "Hasil Impor — Foto Belum Lengkap" dan "Dalam Proses Hibah Antar Tenant" (varian Tertahan). "Terlambat Dikembalikan" menjadi varian "Sedang Dipinjamkan". Draft tetap kondisi tetapi tampil sebagai pita. Dalam Proses Penghapusan tetap status. Admin tetap boleh menambah status | H-21 (kondisi transaksi menjadi daftar tertutup), isi final dipilih pemilik proyek 16 September 2026; menjawab temuan U-10 |
