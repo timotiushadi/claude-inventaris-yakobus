@@ -119,6 +119,68 @@ sini hanya kapan bagian `MenuBuilder`-nya dibangun: di **2.9 Application Shell**
 saat route dan layarnya sudah ada. Penegak wewenangnya sendiri — `Gate` dan
 middleware `can:` — sudah berdiri sejak 2.4 dan tidak bergantung pada menu.
 
+## Klarifikasi 16 September 2026 (sebelum sesi 8 audit UI Blueprint)
+
+Tiga hal diputuskan pemilik proyek saat audit UI Blueprint. Keputusan di bawah
+**melengkapi dan memperjelas**, tidak menggantikan, bagian Decision. Bunyi
+lengkapnya ada di `docs/prd/10-multi-tenant-user-akses.md` dan
+`docs/design/AUDIT_UIB.md` §8.
+
+### Layar pemegang riwayat hak akses adalah Detail Pengguna
+
+Bagian Decision menyebut riwayat `user_tenant_role_events` dibutuhkan "SCR-M04
+(Log Perubahan Hak Akses)". Nomor dan nama itu tidak cocok dengan UI Blueprint:
+di sana layar tersebut adalah **Detail Pengguna**, dibuka dengan klik baris di
+Daftar Pengguna, sedangkan layar keempat Grup Pengguna & Akses adalah
+Pencabutan Akses.
+Yang berlaku: riwayat hak akses dipegang **satu layar, Detail Pengguna**. Isi
+keputusannya tidak berubah — riwayat tetap append-only di tabel terpisah.
+Keempat peristiwa diberi label antarmuka: diberikan, dicabut, diaktifkan
+kembali, diganti. (Keputusan H-43 — nomor dan nama layar riwayat hak akses;
+menjawab temuan U-72.)
+
+### Kapabilitas lihat per modul menjadi sumber nilai `L` dan `—`
+
+Bagian Decision memetakan matriks tiga-nilai ke perilaku, tetapi matriks
+kewenangan PRD-10 semula hanya memuat tindakan, dan contoh `asset.view` tidak
+pernah dibuat. Yang berlaku: setiap modul punya **satu kapabilitas lihat**
+(lima belas baris `*.view` di PRD-10). Layar baca dirender bila role memegang
+kapabilitas lihat modulnya; layar tindakan dirender bila role memegang
+kapabilitas tindakannya; tombol disaring per kapabilitas tindakan. Prinsip
+"kapabilitas, bukan ID layar" tetap utuh — satu kapabilitas lihat membuka
+beberapa layar sekaligus. `MenuBuilder` (checkpoint 2.9) membaca kapabilitas
+ini dan tidak merender simpul yang layarnya belum dibangun. (Keputusan G-9 —
+kapabilitas lihat per modul; menjawab temuan U-89.)
+
+### Kelola pengguna & role diperiksa terhadap tenant sasaran
+
+Bagian Decision menyatakan ability dihitung dari `user_tenant_roles` ditambah
+**tenant aktif**. Untuk satu kapabilitas, `user-role.manage`, pemeriksaannya
+dilakukan terhadap **tenant sasaran**: Admin boleh memberi, mencabut, atau
+mengganti role di tenant mana pun **tempat ia sendiri memegang role Admin**,
+tanpa memindah tenant aktif. Menonaktifkan akun hanya boleh bila ia memegang
+role Admin di seluruh tenant pengguna tersebut. Daftar Pengguna menampilkan
+seluruh akun; baris role hanya terlihat untuk tenant tempat Admin itu juga
+Admin. (Keputusan H-46 — Admin memberi role di tenant lain; menjawab temuan
+U-75 dan U-76.)
+
+Ini klarifikasi, bukan pembalikan, karena:
+
+- hak tetap lahir **hanya** dari baris `user_tenant_roles` eksplisit (BR-167) —
+  Admin tanpa baris role Admin di tenant sasaran tidak dapat menyentuhnya, jadi
+  tidak ada kewenangan yang lahir dari hierarki atau dari tenant lain;
+- `AbilityResolver` tetap satu-satunya titik komputasi; yang berubah hanya
+  tenant yang diberikan kepadanya pada pemeriksaan ini;
+- tabel `user_tenant_roles` sejak awal tidak memakai scope tenant aktif
+  (`BelongsToTenant` sengaja tidak dipasang), sehingga penulisan ke tenant
+  sasaran tidak melewati jalur yang dilarang ADR-0001.
+
+Pelonggaran terhadap bunyi MRD BR-167 ("seluruh query di-scope ke tenant
+aktif") dicatat sebagai catatan perubahan di PRD-10. Pilihan yang lebih longgar
+— Admin tenant mana pun ke tenant mana pun, atau Admin Paroki ke semua tenant
+tanpa baris role di sana — **akan membalik** prinsip BR-167 dan tidak dipilih;
+bila kelak dibutuhkan, wajib ADR baru.
+
 ---
 
 ## Referensi

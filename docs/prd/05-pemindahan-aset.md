@@ -64,10 +64,25 @@ Berbeda dari penggabungan temuan bertentangan (BR-84, aset nyasar) — lihat [09
 | Status aset asal           | Tetap aktif, bertanda dipinjamkan                       | "Dihibahkan"                                        |
 | Dokumen                    | Tidak ada                                               | **Wajib** Berita Acara                              |
 | Keterlihatan tenant tujuan | **Tidak** dapat melihat aset; konfirmasi di luar sistem | Melihat sebagai aset barunya sendiri                |
+| Tempat pencatatan _(baru 16 Sep 2026)_      | Catat Peminjaman biasa, Peminjam "Internal — Tenant [Kode]" (BR-155) | Tenant asal: layar hibah. Tenant tujuan: **Terima Hibah** (lihat di bawah) |
 
 Pendekatan hibah sengaja ringan — mengikuti pola penggantian aset (lama ditutup, baru tertaut). Menyalin seluruh riwayat lintas database berisiko gagal separuh jalan.
 
 **Buku Perpindahan Antar Tenant** (Central DB, BR-175, DD-50): setiap perpindahan antar tenant (hibah/pinjam) **wajib** tercatat — tenant asal & tujuan, nomor aset kedua sisi, ruangan asal/tujuan (disalin sebagai teks, bukan rujukan lintas DB), dokumen penyerta, pelaku & waktu tiap langkah. Status: Diajukan → Ditutup di Asal → Terbit di Tujuan → Selesai, dengan **Tertahan** sebagai status pemulihan bila salah satu langkah gagal. Untuk pinjam: Diajukan → Berjalan → Dikembalikan → Selesai.
+
+### Terima Hibah di Tenant Tujuan _(baru 16 Sep 2026)_
+
+Tenant tujuan mencatat aset hasil hibah lewat layar **Terima Hibah**:
+
+1. Layar menampilkan catatan Buku Perpindahan jenis Hibah yang menuju tenant aktif dan sudah **Ditutup di Asal**.
+2. Petugas memilih satu catatan. Sistem membuka **Input Tunggal** alur Perolehan standar (BR-154) dengan data terisi dari hibah: nomor aset lama tertaut, sumber perolehan = Hibah Antar Tenant, uraian barang dari tenant asal. Petugas melengkapi lokasi, divisi, dan field lain seperti input biasa.
+3. Saat aset difinalkan dan nomor baru terbit, catatan Buku berpindah ke **Terbit di Tujuan** lalu **Selesai**. Bila finalisasi gagal atau belum dijalankan, catatan tetap tampil sebagai **Tertahan**.
+
+Yang boleh membuka layar ini: pemegang wewenang input aset di tenant tujuan. Tenant tujuan tetap **tidak** menjadi penandatangan BA Hibah (BR-154).
+
+### Status Tertahan dan Batasan Satu Tenant Aktif _(baru 16 Sep 2026)_
+
+BR-175 mewajibkan status Tertahan tampil di dashboard **kedua** tenant, sementara BR-167 melarang tampilan gabungan lintas tenant. Keduanya tidak bertentangan: satu catatan Buku Perpindahan menyangkut dua tenant, dan **tiap tenant hanya melihat sisinya sendiri** — tenant asal melihat aset yang keluar, tenant tujuan melihat aset yang akan masuk. Tidak ada angka atau daftar yang menjumlahkan beberapa tenant, dan pengguna tidak perlu memindah tenant aktif untuk melihat sisinya.
 
 ### Koreksi Pemindahan
 
@@ -91,9 +106,19 @@ Isi awal yang disarankan: Kebutuhan Acara · Penataan Ulang · Perbaikan · Pemi
 - **BR-142** — Pindah saat Periode Audit berjalan → konfirmasi + penanda khusus.
 - **BR-143** — Koreksi pindah keliru = baris pembatalan.
 - **BR-144–146** — Pinjam Antar Tenant: data tetap di asal, tenant peminjam **tidak** bisa lihat, konfirmasi fisik di luar sistem. Hibah Antar Tenant: status "Dihibahkan" di asal, riwayat tetap di asal sebagai arsip, tujuan catat aset baru tertaut, **wajib** BA.
-- **BR-154** _(baru v9.1)_ — BA Hibah Antar Tenant: **3 penandatangan** — Inventaris & Sie Sarpras tenant asal + Romo Kepala Paroki. Tenant tujuan **tidak** jadi penandatangan (aset baru mengikuti alur Perolehan standar).
+- **BR-154** _(baru v9.1)_ — BA Hibah Antar Tenant: **3 penandatangan** — Inventaris & Sie Sarpras tenant asal + Romo Kepala Paroki. Tenant tujuan **tidak** jadi penandatangan (aset baru mengikuti alur Perolehan standar, dibuka dari layar Terima Hibah _(baru 16 Sep 2026)_). Unggah BA Hibah final: Admin dan Inventaris _(baru 16 Sep 2026)_.
 - **BR-147** — Aset dipinjamkan: dikecualikan scan audit, **wajib ditandai** auditor.
 - **BR-148** — Peminjam = master data (nama, instansi/paroki asal, telepon, alamat — semua wajib).
 - **BR-149** — Item Anak Tipe B ikut pindah otomatis bersama induk (BR-66).
 - **BR-155** _(baru v9.1)_ — Pinjam Antar Tenant dicatat via mekanisme Peminjaman Sementara (BR-131–135). Tenant tujuan = entry Master Peminjam format "Internal — Tenant [Kode]". Tanpa tabel baru; notifikasi keterlambatan berlaku sama (BR-134/158).
 - **BR-158** _(baru v9.1)_ — Notifikasi telat pinjam: primer (actionable) Inventaris & Sie Sarpras, CC Sekretariat. Reminder tambahan opsional langsung ke kontak Peminjam via jalur notifikasi provider-agnostic (NFR-10).
+
+## Perubahan dari MRD v9.5
+
+Dicatat 16 September 2026. Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru 16 Sep 2026)_ di tempatnya.
+
+| No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
+| --- | --- | --- | --- | --- |
+| 1 | FR-10 Hibah Antar Tenant dan BR-154 (pencatatan di tenant tujuan) | "pencatatan aset baru di tenant tujuan mengikuti alur Perolehan Aset standar", tanpa menyebut di mana nomor lama ditautkan dan kapan catatan Buku ditutup | Layar Terima Hibah membuka Input Tunggal berisi data hibah; finalisasi menautkan nomor lama dan menutup catatan Buku. Alur Perolehan standar tetap dipakai | H-33 (layar Terima Hibah), bentuk "pintu masuk ke Input Tunggal" dipilih pemilik proyek 16 September 2026; menjawab temuan U-90 |
+| 2 | BR-175 dan BR-167 (Tertahan di dashboard kedua tenant) | BR-175: Tertahan "wajib tampil pada dashboard kedua tenant". BR-167: tidak ada tampilan agregat lintas tenant | Kalimat pendamai: tiap tenant hanya melihat sisinya sendiri dari satu catatan Buku | Keputusan 15 September 2026 atas temuan U-42 (Buku Perpindahan dan status Tertahan mendapat layar dan blok dashboard sendiri) |
+| 3 | Wewenang unggah BA Hibah final | Section 8 tidak punya barisnya | Admin dan Inventaris | H-39 (pemegang wewenang lima tindakan), menjawab temuan U-85 |

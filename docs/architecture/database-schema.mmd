@@ -66,6 +66,16 @@ erDiagram
         timestamp created_at "append-only - tanpa updated_at"
     }
 
+    user_identity_events {
+        char36 id PK
+        char36 user_id FK "akun yang berubah"
+        enum field "name / email"
+        varchar old_value
+        varchar new_value
+        char36 actor_id FK "users.id - pelaku"
+        timestamp created_at "append-only - migrasi milik checkpoint 2.8"
+    }
+
     %% ==========================================================
     %% BLOK 2 - MASTER DATA BERSAMA  (tanpa tenant_id)
     %% ==========================================================
@@ -140,9 +150,9 @@ erDiagram
 
     notification_settings {
         char36 id PK
-        varchar channel "email utama / whatsapp cadangan"
-        json config "provider-agnostic - NFR-10"
-        json recipients "multi-recipient - DD-43"
+        char36 tenant_id FK "bertenant sejak 16 Sep 2026 - penerima per tenant"
+        varchar notification_type "jenis notifikasi"
+        json recipients "utama / tembusan / pengingat - DD-43"
         tinyint is_active
     }
 
@@ -627,6 +637,9 @@ erDiagram
     users                    ||--o{ user_tenant_role_events    : "menjadi subjek peristiwa"
     users                    ||--o{ user_tenant_role_events    : "menjadi pelaku peristiwa sebagai actor"
     tenants                  ||--o{ user_tenant_role_events    : "menjadi lingkup peristiwa"
+    users                    ||--o{ user_identity_events       : "menjadi subjek perubahan identitas"
+    users                    ||--o{ user_identity_events       : "menjadi pelaku perubahan identitas"
+    tenants                  ||--o{ notification_settings      : "memiliki susunan penerima notifikasi"
     roles                    ||--o{ user_tenant_role_events    : "menjadi role pada peristiwa"
 
     %% ==========================================================

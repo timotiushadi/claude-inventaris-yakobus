@@ -45,7 +45,7 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 
 - Sistem munculkan rekomendasi dari **Jadwal Pemeliharaan Aset** — entitas tersendiri, interval di **level aset** (BR-168, DD-47), **bukan** Item Anak Tipe A dan bukan kolom kategori.
 - Inventaris/Sie Sarpras pilih aset yang dikerjakan.
-- Aset terlewat jadwal → pengingat terpisah.
+- Aset terlewat jadwal → pengingat **di dashboard**, bukan notifikasi. _(diubah 16 Sep 2026)_
 - Aset tanpa jadwal terisi **tidak pernah** muncul sebagai rekomendasi. Kategori bertanda "Perlu Jadwal Maintenance" hanya memaksa form input **menawarkan** pengisiannya.
 - Aset terpilih → PO ke vendor terdaftar (detail aset, nominal per pcs, nominal total).
 
@@ -67,6 +67,7 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 | Dibatalkan       | PO dibatalkan sebelum/selama pengerjaan                  |
 
 - Pembayaran: sistem lacak status pembayaran + simpan file invoice vendor.
+- Status pembayaran PO _(baru 16 Sep 2026)_: **Belum Dibayar · Dibayar Sebagian · Lunas**. Dicatat Admin, Inventaris, atau Bendahara (lihat [10-multi-tenant-user-akses.md](10-multi-tenant-user-akses.md)).
 - Satu PO memuat aset dari **satu tenant saja** (FR-13). _(Diperbarui 28 Agustus 2026)_ Semula ini konsekuensi paksa AD-04 (database terpisah per tenant). Sejak [ADR-0001](../adr/0001-single-database-tenant-isolation.md) menetapkan single database, batasan struktural itu hilang — aturan ini **tetap berlaku** tetapi kini wajib ditegakkan sebagai aturan validasi aplikasi saat Group G diimplementasikan, bukan lagi dijamin struktur database.
 - Satu PO tetap **satu vendor** (dikonfirmasi, bukan multi-vendor).
 - Nomor PO: counter tersendiri per tenant, per jenis (Rutin/Insidental), per tahun, **reset tiap tahun awal**. Format: lihat [01-master-data-kategori-lokasi.md](01-master-data-kategori-lokasi.md) FR-04.
@@ -80,7 +81,8 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - Vendor ambil foto **sebelum** dan **sesudah** (1 foto masing-masing per aset).
 - Aset tak dapat diperbaiki tetap diselesaikan, disertai catatan **URGENT**.
 - Vendor kirim data → sistem crosscheck → riwayat tersimpan.
-- Jumlah aset sesuai PO → terbit Draft Konfirmasi yang dapat dicetak.
+- Jumlah aset sesuai PO → terbit Draft Konfirmasi yang dapat dicetak. Penerbitannya tindakan Admin atau Inventaris; unggah Draft Konfirmasi ber-TTD juga Admin atau Inventaris. _(baru 16 Sep 2026)_
+- Sesi kerja tanpa aktivitas **60 hari** berturut-turut ditutup otomatis dan tokennya dinonaktifkan. Layar pengelolaan sesi menampilkan umur sesi dan peringatan menjelang batas; Portal Vendor membedakan pesan "ditutup petugas" dari "ditutup otomatis". _(diubah 16 Sep 2026)_
 
 ### Kewenangan Vendor
 
@@ -97,7 +99,8 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - Vendor usulkan perubahan status **hanya** untuk aset induk yang sedang dikerjakan pada sesi tsb.
 - **Hanya Inventaris** dapat menyetujui. Data aset berubah setelah persetujuan.
 - Aset dari usulan disetujui → masuk Daftar Tindak Lanjut, ditutup via penghapusan/pemindahan/penggantian.
-- Usulan ditolak tetap di daftar sampai ada tindakan nyata.
+- Usulan ditolak **juga menerbitkan baris** Daftar Tindak Lanjut, dan baris itu tetap di daftar sampai ada tindakan nyata. Daftar membedakan baris asal usulan disetujui dari baris asal usulan ditolak. _(diubah 16 Sep 2026)_
+- Usulan yang menunggu persetujuan **tidak** menerbitkan notifikasi; cukup tampil di dashboard. _(baru 16 Sep 2026)_
 
 ## Business Rules — Mitra, PO & Pemeliharaan (§3.9)
 
@@ -106,11 +109,11 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - **BR-38** — Nomor PO **reset tiap awal tahun**, dibedakan Rutin(R) dan Insidental(I).
 - **BR-39/40** — Vendor **tidak** punya akun login. Akses hanya via token sesi kerja. Sesi kerja **hanya dapat dibuka Inventaris**.
 - **BR-41** — Satu SPK = satu sesi kerja. Dipakai beberapa hari berturut scope sama → tetap **satu** sesi kerja panjang.
-- **BR-153** _(baru v9.1)_ — Sesi kerja ditutup manual Inventaris. Jaring pengaman: tidak ada aktivitas 30 hari berturut → otomatis ditutup sistem, token dinonaktifkan.
+- **BR-153** _(baru v9.1; batas waktu diubah 16 Sep 2026)_ — Sesi kerja ditutup manual Inventaris. Jaring pengaman: tidak ada aktivitas **60 hari** berturut → otomatis ditutup sistem, token dinonaktifkan.
 - **BR-42** — SPK diterbitkan **VENDOR**, sistem hanya catat nomornya.
 - **BR-43** — Vendor hanya dapat **MENGUSULKAN** perubahan status aset, hanya aset sedang dikerjakan pada sesi tsb. Berubah setelah disetujui Inventaris.
 - **BR-44** — Aset yang tidak sedang dalam pemeliharaan dapat diubah statusnya **langsung** oleh petugas Paroki.
-- **BR-45** — Usulan vendor ditolak tetap di Daftar Tindak Lanjut sampai ada tindakan nyata.
+- **BR-45** _(diubah 16 Sep 2026)_ — Usulan vendor ditolak **menerbitkan baris** Daftar Tindak Lanjut dan tetap di sana sampai ada tindakan nyata.
 - **BR-46** — Crosscheck: aset yang discan terdaftar di PO, seluruh aset PO ditangani, tiap aset punya data+foto sebelum/sesudah. **Tidak** validasi nominal.
 - **BR-47** — Vendor selesai sebagian → PO **tetap terbuka**, lanjut sesi kerja berikutnya.
 - **BR-48** — Draft Konfirmasi Penyelesaian: **3 penandatangan** — Vendor, petugas M&E yang mengerjakan (cukup tertulis nama), Sie Sarpras.
@@ -120,3 +123,16 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - **BR-52** — PO hanya memuat **aset**, tidak memuat Karakteristik Ruangan. Perbaikan Item Anak Tipe B dicantumkan via aset induk (BR-70).
 - **BR-168** _(baru v9.3)_ — Jadwal Pemeliharaan Aset = konsep **terpisah** dari Item Anak Tipe A. Interval disimpan di tingkat **aset**, bukan master kategori. Sumber rekomendasi PO Jalur A, pengingat dashboard, laporan jadwal bulanan. Item Anak Tipe A tetap tangani kewajiban/dokumen (STNK, KIR, oli) via mekanismenya sendiri — keduanya **tidak saling menggantikan**.
 - **BR-169** _(baru v9.4)_ — Interval Jadwal Pemeliharaan Aset **memakai ulang pola** Item Anak Tipe A (BR-35): dua basis (Tenggat/Tanggal) + tipe interval yang sama. Menghindari dua mesin penanggalan berbeda. Yang dipakai ulang adalah **polanya**, bukan entitasnya — jadwal tetap melekat aset (DD-47), Item Anak Tipe A tetap catatan tersendiri.
+
+## Perubahan dari MRD v9.5
+
+Dicatat 16 September 2026. Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
+
+| No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
+| --- | --- | --- | --- | --- |
+| 1 | FR-14 dan BR-153 (penutupan otomatis sesi kerja vendor) | "sesi yang tidak ada aktivitas selama 30 hari berturut-turut otomatis ditutup sistem, token dinonaktifkan" | 60 hari; umur sesi dan peringatan menjelang batas tampil di layar pengelolaan sesi; pesan Portal Vendor dibedakan menurut penutupnya | H-36 (batas 60 hari), menjawab temuan U-50 |
+| 2 | FR-15 dan BR-45 (usulan ditolak) | FR-15 butir 3 hanya memasukkan usulan **disetujui** ke Daftar Tindak Lanjut, sementara butir 4 dan BR-45 menyatakan usulan **ditolak** "tetap" di daftar. MRD bertentangan dengan dirinya sendiri | Usulan ditolak juga menerbitkan baris Daftar Tindak Lanjut | H-37 (usulan ditolak menerbitkan baris), menjawab temuan U-52 |
+| 3 | FR-13 (status pembayaran) | "sistem melacak status pembayaran", tanpa daftar nilainya | Belum Dibayar · Dibayar Sebagian · Lunas; dicatat Admin, Inventaris, atau Bendahara | H-38 (tiga status pembayaran), menjawab temuan U-53; H-39 (pemegang wewenang catat pembayaran), menjawab temuan U-85 |
+| 4 | FR-15 (notifikasi usulan) | MRD tidak mewajibkan notifikasi usulan; UI Blueprint menambahkannya sebagai kelompok notifikasi | Usulan menunggu hanya tampil di dashboard, tanpa notifikasi | H-41 (kelompok notifikasi usulan dicabut), menjawab temuan U-82 |
+| 5 | FR-12 Jalur A (aset terlewat jadwal) | "Aset terlewat jadwal memunculkan pengingat terpisah" | Pengingatnya di dashboard, bukan notifikasi | H-41 (pengingat jadwal cukup di dashboard), menjawab temuan U-82 |
+| 6 | FR-14 (Draft Konfirmasi) | Tidak ada baris wewenang untuk menerbitkan Draft Konfirmasi dari crosscheck maupun mengunggah versi ber-TTD | Keduanya Admin dan Inventaris | H-39 (pemegang wewenang lima tindakan), menjawab temuan U-85 |

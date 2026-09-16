@@ -143,6 +143,7 @@ erDiagram
 | FR-21 — hapus pengguna tidak tersedia   | Tidak ada endpoint destroy; `deleted_at` hanya untuk keadaan luar biasa                                                                            |
 | ADR-0003 — riwayat role                 | `user_tenant_role_events` append-only; re-grant mengaktifkan kembali baris `user_tenant_roles` yang sama, sehingga riwayat harus di tabel terpisah |
 | ADR-0003 — ability domain, bukan screen | `permissions.code` berisi kapabilitas (`asset.view`), **bukan** ID screen (`SCR-C01`)                                                              |
+| Kapabilitas lihat per modul _(baru 16 Sep 2026)_         | Lima belas baris `*.view` di `permissions` menjadi sumber nilai baca-saja dan tersembunyi di menu (PRD-10 § Kapabilitas Lihat per Modul)            |
 
 ---
 
@@ -173,7 +174,7 @@ erDiagram
 | `master_statuses`                   | Bersama                    | `name`, **`dihitung_aset_aktif`**, **`wajib_diaudit`**, **`mengunci_transaksi`** (3× NOT NULL), `is_system`                                                                                                  | BR-164, BR-165, DD-46               |
 | `mitra`                             | Bersama                    | `name`, `role_flag` (supplier\|vendor\|keduanya), `work_category`, `bank_account`, `pic_*`, `address`                                                                                                        | DD-20, BR-127, BR-152               |
 | `donors`                            | Bersama                    | `name`, `phone` null, `address` null                                                                                                                                                                         | DD-21, BR-129                       |
-| `notification_settings`             | Bersama                    | `channel`, `config` JSON, `recipients`                                                                                                                                                                       | NFR-10, DD-43                       |
+| `notification_settings` _(diubah 16 Sep 2026)_         | **Bertenant**              | `tenant_id`, jenis notifikasi, `recipients` (utama, tembusan, pengingat). Konfigurasi kanal/provider (`channel`, `config`) dipisah dan tetap terpusat; bentuknya diputuskan Fase 10 | NFR-10, DD-43, PRD-10 |
 | `master_items`                      | **Bertenant**              | `tenant_id`, `master_category_id` (L2), `name`                                                                                                                                                               | BR-10, L3                           |
 | `locations`                         | **Bertenant**              | `tenant_id`, `parent_id` (self), `level` (utama\|ruangan), `code`, `room_number`, `photo_path`, `qr_url`                                                                                                     | FR-03, BR-162                       |
 | `location_characteristics`          | **Bertenant**              | `location_id`, `name`, `quantity`, `unit`, `notes`                                                                                                                                                           | BR-15, DD-09                        |
@@ -355,6 +356,8 @@ erDiagram
 | `central_write_logs` (Jejak Penulisan)      | **Bersama** | `tenant_id` asal, `actor_id`, `table_name`, `record_id`, `written_at`                                                                                                                                                                                                                | **DD-52**, BR-180 |
 
 > Kedua tabel ini lahir dari asumsi multi-database. Di bawah ADR-0001 dasarnya berubah — lihat Isu **D-04** dan **D-05**.
+>
+> **Penulis tabel bersama** _(baru 16 Sep 2026)_: seluruh tabel bersama hanya ditulis Admin (pembatasan per tabel tetap berlaku, contoh Mitra). Pelaku, tenant asal, dan waktu tiap penulisan tampil di riwayat tabelnya. Lihat `docs/architecture/overview.md` § Data Ownership.
 
 ---
 
@@ -415,6 +418,8 @@ Tepat 7 baris seed. Penambahan role di luar lingkup sistem (FR-21 Batasan).
 
 ~30 baris untuk mulai. **Bukan ratusan, dan bukan ID screen** (ADR-0003).
 
+_(baru 16 Sep 2026)_ Target setelah matriks PRD-10 diperluas: **57 baris** — 36 kapabilitas tindakan asal, 6 kapabilitas tindakan baru, dan 15 kapabilitas lihat per modul. Seed-nya dikerjakan terpisah dari perubahan dokumen ini.
+
 ### 6.5 `role_permissions`
 
 | Kolom           | Tipe     | Ketentuan                             |
@@ -455,7 +460,27 @@ Constraint `UNIQUE(user_id, tenant_id)` adalah wujud ADR-0002 di database. Ia ya
 | `note`       | VARCHAR(255) |                                                      |
 | `created_at` | TIMESTAMP    | **Tanpa `updated_at`** — append-only                 |
 
-Tanpa tabel ini, pemberian ulang role akan mengaktifkan kembali baris `user_tenant_roles` yang sama dan riwayat lama hilang — padahal SCR-M04 membutuhkannya (ADR-0003).
+Tanpa tabel ini, pemberian ulang role akan mengaktifkan kembali baris `user_tenant_roles` yang sama dan riwayat lama hilang — padahal layar **Detail Pengguna** (dibuka dari Daftar Pengguna) membutuhkannya (ADR-0003, klarifikasi 16 September 2026). _(diubah 16 Sep 2026)_
+
+Label peristiwa di antarmuka: `granted` = diberikan, `revoked` = dicabut, `reactivated` = diaktifkan kembali, `role_changed` = diganti. `role_changed` ditulis oleh tindakan Ganti Role (PRD-10).
+
+`tenant_id` di tabel ini adalah **lingkup peristiwa**, bukan penanda kepemilikan data: tabel ini tidak memakai scope tenant aktif, sama seperti `user_tenant_roles`.
+
+### 6.9 `user_identity_events` _(baru 16 Sep 2026)_
+
+Riwayat perubahan nama dan email akun (PRD-10 § Identitas Akun Sendiri). Hanya-tambah. **Dokumen saja** — migrasinya milik checkpoint 2.8 Profil/Kata Sandi/403/404, bukan sesi perbaikan dokumen.
+
+| Kolom        | Tipe         | Ketentuan                                         |
+| ------------ | ------------ | ------------------------------------------------- |
+| `id`         | CHAR(36)     | PK                                                |
+| `user_id`    | CHAR(36)     | FK → `users` — akun yang berubah                  |
+| `field`      | ENUM         | `name`, `email`                                   |
+| `old_value`  | VARCHAR(191) |                                                   |
+| `new_value`  | VARCHAR(191) |                                                   |
+| `actor_id`   | CHAR(36)     | FK → `users` — pelaku (pemilik akun atau Admin)   |
+| `created_at` | TIMESTAMP    | **Tanpa `updated_at`** — append-only              |
+
+Tanpa `tenant_id`: akun tidak bertenant, dan perubahan identitas berlaku di seluruh tenant. Dibaca layar Detail Pengguna bersama `user_tenant_role_events`.
 
 ### 6.8 Yang TIDAK dibuat di Phase 2
 
