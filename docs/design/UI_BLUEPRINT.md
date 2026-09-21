@@ -1526,11 +1526,25 @@ Ditulis ulang untuk Figma; sasaran Google Stitch di v1.1 sudah tidak dipakai _(v
 
 Grup lain menyusul di luar sepuluh sesi audit, mengikuti urutan fase `docs/ROADMAP.md`.
 
+### Susunan berkas dan halaman _(v2.0, ditetapkan 21 September 2026)_
+
+**Satu berkas desain untuk seluruh sistem, tiga halaman:**
+
+| Halaman | Isi |
+|---|---|
+| 1 | Design system dan lima komponen bersama (ST-04) |
+| 2 | Dua kerangka aplikasi beserta Grup A, B, dan M — jatah sesi 9 dan 10 |
+| 3 | Grup layar lain, menyusul di luar sepuluh sesi audit |
+
+Pengelompokan per grup layar dilakukan **di dalam halaman**: frame satu grup berjajar pada satu baris, diberi judul teks di kiri barisnya. Bukan satu halaman per grup.
+
+Dasarnya batas paket Figma yang dipakai proyek: jumlah halaman per berkas dibatasi dan penerbitan pustaka komponen lintas berkas tidak tersedia, sementara jumlah frame di dalam satu berkas tidak dibatasi. Menaruh komponen bersama dan layar di satu berkas membuat komponen langsung terpakai tanpa pustaka lintas berkas. Keputusan pemilik proyek 21 September 2026.
+
 ## 11.2 Saran pemakaian
 
 | No | Saran | Alasan |
 |---|---|---|
-| ST-01 | Pakai ID `SCR-xNN` sebagai nama frame, dan satu halaman Figma per grup layar (A, B, C, …) | Menjaga jejak ke §7–§10 saat desain berkembang |
+| ST-01 | Pakai ID `SCR-xNN` beserta nama layarnya sebagai nama frame, misalnya `SCR-C03 Detail Aset`. Kelompokkan frame per grup layar dengan baris berjudul di dalam halaman, mengikuti susunan berkas §11.1 _(diubah 21 September 2026)_ | Menjaga jejak ke §7–§10 saat desain berkembang, dan membuat pencarian di panel layer langsung menemukan layarnya |
 | ST-02 | Kerjakan Grup A, B, dan M lebih dulu, sesuai §11.1 | Ketiganya fase pengembangan yang sedang berjalan; Grup A dan B menentukan kerangka aplikasi yang dipakai ulang seluruh sistem |
 | ST-03 | Rancang SCR-I05 dan Grup H sebagai mobile-first sungguhan, bukan hasil perkecilan | Keduanya layar dengan pengulangan tertinggi di lapangan (RP-01, RP-02) |
 | ST-04 | Buat lima komponen bersama lebih dulu: **Penanda Status** (Kanal 1, empat kelompok dari tiga penanda perilaku), **Penanda Kondisi Transaksi** (Kanal 2, empat kondisi daftar tertutup beserta variannya), **Pita Draft** (Kanal 3), **Indikator Tenant Aktif** (tiga tenant, keadaan dapat diklik dan tidak dapat diklik), **Kartu Hasil Scan** | Kelima komponen muncul di puluhan layar; membuatnya belakangan berarti mengulang pekerjaan. Isi Kanal 2 mengikuti PRD-02, bentuknya mengikuti `FOUNDATION.md` (§4.4) |
