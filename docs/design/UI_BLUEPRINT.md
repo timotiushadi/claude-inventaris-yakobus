@@ -608,31 +608,908 @@ Seluruh grup ini memakai pengecualian tertulis atas K-01 (§0.1) _(v2.0 — H-46
 
 # 6. User Flow Utama
 
-_Ditulis pada tahap 3 sesi 8._
+Empat belas alur berikut menentukan bentuk layar. **Setiap langkah di dalam sistem menyebut ID layar**; langkah yang terjadi di luar sistem (tanda tangan fisik, pengiriman tautan) ditandai "di luar sistem" _(v2.0 — U-90)_. §6 tidak mengklaim memuat setiap layar (keputusan G-7).
+
+## UF-01 — Masuk & Memilih Tenant _(v2.0 — G-1, U-04)_
+
+```
+SCR-A01 Login
+ ├─ lupa kata sandi → SCR-A08 → tautan email (di luar sistem) → SCR-A09 → SCR-A01
+ └─ berhasil → SCR-A02 Pemilihan Tenant   ← selalu, termasuk pengguna yang hanya punya satu tenant
+      ├─ tidak punya role di tenant mana pun → pesan hubungi Admin + Keluar
+      └─ pilih tenant → SCR-B01 Dashboard (tenant tersebut)
+
+Berpindah tenant di tengah sesi:
+Indikator tenant (bilah atas) → SCR-A03 → dialog konfirmasi → SCR-B01 Dashboard tenant baru
+```
+
+Aturan mengikat: tidak ada layar gabungan; setelah berpindah, seluruh data dan seluruh menu mengikuti tenant baru; draft aset tetap tersimpan (N-02).
+
+## UF-02 — Mencatat Aset Tunggal sampai Terbit QR
+
+```
+SCR-C01 → tombol Catat Aset Baru → SCR-C04
+ 1. Unggah invoice (opsional) → SCR-C07 OCR → SCR-C08 Pemilahan item
+      └─ OCR gagal → form kosong, isi manual
+ 2. Data barang  (Kategori → Sub-kategori → Jenis Barang; dialog Tambah Jenis Barang bila berwenang;
+                  tanggal perolehan lengkap; custom field muncul otomatis)
+ 3. Nilai        (harga + biaya lain-lain; umur ekonomis & kelompok pajak terisi otomatis)
+ 4. Foto         (mengikuti saklar Wajib Foto kategori)
+ 5. Tinjau
+      ├─ Simpan sebagai Draft → SCR-C02  (belum bernomor, belum ber-QR; muncul di SCR-B02 bila menggantung)
+      └─ Finalkan → SCR-C09 → nomor terbit + QR terbit + status awal "Baik"
+                        └─ SCR-C10 Cetak Stiker
+```
+
+## UF-03 — Input Massal
+
+```
+SCR-C05 → data induk sama seperti UF-02 → jumlah unit (maks. 100 per penyimpanan)
+ → tabel rincian per unit (nomor seri & ruangan boleh berbeda)
+ → pratinjau pembagian biaya lain-lain (sisa pembulatan dibebankan pada unit pertama)
+ → Finalkan → N nomor aset terbit sekaligus → SCR-C10
+```
+
+## UF-04 — Impor Excel (Admin)
+
+```
+SCR-C06
+ 1. Unduh templat → unggah berkas
+ 2. Pemetaan kolom
+ 3. Hasil validasi → baris lolos | baris gagal + alasan
+      └─ baris gagal TIDAK dipaksa masuk; dapat diunduh untuk diperbaiki
+ 4. Konfirmasi → baris lolos masuk; aset tanpa foto menyandang kondisi "Hasil Impor — Foto Belum Lengkap";
+                 tanggal perolehan boleh tahun saja
+```
+
+## UF-05 — Pemindahan Permanen
+
+```
+Titik masuk: menu Pemindahan  ATAU  SCR-C03 tombol Pindahkan  ATAU  SCR-D02 tombol Pindahkan Aset
+ → SCR-F02
+ 1. Pilih aset (scan QR / cari)
+ 2. Pilih ruangan tujuan  (ruangan nonaktif & dibuang tidak muncul)
+ 3. Pilih alasan dari master
+ 4. Pemeriksaan larangan
+      ├─ aset dalam PO aktif              → DITOLAK
+      └─ aset berpenanda mengunci_transaksi → DITOLAK (misalnya Dalam Proses Penghapusan)
+ 5. Periode audit sedang berjalan? → dialog konfirmasi di SCR-F02 → pemindahan diberi penanda
+ 6. Simpan → lokasi diperbarui · riwayat tercatat di SCR-F01 · Item Anak Tipe B ikut pindah · divisi tetap
+
+Koreksi: SCR-F01 tombol Koreksi pada baris → SCR-F09 → baris pembatalan terbit
+```
+
+## UF-06 — Peminjaman & Pengembalian _(v2.0 — H-31, U-43)_
+
+```
+SCR-C03 tombol Pinjamkan  →  SCR-F04
+ → pilih Peminjam dari master (termasuk "Internal — Tenant [Kode]" untuk pinjam antar tenant)
+ → tanggal rencana kembali
+ → aset menyandang kondisi "Sedang Dipinjamkan"; LOKASI TIDAK BERUBAH
+ → bila peminjam Internal: catatan Buku Perpindahan jenis Pinjam terbit (SCR-F11); konfirmasi ke tenant tujuan di luar sistem
+ → lewat tenggat: notifikasi (SCR-N03) + tampil terlambat di SCR-F05 (varian terlambat)
+
+SCR-F05 tombol Catat Pengembalian → SCR-F06 → catatan peminjaman ditutup
+ └─ pinjam antar tenant: catatan Buku berlanjut Dikembalikan → Selesai
+```
+
+## UF-07 — Hibah Antar Tenant _(v2.0 — H-30, H-33, U-90)_
+
+```
+Tenant asal:
+SCR-F08
+ 1. Pilih aset (penanda mengunci_transaksi tidak menghalangi)
+ 2. Pilih tenant tujuan
+ 3. Tinjau akibat
+ 4. Terbitkan BA Hibah draft → aset menyandang kondisi "Dalam Proses Hibah Antar Tenant";
+    catatan Buku Perpindahan: Diajukan
+ → SCR-F12 Cetak BA → TTD fisik Inventaris & Sarpras tenant asal + Romo (di luar sistem) → scan
+ → SCR-F12 Unggah BA final → catatan Buku: Ditutup di Asal
+
+Tenant tujuan:
+SCR-F13 Terima Hibah → pilih catatan → SCR-C04 (data hibah terisi; lengkapi lokasi, divisi, field lain)
+ → SCR-C09 Finalkan → nomor baru terbit, tertaut ke nomor lama
+ → catatan Buku: Terbit di Tujuan → Selesai; aset asal berstatus "Dihibahkan"
+ → riwayat lama tetap di tenant asal
+
+Gagal atau belum difinalkan → catatan Tertahan, tampil di SCR-F11 dan SCR-B01 kedua tenant (tiap tenant sisinya sendiri)
+```
+
+## UF-08 — Pemeliharaan Rutin dengan Vendor (Jalur A) _(v2.0 — H-35, U-47)_
+
+```
+SCR-G01 Rekomendasi → pilih aset → SCR-G04 Buat PO Rutin  (status: Draft)
+ → SCR-G07 Cetak PO → TTD fisik Sarpras & Romo (di luar sistem) → scan
+ → SCR-G08 Unggah → status: Terbit
+ → SCR-G09 Buka Sesi Kerja (catat nomor SPK) → token terbit → tautan dikirim ke vendor (di luar sistem)
+ → [Portal Vendor: UF-09] → vendor memulai sesi pertama → status otomatis: Dalam Pengerjaan (tampil di SCR-G06)
+ → SCR-G14 Crosscheck
+      ├─ jumlah belum sesuai → penyelesaian sebagian, PO tetap terbuka → sesi kerja berikutnya (SCR-G09)
+      └─ jumlah sesuai & lolos → status otomatis: Selesai
+ → SCR-G14 Terbitkan Draft Konfirmasi → SCR-G12 → cetak → TTD Vendor, M&E, Sarpras (di luar sistem) → scan
+ → SCR-G12 Unggah → status: Ditutup
+ → SCR-G13 Catat Pembayaran (Belum Dibayar → Dibayar Sebagian → Lunas)
+
+Pembatalan: SCR-G06 tombol Batalkan PO → SCR-G15 (alasan wajib) → status: Dibatalkan
+Sesi tanpa aktivitas 60 hari → ditutup otomatis, token nonaktif (SCR-G09 mencatat penutupnya)
+```
+
+## UF-09 — Sesi Kerja Vendor (Portal Vendor)
+
+```
+Tautan + token → SCR-H01 → SCR-H02 Ringkasan PO
+ → SCR-H03 Scan QR aset  (aset di luar PO ditolak; kode yang bukan nomor aset ditolak)
+ → SCR-H04 Mulai Pengerjaan → jam mulai tercatat → isi data → foto SEBELUM → foto SESUDAH
+      → aset tak dapat diperbaiki: centang + catatan URGENT
+      → Selesai → jam selesai tercatat
+ → SCR-H05 Usulkan perubahan status aset induk (opsional; Item Anak tidak tersedia)
+ → SCR-H06 Kirim → crosscheck
+ → SCR-H07 Sesi Berakhir (ditutup petugas · ditutup otomatis · token tidak berlaku)
+```
+
+## UF-10 — Usulan Status Vendor → Tindak Lanjut _(v2.0 — H-37, U-52)_
+
+```
+SCR-G10 Usulan Status Vendor  (hanya Inventaris)
+ ├─ Setujui → status aset berubah     → baris terbit di SCR-G11 (asal: disetujui)
+ └─ Tolak   → status aset TIDAK berubah → baris terbit di SCR-G11 (asal: ditolak)
+
+SCR-G11 → tindakan nyata: Penghapusan (UF-12, SCR-J01) / Pemindahan (UF-05, SCR-F02) / Penggantian (SCR-J05)
+ → Tutup dengan catatan wajib
+```
+
+## UF-11 — Stock Opname Satu Periode _(v2.0 — D-7, U-56, U-57, U-59)_
+
+```
+SCR-I01 → SCR-I02 Buka Periode (Admin/Inventaris) → pilih ruangan wajib
+ → SCR-I04 → SCR-I05 Sesi Audit Ruangan (Auditor, Admin, Inventaris)
+      ├─ scan aset cocok                          → tidak menghasilkan temuan
+      ├─ scan aset milik ruangan lain             → SCR-I15 → temuan (lokasi TIDAK diubah)
+      ├─ aset tidak ditemukan                     → SCR-I09 penandaan MANUAL → temuan
+      ├─ kondisi berbeda                          → temuan dicatat DULU; tombol Ubah Status di SCR-I05 terbuka setelahnya
+      ├─ SCR-I06 selisih komponen Tipe B          → temuan
+      ├─ SCR-I07 kewajiban Tipe A menyimpang      → temuan
+      ├─ SCR-I08 karakteristik ruangan tidak sesuai → temuan (auditor tidak mengubah data)
+      └─ barang fisik tidak terdaftar             → SCR-I16 → temuan (tidak langsung didaftarkan sebagai aset)
+    Pengecualian dari kewajiban scan: aset berstatus keluar; aset dalam PO aktif (keberadaannya tetap ditampilkan)
+    Aset sedang dipinjamkan: BUKAN pengecualian — tampil di daftar utama dan WAJIB ditandai auditor
+    Temuan bertentangan atas satu aset → digabung otomatis menjadi satu baris di SCR-I11
+ → SCR-I10 Tutup Sesi (manual; boleh digantung dan dilanjutkan dari SCR-B02)
+ → SCR-I11/I12 Inventaris menindak & menutup temuan
+ → SCR-I13 Tutup Periode  (terkunci sampai seluruh prasyarat terpenuhi)
+ → SCR-I14 BA Rekap → cetak → TTD Auditor, Inventaris, Romo (di luar sistem) → scan → unggah
+```
+
+## UF-12 — Penghapusan Aset
+
+```
+SCR-C03 tombol Hapus  ATAU  SCR-G11 tindakan Penghapusan
+ → SCR-J01 Catat Penghapusan → status "Dalam Proses Penghapusan"
+      (aset TETAP disusutkan; aset TIDAK dapat dipindahkan; penanda mengunci_transaksi tidak menghalangi pencatatan)
+ → SCR-J02 → SCR-J03 Cetak BA draft → status BA: Dicetak
+ → TTD Pelaksana, Inventaris, Sarpras, Romo (di luar sistem) → scan
+ → SCR-J04 Unggah BA final → status "Dihapus" → terbit baris penghentian penyusutan: sisa nilai buku, tanggal, nomor BA
+```
+
+## UF-13 — Scan QR di Lapangan _(v2.0 — H-26, U-33)_
+
+```
+Tombol SCAN (menu bawah ponsel) → pemindai
+ ├─ kode berpola NOMOR ASET  → SCR-D01 kartu aset + aksi kontekstual
+ ├─ kode berpola URL RUANGAN → periksa login → periksa tenant → SCR-D02 Halaman QR Ruangan
+ │                               → Tambah Aset / Pindahkan Aset / Mulai Audit (ditekan sengaja)
+ └─ kode lain                → pesan "kode tidak dikenali" di pemindai
+
+Komputer tanpa kamera: menu Scan → SCR-D01 → ketik nomor aset
+```
+
+## UF-14 — Membuat Pengguna & Memberi Akses _(v2.0 — H-43, H-45, H-46)_
+
+```
+SCR-M01 → SCR-M02 buat akun (nama, email, aktif) → akun belum punya akses ke tenant mana pun
+ → SCR-M03 tambah baris pengguna–tenant–role
+      (hanya tenant tempat Admin memegang role Admin; satu baris per tenant;
+       pengguna yang sudah punya role di tenant itu → galat, arahkan ke Ganti Role)
+ → pengguna login → SCR-A02 melihat hanya tenant yang punya baris role
+
+Riwayat & perubahan: SCR-M01 klik baris → SCR-M05 Detail Pengguna
+ → Ganti Role (dialog per baris) → riwayat mencatat "diganti"
+
+Pencabutan: SCR-M04
+ → cabut satu role (tenant lain tidak terpengaruh)            → riwayat "dicabut"
+ → nonaktifkan akun (seluruh akses hilang, akun tidak dihapus) → hanya bila Admin di seluruh tenant pengguna
+ → aktifkan kembali                                          → riwayat "diaktifkan kembali"
+```
 
 ---
 
 # 7. Role → Screen Access Mapping
 
-_Ditulis pada tahap 3 sesi 8._
+Tabel ini **dibangkitkan dari PRD-10**: matriks kewenangan (tindakan) dan tabel Kapabilitas Lihat per Modul _(v2.0 — G-9, U-89)_. Setiap perubahan PRD-10 berarti tabel ini dibangkitkan ulang, bukan disunting tangan. Seluruh baris berlaku dalam lingkup satu tenant aktif; pengecualian hanya yang tertulis di §0.1. Grup H tidak tercantum (AC-01).
+
+**Cara membaca** _(v2.0 — D-8, U-58)_:
+
+| Nilai | Arti | Kapan diberikan |
+|---|---|---|
+| ✓ | Layar dirender. Tombol di dalamnya disaring per kapabilitas tindakan; tombol yang terhalang aturan bisnis tampil nonaktif beserta alasannya (S-01) | Role memegang minimal satu kapabilitas tindakan yang dilayani layar itu |
+| L | Layar dirender tanpa tombol yang mengubah data | Role memegang kapabilitas lihat modulnya, atau wewenang tanda tangan fisik atas dokumen yang ditampilkan layar itu (AC-02) |
+| — | Layar dan menunya tidak dirender; akses langsung lewat URL berakhir di SCR-A06 | Selain kedua keadaan di atas |
+
+Tombol Cetak dan Unduh tidak membuat sebuah nilai menjadi ✓: keduanya tersedia bagi setiap role yang dapat melihat layar, karena baris "Export Laporan" berlaku bagi ketujuh role. Layar akses dasar (Grup A dan Pusat Notifikasi) berlaku bagi setiap pengguna yang masuk.
+
+Tanda **†** menandai nilai yang menunggu penambahan di PRD-10 (AC-08).
+| ID | Layar | Admin | Inventaris | Sarpras | Bendahara | Sekretariat | Romo | Auditor |
+|---|---|---|---|---|---|---|---|---|
+| SCR-A01 | Login | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A02 | Pemilihan Tenant | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A03 | Tenant Switcher | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A04 | Profil Pengguna | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A05 | Ubah Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A06 | Tanpa Wewenang (403) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A07 | Tidak Ditemukan (404) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A08 | Lupa Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A09 | Atur Ulang Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-A10 | Konfirmasi Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-B01 | Dashboard Tenant Aktif | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-B02 | Tugas Saya | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| SCR-C01 | Daftar Aset | ✓ | ✓ | ✓ | L | L | L | L |
+| SCR-C02 | Daftar Draft Aset | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C03 | Detail Aset | ✓ | ✓ | ✓ | L | L | L | L |
+| SCR-C04 | Catat Aset — Input Tunggal | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C05 | Catat Aset — Input Massal | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C06 | Impor Excel | ✓ | — | — | — | — | — | — |
+| SCR-C07 | Unggah Invoice & Hasil OCR | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C08 | Pemilahan Item Invoice | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C09 | Konfirmasi Finalisasi | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C10 | Cetak Stiker QR | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C11 | Edit Aset | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-C12 | Item Anak Tipe A | ✓ | ✓ | ✓ | L | L | L | L |
+| SCR-C13 | Item Anak Tipe B | ✓ | ✓ | ✓ | L | L | L | L |
+| SCR-C14 | Riwayat Status Aset | L | L | L | L | L | L | L |
+| SCR-C15 | Jadwal Pemeliharaan Aset | ✓ | ✓ | ✓ | L | L | L | — |
+| SCR-C16 | Ubah Status Aset (di luar audit) | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-D01 | Pemindai QR Aset | ✓ | ✓ | ✓ | — | — | — | ✓ |
+| SCR-D02 | Halaman QR Ruangan | ✓ | ✓ | ✓ | L | L | L | ✓ |
+| SCR-E01 | Daftar Lokasi Utama | L | L | L | L | L | L | L |
+| SCR-E02 | Daftar Ruangan | ✓ | L | L | L | L | L | L |
+| SCR-E03 | Detail Ruangan | ✓ | ✓ | ✓ | L | L | L | ✓ |
+| SCR-E04 | Form Ruangan | ✓ | — | — | — | — | — | — |
+| SCR-E05 | Kelola Karakteristik Ruangan | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-E06 | Riwayat Perubahan Ruangan | L | L | L | L | L | L | L |
+| SCR-E07 | QR Ruangan | L | L | L | L | L | L | L |
+| SCR-F01 | Riwayat Pemindahan | ✓ | ✓ | ✓ | L | L | L | L |
+| SCR-F02 | Pemindahan Permanen | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-F03 | Pemindahan Massal | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-F04 | Catat Peminjaman | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-F05 | Daftar Peminjaman Aktif | ✓ | ✓ | ✓ | L | L | L | L |
+| SCR-F06 | Catat Pengembalian | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-F08 | Hibah Antar Tenant | ✓ | ✓ | — | — | — | — | — |
+| SCR-F09 | Koreksi Pemindahan | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-F11 | Buku Perpindahan Antar Tenant † | L | L | L | L | L | L | L |
+| SCR-F12 | Cetak & Unggah BA Hibah | ✓ | ✓ | L | — | — | L | — |
+| SCR-F13 | Terima Hibah | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-G01 | Rekomendasi Pemeliharaan Rutin | ✓ | ✓ | ✓ | L | L | L | — |
+| SCR-G02 | Catat Pemeliharaan Tanpa Vendor | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-G03 | Daftar PO | ✓ | ✓ | ✓ | L | L | L | — |
+| SCR-G04 | Buat PO Rutin | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-G05 | Buat PO Insidental | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-G06 | Detail PO † | ✓ | ✓ | ✓ | L | L | L | — |
+| SCR-G07 | Cetak Purchase Order | ✓ | ✓ | ✓ | L | L | L | — |
+| SCR-G08 | Unggah PO ber-TTD | ✓ | ✓ | — | — | — | — | — |
+| SCR-G09 | Kelola Sesi Kerja Vendor | — | ✓ | — | — | — | — | — |
+| SCR-G10 | Usulan Status Vendor | — | ✓ | — | — | — | — | — |
+| SCR-G11 | Daftar Tindak Lanjut | — | ✓ | — | — | — | — | — |
+| SCR-G12 | Draft Konfirmasi Pemeliharaan | ✓ | ✓ | L | L | L | L | — |
+| SCR-G13 | Pembayaran & Invoice PO | ✓ | ✓ | L | ✓ | L | — | — |
+| SCR-G14 | Hasil Crosscheck Sesi Vendor | ✓ | ✓ | L | — | — | — | — |
+| SCR-G15 | Konfirmasi Batalkan PO † | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-I01 | Daftar Periode Stock Opname | ✓ | ✓ | L | L | L | L | L |
+| SCR-I02 | Buka Periode Stock Opname | ✓ | ✓ | — | — | — | — | — |
+| SCR-I03 | Detail & Progres Periode | ✓ | ✓ | L | L | L | L | L |
+| SCR-I04 | Daftar Sesi Audit Ruangan | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I05 | Sesi Audit Ruangan | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I06 | Verifikasi Item Anak Tipe B | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I07 | Verifikasi Item Anak Tipe A | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I08 | Verifikasi Karakteristik Ruangan | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I09 | Tandai Aset Tidak Ditemukan | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I10 | Tutup Sesi Ruangan | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I11 | Daftar Temuan Audit | L | ✓ | L | L | L | L | L |
+| SCR-I12 | Detail & Tindak Temuan | L | ✓ | — | — | — | — | L |
+| SCR-I13 | Tutup Periode Stock Opname | ✓ | ✓ | — | — | — | — | — |
+| SCR-I14 | BA Rekap Audit | ✓ | ✓ | L | L | L | L | L |
+| SCR-I15 | Aset Ditemukan di Ruangan Lain | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-I16 | Barang Tak Terdaftar | ✓ | ✓ | — | — | — | — | ✓ |
+| SCR-J01 | Catat Penghapusan | ✓ | ✓ | — | — | — | — | — |
+| SCR-J02 | Daftar Proses Penghapusan | ✓ | ✓ | L | L | L | L | — |
+| SCR-J03 | Cetak BA Penghapusan † | ✓ | ✓ | L | L | L | L | — |
+| SCR-J04 | Unggah BA Final | ✓ | ✓ | — | — | — | — | — |
+| SCR-J05 | Penggantian Aset | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-J06 | Pelepasan Komponen Tipe B | ✓ | ✓ | ✓ | — | — | — | — |
+| SCR-K01 | Ringkasan Penyusutan | L | L | L | L | L | L | — |
+| SCR-K02 | Riwayat Penyusutan Aset | L | L | L | L | L | L | — |
+| SCR-K03 | Eksekusi Penyusutan Tahunan | ✓ | — | — | ✓ | — | — | — |
+| SCR-K04 | Penerapan Ulang Klasifikasi Finansial | ✓ | — | — | — | — | — | — |
+| SCR-L01 | Master Kategori (Pohon 3 Level) | ✓ | ✓ | L | L | L | L | L |
+| SCR-L02 | Form Kategori Induk | ✓ | — | — | — | — | — | — |
+| SCR-L03 | Form Sub-kategori | ✓ | — | — | — | — | — | — |
+| SCR-L04 | Form Jenis Barang | ✓ | ✓ | — | — | — | — | — |
+| SCR-L05 | Custom Field per Kategori | ✓ | — | — | — | — | — | — |
+| SCR-L06 | Master Satuan Hitung | ✓ | — | — | — | — | — | — |
+| SCR-L07 | Master Status Aset | ✓ | L | L | — | — | — | L |
+| SCR-L08 | Master Alasan Pemindahan | ✓ | — | — | — | — | — | — |
+| SCR-L09 | Master Mitra | ✓ (Admin tenant SY) · L (Admin JP/AG) | L | L | L | — | — | — |
+| SCR-L10 | Master Donatur | ✓ | L | L | L | — | — | — |
+| SCR-L11 | Master Peminjam | ✓ | L | L | — | — | — | — |
+| SCR-L12 | Referensi Kelompok Pajak | ✓ | L | L | L | — | — | — |
+| SCR-L13 | Master Kata Kunci Barang Habis Pakai | ✓ | — | — | — | — | — | — |
+| SCR-L14 | Master Divisi Pengelola | ✓ | — | — | — | — | — | — |
+| SCR-L15 | Master Lokasi Utama | ✓ | — | — | — | — | — | — |
+| SCR-M01 | Daftar Pengguna | ✓ | — | — | — | — | — | — |
+| SCR-M02 | Form Pengguna | ✓ | — | — | — | — | — | — |
+| SCR-M03 | Pemberian Role per Tenant | ✓ | — | — | — | — | — | — |
+| SCR-M04 | Pencabutan Akses | ✓ | — | — | — | — | — | — |
+| SCR-M05 | Detail Pengguna | ✓ | — | — | — | — | — | — |
+| SCR-N01 | Pusat Laporan & Dokumen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-N02 | Penyusun Laporan | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-N03 | Pusat Notifikasi | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| SCR-N04 | Pengaturan Notifikasi | ✓ | — | — | — | — | — | — |
+
+## Catatan penting atas tabel akses
+
+| No | Catatan | Dasar |
+|---|---|---|
+| AC-01 | Grup H (Portal Vendor) tidak muncul pada tabel ini karena Vendor bukan role sistem dan tidak memiliki akun | FR-21 Batasan |
+| AC-02 | Baris "Tanda tangan …" pada matriks kewenangan adalah tanda tangan fisik, bukan aksi sistem. Tidak ada layar "tanda tangan"; baris itu membuka layar Cetak dokumen yang bersangkutan sebagai L | Section 1.5 Out of Scope; PRD-10 |
+| AC-03 | Penanda tangan (Romo, Sarpras, Auditor, Inventaris) melihat dokumen yang mereka tanda tangani sebagai L dan dapat mencetaknya. ✓ pada layar dokumen hanya untuk pemilik proses dan pengunggah dokumen final _(v2.0 — ditulis ulang; U-40, U-58)_ | PRD-10 matriks baris TTD dan Upload; Export Laporan seluruh role |
+| AC-04 | Auditor: ✓ pada layar sesi audit (SCR-I04 s/d SCR-I10, SCR-I15, SCR-I16), SCR-D01, SCR-D02, dan SCR-E03 (tombol Mulai Audit); L pada SCR-I01, SCR-I03, SCR-I11, SCR-I12, SCR-I14; — pada SCR-C11, SCR-E05, SCR-I02, SCR-I13. Tombol tutup temuan tidak dirender baginya _(v2.0 — ditulis ulang; D-8, U-58)_ | PRD-10 matriks dan catatan Auditor sejak v6.0 |
+| AC-05 | SCR-L09 Master Mitra hanya dapat dikelola Admin tenant SY. Admin tenant JP dan AG melihatnya sebagai L (baca saja) | BR-152 |
+| AC-06 | Penanda Review Kelompok Pajak pada SCR-L02/L03 dikelola Admin; Bendahara melihatnya melalui SCR-L12 dan SCR-K01 sebagai baca saja _(v2.0 — penanda kini tertulis di elemen kedua layar; D-10, U-62)_ | PRD-10 baris "Kelola master lain", DD-41 |
+| AC-07 | Nilai L tetap berarti layar dirender. Nilai — berarti layar dan menunya tidak dirender; akses langsung lewat URL berakhir di SCR-A06 | K-04 |
+| AC-08 | Nilai bertanda † menunggu penambahan di PRD-10 (keputusan pemilik proyek 17 September 2026): SCR-F11 memakai kapabilitas lihat Pemindahan; SCR-J03 memakai kapabilitas lihat Penghapusan; SCR-G15 dan tombol Batalkan PO di SCR-G06 memakai wewenang yang sama dengan Buat PO (Admin, Inventaris, Sarpras) dan memerlukan kapabilitas tindakan baru di seed _(v2.0)_ | Keputusan pemilik proyek 17 September 2026 |
+| AC-09 | SCR-B02 Tugas Saya tidak dirender bagi Bendahara, Sekretariat, dan Romo; slot keempat menu bawah ponsel ketiganya menuju SCR-N03 _(v2.0 — H-11, U-25)_ | PRD-10 § Kapabilitas Lihat per Modul |
+| AC-10 | Grup M memakai jangkauan Admin §0.1: ✓ berlaku pada tenant tempat Admin itu sendiri memegang role Admin _(v2.0 — H-46, U-75)_ | PRD-10 § Jangkauan Admin |
+| AC-11 | SCR-G09, SCR-G10, SCR-G11 tidak punya kapabilitas lihat; ketiganya dirender bagi pemegang kapabilitas tindakannya | PRD-10 § Kapabilitas Lihat per Modul, catatan |
 
 ---
 
 # 8. Responsive Priority per Screen
 
-_Ditulis pada tahap 3 sesi 8._
+Definisi yang dipakai:
+
+| Label | Arti | Konsekuensi Desain |
+|---|---|---|
+| Desktop-first | Dirancang untuk layar lebar dulu; versi ponsel cukup dapat dibaca | Tabel padat, form panjang, banyak kolom. Di ponsel boleh berbentuk daftar ringkas atau kartu |
+| Mobile-first | Dirancang untuk satu tangan di lapangan dulu | Tombol besar, satu tugas per layar, kamera sebagai warga kelas satu, tahan koneksi lemah |
+| Both | Dipakai serius di kedua perangkat | Dua tata letak yang sama matangnya, bukan satu yang diperkecil |
+
+Setiap layar punya tepat satu label. Daftar ditulis per ID, tanpa rujukan borongan _(v2.0)_.
+
+| Prioritas | Jumlah | Layar | Alasan |
+|---|---:|---|---|
+| Mobile-first | 22 | SCR-D01, SCR-D02, SCR-F02, SCR-F03, SCR-F04, SCR-F06, SCR-H01, SCR-H02, SCR-H03, SCR-H04, SCR-H05, SCR-H06, SCR-H07, SCR-I04, SCR-I05, SCR-I06, SCR-I07, SCR-I08, SCR-I09, SCR-I10, SCR-I15, SCR-I16 | Dikerjakan sambil berdiri di ruangan atau di depan barang |
+| Both | 27 | SCR-A01, SCR-A02, SCR-A03, SCR-A08, SCR-A09, SCR-B01, SCR-B02, SCR-C01, SCR-C03, SCR-C04, SCR-C12, SCR-C13, SCR-C16, SCR-E02, SCR-E03, SCR-E05, SCR-F05, SCR-G01, SCR-G02, SCR-G11, SCR-I01, SCR-I03, SCR-I11, SCR-I12, SCR-J01, SCR-J06, SCR-N03 | Dipakai di kantor maupun di lapangan; Inventaris berpindah perangkat dalam satu hari kerja. Tautan atur ulang kata sandi sering dibuka dari ponsel |
+| Desktop-first | 71 | SCR-A04, SCR-A05, SCR-A06, SCR-A07, SCR-A10, SCR-C02, SCR-C05, SCR-C06, SCR-C07, SCR-C08, SCR-C09, SCR-C10, SCR-C11, SCR-C14, SCR-C15, SCR-E01, SCR-E04, SCR-E06, SCR-E07, SCR-F01, SCR-F08, SCR-F09, SCR-F11, SCR-F12, SCR-F13, SCR-G03, SCR-G04, SCR-G05, SCR-G06, SCR-G07, SCR-G08, SCR-G09, SCR-G10, SCR-G12, SCR-G13, SCR-G14, SCR-G15, SCR-I02, SCR-I13, SCR-I14, SCR-J02, SCR-J03, SCR-J04, SCR-J05, SCR-K01, SCR-K02, SCR-K03, SCR-K04, SCR-L01, SCR-L02, SCR-L03, SCR-L04, SCR-L05, SCR-L06, SCR-L07, SCR-L08, SCR-L09, SCR-L10, SCR-L11, SCR-L12, SCR-L13, SCR-L14, SCR-L15, SCR-M01, SCR-M02, SCR-M03, SCR-M04, SCR-M05, SCR-N01, SCR-N02, SCR-N04 | Pekerjaan meja: tabel lebar, form panjang, wizard bercabang, dokumen cetak |
+
+Catatan khusus.
+
+| No | Catatan |
+|---|---|
+| RP-01 | Portal Vendor (Grup H) wajib mobile-first tanpa kecuali — vendor bekerja di lokasi dengan ponsel pribadi |
+| RP-02 | SCR-I05 adalah layar ponsel paling kritis di sistem. Auditor mengulang siklus scan puluhan kali per ruangan; setiap ketukan tambahan berlipat ganda |
+| RP-03 | SCR-C05 (Input Massal) dan SCR-C06 (Impor Excel) tidak perlu dipaksakan nyaman di ponsel — keduanya pekerjaan meja |
+| RP-04 | Indikator Tenant Aktif wajib tampil pada seluruh prioritas, termasuk di layar ponsel tersempit, kecuali layar yang dikecualikan §0.2 _(v2.0 — H-17, U-19)_ |
+| RP-05 | Dialog Konfirmasi Pemindahan saat Periode Audit mengikuti prioritas layar induknya (SCR-F02, SCR-F03: Mobile-first), karena bukan layar sendiri _(v2.0 — H-32, U-45)_ |
+| RP-06 | SCR-F13 Terima Hibah bertanda Desktop-first, tetapi membuka SCR-C04 yang bertanda Both; pencatatan lanjutannya mengikuti SCR-C04 _(v2.0)_ |
 
 ---
 
 # 9. State Penting Setiap Screen
 
-_Ditulis pada tahap 3 sesi 8._
+## 9.1 Pola State (dipakai berulang)
+
+Tujuh keadaan wajib dipikirkan untuk setiap layar: Normal, Empty, Loading, Error, Warning, Disabled/Locked, Success. Agar tidak diulang 120 kali, di bawah ini didefinisikan **sembilan pola** _(v2.0 — dua pola baru, H-6, U-20, U-94)_; §9.2 memetakan setiap layar ke pola dan menambahkan keadaan khusus. Bentuk visual galat, peringatan, panel penegas, dan penanda mengikuti `docs/design/FOUNDATION.md`; Blueprint tidak menyebut warna.
+
+**Empty positif** _(v2.0 — U-93)_: keadaan kosong karena tidak ada pekerjaan yang tertunda (misalnya tidak ada usulan menunggu). Layar cukup menyatakan bahwa tidak ada yang perlu dikerjakan; ini satu-satunya keadaan kosong yang dikecualikan dari kewajiban menyebut langkah berikutnya (S-02).
+
+Pola ST-P1 — Layar Daftar / Tabel
+
+| State | Isi |
+|---|---|
+| Normal | Tabel terisi, filter aktif terlihat, jumlah baris ditampilkan |
+| Empty | Dibedakan dua macam: belum ada data sama sekali (ajakan membuat data pertama + tombol aksi bila berwenang, atau keterangan siapa yang dapat menambahkannya bila tidak) dan hasil filter kosong (ajakan melonggarkan filter + tombol Reset Filter) |
+| Loading | Kerangka baris (skeleton) sejumlah baris terakhir, bukan pemutar di tengah layar |
+| Error | Pesan gagal memuat + tombol Coba Lagi; filter tetap tersimpan |
+| Warning | Pita di atas tabel untuk kondisi yang perlu perhatian, dengan jumlah baris terdampak |
+| Disabled/Locked | Tombol aksi massal nonaktif selama belum ada baris terpilih; tombol yang tidak berwenang tidak dirender |
+| Success | Notifikasi singkat setelah aksi + baris terkait disorot sesaat |
+
+Pola ST-P2 — Layar Form / Wizard
+
+| State | Isi |
+|---|---|
+| Normal | Field aktif, indikator langkah, tombol lanjut/simpan |
+| Empty | Field kosong dengan contoh pengisian; dropdown bertingkat: level bawah nonaktif sampai level atas dipilih |
+| Loading | Tombol simpan menjadi keadaan menunggu dan terkunci agar tidak tersimpan ganda |
+| Error | Dua tingkat: galat per field di bawah field, dan ringkasan galat di atas form yang menautkan ke field bermasalah. Galat memblokir penyimpanan |
+| Warning | Peringatan lunak yang tidak memblokir (mis. nama cocok daftar kata kunci habis pakai) |
+| Disabled/Locked | Field yang tidak boleh diubah (nomor aset, kode kategori terpakai); tombol lanjut terkunci selama field wajib kosong |
+| Success | Halaman hasil dengan ringkasan + tautan ke objek yang baru dibuat |
+
+Pola ST-P3 — Layar Scan / Kamera
+
+| State | Isi |
+|---|---|
+| Normal | Pratinjau kamera aktif, kotak bidik, penghitung progres |
+| Empty | Belum ada aset ter-scan pada sesi ini + petunjuk mengarahkan kamera ke stiker QR |
+| Loading | Sedang meminta izin kamera; sedang mencari data aset setelah kode terbaca |
+| Error | Izin kamera ditolak (+ jalan keluar: masukan manual); kode tidak terbaca; nomor aset tidak dikenal; kode yang bukan nomor aset _(v2.0 — H-26, U-55)_; aset di luar lingkup (di luar PO bagi vendor, di luar ruangan bagi auditor) |
+| Warning | Aset sudah pernah di-scan pada sesi ini; aset terdaftar di ruangan lain |
+| Disabled/Locked | Sesi sudah ditutup; periode sudah ditutup; token tidak berlaku |
+| Success | Kartu hasil scan muncul + umpan balik getar/suara + penghitung bertambah |
+
+Pola ST-P4 — Layar Detail
+
+| State | Isi |
+|---|---|
+| Normal | Seluruh tab terisi; penanda status (Kanal 1) dan penanda kondisi transaksi (Kanal 2) tampil terpisah |
+| Empty | Per tab, dengan langkah berikutnya: tab tanpa isi menyebut tombol yang menambahkannya bila pengguna berwenang, atau menyatakan siapa yang dapat menambahkannya bila tidak _(v2.0 — U-93)_ |
+| Loading | Kerangka header dulu, tab dimuat menyusul |
+| Error | Objek tidak ditemukan → SCR-A07; objek milik tenant lain → SCR-A06 |
+| Warning | Pita untuk kondisi yang membatasi, misalnya aset dalam PO aktif (pemindahan tidak tersedia) atau peminjaman melewati tenggat |
+| Disabled/Locked | Tombol aksi yang terhalang penanda `mengunci_transaksi` ditampilkan nonaktif disertai alasannya, bukan disembunyikan. **Pengecualian mutlak: penanda `mengunci_transaksi` tidak pernah mengunci pencatatan penghapusan maupun hibah** (BR-165) _(v2.0 — U-44)_ |
+| Success | Notifikasi setelah perubahan + riwayat bertambah satu baris |
+
+Pola ST-P5 — Layar Dokumen (Cetak & Unggah)
+
+| State | Isi |
+|---|---|
+| Normal | Pratinjau dokumen dengan kolom tanda tangan yang ditetapkan + tombol Cetak + area unggah (bagi yang berwenang) |
+| Empty | Belum ada berkas final terunggah, dengan langkah berikutnya: cetak, tanda tangani fisik, lalu unggah hasil scan _(v2.0 — U-93)_ |
+| Loading | Sedang menyiapkan dokumen; sedang mengunggah dengan indikator persen |
+| Error | Gagal menyiapkan; format berkas tidak didukung; ukuran melebihi batas |
+| Warning | Dokumen perlu tanda tangan fisik sebelum diunggah kembali |
+| Disabled/Locked | Unggah terkunci selama syarat dokumennya belum terpenuhi — syaratnya ditulis per layar di §9.2 _(v2.0 — U-68)_; dokumen yang sudah final tidak dapat diganti |
+| Success | Berkas tersimpan + status objek induk berubah + tautan lihat berkas |
+
+Pola ST-P6 — Layar Proses Massal / Batch
+
+| State | Isi |
+|---|---|
+| Normal | Ringkasan sebelum jalan + tombol Jalankan |
+| Empty | Tidak ada baris yang memenuhi syarat untuk diproses, dengan keterangan syarat yang belum terpenuhi |
+| Loading | Progres berjalan dengan jumlah baris selesai; peringatan agar tidak menutup halaman |
+| Error | Dibedakan dua macam _(v2.0 — U-87)_: **penolakan per butir** — butir yang gagal ditolak beserta alasannya, butir lain tetap diproses; dan **kegagalan proses** — proses berhenti seluruhnya tanpa perubahan separuh jalan, beserta alasannya |
+| Warning | Daftar baris yang akan dilewati beserta alasannya, ditampilkan sebelum proses dijalankan |
+| Disabled/Locked | Tombol Jalankan terkunci selama pratinjau belum dibuka; terkunci bila proses lain sedang berjalan |
+| Success | Laporan hasil: jumlah berhasil, jumlah dilewati, jumlah ditolak + tombol unduh rincian |
+
+Pola ST-P7 — Layar Portal Vendor
+
+Dipakai bersama baris per layar di §9.2 _(v2.0 — H-40, U-54)_.
+
+| State | Isi |
+|---|---|
+| Normal | Halaman polos tanpa navigasi aplikasi, hanya lingkup satu PO |
+| Empty | Belum ada aset dikerjakan pada sesi ini + petunjuk memindai QR aset untuk memulai |
+| Loading | Sedang memeriksa token; sedang mengunggah foto |
+| Error | Aset di luar PO · foto gagal diunggah. Token tidak berlaku dan sesi yang sudah ditutup diarahkan ke SCR-H07 |
+| Warning | Foto sesudah belum diunggah; masih ada aset belum dituntaskan |
+| Disabled/Locked | Tombol Kirim terkunci selama masih ada aset berjalan tanpa jam selesai; seluruh field terkunci setelah sesi ditutup |
+| Success | Konfirmasi kiriman + hasil crosscheck |
+
+Pola ST-P8 — Halaman Pesan _(v2.0 — H-6, U-20)_
+
+Untuk halaman yang isinya satu pesan dan satu jalan keluar: 403, 404, sesi vendor berakhir.
+
+| State | Isi |
+|---|---|
+| Normal | Judul pesan, penjelasan singkat, satu tombol jalan keluar (bila layar mengizinkan); indikator tenant mengikuti §0.2 |
+| Empty | Tidak berlaku |
+| Loading | Tidak berlaku — halaman ditampilkan utuh tanpa memuat data |
+| Error | Tidak berlaku — halaman ini sendiri adalah keadaan galat bagi layar lain |
+| Warning | Tidak berlaku |
+| Disabled/Locked | Tidak ada tombol aksi selain jalan keluar yang ditetapkan |
+| Success | Tidak berlaku |
+
+Pola ST-P9 — Panel / Konfirmasi _(v2.0 — H-6, U-94)_
+
+Untuk panel dan layar konfirmasi satu tindakan: Tenant Switcher, Konfirmasi Batalkan PO, dan dialog di dalam layar lain.
+
+| State | Isi |
+|---|---|
+| Normal | Ringkasan objek + akibat tindakan + tombol Batal dan tombol konfirmasi |
+| Empty | Pilihan kosong (misalnya tidak ada tenant lain): keterangan mengapa, dengan tombol Tutup |
+| Loading | Tombol konfirmasi menunggu dan terkunci agar tidak terkirim ganda |
+| Error | Galat ditampilkan di dalam panel; panel tidak tertutup |
+| Warning | Akibat tindakan yang tidak dapat dibatalkan dinyatakan sebelum tombol konfirmasi |
+| Disabled/Locked | Tombol konfirmasi terkunci sampai isian wajib (misalnya alasan) terisi |
+| Success | Panel tertutup; pengguna dibawa ke tujuan yang ditetapkan layar induknya, tanpa sorotan baris |
+
+## 9.2 Pemetaan Layar → Pola + State Khusus
+
+**Setiap layar punya baris sendiri** _(v2.0 — H-5, U-20, U-38, U-39, U-67, U-70)_. Kolom State Khusus hanya memuat yang tidak tercakup pola; "—" berarti pola berlaku apa adanya.
+
+### Grup A
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-A01 | ST-P2 | Error: kredensial salah · akun dinonaktifkan (pesan berbeda) · batas percobaan terlampaui. Disabled: tombol terkunci saat proses berjalan. Success: menuju SCR-A02 |
+| SCR-A02 | ST-P1 | Empty kritis: pengguna tidak memiliki role di tenant mana pun → pesan untuk menghubungi Admin + tombol Keluar, bukan halaman kosong. Success _(v2.0 — U-94)_: tanpa notifikasi dan tanpa sorotan baris; pengguna langsung dibawa ke SCR-B01 tenant terpilih |
+| SCR-A03 | ST-P9 _(v2.0 — H-6, U-94)_ | Warning: dialog konfirmasi menyebut isian yang belum disimpan ditinggalkan dan draft aset tetap tersimpan. Disabled: tenant aktif tidak dapat dipilih ulang. Empty: tidak ada tenant lain → keterangan, tanpa tombol Pindah. Success: SCR-B01 tenant baru (N-02) |
+| SCR-A04 | ST-P2 | Error: email sudah dipakai akun lain. Success: identitas tersimpan, dengan penegasan bahwa perubahan tercatat riwayatnya _(v2.0 — H-16)_ |
+| SCR-A05 | ST-P2 | Error: kata sandi lama salah · kata sandi baru tidak memenuhi syarat · konfirmasi tidak sama |
+| SCR-A06 | ST-P8 | Normal: keterangan tenant aktif & role hanya bila sesi bertenant (§0.2) |
+| SCR-A07 | ST-P8 | Normal: indikator tenant hanya bila sesi bertenant (§0.2) |
+| SCR-A08 | ST-P2 | Success: panel penegas bahwa tautan dikirim bila email terdaftar. Disabled: tombol terkunci saat proses berjalan |
+| SCR-A09 | ST-P2 | Error: tautan tidak berlaku atau kedaluwarsa → tautan ke SCR-A08. Success: menuju SCR-A01 |
+| SCR-A10 | ST-P9 | Error: kata sandi salah, panel tetap terbuka. Success: kembali ke tindakan yang meminta konfirmasi |
+
+### Grup B
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-B01 | ST-P1 | Empty per blok, bukan satu empty untuk seluruh dashboard. Loading per blok agar blok cepat tidak menunggu blok lambat. Warning: pita periode audit sedang berjalan; pita catatan perpindahan antar tenant Tertahan |
+| SCR-B02 | ST-P1 | Empty positif: tidak ada pekerjaan tergantung _(v2.0 — definisi di §9.1, U-93)_ |
+
+### Grup C
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-C01 | ST-P1 | Warning: pita jumlah draft menunggu finalisasi dengan tautan ke SCR-C02 |
+| SCR-C02 | ST-P1 | Normal wajib memakai pita draft tingkat halaman. Warning: draft menggantung >1 bulan. Empty positif: tidak ada draft tertunda |
+| SCR-C03 | ST-P4 | Disabled beralasan untuk aksi yang terhalang `mengunci_transaksi`, PO aktif, atau proses penghapusan — **kecuali tombol Hapus, yang tidak pernah terhalang `mengunci_transaksi`** (BR-165) _(v2.0 — U-44)_ |
+| SCR-C04 | ST-P2 | Warning: nama cocok daftar kata kunci habis pakai (tidak memblokir). Error: tanggal perolehan tidak lengkap, atau di luar rentang 1 Januari 1950 s/d hari ini _(v2.0 — H-24, U-28)_. Disabled: Sub-kategori terkunci sebelum Kategori dipilih; Jenis Barang terkunci sebelum Sub-kategori dipilih. Bila dibuka dari SCR-F13: field data hibah terisi dan nomor lama tertaut tidak dapat diubah |
+| SCR-C05 | ST-P2 + ST-P6 | Error pemblokir: jumlah unit melebihi 100 (BR-157) _(v2.0 — U-29)_. Warning wajib: pratinjau pembagian biaya lain-lain beserta penegasan sisa pembulatan. Success: daftar nomor aset yang terbit |
+| SCR-C06 | ST-P6 | Error per baris wajib ditampilkan beserta alasannya; baris gagal ditolak dan baris lolos tetap diimpor (penolakan per butir) _(v2.0 — U-87)_. Warning: pelonggaran hanya kewajiban foto dan kelengkapan tanggal perolehan _(v2.0 — H-24)_ |
+| SCR-C07 | ST-P2 | Keadaan OCR gagal → form kosong siap isi manual; **bukan galat**, tidak memblokir _(v2.0 — U-87)_. Warning tetap: hasil OCR wajib dikonfirmasi |
+| SCR-C08 | ST-P2 | Error: total pilihan tidak sama dengan nilai invoice |
+| SCR-C09 | ST-P2 | Warning wajib: nomor aset terbit permanen dan tidak dipakai ulang. Disabled: tombol Finalkan terkunci selama field wajib kosong dan selama proses berjalan (NFR-06) |
+| SCR-C10 | ST-P5 _(v2.0 — H-25, U-31)_ | Normal: penegas bahwa stiker dicetak sekali seumur aset (BR-130). Empty: belum ada aset terpilih → arahkan memilih aset dari SCR-C01. Tidak ada area unggah |
+| SCR-C11 | ST-P2 | Warning wajib saat mengubah nilai perolehan / umur ekonomis / kelompok pajak: nilai buku dihitung ulang seketika + baris penyesuaian baru. Disabled: nomor aset terkunci |
+| SCR-C12 | ST-P1 | Warning: tenggat mendekati dan tenggat lewat dibedakan; bentuk penandanya mengikuti `FOUNDATION.md` _(v2.0 — H-8, G-5, U-11)_. Empty: belum ada kewajiban → tombol Tambah bila berwenang |
+| SCR-C13 | ST-P1 | Success: jumlah per biji diperbarui otomatis setelah komponen dilepas. Tab Riwayat Status Komponen: disabled mutlak — tidak ada tombol ubah/hapus (S-04) _(v2.0 — H-23, U-27)_ |
+| SCR-C14 | ST-P1 | Disabled mutlak: tidak ada tombol ubah/hapus sama sekali (S-04) |
+| SCR-C15 | ST-P2 | Empty bermakna: aset tanpa jadwal tidak akan pernah muncul sebagai rekomendasi pemeliharaan, dengan tombol mengisi jadwal bila berwenang |
+| SCR-C16 | ST-P2 | Warning: pratinjau akibat tiga penanda perilaku status yang dipilih; peringatan bila status baru mengunci transaksi |
+
+### Grup D
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-D01 | ST-P3 | Error: izin kamera ditolak → jalan keluar masukan manual; di komputer tanpa kamera hanya field ketik yang tampil _(v2.0 — H-26)_; nomor aset milik tenant lain → pesan tidak ditemukan. Warning: aset berpenanda mengunci transaksi → aksi terbatas, disertai alasan |
+| SCR-D02 | ST-P4 | Error khusus: belum login → diarahkan ke SCR-A01, kembali ke halaman ini setelah masuk. Error: ruangan milik tenant lain → SCR-A06. Empty: ruangan tanpa aset → tombol Tambah Aset di Ruangan Ini bila berwenang |
+
+### Grup E
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-E01 | ST-P1 | Normal: hanya Lokasi Utama tenant aktif _(v2.0 — H-27)_. Empty: belum ada Lokasi Utama → arahkan ke SCR-L15 (Admin) |
+| SCR-E02 | ST-P1 | Warning: ruangan placeholder "Tidak Diketahui" masih berisi aset yang perlu diverifikasi, dengan jumlahnya |
+| SCR-E03 | ST-P4 | Disabled beralasan: tombol Mulai Audit hanya aktif bila ada periode berjalan dan ruangan termasuk wajib diaudit |
+| SCR-E04 | ST-P2 | Warning wajib saat menonaktifkan ruangan: tidak akan muncul sebagai tujuan pemindahan; sebutkan jumlah aset yang masih ada di dalamnya. Error: kode sub-lokasi sudah dipakai _(v2.0 — H-28)_ |
+| SCR-E05 | ST-P2 | Success: baris riwayat perubahan terbit di SCR-E06. Empty: belum ada karakteristik → tombol Tambah Baris |
+| SCR-E06 | ST-P1 | Disabled mutlak: tidak ada tombol ubah/hapus (S-04) _(v2.0 — U-39)_. Empty: belum ada perubahan tercatat — riwayat terbit saat karakteristik atau nama ruangan diubah |
+| SCR-E07 | ST-P5 | Tidak ada area unggah. Error: QR gagal dibuat → tombol Coba Lagi |
+
+### Grup F
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-F01 | ST-P1 | Disabled mutlak: tidak ada tombol ubah/hapus (S-04); tombol Koreksi adalah pengecualian tertulis karena membuat baris baru _(v2.0 — H-34, U-39)_ |
+| SCR-F02 | ST-P2 + ST-P9 | Error pemblokir dengan alasan spesifik: aset dalam PO aktif · aset berpenanda mengunci transaksi · ruangan tujuan nonaktif. Dialog (ST-P9): periode audit berjalan → konfirmasi sebelum simpan _(v2.0 — H-32, U-45)_ |
+| SCR-F03 | ST-P2 + ST-P6 + ST-P9 | Empty: keranjang kosong → petunjuk memindai aset. Error sebagian: daftar aset yang ditolak beserta alasannya, aset lain tetap diproses (penolakan per butir). Dialog (ST-P9): periode audit berjalan _(v2.0 — H-32)_ |
+| SCR-F04 | ST-P2 | Warning tetap: lokasi tercatat tidak berubah. Warning tambahan bila peminjam entri Internal: tenant tujuan tidak dapat melihat aset ini _(v2.0 — H-31)_ |
+| SCR-F05 | ST-P1 | Warning: baris terlambat ditandai sebagai varian kondisi Sedang Dipinjamkan dan diurutkan ke atas. Empty positif: tidak ada aset yang sedang dipinjamkan |
+| SCR-F06 | ST-P2 | Error: tanggal kembali wajib diisi. Success: kondisi Sedang Dipinjamkan hilang dari aset; catatan Buku berlanjut bila pinjam antar tenant |
+| SCR-F08 | ST-P2 | Warning wajib sebelum lanjut: aset asal menjadi Dihibahkan, riwayat lama tetap di tenant asal. Success: BA Hibah draft terbit → tautan ke SCR-F12. Penanda `mengunci_transaksi` tidak menghalangi pemilihan aset (BR-165) |
+| SCR-F09 | ST-P2 | Warning tetap: riwayat lama tidak dihapus, sistem membuat baris pembatalan. Error: alasan pembatalan wajib |
+| SCR-F11 | ST-P1 | Warning: pita jumlah catatan Tertahan yang menyangkut tenant aktif. Disabled mutlak: tidak ada tombol ubah/hapus pada baris. Empty positif: tidak ada perpindahan antar tenant yang menyangkut tenant aktif |
+| SCR-F12 | ST-P5 | Disabled: area unggah terkunci bagi selain Admin dan Inventaris (tidak dirender); tersedia selama BA Hibah berstatus draft. Success: catatan Buku berpindah ke Ditutup di Asal |
+| SCR-F13 | ST-P1 | Empty positif: tidak ada hibah yang menunggu diterima. Warning: catatan yang sudah dibuka tetapi belum difinalkan tampil sebagai Tertahan |
+
+### Grup G
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-G01 | ST-P1 | Empty bermakna: tidak ada aset berjadwal bulan ini, dan aset tanpa jadwal terisi tidak muncul di sini → tautan mengisi jadwal di SCR-C15 |
+| SCR-G02 | ST-P2 | Warning: foto dikompresi otomatis (NFR-03) _(v2.0 — U-38)_ |
+| SCR-G03 | ST-P1 | Normal: status PO dan status pembayaran tampil sebagai dua kolom terpisah _(v2.0 — H-38)_. Peringatan "PO terlalu lama tanpa sesi kerja" **dihapus** dari versi ini _(v2.0 — H-42, U-92)_ |
+| SCR-G04 | ST-P2 | Error: aset dari tenant berbeda tidak dapat digabung. Disabled: pilihan vendor terbatas pada Mitra berperan Vendor |
+| SCR-G05 | ST-P2 | Error: penawaran final belum diisi · aset dari tenant berbeda _(v2.0 — U-38)_. Disabled: pilihan vendor terbatas pada Mitra berperan Vendor |
+| SCR-G06 | ST-P4 | Disabled bertahap: tombol aktif hanya sesuai status PO saat ini; Batalkan PO tidak tersedia pada PO Selesai, Ditutup, atau Dibatalkan |
+| SCR-G07 | ST-P5 _(v2.0 — U-38)_ | Tidak ada area unggah di layar ini; unggah di SCR-G08 |
+| SCR-G08 | ST-P5 | Disabled: unggah tersedia selama PO berstatus Draft, **tanpa syarat sudah dicetak** (keputusan pemilik proyek 17 September 2026, U-68). Success: status PO menjadi Terbit |
+| SCR-G09 | ST-P2 | Success wajib: tautan + token ditampilkan sekali dengan tombol salin. Warning: token berakhir bersama sesi; sesi mendekati batas 60 hari tanpa aktivitas _(v2.0 — H-36)_. Disabled: tidak dapat membuka sesi pada PO berstatus Draft |
+| SCR-G10 | ST-P1 | Empty positif: tidak ada usulan menunggu. Warning tetap: usulan disetujui maupun ditolak menerbitkan baris Daftar Tindak Lanjut _(v2.0 — H-37)_ |
+| SCR-G11 | ST-P1 | Label sumber "Usulan Vendor" dan asal baris (disetujui/ditolak) wajib tampil pada setiap baris. Empty positif: tidak ada tindak lanjut tertunda |
+| SCR-G12 | ST-P5 | Disabled: terkunci selama crosscheck belum lolos (status PO belum Selesai). Success: status PO menjadi Ditutup |
+| SCR-G13 | ST-P2 _(v2.0 — U-38)_ | Error: nominal dan tanggal pembayaran wajib diisi. Empty: belum ada pembayaran tercatat → tombol Catat Pembayaran bila berwenang. Success: status pembayaran diperbarui (Belum Dibayar · Dibayar Sebagian · Lunas) |
+| SCR-G14 | ST-P1 | Warning: daftar aset bercatatan URGENT; aset dengan data atau foto belum lengkap _(v2.0 — U-49)_; **jumlah aset belum sesuai PO → penyelesaian sebagian yang sah, dilanjutkan sesi berikutnya** (BR-47) — peringatan, bukan galat _(v2.0 — U-48)_. Disabled beralasan: tombol Terbitkan Draft Konfirmasi terkunci selama jumlah belum sesuai |
+| SCR-G15 | ST-P9 | Disabled: tombol Batalkan PO terkunci sampai alasan terisi. Warning: pembatalan tidak dapat dikembalikan. Success: kembali ke SCR-G06 dengan status Dibatalkan |
+
+### Grup H — Portal Vendor _(v2.0 — H-40, U-54)_
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-H01 | ST-P7 | Loading: sedang memeriksa token. Token tidak berlaku atau sesi sudah ditutup → SCR-H07 |
+| SCR-H02 | ST-P7 | Empty: belum ada aset dikerjakan → tombol Mulai Pengerjaan |
+| SCR-H03 | ST-P3 | Error: aset tidak terdaftar di PO ini · kode yang bukan nomor aset _(v2.0 — U-55)_ · izin kamera ditolak → masukan manual nomor aset. Warning: aset sudah ada di keranjang |
+| SCR-H04 | ST-P7 | Warning: foto sesudah belum diunggah. Disabled: tombol Selesai terkunci sebelum foto sebelum & sesudah terunggah dan jam mulai tercatat |
+| SCR-H05 | ST-P7 | Normal: bagian Item Anak tidak dirender. Success: usulan terkirim, dengan penegasan menunggu persetujuan Inventaris |
+| SCR-H06 | ST-P7 | Disabled: tombol Kirim terkunci selama masih ada aset berjalan tanpa jam selesai. Warning: masih ada aset belum dituntaskan → dilanjutkan sesi berikutnya |
+| SCR-H07 | ST-P8 | Normal: pesan dibedakan — ditutup petugas · ditutup otomatis 60 hari tanpa aktivitas · token tidak berlaku _(v2.0 — H-36)_; tanpa tombol jalan keluar |
+
+### Grup I
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-I01 | ST-P1 | Disabled: tombol Buka Periode Baru terkunci selama masih ada periode berjalan |
+| SCR-I02 | ST-P2 | Error: tidak ada ruangan dipilih. Warning: ruangan yang dikecualikan didaftar ulang untuk dikonfirmasi |
+| SCR-I03 | ST-P1 | Disabled beralasan: tombol Tutup Periode, dengan penghalang yang tersisa. Peringatan "ruangan belum diaudit menjelang akhir periode" **dihapus** — periode tidak punya tanggal akhir _(v2.0 — H-42, U-92)_ |
+| SCR-I04 | ST-P1 _(v2.0 — U-67)_ | Warning: sesi tergantung ditandai. Empty: periode tidak memuat ruangan wajib → arahkan ke SCR-I03. Disabled: tidak ada periode berjalan → tombol Mulai terkunci beserta alasannya |
+| SCR-I05 | ST-P3 | Empty: ruangan tanpa aset → tombol Catat Barang Tak Terdaftar. Warning: sesi tergantung dilanjutkan oleh petugas berbeda → konfirmasi. **Daftar pengecualian tampil terpisah dan hanya memuat aset berstatus keluar serta aset dalam PO aktif; aset dipinjamkan tampil di daftar utama sebagai wajib ditandai** (BR-147) _(v2.0 — U-56)_. Disabled beralasan: tombol Ubah Status Aset terkunci sampai temuan atas aset itu tercatat _(v2.0 — D-7)_; seluruh aksi terkunci bila periode sudah ditutup |
+| SCR-I06 | ST-P2 | Warning: selisih jumlah komponen langsung ditampilkan sebelum disimpan |
+| SCR-I07 | ST-P2 _(v2.0 — U-67)_ | Warning: tenggat lewat ditandai. Error: pilihan dokumen fisik belum diisi |
+| SCR-I08 | ST-P2 | Disabled mutlak: tidak ada tombol edit karakteristik — auditor hanya mencatat |
+| SCR-I09 | ST-P2 | Error: catatan wajib belum diisi. Warning tetap: penandaan bersifat manual |
+| SCR-I10 | ST-P2 | Warning wajib: sesi tertutup tidak dapat dibuka kembali. Ringkasan temuan ditampilkan sebelum konfirmasi |
+| SCR-I11 | ST-P1 | Label sumber "Stock Opname" wajib tampil pada setiap baris. Normal: temuan gabungan tampil sebagai satu baris dengan kedua sesi asal (BR-84, NFR-12) _(v2.0 — U-59)_. Empty positif: tidak ada temuan terbuka |
+| SCR-I12 | ST-P2 | Error: catatan penutupan wajib. Warning tetap: temuan tidak hilang otomatis walaupun aset sudah diproses. Normal: temuan gabungan menampilkan kedua catatan asal |
+| SCR-I13 | ST-P2 | Disabled beralasan wajib: daftar prasyarat yang belum terpenuhi ditampilkan satu per satu, bukan sekadar tombol mati (NFR-11) |
+| SCR-I14 | ST-P5 _(v2.0 — U-68)_ | Disabled: BA belum dapat dicetak maupun diunggah selama periode belum ditutup → keterangan menuju SCR-I13. Success: BA final tersimpan pada periode |
+| SCR-I15 | ST-P9 _(v2.0 — U-67)_ | Warning: lokasi tetap di ruangan lama. Success: temuan tercatat, kembali ke SCR-I05 |
+| SCR-I16 | ST-P2 | Error: nama barang dan jumlah wajib. Warning tetap: barang tidak didaftarkan sebagai aset. Success: temuan tercatat, kembali ke SCR-I05 |
+
+### Grup J
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-J01 | ST-P2 | Warning wajib: aset tetap disusutkan selama proses BA berjalan dan tidak dapat dipindahkan. Penanda `mengunci_transaksi` tidak menghalangi pencatatan (BR-165) |
+| SCR-J02 | ST-P1 _(v2.0 — U-67)_ | Normal: status BA per baris (Draft · Dicetak · BA Final Terunggah). Empty positif: tidak ada proses penghapusan berjalan |
+| SCR-J03 | ST-P5 _(v2.0 — U-68)_ | Normal: sebelum dicetak status BA Draft; setelah dicetak menjadi Dicetak. Cetak ulang diperbolehkan dan tidak mengubah status. Tidak ada area unggah |
+| SCR-J04 | ST-P5 | Disabled: terkunci sebelum BA draft dicetak (status Dicetak). Success: status menjadi Dihapus + baris penghentian penyusutan terbit |
+| SCR-J05 | ST-P2 _(v2.0 — U-67)_ | Warning wajib: aset lama menjadi Nonaktif (Diganti) dan tertaut ke aset baru. Success: ringkasan tautan dua nomor |
+| SCR-J06 | ST-P2 | Warning tetap: tanpa Berita Acara; jumlah per biji berkurang |
+
+### Grup K
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-K01 | ST-P1 | Normal wajib menampilkan dua jalur berdampingan, tidak pernah satu angka tunggal. Normal: penanda Review Kelompok Pajak baca saja _(v2.0 — D-10)_ |
+| SCR-K02 | ST-P1 | Baris penyesuaian ditandai berbeda dari baris perhitungan biasa. Disabled mutlak: tidak ada tombol ubah/hapus (S-04) |
+| SCR-K03 | ST-P6 | Warning: daftar aset dikecualikan (nilai perolehan 0/kosong) ditampilkan sebelum dijalankan. Normal: hasil pekerjaan terjadwal terakhir. Tombol Jalankan manual tersedia sebagai cadangan bila pekerjaan terjadwal gagal atau perlu diulang (PRD-08) _(v2.0 — D-9, H-51)_ |
+| SCR-K04 | ST-P6 | Warning wajib: lingkup maksimal satu Sub-kategori · aset dengan nilai yang diubah manual akan dilewati · aset tanpa penanda asal nilai tidak diproses · Bendahara akan diberi tahu _(v2.0 — U-65)_ |
+
+### Grup L
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-L01 | ST-P1 | Empty per level. Warning: kategori tanpa Default Umur Ekonomis atau Default Kelompok Pajak. Normal: panel penegas jangkauan dan penanda jangkauan per simpul _(v2.0 — D-11)_ |
+| SCR-L02 | ST-P2 | Disabled: kode kategori terkunci setelah dipakai pada nomor aset |
+| SCR-L03 | ST-P2 | Normal wajib memuat panel nilai efektif (aset > sub-kategori > kategori induk) |
+| SCR-L04 | ST-P2 | Warning: nama mirip dengan Jenis Barang yang sudah ada; nama cocok daftar kata kunci habis pakai. Dipakai juga sebagai dialog di SCR-C04 (ST-P9) |
+| SCR-L05 | ST-P1 _(v2.0 — U-67)_ | Normal: pratinjau bentuk form aset. Empty: belum ada field → tombol Tambah |
+| SCR-L06 | ST-P1 | Disabled: satuan yang sedang dipakai tidak dapat dihapus, hanya dinonaktifkan |
+| SCR-L07 | ST-P1 | Disabled: delapan status bawaan dan status yang sedang dipakai tidak dapat dihapus. Normal wajib memuat penegasan bahwa kondisi transaksi dan draft bukan status |
+| SCR-L08 | ST-P1 _(v2.0 — U-67)_ | Disabled: alasan yang sudah dipakai hanya dapat dinonaktifkan |
+| SCR-L09 | ST-P1 | Disabled tingkat layar: Admin tenant JP/AG melihat baca saja disertai keterangan bahwa Master Mitra dikelola Admin tenant SY |
+| SCR-L10 | ST-P1 _(v2.0 — U-64, U-67)_ | Normal bagi Kapel dan Stasi: keterangan bahwa daftar disaring ke donatur yang pernah menyumbang ke tenant ini, agar daftar pendek tidak disangka data hilang (BR-151) |
+| SCR-L11 | ST-P1 _(v2.0 — U-67)_ | Error: salah satu dari empat field wajib kosong (BR-148). Normal: entri Internal — Tenant [Kode] ditandai |
+| SCR-L12 | ST-P1 _(v2.0 — U-67)_ | Normal: penanda Review Kelompok Pajak baca saja bagi selain Admin, kategori belum ditinjau ditandai _(v2.0 — D-10)_ |
+| SCR-L13 | ST-P1 _(v2.0 — U-67)_ | Warning tetap: sistem memberi peringatan, bukan larangan |
+| SCR-L14 | ST-P1 _(v2.0 — U-67)_ | Normal bagi tenant JP: hanya dua divisi. Disabled: divisi yang dipakai aset hanya dapat dinonaktifkan |
+| SCR-L15 | ST-P1 _(v2.0 — U-67)_ | Error: kode sudah dipakai tenant lain · kode bukan kelipatan sepuluh · kode 99 dicadangkan untuk placeholder |
+
+### Grup M
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-M01 | ST-P1 | Disabled mutlak: tidak ada tombol Hapus Pengguna. Normal: kolom role hanya untuk tenant tempat Admin memegang role Admin _(v2.0 — H-46)_ |
+| SCR-M02 | ST-P2 _(v2.0 — U-70)_ | Error: email sudah dipakai. Disabled beralasan: saklar aktif terkunci bila Admin tidak memegang role Admin di seluruh tenant pengguna. Success: akun tersimpan → tautan ke SCR-M03 untuk memberi role |
+| SCR-M03 | ST-P2 | Error: **pengguna sudah punya role di tenant ini**, dengan arahan ke Ganti Role di SCR-M05 _(v2.0 — H-45, U-74)_. Warning tetap: tidak ada pewarisan akses antar tenant. Disabled: tenant tanpa role Admin milik pengguna yang sedang masuk tidak dapat dipilih |
+| SCR-M04 | ST-P2 + ST-P9 | Warning wajib berbeda untuk tiga tindakan: cabut role (tenant lain aman) · nonaktifkan akun (seluruh akses hilang) · aktifkan kembali. Disabled beralasan: nonaktifkan dan aktifkan kembali terkunci bila Admin tidak memegang role Admin di seluruh tenant pengguna |
+| SCR-M05 | ST-P4 _(v2.0 — U-71, H-44)_ | Disabled mutlak pada kedua riwayat: tidak ada tombol ubah/hapus (S-04). Dialog Ganti Role (ST-P9): pilihan role saat ini tidak dapat dipilih ulang. Empty: belum ada perubahan identitas tercatat |
+
+### Grup N
+
+| Layar | Pola | State Khusus yang WAJIB Ada |
+|---|---|---|
+| SCR-N01 | ST-P1 | Warning tetap: seluruh keluaran hanya mencakup tenant aktif |
+| SCR-N02 | ST-P6 | Empty: parameter menghasilkan nol baris → tawarkan melonggarkan filter sebelum mengunduh berkas kosong |
+| SCR-N03 | ST-P1 | Empty positif: tidak ada notifikasi baru |
+| SCR-N04 | ST-P2 _(v2.0 — U-70)_ | Normal: kolom konfigurasi penyedia kosong adalah keadaan bawaan yang sah, dengan keterangan bahwa sistem tetap berjalan dengan Email (NFR-10). Error: jenis notifikasi tanpa penerima utama. Normal: susunan penerima berlaku untuk tenant aktif saja _(v2.0 — H-49)_ |
+
+## 9.3 Aturan State yang Mengikat
+
+| No | Aturan | Alasan |
+|---|---|---|
+| S-01 | Tombol yang terkunci karena aturan bisnis ditampilkan nonaktif beserta alasannya; tombol yang terkunci karena wewenang tidak dirender sama sekali | Dua hal berbeda: yang pertama pengguna berhak tahu, yang kedua tidak perlu diketahui |
+| S-02 | Setiap keadaan kosong menyebutkan langkah berikutnya, bukan sekadar "Tidak ada data". **Pengecualian: Empty positif** (§9.1) cukup menyatakan tidak ada pekerjaan tertunda _(v2.0 — U-93)_ | Sistem ini menggantikan Excel; pengguna baru perlu dituntun |
+| S-03 | Peringatan tidak pernah memblokir. **Galat memblokir butir yang bersangkutan**: pada layar satu objek, galat memblokir penyimpanan; pada proses massal, galat menolak butir itu dan butir lain tetap diproses, kecuali kegagalan proses yang membatalkan seluruhnya (ST-P6). Kegagalan sistem yang dialihkan ke jalur manual (OCR gagal baca) bukan galat. Peringatan dan galat tidak boleh memakai bentuk visual yang sama _(v2.0 — U-87)_ | BR-178 menyebut peringatan lunak, bukan larangan; NFR-15 menolak baris gagal tanpa membatalkan impor |
+| S-04 | **Layar hanya-tambah** tidak boleh memiliki tombol ubah maupun hapus dalam keadaan apa pun. Kriteria: layar yang isinya berasal dari riwayat yang diwajibkan hanya-tambah oleh aturan bisnis. Daftarnya: SCR-C14, tab Riwayat Status Komponen di SCR-C13, SCR-E06, SCR-F01, SCR-K02, dan kedua riwayat di SCR-M05. Pengecualian tertulis: tombol Koreksi di SCR-F01 membuat baris pembatalan baru dan tidak mengubah baris yang ada _(v2.0 — H-23, H-34, H-44, U-27, U-71, U-73, U-91)_ | BR-20, BR-65, BR-102, BR-181, NFR-13; PRD-10 § Identitas Akun Sendiri |
+| S-05 | Loading tidak pernah menyembunyikan indikator tenant aktif, pada setiap layar yang menampilkannya (§0.2) | K-03 |
 
 ---
 
-# 10. Requirement Traceability
+# 10. Requirement Traceability — Layar ke FR/BR
 
-_Ditulis pada tahap 3 sesi 8._
+Ketiga tabel di bawah dibangkitkan dari satu sumber data sehingga tidak dapat saling bertentangan _(v2.0 — U-88, U-95)_: §10.1 memuat satu baris per layar; kolom NFR di §10.1 diambil dari §10.3; §10.2 dihitung dari kolom FR §10.1. Angka jumlah dihitung, tidak disalin _(v2.0 — U-66, U-79)_.
+
+## 10.1 Layar → Requirement
+
+Kolom BR/DD yang berisi "—" berarti tidak ada aturan bisnis yang mengikat layar itu secara khusus, diperiksa terhadap MRD v9.5 dan PRD _(v2.0 — U-69)_. Grup M ditelusuri ke FR-21 bagian Pencabutan, bukan ke kewajiban dua lapis pembuangan BR-08, karena lapis kedua itu sengaja tidak berlaku bagi pengguna _(v2.0 — U-77)_. Rujukan "Section" menunjuk bagian MRD v9.5.
+
+| Layar | FR Terkait | BR / DD Terkait | NFR Terkait |
+|---|---|---|---|
+| SCR-A01 | FR-21 | BR-08, BR-18 | — |
+| SCR-A02 | FR-21 tahap 3–4 | BR-59, BR-167 | — |
+| SCR-A03 | FR-21 tahap 5 | BR-59, BR-167 | — |
+| SCR-A04 | FR-21 Identitas Akun Sendiri | — | — |
+| SCR-A05 | FR-21 | — | — |
+| SCR-A06 | FR-21 Prinsip | BR-167 | — |
+| SCR-A07 | FR-21 Prinsip | BR-167 | — |
+| SCR-A08 | FR-21 | — | — |
+| SCR-A09 | FR-21 | — | — |
+| SCR-A10 | FR-21 | — | — |
+| SCR-B01 | FR-18, FR-08 | BR-74, BR-75, BR-167, BR-170, BR-175 | — |
+| SCR-B02 | FR-05, FR-13, FR-15, FR-16 | BR-122 | — |
+| SCR-C01 | FR-05, FR-08, FR-20 | BR-74, BR-75, BR-170 | — |
+| SCR-C02 | FR-05 Mekanisme Draft | BR-122 | NFR-06 |
+| SCR-C03 | FR-05, FR-07, FR-08, FR-09, FR-17, FR-20 | BR-138, BR-165, BR-170 | NFR-13 |
+| SCR-C04 | FR-01, FR-02, FR-04, FR-05, FR-08, FR-10 Terima Hibah | BR-03, BR-12, BR-14, BR-109, BR-119, BR-154, BR-161, BR-171, BR-173, BR-174, BR-177, BR-178 | NFR-01, NFR-02, NFR-03 |
+| SCR-C05 | FR-05 Input Massal | BR-115, BR-157 | NFR-01, NFR-02, NFR-03, NFR-06, NFR-16 |
+| SCR-C06 | FR-05 Impor Excel, Section 9 | BR-119, BR-125, BR-126 | NFR-02, NFR-15 |
+| SCR-C07 | FR-05 tahap 2 & 4 | — | NFR-09 |
+| SCR-C08 | FR-05 tahap 3 | BR-115 | NFR-09, NFR-16 |
+| SCR-C09 | FR-04, FR-05 tahap 8 | BR-12, BR-14, BR-109 | NFR-06 |
+| SCR-C10 | FR-06 QR Aset | BR-130 | NFR-04 |
+| SCR-C11 | FR-05, FR-17 | BR-102, BR-105, BR-119 | NFR-01, NFR-02, NFR-13, NFR-14 |
+| SCR-C12 | FR-07 Tipe A | BR-34, BR-35, BR-170 | — |
+| SCR-C13 | FR-07 Tipe B, FR-08 | BR-64, BR-65, BR-68, BR-74 | — |
+| SCR-C14 | FR-09, FR-20 | BR-20 | — |
+| SCR-C15 | FR-12 Jalur A | BR-35, BR-168, BR-169 | — |
+| SCR-C16 | FR-20 | BR-138, BR-164, BR-165 | — |
+| SCR-D01 | FR-06 QR Aset | — | NFR-04 |
+| SCR-D02 | FR-06 QR Ruangan, FR-03 | BR-58, BR-167 | — |
+| SCR-E01 | FR-03 Kode Lokasi Utama | BR-159, BR-162, BR-167 | — |
+| SCR-E02 | FR-03 Sub-lokasi, FR-04 | BR-159, BR-162 | — |
+| SCR-E03 | FR-03, FR-06 | BR-22, BR-58 | — |
+| SCR-E04 | FR-03 Sub-lokasi, FR-04 | BR-159, BR-162 | — |
+| SCR-E05 | FR-03 Karakteristik Ruangan | BR-20, BR-22 | — |
+| SCR-E06 | FR-03 Karakteristik Ruangan | BR-20, BR-22 | — |
+| SCR-E07 | FR-03, FR-06 QR Ruangan, FR-19 | — | — |
+| SCR-F01 | FR-10 Koreksi Pemindahan | BR-20 | — |
+| SCR-F02 | FR-10 Alur Permanen & Larangan, Pemindahan saat Periode Audit | BR-84, BR-137, BR-138, BR-140 | — |
+| SCR-F03 | FR-10 Massal | BR-84, BR-136, BR-137 | — |
+| SCR-F04 | FR-10 Peminjaman, FR-11 Master Peminjam | BR-132, BR-147, BR-155, BR-170, BR-175 | — |
+| SCR-F05 | FR-10 Peminjaman | BR-132, BR-134, BR-147, BR-155, BR-170 | — |
+| SCR-F06 | FR-10 Peminjaman | BR-132, BR-155, BR-175 | — |
+| SCR-F08 | FR-10 Antar Tenant (Hibah), FR-19 | BR-28, BR-145, BR-154, BR-165, BR-175, AD-08 | — |
+| SCR-F09 | FR-10 Koreksi Pemindahan | BR-20 | — |
+| SCR-F11 | FR-10 Buku Perpindahan Antar Tenant | BR-167, BR-175, BR-179, BR-180, DD-50 | — |
+| SCR-F12 | FR-10 Antar Tenant (Hibah), FR-19 | BR-154, BR-175 | — |
+| SCR-F13 | FR-10 Terima Hibah, FR-05 | BR-154, BR-175 | — |
+| SCR-G01 | FR-12 Jalur A, FR-18 | BR-168, BR-169 | — |
+| SCR-G02 | FR-12 | BR-51 | NFR-03 |
+| SCR-G03 | FR-13 | BR-170 | — |
+| SCR-G04 | FR-12 Jalur A, FR-13, FR-04 | BR-52, BR-70, DD-48 | — |
+| SCR-G05 | FR-12 Jalur B, FR-13, FR-04 | BR-52, BR-70, DD-48 | — |
+| SCR-G06 | FR-13, FR-14 | BR-47, BR-170 | — |
+| SCR-G07 | FR-13, FR-19, Section 1.5 | BR-36 | — |
+| SCR-G08 | FR-13, Section 1.5 | BR-36 | — |
+| SCR-G09 | FR-14 | BR-39, BR-40, BR-41, BR-42, BR-153 | NFR-05 |
+| SCR-G10 | FR-15 | BR-43, BR-45, BR-71 | — |
+| SCR-G11 | FR-15 | BR-43, BR-45 | — |
+| SCR-G12 | FR-14, FR-19, Section 1.5 | — | — |
+| SCR-G13 | FR-13 Pembayaran | — | — |
+| SCR-G14 | FR-14 | BR-44, BR-46, BR-47 | — |
+| SCR-G15 | FR-13 | — | — |
+| SCR-H01 | FR-14, Section 8.1 | BR-39, BR-40, BR-41, BR-42 | NFR-05 |
+| SCR-H02 | FR-14, Section 8.1 | BR-39, BR-40, BR-41, BR-42 | NFR-05 |
+| SCR-H03 | FR-14, Section 8.1 | BR-39, BR-40, BR-41, BR-42 | NFR-05 |
+| SCR-H04 | FR-14, Section 8.1 | BR-39, BR-40, BR-41, BR-42 | NFR-03, NFR-05 |
+| SCR-H05 | FR-14, FR-15, Section 8.1 | BR-71 | NFR-05 |
+| SCR-H06 | FR-14, Section 8.1 | BR-46, BR-47 | NFR-05 |
+| SCR-H07 | FR-14, Section 8.1 | BR-153 | NFR-05 |
+| SCR-I01 | FR-16 Struktur Tiga Tingkat | BR-92, BR-160 | — |
+| SCR-I02 | FR-16 tahap 1 | BR-57 | — |
+| SCR-I03 | FR-16 Struktur Tiga Tingkat | BR-92, BR-160 | NFR-11 |
+| SCR-I04 | FR-16 tahap 2 | BR-57, BR-78 | — |
+| SCR-I05 | FR-16 tahap 2–3, Pengecualian Scan, Enam Skenario | BR-57, BR-82, BR-85, BR-87, BR-147, BR-170 | — |
+| SCR-I06 | FR-16 tahap 4, FR-07 Tipe B | BR-64, BR-74 | — |
+| SCR-I07 | FR-16 tahap 5, FR-07 Tipe A | BR-89 | — |
+| SCR-I08 | FR-16 tahap 6, FR-03 | BR-22, BR-90 | — |
+| SCR-I09 | FR-16 tahap 7 | BR-82 | — |
+| SCR-I10 | FR-16 tahap 8 | BR-78 | — |
+| SCR-I11 | FR-16 Daftar Temuan Audit, tahap 9 | BR-84, BR-92, BR-160 | NFR-12 |
+| SCR-I12 | FR-16 Daftar Temuan Audit, tahap 9 | BR-84, BR-92, BR-160 | NFR-12 |
+| SCR-I13 | FR-16 tahap 10 | BR-92, BR-160 | NFR-11 |
+| SCR-I14 | FR-16 tahap 11, Audit Lintas Tenant, FR-19, Section 1.5 | — | — |
+| SCR-I15 | FR-16 Enam Skenario | BR-84 | NFR-12 |
+| SCR-I16 | FR-16 Enam Skenario | BR-86 | — |
+| SCR-J01 | FR-09 Penghapusan, FR-20 | BR-24, BR-103, BR-138, BR-165 | — |
+| SCR-J02 | FR-09, FR-19 | BR-25 | — |
+| SCR-J03 | FR-09, FR-19 | BR-25 | — |
+| SCR-J04 | FR-09 | BR-25 | — |
+| SCR-J05 | FR-09 Penggantian | BR-29 | — |
+| SCR-J06 | FR-09 Pelepasan Komponen, FR-07 Tipe B | BR-65, BR-68, BR-74 | — |
+| SCR-K01 | FR-17 Dua Jalur Paralel, FR-18 | BR-166, DD-41 | — |
+| SCR-K02 | FR-17 Penyimpanan & Kasus Khusus | BR-102 | NFR-13 |
+| SCR-K03 | FR-17 Alur Perhitungan | BR-98, BR-103, BR-105, BR-166 | NFR-14 |
+| SCR-K04 | FR-17, FR-21 Kewenangan Khusus | BR-171, BR-172, DD-49 | — |
+| SCR-L01 | FR-01 Kolom Master Kategori | BR-03, BR-10, BR-161, BR-162, BR-171, BR-174, BR-177, DD-41 | NFR-01 |
+| SCR-L02 | FR-01 Kolom Master Kategori | BR-03, BR-161, BR-162, BR-171, BR-174, BR-177, DD-41 | NFR-01 |
+| SCR-L03 | FR-01 Kolom Master Kategori | BR-03, BR-161, BR-171, BR-174, BR-177, DD-41 | NFR-01 |
+| SCR-L04 | FR-01 Level 3 | BR-10, BR-15, BR-16, BR-178 | NFR-01 |
+| SCR-L05 | FR-02 | BR-174 | NFR-01 |
+| SCR-L06 | FR-01 Satuan Hitung | BR-177, DD-51 | NFR-01 |
+| SCR-L07 | FR-20 seluruhnya | BR-09, BR-57, BR-74, BR-75, BR-138, BR-164, BR-165, BR-170 | — |
+| SCR-L08 | FR-10 Master Alasan Pemindahan | — | NFR-01 |
+| SCR-L09 | FR-11 Master Mitra | BR-04, BR-152, BR-179 | NFR-01 |
+| SCR-L10 | FR-11 Master Donatur | BR-151, BR-179 | — |
+| SCR-L11 | FR-11 Master Peminjam | BR-148, BR-155 | — |
+| SCR-L12 | FR-17 Referensi Kelompok Pajak | DD-41 | — |
+| SCR-L13 | FR-01 Daftar Dikecualikan | BR-16, BR-178 | — |
+| SCR-L14 | Section 1.3 | BR-62, BR-140 | — |
+| SCR-L15 | FR-03 Kode Lokasi Utama | BR-159, BR-162 | — |
+| SCR-M01 | FR-21 Jangkauan Admin | BR-167 | — |
+| SCR-M02 | FR-21 tahap 1, Identitas Akun Sendiri | BR-179, BR-180, BR-181 | — |
+| SCR-M03 | FR-21 tahap 2, Jangkauan Admin | BR-167, BR-179, BR-180, BR-181 | — |
+| SCR-M04 | FR-21 Pencabutan, Jangkauan Admin | BR-179, BR-180, BR-181 | — |
+| SCR-M05 | FR-21 Pencabutan, Identitas Akun Sendiri | BR-181 | — |
+| SCR-N01 | FR-19 seluruhnya | BR-167 | — |
+| SCR-N02 | FR-19 seluruhnya | BR-167 | — |
+| SCR-N03 | FR-07 Notifikasi, FR-05 Draft, FR-10 Peminjaman, FR-17 | BR-134, BR-172 | NFR-10 |
+| SCR-N04 | FR-07 Notifikasi, FR-10 Peminjaman, FR-21 | BR-158, DD-43 | NFR-10 |
+
+## 10.2 Cakupan Terbalik — FR ke Layar
+
+Klaim "Penuh" dari v1.1 tidak dipakai lagi. Kolom Catatan cakupan menyebut isi yang dihitung dan catatan yang masih terbuka _(v2.0 — U-47, U-57, U-60, U-66, U-79, U-88)_.
+
+| FR | Layar Pembawa (dibangkitkan dari §10.1) | Jumlah | Catatan cakupan |
+|---|---|---:|---|
+| FR-01 Master Kategori 3 Level | SCR-C04, SCR-L01, SCR-L02, SCR-L03, SCR-L04, SCR-L06, SCR-L13 | 7 | Catatan terbuka: angka pemakaian per tenant beserta totalnya menunggu PRD (§0.1) |
+| FR-02 Custom Field Dinamis | SCR-C04, SCR-L05 | 2 | — |
+| FR-03 Master Lokasi & Ruangan | SCR-D02, SCR-E01, SCR-E02, SCR-E03, SCR-E04, SCR-E05, SCR-E06, SCR-E07, SCR-I08, SCR-L15 | 10 | — |
+| FR-04 Penomoran | SCR-C04, SCR-C09, SCR-E02, SCR-E04, SCR-G04, SCR-G05 | 6 | — |
+| FR-05 Perolehan Aset | SCR-B02, SCR-C01, SCR-C02, SCR-C03, SCR-C04, SCR-C05, SCR-C06, SCR-C07, SCR-C08, SCR-C09, SCR-C11, SCR-F13, SCR-N03 | 13 | — |
+| FR-06 QR Code | SCR-C10, SCR-D01, SCR-D02, SCR-E03, SCR-E07 | 5 | — |
+| FR-07 Item Anak Dua Tipe | SCR-C03, SCR-C12, SCR-C13, SCR-I06, SCR-I07, SCR-J06, SCR-N03, SCR-N04 | 8 | — |
+| FR-08 Penanda Aset & Statistik | SCR-B01, SCR-C01, SCR-C03, SCR-C04, SCR-C13 | 5 | — |
+| FR-09 Siklus Hidup Aset | SCR-C03, SCR-C14, SCR-J01, SCR-J02, SCR-J03, SCR-J04, SCR-J05, SCR-J06 | 8 | Penghapusan, penggantian, pelepasan komponen, dan riwayat. **Hibah keluar organisasi belum punya requirement dan ditunda** (D-6, U-60); hibah antar tenant ada di FR-10 |
+| FR-10 Pemindahan Aset | SCR-C04, SCR-F01, SCR-F02, SCR-F03, SCR-F04, SCR-F05, SCR-F06, SCR-F08, SCR-F09, SCR-F11, SCR-F12, SCR-F13, SCR-L08, SCR-N03, SCR-N04 | 15 | Empat bentuk: permanen, massal, peminjaman (termasuk pinjam antar tenant), hibah antar tenant beserta Buku Perpindahan. Catatan terbuka: tindakan pemulihan Tertahan (SCR-F11) |
+| FR-11 Master Mitra/Donatur/Peminjam | SCR-F04, SCR-L09, SCR-L10, SCR-L11 | 4 | — |
+| FR-12 Pemeliharaan Jalur A & B | SCR-C15, SCR-G01, SCR-G02, SCR-G04, SCR-G05 | 5 | — |
+| FR-13 Purchase Order | SCR-B02, SCR-G03, SCR-G04, SCR-G05, SCR-G06, SCR-G07, SCR-G08, SCR-G13, SCR-G15 | 9 | Enam status: Draft (SCR-G04/G05), Terbit (SCR-G08), Dalam Pengerjaan dan Selesai (otomatis, dinyatakan di SCR-G06), Ditutup (SCR-G12), Dibatalkan (SCR-G15). Tiga status pembayaran (SCR-G13). Catatan terbuka: nasib sesi kerja saat PO dibatalkan |
+| FR-14 Sesi Kerja & Eksekusi Vendor | SCR-G06, SCR-G09, SCR-G12, SCR-G14, SCR-H01, SCR-H02, SCR-H03, SCR-H04, SCR-H05, SCR-H06, SCR-H07 | 11 | Catatan terbuka: ambang peringatan menjelang batas 60 hari (SCR-G09) |
+| FR-15 Usulan Status & Tindak Lanjut | SCR-B02, SCR-G10, SCR-G11, SCR-H05 | 4 | — |
+| FR-16 Audit & Stock Opname | SCR-B02, SCR-I01, SCR-I02, SCR-I03, SCR-I04, SCR-I05, SCR-I06, SCR-I07, SCR-I08, SCR-I09, SCR-I10, SCR-I11, SCR-I12, SCR-I13, SCR-I14, SCR-I15, SCR-I16 | 17 | Tiga tingkat; enam skenario: cocok (SCR-I05), ruangan lain (SCR-I15), tidak ditemukan (SCR-I09), temuan bertentangan digabung (SCR-I11/I12), kondisi berbeda dengan urutan temuan dulu (SCR-I05), barang tak terdaftar (SCR-I16); pengecualian scan (SCR-I05) |
+| FR-17 Penyusutan | SCR-C03, SCR-C11, SCR-K01, SCR-K02, SCR-K03, SCR-K04, SCR-L12, SCR-N03 | 8 | — |
+| FR-18 Dashboard | SCR-B01, SCR-G01, SCR-K01 | 3 | Dua belas butir FR-18 dan tujuh Isi Dashboard Tambahan di PRD-11 (SCR-B01) |
+| FR-19 Laporan & Dokumen | SCR-E07, SCR-F08, SCR-F12, SCR-G07, SCR-G12, SCR-I14, SCR-J02, SCR-J03, SCR-N01, SCR-N02 | 10 | Dua belas keluaran (SCR-N01); dokumen cetak dibuka dari layar modulnya |
+| FR-20 Master Status Aset | SCR-C01, SCR-C03, SCR-C14, SCR-C16, SCR-J01, SCR-L07 | 6 | Delapan status bawaan, tiga penanda perilaku, empat kondisi transaksi dalam daftar tertutup, dan draft sebagai pita |
+| FR-21 Pengguna, Role & Akses | SCR-A01, SCR-A02, SCR-A03, SCR-A04, SCR-A05, SCR-A06, SCR-A07, SCR-A08, SCR-A09, SCR-A10, SCR-K04, SCR-M01, SCR-M02, SCR-M03, SCR-M04, SCR-M05, SCR-N04 | 17 | — |
+
+## 10.3 NFR yang Berdampak Langsung ke UI
+
+NFR-07 (portabilitas penyimpanan) dan NFR-08 (skalabilitas riwayat) adalah urusan infrastruktur dan tidak berdampak langsung ke antarmuka. Nama aturan mengikuti PRD-13 _(v2.0 — U-83, U-95)_.
+
+| NFR | Dampak UI | Layar Terdampak |
+|---|---|---|
+| NFR-01 Kualitas Data | Field berisiko variasi penulisan memakai dropdown/master/autocomplete. Teks bebas hanya untuk field yang unik per unit (nomor seri, catatan, keterangan) | SCR-C04, SCR-C05, SCR-C11, SCR-L01, SCR-L02, SCR-L03, SCR-L04, SCR-L05, SCR-L06, SCR-L08, SCR-L09 |
+| NFR-02 Validasi Input | Input aset baru: tanggal perolehan lengkap lewat date-picker, rentang 1 Januari 1950 s/d hari ini. Impor dan data lama: tahun dalam rentang, bulan dan tanggal boleh kosong | SCR-C04, SCR-C05, SCR-C06, SCR-C11 |
+| NFR-03 Kompresi Gambar | Indikator kompresi saat unggah foto; tidak ada pilihan kualitas bagi pengguna | SCR-C04, SCR-C05, SCR-G02, SCR-H04 |
+| NFR-04 Kompatibilitas QR | QR aset berisi nomor polos; wajib terbaca tanpa koneksi | SCR-C10, SCR-D01 |
+| NFR-05 Keamanan Akses Vendor | Portal Vendor tanpa navigasi aplikasi; token berakhir bersama sesi; lingkup satu PO | SCR-G09, SCR-H01, SCR-H02, SCR-H03, SCR-H04, SCR-H05, SCR-H06, SCR-H07 |
+| NFR-06 Konkurensi | Tombol Finalkan terkunci selama proses agar tidak terbit nomor ganda | SCR-C02, SCR-C05, SCR-C09 |
+| NFR-09 Biaya Perangkat Lunak | OCR memakai pustaka sumber terbuka; mutunya diimbangi penegas bahwa hasil OCR wajib dikonfirmasi, dan kegagalan baca dialihkan ke isian manual. Dasar ini menunggu keputusan tertunda ROADMAP §9 butir 4.11 | SCR-C07, SCR-C08 |
+| NFR-10 Kesiapan Integrasi Notifikasi | Kolom konfigurasi penyedia disediakan kosong; sistem tetap berjalan dengan Email | SCR-N03, SCR-N04 |
+| NFR-11 Integritas Penutupan Periode | Tombol Tutup Periode terkunci beralasan sampai seluruh prasyarat terpenuhi | SCR-I03, SCR-I13 |
+| NFR-12 Konsistensi Temuan | Penggabungan temuan bertentangan berjalan otomatis dan ditampilkan sebagai satu baris yang menyebut kedua sesi asal | SCR-I11, SCR-I12, SCR-I15 |
+| NFR-13 Ketertelusuran Penyusutan | Tidak ada tombol ubah/hapus pada riwayat penyusutan; koreksi tampil sebagai baris penyesuaian | SCR-C03, SCR-C11, SCR-K02 |
+| NFR-14 Kesegaran Nilai Buku | Peringatan perhitungan ulang seketika saat mengubah nilai/masa manfaat/kelompok pajak | SCR-C11, SCR-K03 |
+| NFR-15 Integritas Impor | Baris gagal ditampilkan beserta alasan dan tidak dipaksa masuk; pelonggaran hanya foto dan kelengkapan tanggal perolehan | SCR-C06 |
+| NFR-16 Ketepatan Pembagian Biaya | Pratinjau pembagian biaya lain-lain dengan penegasan sisa pembulatan | SCR-C05, SCR-C08 |
 
 ---
 
