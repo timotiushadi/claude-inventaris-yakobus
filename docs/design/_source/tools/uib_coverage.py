@@ -1,6 +1,7 @@
 import re, datetime
-SRC='docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md'
-md=open(SRC,encoding='utf-8').read().split('-->',1)[1]
+SRC='docs/design/UI_BLUEPRINT.md'   # diarahkan ke Blueprint v2.0 pada 21 September 2026 (sesi 8)
+md=open(SRC,encoding='utf-8').read()
+if md.lstrip().startswith('<!--'): md=md.split('-->',1)[1]   # salinan provenance v1.1 tetap terbaca
 lines=md.split('\n')
 
 def seg(start,end):
@@ -23,7 +24,8 @@ for l in s5.split('\n'):
         cur=h.group(1); groups[cur]=h.group(2).strip(); continue
     c=[x.strip() for x in l.strip().strip('|').split('|')] if l.startswith('|') else None
     if c and re.fullmatch(r'SCR-[A-N][0-9]{2}',c[0]):
-        screens.append((c[0],c[1],cur))
+        nama=re.sub(r'\s*_\(v2\.0[^)]*\)_','',c[1]).strip()
+        screens.append((c[0],nama,cur))
 ids=[s[0] for s in screens]
 assert len(ids)==len(set(ids)), 'ID ganda di §5'
 
@@ -81,7 +83,7 @@ today=datetime.date.today().isoformat()
 o=[]
 o.append('# UIB_COVERAGE — Matriks Silang Cakupan Layar UI Blueprint')
 o.append('')
-o.append('**Dibuat:** 10 September 2026 · **Sesi:** 1 dari 10 (penyiapan alat ukur) · **Status:** alat ukur, bukan hasil audit')
+o.append('**Dibuat:** 10 September 2026 · **Dibangkitkan ulang:** %s (sesi 8, dari Blueprint v2.0) · **Status:** alat ukur, bukan hasil audit'%today)
 o.append('')
 o.append('**Pendeteksi baris dikoreksi 15 September 2026 (sesi 3).** Sebelumnya seluruh teks satu bagian')
 o.append('dipindai apa adanya, sehingga sebuah layar tertandai `✓` walau namanya hanya muncul di dalam')
@@ -89,9 +91,9 @@ o.append('kalimat milik baris lain. Sekarang hanya sel yang **seluruhnya** beris
 o.append('Akibatnya `SCR-A06` berubah dari `✓` menjadi `R` di §7 dan menjadi kosong di §9.2 — lihat U-21')
 o.append('pada `docs/design/AUDIT_UIB.md`.')
 o.append('')
-o.append('Sumber tunggal matriks ini: `docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`,')
-o.append('salinan verbatim `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`')
-o.append('(sha256 `0ca540d22724a8f86a76952d1264059c36167b727b46eb5c4aa29ff924b06331`).')
+o.append('Sumber tunggal matriks ini: `%s` — UI Blueprint v2.0.'%SRC)
+o.append('Sebelum 21 September 2026 sumbernya salinan provenance v1.1 (`docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`),')
+o.append('yang tetap ada sebagai asal yang beku.')
 o.append('Matriks dibangkitkan secara mekanis dari berkas itu, bukan dibaca manual.')
 o.append('')
 o.append('---')
@@ -108,9 +110,9 @@ o.append('| `R` | Tercakup lewat rujukan rentang, mis. `SCR-A04–A07` — ID se
 o.append('| `G` | Tercakup lewat rujukan kolektif, mis. "seluruh SCR-L" — ID sendiri tidak muncul terpisah |')
 o.append('| *(kosong)* | **Calon temuan.** Layar tidak ditemukan di bagian itu. Belum diverifikasi — bisa jadi memang lubang, bisa jadi disebut dengan cara lain yang tidak terbaca mesin |')
 o.append('')
-o.append('> **Sel kosong bukan temuan.** Verifikasi menyusul di sesi 3–6 sesuai pembagian yang')
-o.append('> Anda setujui. Sampai diverifikasi, sel kosong tidak boleh dikutip sebagai lubang')
-o.append('> Blueprint di dokumen mana pun.')
+o.append('> **Sel kosong bukan temuan.** Sejak Blueprint v2.0 setiap layar wajib punya baris di §5,')
+o.append('> §7 (kecuali Grup H, catatan AC-01), §8, §9.2, dan §10.1; sel kosong berarti kewajiban itu belum')
+o.append('> terpenuhi dan perlu diperiksa, bukan langsung disebut lubang.')
 o.append('')
 o.append('Tanda `R` dan `G` juga bukan temuan. Keduanya sah menurut dokumen; dicatat terpisah')
 o.append('semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.')
@@ -186,9 +188,6 @@ o.append('')
 o.append('Cara membangkitkan ulang, dari akar repo:')
 o.append('')
 o.append('```')
-o.append('python3 docs/design/_source/tools/uib_extract.py \\')
-o.append('    docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx \\')
-o.append('    docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md')
 o.append('python3 docs/design/_source/tools/uib_coverage.py')
 o.append('```')
 o.append('')
