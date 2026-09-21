@@ -1,6 +1,6 @@
 # UIB_COVERAGE — Matriks Silang Cakupan Layar UI Blueprint
 
-**Dibuat:** 10 September 2026 · **Sesi:** 1 dari 10 (penyiapan alat ukur) · **Status:** alat ukur, bukan hasil audit
+**Dibuat:** 10 September 2026 · **Dibangkitkan ulang:** 2026-09-21 (sesi 8, dari Blueprint v2.0) · **Status:** alat ukur, bukan hasil audit
 
 **Pendeteksi baris dikoreksi 15 September 2026 (sesi 3).** Sebelumnya seluruh teks satu bagian
 dipindai apa adanya, sehingga sebuah layar tertandai `✓` walau namanya hanya muncul di dalam
@@ -8,9 +8,9 @@ kalimat milik baris lain. Sekarang hanya sel yang **seluruhnya** berisi daftar I
 Akibatnya `SCR-A06` berubah dari `✓` menjadi `R` di §7 dan menjadi kosong di §9.2 — lihat U-21
 pada `docs/design/AUDIT_UIB.md`.
 
-Sumber tunggal matriks ini: `docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`,
-salinan verbatim `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`
-(sha256 `0ca540d22724a8f86a76952d1264059c36167b727b46eb5c4aa29ff924b06331`).
+Sumber tunggal matriks ini: `docs/design/UI_BLUEPRINT.md` — UI Blueprint v2.0.
+Sebelum 21 September 2026 sumbernya salinan provenance v1.1 (`docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`),
+yang tetap ada sebagai asal yang beku.
 Matriks dibangkitkan secara mekanis dari berkas itu, bukan dibaca manual.
 
 ---
@@ -27,9 +27,9 @@ disebut di bagian tersebut — bukan berarti isinya benar, lengkap, atau konsist
 | `G` | Tercakup lewat rujukan kolektif, mis. "seluruh SCR-L" — ID sendiri tidak muncul terpisah |
 | *(kosong)* | **Calon temuan.** Layar tidak ditemukan di bagian itu. Belum diverifikasi — bisa jadi memang lubang, bisa jadi disebut dengan cara lain yang tidak terbaca mesin |
 
-> **Sel kosong bukan temuan.** Verifikasi menyusul di sesi 3–6 sesuai pembagian yang
-> Anda setujui. Sampai diverifikasi, sel kosong tidak boleh dikutip sebagai lubang
-> Blueprint di dokumen mana pun.
+> **Sel kosong bukan temuan.** Sejak Blueprint v2.0 setiap layar wajib punya baris di §5,
+> §7 (kecuali Grup H, catatan AC-01), §8, §9.2, dan §10.1; sel kosong berarti kewajiban itu belum
+> terpenuhi dan perlu diperiksa, bukan langsung disebut lubang.
 
 Tanda `R` dan `G` juga bukan temuan. Keduanya sah menurut dokumen; dicatat terpisah
 semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
@@ -45,10 +45,13 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-A01` | Login | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-A02` | Pemilihan Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-A03` | Tenant Switcher | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-A04` | Profil Pengguna | ✓ | R | ✓ |  | ✓ |
-| `SCR-A05` | Ubah Kata Sandi | ✓ | R | ✓ |  | ✓ |
-| `SCR-A06` | Tanpa Wewenang (403) | ✓ | R | ✓ |  | ✓ |
-| `SCR-A07` | Tidak Ditemukan (404) | ✓ | R | ✓ |  | ✓ |
+| `SCR-A04` | Profil Pengguna | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A05` | Ubah Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A06` | Tanpa Wewenang (403) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A07` | Tidak Ditemukan (404) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A08` | Lupa Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A09` | Atur Ulang Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-A10` | Konfirmasi Kata Sandi | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup B — Dashboard
 
@@ -70,7 +73,7 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-C07` | Unggah Invoice & Hasil OCR | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-C08` | Pemilahan Item Invoice | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-C09` | Konfirmasi Finalisasi | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-C10` | Cetak Stiker QR | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-C10` | Cetak Stiker QR | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-C11` | Edit Aset | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-C12` | Item Anak Tipe A | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-C13` | Item Anak Tipe B | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -89,59 +92,61 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| `SCR-E01` | Daftar Lokasi Utama | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-E01` | Daftar Lokasi Utama | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-E02` | Daftar Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-E03` | Detail Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-E04` | Form Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-E05` | Kelola Karakteristik Ruangan | ✓ | ✓ | ✓ |  | ✓ |
-| `SCR-E06` | Riwayat Perubahan Ruangan | ✓ | ✓ | ✓ |  | ✓ |
-| `SCR-E07` | QR Ruangan | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-E05` | Kelola Karakteristik Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-E06` | Riwayat Perubahan Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-E07` | QR Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup F — Pemindahan
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| `SCR-F01` | Riwayat Pemindahan | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-F01` | Riwayat Pemindahan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F02` | Pemindahan Permanen | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F03` | Pemindahan Massal | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F04` | Catat Peminjaman | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F05` | Daftar Peminjaman Aktif | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-F06` | Catat Pengembalian | ✓ | ✓ | ✓ |  | ✓ |
-| `SCR-F07` | Pinjam Antar Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-F06` | Catat Pengembalian | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F08` | Hibah Antar Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-F09` | Koreksi Pemindahan | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-F10` | Konfirmasi Pemindahan saat Periode Audit | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-F11` | Buku Perpindahan Antar Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-F12` | Cetak & Unggah BA Hibah | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-F13` | Terima Hibah | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup G — Pemeliharaan & Purchase Order
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
 | `SCR-G01` | Rekomendasi Pemeliharaan Rutin | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-G02` | Catat Pemeliharaan Tanpa Vendor | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-G02` | Catat Pemeliharaan Tanpa Vendor | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G03` | Daftar PO | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G04` | Buat PO Rutin | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-G05` | Buat PO Insidental | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-G05` | Buat PO Insidental | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G06` | Detail PO | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-G07` | Cetak Purchase Order | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-G07` | Cetak Purchase Order | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G08` | Unggah PO ber-TTD | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G09` | Kelola Sesi Kerja Vendor | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G10` | Usulan Status Vendor | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G11` | Daftar Tindak Lanjut | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G12` | Draft Konfirmasi Pemeliharaan | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-G13` | Pembayaran & Invoice PO | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-G13` | Pembayaran & Invoice PO | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-G14` | Hasil Crosscheck Sesi Vendor | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-G15` | Konfirmasi Batalkan PO | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-### Grup H — Portal Vendor (di luar shell utama)
+### Grup H — Portal Vendor (di luar aplikasi utama)
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| `SCR-H01` | Masuk via Token | ✓ |  | ✓ | R | R |
-| `SCR-H02` | Ringkasan PO Vendor | ✓ |  | ✓ | R | R |
-| `SCR-H03` | Scan QR Aset (Vendor) | ✓ |  | ✓ | R | R |
-| `SCR-H04` | Form Pengerjaan Aset | ✓ |  | ✓ | R | R |
-| `SCR-H05` | Usulkan Perubahan Status | ✓ |  | ✓ | R | R |
-| `SCR-H06` | Kirim Hasil Sesi | ✓ |  | ✓ | R | R |
-| `SCR-H07` | Sesi Berakhir | ✓ |  | ✓ | R | R |
+| `SCR-H01` | Masuk via Token | ✓ |  | ✓ | ✓ | ✓ |
+| `SCR-H02` | Ringkasan PO Vendor | ✓ |  | ✓ | ✓ | ✓ |
+| `SCR-H03` | Scan QR Aset (Vendor) | ✓ |  | ✓ | ✓ | ✓ |
+| `SCR-H04` | Form Pengerjaan Aset | ✓ |  | ✓ | ✓ | ✓ |
+| `SCR-H05` | Usulkan Perubahan Status | ✓ |  | ✓ | ✓ | ✓ |
+| `SCR-H06` | Kirim Hasil Sesi | ✓ |  | ✓ | ✓ | ✓ |
+| `SCR-H07` | Sesi Berakhir | ✓ |  | ✓ | ✓ | ✓ |
 
 ### Grup I — Audit & Stock Opname
 
@@ -150,28 +155,29 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-I01` | Daftar Periode Stock Opname | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I02` | Buka Periode Stock Opname | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I03` | Detail & Progres Periode | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-I04` | Daftar Sesi Audit Ruangan | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-I04` | Daftar Sesi Audit Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I05` | Sesi Audit Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I06` | Verifikasi Item Anak Tipe B | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-I07` | Verifikasi Item Anak Tipe A | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-I07` | Verifikasi Item Anak Tipe A | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I08` | Verifikasi Karakteristik Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I09` | Tandai Aset Tidak Ditemukan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I10` | Tutup Sesi Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I11` | Daftar Temuan Audit | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I12` | Detail & Tindak Temuan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-I13` | Tutup Periode Stock Opname | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-I14` | BA Rekap Audit | ✓ | ✓ | ✓ |  | ✓ |
-| `SCR-I15` | Aset Ditemukan di Ruangan Lain | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-I14` | BA Rekap Audit | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-I15` | Aset Ditemukan di Ruangan Lain | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-I16` | Barang Tak Terdaftar | ✓ | ✓ | ✓ | ✓ | ✓ |
 
-### Grup J — Penghapusan, Hibah & Penggantian
+### Grup J — Penghapusan & Penggantian
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
 | `SCR-J01` | Catat Penghapusan | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-J02` | Daftar Proses Penghapusan | ✓ | ✓ | ✓ |  | ✓ |
-| `SCR-J03` | Cetak BA Penghapusan | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-J02` | Daftar Proses Penghapusan | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-J03` | Cetak BA Penghapusan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-J04` | Unggah BA Final | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-J05` | Penggantian Aset | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-J05` | Penggantian Aset | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-J06` | Pelepasan Komponen Tipe B | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup K — Penyusutan
@@ -187,31 +193,31 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| `SCR-L01` | Master Kategori (Pohon 3 Level) | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L02` | Form Kategori Induk | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L03` | Form Sub-kategori | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L04` | Form Jenis Barang | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L05` | Custom Field per Kategori | ✓ | ✓ | G |  | ✓ |
-| `SCR-L06` | Master Satuan Hitung | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L07` | Master Status Aset | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L08` | Master Alasan Pemindahan | ✓ | ✓ | G |  | ✓ |
-| `SCR-L09` | Master Mitra | ✓ | ✓ | G | ✓ | ✓ |
-| `SCR-L10` | Master Donatur | ✓ | ✓ | G |  | ✓ |
-| `SCR-L11` | Master Peminjam | ✓ | ✓ | G |  | ✓ |
-| `SCR-L12` | Referensi Kelompok Pajak | ✓ | ✓ | G |  | ✓ |
-| `SCR-L13` | Master Kata Kunci Barang Habis Pakai | ✓ | ✓ | G |  | ✓ |
-| `SCR-L14` | Master Divisi Pengelola | ✓ | ✓ | G |  | ✓ |
-| `SCR-L15` | Master Lokasi Utama | ✓ | ✓ | G |  | ✓ |
+| `SCR-L01` | Master Kategori (Pohon 3 Level) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L02` | Form Kategori Induk | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L03` | Form Sub-kategori | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L04` | Form Jenis Barang | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L05` | Custom Field per Kategori | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L06` | Master Satuan Hitung | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L07` | Master Status Aset | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L08` | Master Alasan Pemindahan | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L09` | Master Mitra | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L10` | Master Donatur | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L11` | Master Peminjam | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L12` | Referensi Kelompok Pajak | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L13` | Master Kata Kunci Barang Habis Pakai | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L14` | Master Divisi Pengelola | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L15` | Master Lokasi Utama | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup M — Pengguna & Akses
 
 | ID | Nama Screen | §5 Inventory | §7 Akses Role | §8 Responsif | §9.2 State | §10.1 Traceability |
 |---|---|:---:|:---:|:---:|:---:|:---:|
-| `SCR-M01` | Daftar Pengguna | ✓ | R | G | ✓ | R |
-| `SCR-M02` | Form Pengguna | ✓ | R | G |  | R |
-| `SCR-M03` | Pemberian Role per Tenant | ✓ | R | G | ✓ | R |
-| `SCR-M04` | Pencabutan Akses | ✓ | R | G | ✓ | R |
-| `SCR-M05` | Detail Pengguna | ✓ | R | G |  | R |
+| `SCR-M01` | Daftar Pengguna | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-M02` | Form Pengguna | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-M03` | Pemberian Role per Tenant | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-M04` | Pencabutan Akses | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-M05` | Detail Pengguna | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup N — Laporan, Dokumen & Notifikasi
 
@@ -220,7 +226,7 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-N01` | Pusat Laporan & Dokumen | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-N02` | Penyusun Laporan | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-N03` | Pusat Notifikasi | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `SCR-N04` | Pengaturan Notifikasi | ✓ | ✓ | ✓ |  | ✓ |
+| `SCR-N04` | Pengaturan Notifikasi | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ---
 
@@ -230,13 +236,13 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 
 | Bagian | Eksplisit `✓` | Rentang `R` | Kolektif `G` | Terisi | Kosong (calon temuan) |
 |---|---:|---:|---:|---:|---:|
-| §5 Screen Inventory | 114 | 0 | 0 | 114 | 0 |
-| §7 Akses Role | 98 | 9 | 0 | 107 | 7 |
-| §8 Responsif | 94 | 0 | 20 | 114 | 0 |
-| §9.2 State | 73 | 7 | 0 | 80 | 34 |
-| §10.1 Traceability | 102 | 12 | 0 | 114 | 0 |
+| §5 Screen Inventory | 120 | 0 | 0 | 120 | 0 |
+| §7 Akses Role | 113 | 0 | 0 | 113 | 7 |
+| §8 Responsif | 120 | 0 | 0 | 120 | 0 |
+| §9.2 State | 120 | 0 | 0 | 120 | 0 |
+| §10.1 Traceability | 120 | 0 | 0 | 120 | 0 |
 
-Total layar di §5: **114**.
+Total layar di §5: **120**.
 
 ### Daftar sel kosong per bagian
 
@@ -254,9 +260,9 @@ _(tidak ada)_
 
 _(tidak ada)_
 
-**§9.2 State** — 34 calon temuan
+**§9.2 State** — 0 calon temuan
 
-`SCR-A04`, `SCR-A05`, `SCR-A06`, `SCR-A07`, `SCR-C10`, `SCR-E01`, `SCR-E05`, `SCR-E06`, `SCR-E07`, `SCR-F01`, `SCR-F06`, `SCR-F10`, `SCR-G02`, `SCR-G05`, `SCR-G07`, `SCR-G13`, `SCR-I04`, `SCR-I07`, `SCR-I14`, `SCR-I15`, `SCR-J02`, `SCR-J03`, `SCR-J05`, `SCR-L05`, `SCR-L08`, `SCR-L10`, `SCR-L11`, `SCR-L12`, `SCR-L13`, `SCR-L14`, `SCR-L15`, `SCR-M02`, `SCR-M05`, `SCR-N04`
+_(tidak ada)_
 
 **§10.1 Traceability** — 0 calon temuan
 
@@ -284,9 +290,6 @@ Yang **tidak** diperiksa matriks ini, dan karena itu tidak boleh disimpulkan dar
 Cara membangkitkan ulang, dari akar repo:
 
 ```
-python3 docs/design/_source/tools/uib_extract.py \
-    docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx \
-    docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md
 python3 docs/design/_source/tools/uib_coverage.py
 ```
 

@@ -77,14 +77,23 @@ Read:
 
 - `docs/design/DESIGN_HISTORY.md`
 - `docs/design/DASHBOARD_BLOCK_MAPPING.md` — pemetaan blok dashboard (layar Dashboard Tenant Aktif) per role, ratified; berkedudukan di bawah PRD dan di atas Blueprint
-- `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`
+- **`docs/design/UI_BLUEPRINT.md` — UI Blueprint v2.0, 120 layar. Inilah Blueprint yang berlaku.**
+- `docs/design/UIB_COVERAGE.md` — matriks silang cakupan layar, dibangkitkan mesin dari Blueprint v2.0
+- `docs/design/AUDIT_UIB.md` — register temuan audit Blueprint
+- `docs/design/FOUNDATION.md` — fondasi desain (token, tiga kanal penanda), beku
 - `docs/requirement/Fondasi Desain — Sistem Inventaris Aset.pdf`
 
 Visual foundation is frozen unless explicitly approved otherwise.
 
-> **Catatan label versi:** nama berkas UI Blueprint memakai `v1_1`, tapi header
-> internal dokumen menulis "UIB v1.0". Belum diklarifikasi mana yang benar —
-> perlakukan sebagai dokumen yang sama sampai ada koreksi dari pemilik dokumen.
+> _(Diubah 21 September 2026.)_ **Blueprint yang berlaku adalah `docs/design/UI_BLUEPRINT.md` v2.0**,
+> hasil audit sepuluh sesi. Dokumen asalnya,
+> `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx`, tetap ada di `docs/requirement/`
+> sebagai asal yang beku dan **tidak** dipakai lagi sebagai acuan pembangunan layar. Salinan hasil
+> ekstraksinya ada di `docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md`.
+>
+> **Catatan label versi:** nama berkas asal memakai `v1_1` sementara teks dokumennya menulis
+> "UIB v1.0". Keduanya dokumen yang sama; hasil audit menyebutnya v1.1 mengikuti nama berkasnya,
+> dan Blueprint baru menjadi v2.0 (keputusan pemilik proyek 16 September 2026, temuan U-01).
 
 ---
 

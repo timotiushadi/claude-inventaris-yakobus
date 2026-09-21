@@ -7,7 +7,7 @@ Struktur antarmuka sebelum desain visual. Paroki St. Yakobus (SY) · Kapel John 
 | Hal | Isi |
 |---|---|
 | Versi | **2.0** |
-| Tanggal | 17 September 2026 — sesi 8 audit UI Blueprint (issue #35) |
+| Tanggal | 21 September 2026 — sesi 8 audit UI Blueprint (issue #35), ditulis 17–21 September 2026 |
 | Dokumen asal | `docs/requirement/UI_Blueprint_Inventaris_v9_5_UIB_v1_1.docx` — beku, tidak disunting |
 | sha256 dokumen asal | `0ca540d22724a8f86a76952d1264059c36167b727b46eb5c4aa29ff924b06331` |
 | Salinan provenance | `docs/design/_source/UI_BLUEPRINT_v1_1_extracted.md` (md5 `4ee03b6f16c0e76c3e41087a802f5eb4`) |
@@ -22,7 +22,7 @@ Struktur antarmuka sebelum desain visual. Paroki St. Yakobus (SY) · Kapel John 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 1.1 | — | Dokumen `.docx` asal, 114 layar, sasaran Google Stitch |
-| 2.0 | 17 September 2026 | Ditulis ulang utuh dari hasil audit sepuluh sesi: 95 temuan, keputusan pemilik proyek D-, E-, F-, G-, dan H-1 s/d H-51, serta PRD yang diperbaiki 16 September 2026. Sasaran penyerahan pindah ke Figma |
+| 2.0 | 21 September 2026 | Ditulis ulang utuh dari hasil audit sepuluh sesi: 95 temuan, keputusan pemilik proyek D-, E-, F-, G-, dan H-1 s/d H-51, serta PRD yang diperbaiki 16 September 2026. Sasaran penyerahan pindah ke Figma |
 
 ### Cara membaca
 
@@ -1515,4 +1515,40 @@ NFR-07 (portabilitas penyimpanan) dan NFR-08 (skalabilitas riwayat) adalah urusa
 
 # 11. Catatan Penyerahan ke Figma
 
-_Ditulis pada tahap 4 sesi 8._
+Ditulis ulang untuk Figma; sasaran Google Stitch di v1.1 sudah tidak dipakai _(v2.0 — U-03, keputusan pemilik proyek 10 September 2026)_. Nomor `ST-` dipertahankan identik walau isinya berubah. Bagian ini memuat **isi minimum yang dibutuhkan sesi 9**; keputusan rinci design system diambil di sesi itu.
+
+## 11.1 Pembagian pekerjaan Figma
+
+| Sesi | Cakupan |
+|---|---|
+| 9 | Design system (token dari `docs/design/FOUNDATION.md`) + lima komponen bersama ST-04 |
+| 10 | Grup A (10 layar), Grup B (2 layar), Grup M (5 layar) = 17 layar, beserta dua kerangka aplikasi, lalu penutupan register audit |
+
+Grup lain menyusul di luar sepuluh sesi audit, mengikuti urutan fase `docs/ROADMAP.md`.
+
+## 11.2 Saran pemakaian
+
+| No | Saran | Alasan |
+|---|---|---|
+| ST-01 | Pakai ID `SCR-xNN` sebagai nama frame, dan satu halaman Figma per grup layar (A, B, C, …) | Menjaga jejak ke §7–§10 saat desain berkembang |
+| ST-02 | Kerjakan Grup A, B, dan M lebih dulu, sesuai §11.1 | Ketiganya fase pengembangan yang sedang berjalan; Grup A dan B menentukan kerangka aplikasi yang dipakai ulang seluruh sistem |
+| ST-03 | Rancang SCR-I05 dan Grup H sebagai mobile-first sungguhan, bukan hasil perkecilan | Keduanya layar dengan pengulangan tertinggi di lapangan (RP-01, RP-02) |
+| ST-04 | Buat lima komponen bersama lebih dulu: **Penanda Status** (Kanal 1, empat kelompok dari tiga penanda perilaku), **Penanda Kondisi Transaksi** (Kanal 2, empat kondisi daftar tertutup beserta variannya), **Pita Draft** (Kanal 3), **Indikator Tenant Aktif** (tiga tenant, keadaan dapat diklik dan tidak dapat diklik), **Kartu Hasil Scan** | Kelima komponen muncul di puluhan layar; membuatnya belakangan berarti mengulang pekerjaan. Isi Kanal 2 mengikuti PRD-02, bentuknya mengikuti `FOUNDATION.md` (§4.4) |
+| ST-05 | Jangan membuat satu frame untuk dua role dengan tombol yang disembunyikan bergantian | Perbedaan wewenang antar role terlalu besar; lebih aman satu frame satu susunan aksi |
+| ST-06 | Jangan membuat frame apa pun untuk layar bernilai — pada §7 | Batasan K-04 |
+| ST-07 | Ambil warna, huruf, radius, dan bayangan **hanya** dari token `FOUNDATION.md` §5; radius nol dipertahankan | Blueprint sengaja tidak menyebut warna (H-8); satu-satunya pemegang nilai visual adalah `FOUNDATION.md` |
+| ST-08 | Beri nama layer teks dengan kunci `lang/id/` yang tertulis di §5 (`ui.<grup>.<kunci>`); isi frame dengan teks Indonesia sebagai contoh | Teks jadi tinggal di `lang/id/`, bukan di desain (K-11, ADR-0010) |
+| ST-09 | Untuk setiap layar, gambar keadaan Normal ditambah keadaan §9.2 yang mengubah tata letak: kosong, galat yang memblokir, dan tombol nonaktif beserta alasannya | §9 mewajibkan keadaan itu ada; yang tidak digambar akan ditebak saat dibangun |
+| ST-10 | Gambar dua kerangka aplikasi terpisah (komputer dan ponsel) beserta Halaman Pesan (ST-P8), bukan satu kerangka yang diperkecil | §4.1, §4.2, dan pola ST-P8 |
+| ST-11 | Jangan menggambar tema gelap | Palet tema gelap masih berstatus Proposed (ADR-0009, temuan U-14) |
+| ST-12 | Bila desain menuntut aturan yang belum ada, hentikan dan laporkan — jangan mengarang aturan di Figma | `docs/ROADMAP.md` §22; aturan yang perlu berubah naik ke PRD lebih dulu |
+
+## 11.3 Yang wajib dibaca sesi 9 sebelum menggambar
+
+- `docs/design/FOUNDATION.md` — token, tiga kanal penanda, peta ke shadcn/ui. Beku.
+- Blueprint ini: §4 (kerangka aplikasi dan penanda), §5 (elemen per layar), §8 (prioritas perangkat), §9 (keadaan).
+- `docs/design/AUDIT_UIB.md` — temuan yang masih terbuka, terutama daftar kondisi transaksi di `FOUNDATION.md` yang tertinggal dari PRD-02 (§4.4) dan ditimbang ulang di sesi 9.
+
+---
+
+Akhir UI Blueprint v2.0. Blueprint ini tidak mengubah satu pun Business Rule, Functional Requirement, Role, aturan Tenant, maupun lifecycle pada MRD v9.5 dan PRD yang berlaku.
