@@ -53,6 +53,7 @@ Phase 2 — Group A+B
 
 Semua Group C dan setelahnya belum boleh diimplementasikan.
 
+> _(Ditambahkan 22 September 2026.)_ **Gerbang di atas mengikat implementasi kode**, bukan penggambaran layar di Figma. Program penggambaran spesifikasi UI/UX (dokumen `docs/design/`) berjalan sebagai jalur terpisah dari checkpoint backend `docs/ROADMAP.md` §20 — sama seperti Grup M yang sudah digambar lebih dulu lewat mandat UI_BLUEPRINT.md §11.1. Keputusan pemilik projek 22 September 2026: lanjutkan menggambar grup lain di Figma sebelum backend mencapai fase tersebut. Ini bukan pelonggaran gerbang kode — Grup C dan setelahnya tetap **tidak boleh diimplementasikan sebagai kode** sampai checkpoint backend-nya tiba; yang berjalan lebih dulu hanya dokumen desainnya.
 ---
 
 # Architecture
