@@ -1540,7 +1540,7 @@ Pengelompokan per grup layar dilakukan **di dalam halaman**: frame satu grup ber
 
 Dasarnya batas paket Figma yang dipakai proyek: jumlah halaman per berkas dibatasi dan penerbitan pustaka komponen lintas berkas tidak tersedia, sementara jumlah frame di dalam satu berkas tidak dibatasi. Menaruh komponen bersama dan layar di satu berkas membuat komponen langsung terpakai tanpa pustaka lintas berkas. Keputusan pemilik proyek 21 September 2026.
 
-**Berkas sesi 9** _(ditetapkan 22 September 2026)_: [Sistem Inventaris Aset — Paroki St. Yakobus](https://www.figma.com/design/imqvNls3MUlzaPLksTmrua), tim Squarefood. Tiga halaman: `1 · Design System & Komponen Bersama` (terisi sesi 9) · `2 · Kerangka Aplikasi + Grup A, B, M` (jatah sesi 10) · `3 · Grup Layar Lain`. Nama variabel Figma berjenjang mengikuti struktur `tailwind.config` (mis. `accent/700`, `tenant/sy` — `/` setara `.`/`-` di kode). Rincian nama variabel dan komponen ada di `docs/handoff/2026-09-22-audit-uib-sesi-9.md`.
+**Berkas sesi 9–10** _(ditetapkan 22 September 2026)_: [Sistem Inventaris Aset — Paroki St. Yakobus](https://www.figma.com/design/imqvNls3MUlzaPLksTmrua), tim Squarefood. Tiga halaman: `1 · Design System & Komponen Bersama` (terisi sesi 9) · `2 · Kerangka Aplikasi + Grup A, B, M` (terisi sesi 10 — dua kerangka aplikasi, 17 layar) · `3 · Grup Layar Lain` (menyusul, di luar sepuluh sesi audit). Nama variabel Figma berjenjang mengikuti struktur `tailwind.config` (mis. `accent/700`, `tenant/sy` — `/` setara `.`/`-` di kode). Rincian nama variabel dan komponen ada di `docs/handoff/2026-09-22-audit-uib-sesi-9.md`; hasil sesi 10 ada di `docs/handoff/2026-09-22-audit-uib-sesi-10.md`.
 
 ## 11.2 Saran pemakaian
 
