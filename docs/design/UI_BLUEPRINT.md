@@ -1538,13 +1538,14 @@ Grup lain menyusul di luar sepuluh sesi audit, mengikuti urutan fase `docs/ROADM
 | 3 | Grup L — Master Data (15 layar) |
 | 4 | Grup C — Aset (16 layar) |
 | 5 | Grup D — Scan QR (2 layar, lebar mobile) |
-| 6 | Grup E — Lokasi & Ruangan, menyusul; satu halaman baru dibuat tiap kali grup layar baru dimulai |
+| 6 | Grup E — Lokasi & Ruangan (10 frame: SCR-E01, E02, E03 sebagai 4 frame tab penuh, E04, E05, E06, E07) |
+| 7 | Grup F — Pemindahan, menyusul; satu halaman baru dibuat tiap kali grup layar baru dimulai |
 
 Judul halaman mengikuti nama grup yang mengisinya, mis. `4 · Grup C — Aset`. Frame di dalam satu halaman tetap berjajar satu baris berjudul, sama seperti v2.0.
 
 Alasan v2.0 (batas jumlah halaman per berkas di paket Figma proyek) diuji ulang 22 September 2026: membuat halaman ke-4 berhasil tanpa penolakan sistem, sehingga batas itu tidak (atau belum) tercapai pada paket yang sedang dipakai. Keputusan pemilik proyek 22 September 2026: pindah ke satu halaman per grup untuk navigasi yang lebih rapi; bila suatu saat pembuatan halaman baru ditolak karena batas paket, kembali ke pola v2.0 (gabung ke halaman bersama) untuk grup-grup berikutnya.
 
-**Berkas sesi 9–10** _(ditetapkan 22 September 2026)_: [Sistem Inventaris Aset — Paroki St. Yakobus](https://www.figma.com/design/imqvNls3MUlzaPLksTmrua), tim Squarefood. Halaman: `1 · Design System & Komponen Bersama` (terisi sesi 9) · `2 · Kerangka Aplikasi + Grup A, B, M` (terisi sesi 10 — dua kerangka aplikasi, 17 layar) · `3 · Grup L — Master Data` (15 layar) · `4 · Grup C — Aset` (16 layar) · `5 · Grup D — Scan QR` (2 layar, lebar mobile). Nama variabel Figma berjenjang mengikuti struktur `tailwind.config` (mis. `accent/700`, `tenant/sy` — `/` setara `.`/`-` di kode). Rincian nama variabel dan komponen ada di `docs/handoff/2026-09-22-audit-uib-sesi-9.md`; hasil sesi 10 ada di `docs/handoff/2026-09-22-audit-uib-sesi-10.md`; hasil Grup L ada di `docs/handoff/2026-09-22-uib-grup-l.md`; hasil Grup C ada di `docs/handoff/2026-09-22-uib-grup-c.md`; hasil Grup D ada di `docs/handoff/2026-09-22-uib-grup-d.md`.
+**Berkas sesi 9–10** _(ditetapkan 22 September 2026)_: [Sistem Inventaris Aset — Paroki St. Yakobus](https://www.figma.com/design/imqvNls3MUlzaPLksTmrua), tim Squarefood. Halaman: `1 · Design System & Komponen Bersama` (terisi sesi 9) · `2 · Kerangka Aplikasi + Grup A, B, M` (terisi sesi 10 — dua kerangka aplikasi, 17 layar) · `3 · Grup L — Master Data` (15 layar) · `4 · Grup C — Aset` (16 layar) · `5 · Grup D — Scan QR` (2 layar, lebar mobile) · `6 · Grup E — Lokasi & Ruangan` (10 frame, lebar desktop). Nama variabel Figma berjenjang mengikuti struktur `tailwind.config` (mis. `accent/700`, `tenant/sy` — `/` setara `.`/`-` di kode). Rincian nama variabel dan komponen ada di `docs/handoff/2026-09-22-audit-uib-sesi-9.md`; hasil sesi 10 ada di `docs/handoff/2026-09-22-audit-uib-sesi-10.md`; hasil Grup L ada di `docs/handoff/2026-09-22-uib-grup-l.md`; hasil Grup C ada di `docs/handoff/2026-09-22-uib-grup-c.md`; hasil Grup D ada di `docs/handoff/2026-09-22-uib-grup-d.md`; hasil Grup E ada di `docs/handoff/2026-09-22-uib-grup-e.md`.
 
 ## 11.2 Saran pemakaian
 
