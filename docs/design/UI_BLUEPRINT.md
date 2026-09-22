@@ -1527,21 +1527,22 @@ Ditulis ulang untuk Figma; sasaran Google Stitch di v1.1 sudah tidak dipakai _(v
 
 Grup lain menyusul di luar sepuluh sesi audit, mengikuti urutan fase `docs/ROADMAP.md`.
 
-### Susunan berkas dan halaman _(v2.0, ditetapkan 21 September 2026)_
+### Susunan berkas dan halaman _(v2.1, ditetapkan 22 September 2026 — menggantikan v2.0)_
 
-**Satu berkas desain untuk seluruh sistem, tiga halaman:**
+**Satu berkas desain untuk seluruh sistem, satu halaman per grup layar** (menggantikan susunan v2.0 "satu halaman untuk seluruh grup sisa"; Grup L sempat berbagi halaman 3 dengan judul "Grup Layar Lain" sebelum keputusan ini):
 
 | Halaman | Isi |
 |---|---|
 | 1 | Design system dan lima komponen bersama (ST-04) |
 | 2 | Dua kerangka aplikasi beserta Grup A, B, dan M — jatah sesi 9 dan 10 |
-| 3 | Grup layar lain — judul halaman mengikuti grup yang sedang mengisinya (kini `3 · Grup L — Master Data`), diganti nama lagi tiap kali grup baru ditambahkan ke halaman yang sama |
+| 3 | Grup L — Master Data (15 layar) |
+| 4 | Grup C — Aset, menyusul; satu halaman baru dibuat tiap kali grup layar baru dimulai |
 
-Pengelompokan per grup layar dilakukan **di dalam halaman**: frame satu grup berjajar pada satu baris, diberi judul teks di kiri barisnya. Bukan satu halaman per grup.
+Judul halaman mengikuti nama grup yang mengisinya, mis. `4 · Grup C — Aset`. Frame di dalam satu halaman tetap berjajar satu baris berjudul, sama seperti v2.0.
 
-Dasarnya batas paket Figma yang dipakai proyek: jumlah halaman per berkas dibatasi dan penerbitan pustaka komponen lintas berkas tidak tersedia, sementara jumlah frame di dalam satu berkas tidak dibatasi. Menaruh komponen bersama dan layar di satu berkas membuat komponen langsung terpakai tanpa pustaka lintas berkas. Keputusan pemilik proyek 21 September 2026.
+Alasan v2.0 (batas jumlah halaman per berkas di paket Figma proyek) diuji ulang 22 September 2026: membuat halaman ke-4 berhasil tanpa penolakan sistem, sehingga batas itu tidak (atau belum) tercapai pada paket yang sedang dipakai. Keputusan pemilik proyek 22 September 2026: pindah ke satu halaman per grup untuk navigasi yang lebih rapi; bila suatu saat pembuatan halaman baru ditolak karena batas paket, kembali ke pola v2.0 (gabung ke halaman bersama) untuk grup-grup berikutnya.
 
-**Berkas sesi 9–10** _(ditetapkan 22 September 2026)_: [Sistem Inventaris Aset — Paroki St. Yakobus](https://www.figma.com/design/imqvNls3MUlzaPLksTmrua), tim Squarefood. Tiga halaman: `1 · Design System & Komponen Bersama` (terisi sesi 9) · `2 · Kerangka Aplikasi + Grup A, B, M` (terisi sesi 10 — dua kerangka aplikasi, 17 layar) · `3 · Grup L — Master Data` (terisi 22 September 2026 — 15 layar Grup L; nama halaman menyusul diganti lagi saat grup berikutnya masuk ke halaman yang sama). Nama variabel Figma berjenjang mengikuti struktur `tailwind.config` (mis. `accent/700`, `tenant/sy` — `/` setara `.`/`-` di kode). Rincian nama variabel dan komponen ada di `docs/handoff/2026-09-22-audit-uib-sesi-9.md`; hasil sesi 10 ada di `docs/handoff/2026-09-22-audit-uib-sesi-10.md`; hasil Grup L ada di `docs/handoff/2026-09-22-uib-grup-l.md`.
+**Berkas sesi 9–10** _(ditetapkan 22 September 2026)_: [Sistem Inventaris Aset — Paroki St. Yakobus](https://www.figma.com/design/imqvNls3MUlzaPLksTmrua), tim Squarefood. Halaman: `1 · Design System & Komponen Bersama` (terisi sesi 9) · `2 · Kerangka Aplikasi + Grup A, B, M` (terisi sesi 10 — dua kerangka aplikasi, 17 layar) · `3 · Grup L — Master Data` (terisi 22 September 2026 — 15 layar) · `4 · Grup C — Aset` (dimulai 22 September 2026). Nama variabel Figma berjenjang mengikuti struktur `tailwind.config` (mis. `accent/700`, `tenant/sy` — `/` setara `.`/`-` di kode). Rincian nama variabel dan komponen ada di `docs/handoff/2026-09-22-audit-uib-sesi-9.md`; hasil sesi 10 ada di `docs/handoff/2026-09-22-audit-uib-sesi-10.md`; hasil Grup L ada di `docs/handoff/2026-09-22-uib-grup-l.md`; hasil Grup C ada di `docs/handoff/2026-09-22-uib-grup-c.md`.
 
 ## 11.2 Saran pemakaian
 
