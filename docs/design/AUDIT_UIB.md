@@ -104,7 +104,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | No | Tingkat | Urgensi Fase | Ringkasan | Bagian | Sesi | Lintas-seksi | Status | Catatan Penutupan |
 |---|---|---|---|---|---|---|---|---|
 | U-01 | Minor | `Nanti` | Label versi dokumen bertentangan dengan dirinya sendiri: `v1_1` vs "UIB v1.0" | Nama berkas · baris penutup | 1 | — | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-3), lihat §8 · Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
-| U-02 | Major | `Sekarang` | Prototipe Grup A+B hilang permanen; Blueprint kini satu-satunya pemegang spesifikasi layar | Seluruh dokumen | 1 | — | `Terbuka` | Diputuskan 16 September 2026 sebelum sesi 8 (H-20), lihat §8 |
+| U-02 | Major | `Sekarang` | Prototipe Grup A+B hilang permanen; Blueprint kini satu-satunya pemegang spesifikasi layar | Seluruh dokumen | 1 | — | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-20), lihat §8 · Ditutup 22 September 2026 (sesi 10): kondisi dipahami dan diterima, register tidak menunggu lagi |
 | U-03 | Minor | `Nanti` | §11 masih tertuju ke Google Stitch, sasarannya sudah pindah ke Figma | §11 | 1 | — | `Ditutup` | Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
 | U-04 | **Blocking** | `Sekarang` | Pemilihan Tenant simpul wajib di §3, dilompati di §6 UF-01 bila pengguna punya satu tenant; MRD FR-21 tahap 3 tanpa syarat | §3 · §6 | 2 | sesi 7 selesai | `Ditutup` | Diputuskan 16 September 2026 (G-1): pengguna bertenant tunggal tetap melewati SCR-A02, sehingga checkpoint 2.6 tidak lagi terhalang. Belum ditutup: UF-01 ditulis ulang sesi 8 · Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
 | U-05 | Major | `Nanti` | Kolom "Yang TIDAK Boleh Muncul" menyembunyikan layar yang matriks berikan (Admin: sesi audit; Sarpras: penghapusan, master data) | §1 · §7 | 2 | sesi 4 dan sesi 5 selesai, sesi 7 selesai | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-2), lihat §8 · Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
@@ -201,7 +201,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-96 | Major | `Nanti` | Tiga layar baru Blueprint v2.0 tidak punya kapabilitas di PRD-10: SCR-F11 Buku Perpindahan dan SCR-J03 Cetak BA Penghapusan tidak tercantum pada kapabilitas lihat mana pun, dan tindakan Batalkan PO (SCR-G15, tombol di SCR-G06) tidak punya baris di matriks kewenangan | §7 · `docs/prd/10-multi-tenant-user-akses.md` | 8 | — | `Terbuka` | Nilainya sudah diputuskan pemilik proyek 17 September 2026 dan ditulis di §7 dengan tanda † beserta catatan AC-08: SCR-F11 mengikuti kapabilitas lihat Pemindahan, SCR-J03 mengikuti kapabilitas lihat Penghapusan, Batalkan PO mengikuti wewenang Buat PO. Perbaikan PRD-10 dan seed dikerjakan di sesi khusus sebelum Fase 5 dan Fase 6 |
 | U-97 | Minor | `Nanti` | Dua hal pada PO dan sesi kerja vendor tidak ditetapkan PRD-07: ambang peringatan "menjelang batas" sebelum sesi ditutup otomatis pada hari ke-60, dan nasib sesi kerja beserta tokennya saat PO dibatalkan | §5 Grup G · `docs/prd/07-mitra-po-pemeliharaan.md` | 8 | — | `Terbuka` | Ditulis sebagai catatan terbuka di elemen SCR-G09 dan SCR-G15 Blueprint v2.0; Blueprint tidak mengarang ambang maupun akibatnya |
 | U-98 | Major | `Nanti` | PRD-05 tidak menetapkan tindakan pemulihan bagi catatan Buku Perpindahan berstatus Tertahan selain melanjutkan lewat SCR-F12 dan SCR-F13, dan tidak menyebut langkah mana yang memindahkan catatan ke Ditutup di Asal | §5 Grup F · `docs/prd/05-pemindahan-aset.md` | 8 | — | `Terbuka` | Blueprint v2.0 menulis pemicu "Ditutup di Asal" sebagai akibat unggah BA Hibah final, dibaca dari urutan langkah PRD-05, dan mencatat tindakan pemulihan sebagai catatan terbuka di SCR-F11 |
-| U-99 | Major | `Sekarang` | Kode dua huruf pada Indikator Tenant Aktif (`text-ground` di atas warna tenant) tidak memenuhi kontras AA: SY 3,76:1, JP 3,52:1, AG 3,35:1, seluruhnya di bawah 4,5:1 — akar yang sama juga mengenai kelas Tombol utama `bg-accent text-ground` (3,76:1) | `FOUNDATION.md` §5 · §9 | 9 | — | `Terbuka` | Dihitung sendiri saat komponen Indikator Tenant Aktif dibuat di Figma (FOUNDATION.md §9 mewajibkan pemeriksaan saat komponen dibuat). Tidak ditambal di Figma (ST-12); perbaikan token menunggu keputusan pemilik proyek |
+| U-99 | Major | `Sekarang` | Kode dua huruf pada Indikator Tenant Aktif (`text-ground` di atas warna tenant) tidak memenuhi kontras AA: SY 3,76:1, JP 3,52:1, AG 3,35:1, seluruhnya di bawah 4,5:1 — akar yang sama juga mengenai kelas Tombol utama `bg-accent text-ground` (3,76:1) | `FOUNDATION.md` §5 · §9 | 9 | 10 | `Ditutup` | Diputuskan pemilik proyek 22 September 2026 (sesi 10), setelah mock visual dua opsi dibandingkan di Figma: ukuran huruf dinaikkan ke ambang teks besar AA (≥18,67px tebal) — kode tenant 13px→20px, Tombol utama text-sm→20px — bukan mengubah warna. Ketiga rasio di atas sudah lolos ambang 3:1 untuk teks besar tanpa perubahan warna apa pun. `FOUNDATION.md` §5 diperbarui, komponen Indikator Tenant Aktif (Figma) sudah diperbaiki |
 | U-100 | Minor | `Nanti` | Label teks chip Kanal 2 untuk kedua varian (Terlambat Dikembalikan, Tertahan) tidak ditetapkan dokumen mana pun — Penanda Kondisi Transaksi digambar dengan label tetap nama kondisi induk, dibedakan hanya lewat bentuk (ikon + garis tepi accent-700), sehingga kata "Terlambat Dikembalikan" dan "Tertahan" tidak pernah muncul sebagai teks | PRD-02 · `lang/id/ui.condition.*` | 9 | — | `Terbuka` | Ditemukan saat menggambar varian Kanal 2 di Figma sesi 9; dibaca harfiah dari kalimat PRD-02 "menyandang satu chip ... dalam varian terlambat" sebagai pembenaran sementara, tapi tidak dinyatakan eksplisit |
 | U-101 | Minor | `Nanti` | SCR-H03 tidak merinci isi Kartu Hasil Scan versi Portal Vendor; Blueprint hanya menulis "keranjang aset" tanpa menyatakan apakah Kanal 1 dan Kanal 2 ikut tampil ke vendor | §5 Grup H · `docs/prd/07-mitra-po-pemeliharaan.md` | 9 | — | `Ditutup` | Diputuskan pemilik proyek 22 September 2026: varian Portal Vendor digambar TANPA Kanal 1 dan Kanal 2 — hanya foto, nomor aset, nama, dan slot aksi, sejalan N-04/NFR-05. Digambar dengan saklar hidup-mati per elemen sehingga mudah diubah bila PRD-07 kelak memutuskan lain. Komponen Kartu Hasil Scan (Figma, sesi 9) sudah mengikuti ini |
 
@@ -212,13 +212,17 @@ _(Diperbarui 21 September 2026, sesi 8.)_
 | Tingkat | Terbuka | Dalam Tinjauan | Ditunda | Ditutup | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Blocking | 0 | 0 | 0 | 1 | 0 | 1 |
-| Major | 5 | 0 | 1 | 51 | 0 | 57 |
+| Major | 3 | 0 | 1 | 53 | 0 | 57 |
 | Minor | 4 | 0 | 0 | 39 | 0 | 43 |
-| **Total** | **9** | **0** | **1** | **91** | **0** | **101** |
+| **Total** | **7** | **0** | **1** | **93** | **0** | **101** |
 
 Menurut Urgensi Fase: `Sekarang` 26 · `Nanti` 75.
 
 _(Diperbarui 22 September 2026, sesi 9.)_ Tiga temuan baru lahir saat membangun design system dan lima komponen bersama di Figma: **U-99** (kontras AA kode tenant dan tombol utama, Terbuka), **U-100** (label teks varian Kanal 2 tidak ditetapkan, Terbuka), **U-101** (isi Kartu Hasil Scan Portal Vendor, Ditutup lewat keputusan pemilik proyek pada sesi yang sama).
+
+_(Diperbarui 22 September 2026, sesi 10.)_ **U-99 ditutup**: pemilik proyek memilih menaikkan ukuran huruf (bukan menggelapkan warna aksen) setelah membandingkan mock visual dua opsi di Figma — lihat Catatan Penutupan U-99 di §6 dan §9 di bawah.
+
+**U-02 ditutup** lewat H-20 (diputuskan sebelum sesi 8, dieksekusi resmi sesi 10 sesuai jadwal keputusan itu) — lihat Catatan Penutupan U-02 di §6. Tidak ada temuan baru lahir dari pekerjaan Figma sesi 10 (Grup A/B/M, 17 layar, dua kerangka aplikasi) — tidak ada pertentangan dokumen yang ditemukan (ST-12 tidak terpicu). Satu perbaikan teknis murni Figma dicatat di catatan serah-terima sesi 10, bukan di register ini: kesalahan pengikatan variabel `lineHeight` pada gaya teks `Teks/Body` (unit terpaksa PIXELS saat variabel diikat ulang, bukan PERCENT yang dimaksud) — bukan cacat isi `FOUNDATION.md`, murni perilaku API Figma, diperbaiki di tempat.
 
 Yang masih `Terbuka` setelah sesi 8: **U-02** (prototipe Grup A+B hilang, ditutup di sesi 10 lewat H-20), **U-14** (tema gelap, menunggu ADR-0009), **U-32** (dasar OCR, menunggu keputusan tertunda ROADMAP §9 butir 4.11), **U-63** (angka pemakaian master per tenant, menunggu pengecualian tertulis di PRD-01 dan PRD-10), serta tiga temuan baru sesi 8: **U-96**, **U-97**, **U-98**. **U-60** tetap `Ditunda` (hibah keluar organisasi); kedua cacat Blueprint-nya — judul Grup J dan klaim cakupan §10.2 — sudah dibetulkan di v2.0.
 
@@ -239,8 +243,8 @@ Sesi 1–8 mengerjakan dokumen; sesi 9–10 mengerjakan Figma.
 | 6 | Grup M, N — 9 layar + lubang riwayat akun | Selesai | U-70 s/d U-84 |
 | 7 | §6–§10 sebagai satu kesatuan | Selesai | U-85 s/d U-95 |
 | 8 | Tulis Blueprint v2.0 utuh + §11 untuk Figma | Selesai | U-96, U-97, U-98 |
-| 9 | Figma: design system + 5 komponen bersama | Belum mulai | — |
-| 10 | Figma: Grup A, B, M + penutupan | Belum mulai | — |
+| 9 | Figma: design system + 5 komponen bersama | Selesai | U-99, U-100, U-101 |
+| 10 | Figma: Grup A, B, M + penutupan | Selesai | — (U-02 ditutup lewat H-20) |
 
 Jumlah layar per sesi 3–6 saat audit berjalan: 27 + 38 + 40 + 9 = **114**.
 
@@ -286,7 +290,7 @@ hasil audit atau dibiarkan apa adanya sebagai jejak sejarah.
 
 ### U-02 — Blueprint kini satu-satunya pemegang spesifikasi layar
 
-**Tingkat:** Major · **Sesi:** 1 · **Status:** `Terbuka`
+**Tingkat:** Major · **Sesi:** 1 · **Status:** `Ditutup`
 
 **Sumber**
 
@@ -325,6 +329,8 @@ Konsekuensi kerja untuk sembilan sesi berikutnya:
 
 Apakah temuan ini ditutup di sesi 10 sebagai kondisi yang sudah dipahami dan diterima, atau
 dibiarkan `Terbuka` permanen sebagai pengingat tetap di kepala register.
+
+**Catatan Penutupan:** Diputuskan pemilik proyek sebelum sesi 8 (H-20, 16 September 2026), ditutup resmi di register 22 September 2026 (sesi 10) sesuai jadwal keputusan itu. Kondisi diterima sebagaimana adanya: prototipe Grup A+B tetap hilang permanen, Blueprint (`docs/design/UI_BLUEPRINT.md` v2.0) tetap satu-satunya pemegang spesifikasi layar, diperiksa terhadap MRD/PRD/ADR/ROADMAP seperti sudah dijalankan sesi 2–10.
 
 **Catatan Penutupan:** —
 
@@ -4936,7 +4942,7 @@ Pemicu perpindahan status, dan tindakan pemulihan bagi catatan Tertahan beserta 
 
 ### U-99 — Kode tenant dan tombol utama tidak memenuhi kontras AA
 
-**Tingkat:** Major · **Urgensi Fase:** `Sekarang` · **Sesi:** 9 · **Status:** `Terbuka` · **Lintas-seksi:** —
+**Tingkat:** Major · **Urgensi Fase:** `Sekarang` · **Sesi:** 9 · **Status:** `Ditutup` · **Lintas-seksi:** —
 
 **Sumber**
 
@@ -4956,7 +4962,7 @@ Tidak ditambal sendiri di Figma (ST-12, `docs/ROADMAP.md` §22): warna adalah ni
 
 Apakah kode tenant dan teks tombol utama pindah ke warna lain yang tetap dari ramp aksen (mis. lebih gelap dari `ground` polos), atau ukuran/bobot hurufnya dinaikkan sampai ambang teks besar (≥18px reguler atau ≥14px tebal, syarat AA turun ke 3:1) — keduanya mengubah `FOUNDATION.md` §5, dokumen beku.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Diputuskan pemilik proyek 22 September 2026 (sesi 10). Dua opsi dibandingkan lewat mock visual langsung di Figma (bukan cuma angka): (A) naikkan ukuran/bobot huruf sampai ambang teks besar AA, warna tetap; (B) gelapkan latar ke `accent-700`/`800`, ukuran tetap. Dipilih **A** — warna aksen merah cerah (identitas sistem) tidak diubah. `FOUNDATION.md` §5 diperbarui: kelas "Indikator tenant" `text-[13px]` → `text-[20px]`; kelas "Tombol utama" `text-sm` → `text-[20px]`. Rasio kontras numerik TIDAK berubah (SY 3,76:1, JP 3,52:1, AG 3,35:1) — yang berubah adalah ambang yang berlaku: pada ≥18,67px tebal, syarat AA turun ke 3:1, dan ketiganya sudah lolos itu. Komponen Indikator Tenant Aktif (Figma, enam varian) sudah diperbaiki dan diperiksa ulang lewat tangkapan layar. Tombol utama menyusul dipakai dengan ukuran baru ini saat layar Grup A/B/M digambar sesi 10.
 
 ### U-100 — Label teks varian Kanal 2 tidak ditetapkan
 
@@ -5013,6 +5019,8 @@ Ketika membangun komponen bersama Kartu Hasil Scan (ST-04) di Figma sesi 9, munc
 | 16 September 2026 | 7 (lanjutan) | Keputusan pemilik proyek sebelum sesi 8 dicatat di §8: 51 keputusan H-1 s/d H-51 atas 60 temuan, beserta daftar pekerjaan sesi khusus perbaikan PRD, ROADMAP, ADR, dan dokumen arsitektur. Kolom Catatan Penutupan temuan terkait menunjuk nomor keputusannya; seluruh status tetap sesuai sebelumnya |
 | 16 September 2026 | Sesi khusus pra-sesi 8 | Pekerjaan §8.2 dikerjakan di luar Blueprint: PRD-02, 03, 05, 07, 08, 10, 11, 13, ROADMAP, dokumen arsitektur, klarifikasi ADR-0003, INDEX, DESIGN_HISTORY. Empat temuan ditutup karena perbaikannya seluruhnya di luar Blueprint: U-23 (urutan sumber kebenaran), U-24 (catatan riwayat desain), U-46 (pemindahan massal di ROADMAP), U-78 (fase layar Pengguna & Akses). Sembilan belas temuan lain memperoleh catatan "sisi dokumen selesai" dan tetap `Terbuka` sampai sesi 8. Hasil lengkap di §8.4 |
 | 21 September 2026 | 8 | Blueprint ditulis ulang utuh sebagai **v2.0** di `docs/design/UI_BLUEPRINT.md` (issue #35): 120 layar, tabel akses dan ketiga tabel penelusuran dibangkitkan dari PRD-10 dan dari satu daftar layar, dua pola keadaan baru, §11 untuk Figma. `docs/design/UIB_COVERAGE.md` dibangkitkan ulang dari Blueprint baru dan `uib_coverage.py` diarahkan ke sana; `docs/INDEX.md` § UI / UX menunjuk berkas baru. **Delapan puluh lima temuan ditutup**; tiga temuan baru U-96, U-97, U-98 dicatat atas lubang PRD yang ditemukan saat menulis. Rekapitulasi, aritmetika pembagian sesi, dan §8.5 diperbarui |
+| 22 September 2026 | 9 | Figma: design system (§5 token) + lima komponen bersama ST-04 dibangun di halaman 1 berkas Figma. Tiga temuan baru U-99, U-100, U-101; U-101 langsung `Ditutup` lewat keputusan pemilik proyek sesi yang sama |
+| 22 September 2026 | 10 | Figma: 17 layar Grup A (10), B (2), M (5) beserta dua kerangka aplikasi (desktop, ponsel) dibangun di halaman 2, seluruhnya diverifikasi lewat tangkapan layar. **U-99 ditutup** (opsi ukuran huruf, lihat §6). **U-02 ditutup** lewat H-20 sesuai jadwal. Tidak ada temuan baru dari sesi ini. Cakupan keadaan tata letak ST-09 (§11.2 Blueprint) digambar penuh untuk tiga layar berdampak besar (SCR-A04 galat memblokir, SCR-M01 kosong, SCR-M04 nonaktif beralasan) atas persetujuan pemilik proyek 22 September 2026; empat belas layar lain cukup Normal + catatan teks, dicatat sebagai keterbatasan di catatan serah-terima sesi 10. **Audit sepuluh sesi (10–22 September 2026) selesai** |
 
 ---
 
@@ -5182,3 +5190,32 @@ Dua keputusan tambahan, muncul saat menggambar (dicatat juga sebagai U-99, U-101
 | Isi Kartu Hasil Scan versi Portal Vendor | Tanpa Kanal 1 dan Kanal 2 — lihat U-101 |
 
 **Keadaan register setelah sesi 9:** 101 temuan — 91 `Ditutup`, 9 `Terbuka`, 1 `Ditunda`.
+
+
+---
+
+## 10. Keputusan dan hasil sesi 10
+
+Sesi terakhir dari sepuluh sesi audit terjadwal — mencakup jatah Figma Grup A/B/M (§11.1 Blueprint) sekaligus penutupan register.
+
+### 10.1 Yang dikerjakan
+
+- 17 layar digambar dan diverifikasi lewat tangkapan layar: Grup A (SCR-A01–A10, tiga di antaranya — A01–A03 — sudah ada sejak sesi 9), Grup B (SCR-B01, B02), Grup M (SCR-M01–M05).
+- Dua kerangka aplikasi (desktop, ponsel) sudah dibangun di awal sesi bersama Halaman Pesan (ST-P8).
+- U-99 (kontras AA) ditutup — lihat Catatan Penutupan di §6. U-02 (prototipe hilang) ditutup lewat H-20 sesuai jadwal keputusan.
+- Satu bug murni teknis Figma ditemukan dan diperbaiki di tempat: gaya teks `Teks/Body` mengikat `lineHeight` ke variabel `tinggi-baris/body`, tapi pengikatan ulang variabel pada properti itu selalu memaksa unit PIXELS alih-alih PERCENT yang dimaksud (nilai mentah 155 terbaca sebagai 155px, bukan 155%) — pola kegagalan yang sama seperti yang sudah dibetulkan pada gaya `Judul/H1`–`H5` di sesi 9. Diperbaiki dengan melepas ikatan lalu menulis nilai literal PERCENT. Ini bukan cacat `FOUNDATION.md` (nilai 155% yang dimaksud sudah benar) sehingga tidak dicatat sebagai temuan register — murni perilaku Plugin API Figma saat membangun.
+
+### 10.2 Keputusan pemilik proyek sesi 10
+
+| Hal | Keputusan |
+|---|---|
+| U-99 (kontras AA) | Opsi A — naikkan ukuran/bobot huruf, warna aksen tetap. Rincian di Catatan Penutupan U-99, §6 |
+| Cakupan state ST-09 (§11.2 Blueprint) | 17 layar digambar Normal + catatan teks ringkas untuk state lain. Frame terpisah untuk state yang mengubah tata letak (kosong, galat memblokir, tombol nonaktif beralasan) hanya digambar untuk tiga layar berdampak besar: SCR-A04 (galat memblokir penyimpanan), SCR-M01 (kosong hasil filter), SCR-M04 (tombol nonaktif beralasan). Empat belas layar lain menyusul di sesi kerja berikutnya bila diperlukan — dicatat sebagai keterbatasan yang diketahui, bukan kelalaian |
+
+### 10.3 Keadaan register setelah sesi 10
+
+**101 temuan — 93 `Ditutup`, 7 `Terbuka`, 1 `Ditunda`.**
+
+Terbuka: U-14 (tema gelap, menunggu ADR-0009), U-32 (dasar OCR, menunggu ROADMAP §9 butir 4.11), U-63 (angka pemakaian master per tenant, menunggu PRD-01/PRD-10), U-96/U-97/U-98 (lubang PRD Fase 5/6, menunggu sesi khusus sebelum fase itu), U-100 (label teks varian Kanal 2, menunggu PRD-02/`lang/id/`). Ditunda: U-60 (hibah keluar organisasi).
+
+**Audit sepuluh sesi (10 September – 22 September 2026) selesai.** Register ini tetap dipakai sebagai catatan hidup sesuai §1 — temuan tidak pernah dihapus, hanya berganti status — tapi tidak lagi mengikuti jadwal sepuluh-sesi yang disetujui 13 September 2026. Ketujuh temuan `Terbuka` dan satu `Ditunda` di atas dibawa sebagai catatan terbuka, ditinjau ulang tiap kali dokumen sumbernya berubah (ADR-0009 naik status, ROADMAP §9 butir 4.11 diputuskan, PRD-01/07/10 diperbarui). Pekerjaan Figma untuk grup layar lain (di luar Grup A/B/M) menyusul mengikuti fase `docs/ROADMAP.md`, di luar cakupan audit terjadwal ini — lihat `docs/design/UI_BLUEPRINT.md` §11.1.
