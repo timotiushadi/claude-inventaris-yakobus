@@ -147,7 +147,7 @@ Status tambahan buatan Admin mengambil kelompok badge dari kombinasi ketiga pena
 
 ### Kanal 2 — aturan bentuk
 
-Isi yang mungkin: Dalam PO Aktif · Sedang Dipinjamkan · Terlambat Dikembalikan · Hasil Impor — Foto Belum Lengkap.
+Isi yang mungkin _(diperbarui 22 September 2026, sesi 9 Figma, agar sejalan PRD-02 — lihat AUDIT_UIB.md U-99 s/d U-101 dan Blueprint §4.4)_: Dalam PO Aktif · Sedang Dipinjamkan (varian: Terlambat Dikembalikan) · Hasil Impor — Foto Belum Lengkap · Dalam Proses Hibah Antar Tenant (varian: Tertahan). Isi daftar ini mengikuti `docs/prd/02-master-status-aset.md` § Kondisi Transaksi BUKAN Status — Daftar Tertutup, yang berperingkat lebih tinggi (`docs/INDEX.md` § Source of Truth Priority); baris ini hanya menyalinnya di sini agar bentuk dan isi tidak berselisih lagi. Varian tampil sebagai bentuk lain dari chip induknya, bukan chip kedua — labelnya belum ditetapkan (U-100, terbuka).
 
 Chip **tidak pernah** diberi isian warna — isian adalah bahasa Kanal 1. **Ikon wajib ada**: tanpa ikon, chip bergaris tipis terlalu mirip badge saat dilihat sekilas di kolom tabel yang sempit. Selalu diletakkan pada baris berbeda dari badge status, tidak pernah bersebelahan langsung.
 
@@ -194,6 +194,7 @@ theme: {
 | Badge status — keluar    | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-neutral-300 text-neutral-800`                                                                                         |
 | Chip kondisi transaksi   | `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] border-[1.5px] border-ink`                                                                                                     |
 | Chip kondisi — terlambat | `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] border-[1.5px] border-accent-700 text-accent-700`                                                                              |
+| Chip kondisi — varian (Terlambat Dikembalikan, Tertahan) _(baris ditambah 22 September 2026)_ | Sama seperti "Chip kondisi — terlambat" di atas: `border-accent-700 text-accent-700`, ikon berbeda per varian. Satu kelas melayani kedua varian, karena keduanya bentuk lain dari chip induknya, bukan penanda baru |
 | Pita draft               | `flex items-center gap-3.5 w-full border-2 border-ink px-4 py-3 text-[13px] bg-[repeating-linear-gradient(135deg,theme(colors.neutral.300)_0_10px,theme(colors.neutral.100)_10px_20px)]` |
 | Indikator tenant         | `inline-flex h-[34px] items-stretch border-[1.5px]` · kode: `flex items-center px-2.5 bg-tenant-sy text-ground font-mono font-bold text-[13px]`                                          |
 | Tombol utama             | `inline-flex items-center gap-1.5 px-4 py-2 text-sm font-extrabold bg-accent text-ground hover:bg-accent-600 active:bg-accent-700 disabled:opacity-45`                                   |
