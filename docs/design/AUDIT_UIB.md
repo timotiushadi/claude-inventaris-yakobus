@@ -201,6 +201,9 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-96 | Major | `Nanti` | Tiga layar baru Blueprint v2.0 tidak punya kapabilitas di PRD-10: SCR-F11 Buku Perpindahan dan SCR-J03 Cetak BA Penghapusan tidak tercantum pada kapabilitas lihat mana pun, dan tindakan Batalkan PO (SCR-G15, tombol di SCR-G06) tidak punya baris di matriks kewenangan | §7 · `docs/prd/10-multi-tenant-user-akses.md` | 8 | — | `Terbuka` | Nilainya sudah diputuskan pemilik proyek 17 September 2026 dan ditulis di §7 dengan tanda † beserta catatan AC-08: SCR-F11 mengikuti kapabilitas lihat Pemindahan, SCR-J03 mengikuti kapabilitas lihat Penghapusan, Batalkan PO mengikuti wewenang Buat PO. Perbaikan PRD-10 dan seed dikerjakan di sesi khusus sebelum Fase 5 dan Fase 6 |
 | U-97 | Minor | `Nanti` | Dua hal pada PO dan sesi kerja vendor tidak ditetapkan PRD-07: ambang peringatan "menjelang batas" sebelum sesi ditutup otomatis pada hari ke-60, dan nasib sesi kerja beserta tokennya saat PO dibatalkan | §5 Grup G · `docs/prd/07-mitra-po-pemeliharaan.md` | 8 | — | `Terbuka` | Ditulis sebagai catatan terbuka di elemen SCR-G09 dan SCR-G15 Blueprint v2.0; Blueprint tidak mengarang ambang maupun akibatnya |
 | U-98 | Major | `Nanti` | PRD-05 tidak menetapkan tindakan pemulihan bagi catatan Buku Perpindahan berstatus Tertahan selain melanjutkan lewat SCR-F12 dan SCR-F13, dan tidak menyebut langkah mana yang memindahkan catatan ke Ditutup di Asal | §5 Grup F · `docs/prd/05-pemindahan-aset.md` | 8 | — | `Terbuka` | Blueprint v2.0 menulis pemicu "Ditutup di Asal" sebagai akibat unggah BA Hibah final, dibaca dari urutan langkah PRD-05, dan mencatat tindakan pemulihan sebagai catatan terbuka di SCR-F11 |
+| U-99 | Major | `Sekarang` | Kode dua huruf pada Indikator Tenant Aktif (`text-ground` di atas warna tenant) tidak memenuhi kontras AA: SY 3,76:1, JP 3,52:1, AG 3,35:1, seluruhnya di bawah 4,5:1 — akar yang sama juga mengenai kelas Tombol utama `bg-accent text-ground` (3,76:1) | `FOUNDATION.md` §5 · §9 | 9 | — | `Terbuka` | Dihitung sendiri saat komponen Indikator Tenant Aktif dibuat di Figma (FOUNDATION.md §9 mewajibkan pemeriksaan saat komponen dibuat). Tidak ditambal di Figma (ST-12); perbaikan token menunggu keputusan pemilik proyek |
+| U-100 | Minor | `Nanti` | Label teks chip Kanal 2 untuk kedua varian (Terlambat Dikembalikan, Tertahan) tidak ditetapkan dokumen mana pun — Penanda Kondisi Transaksi digambar dengan label tetap nama kondisi induk, dibedakan hanya lewat bentuk (ikon + garis tepi accent-700), sehingga kata "Terlambat Dikembalikan" dan "Tertahan" tidak pernah muncul sebagai teks | PRD-02 · `lang/id/ui.condition.*` | 9 | — | `Terbuka` | Ditemukan saat menggambar varian Kanal 2 di Figma sesi 9; dibaca harfiah dari kalimat PRD-02 "menyandang satu chip ... dalam varian terlambat" sebagai pembenaran sementara, tapi tidak dinyatakan eksplisit |
+| U-101 | Minor | `Nanti` | SCR-H03 tidak merinci isi Kartu Hasil Scan versi Portal Vendor; Blueprint hanya menulis "keranjang aset" tanpa menyatakan apakah Kanal 1 dan Kanal 2 ikut tampil ke vendor | §5 Grup H · `docs/prd/07-mitra-po-pemeliharaan.md` | 9 | — | `Ditutup` | Diputuskan pemilik proyek 22 September 2026: varian Portal Vendor digambar TANPA Kanal 1 dan Kanal 2 — hanya foto, nomor aset, nama, dan slot aksi, sejalan N-04/NFR-05. Digambar dengan saklar hidup-mati per elemen sehingga mudah diubah bila PRD-07 kelak memutuskan lain. Komponen Kartu Hasil Scan (Figma, sesi 9) sudah mengikuti ini |
 
 ### Rekapitulasi
 
@@ -209,11 +212,13 @@ _(Diperbarui 21 September 2026, sesi 8.)_
 | Tingkat | Terbuka | Dalam Tinjauan | Ditunda | Ditutup | Ditolak | Total |
 |---|---:|---:|---:|---:|---:|---:|
 | Blocking | 0 | 0 | 0 | 1 | 0 | 1 |
-| Major | 4 | 0 | 1 | 51 | 0 | 56 |
-| Minor | 3 | 0 | 0 | 38 | 0 | 41 |
-| **Total** | **7** | **0** | **1** | **90** | **0** | **98** |
+| Major | 5 | 0 | 1 | 51 | 0 | 57 |
+| Minor | 4 | 0 | 0 | 39 | 0 | 43 |
+| **Total** | **9** | **0** | **1** | **91** | **0** | **101** |
 
-Menurut Urgensi Fase: `Sekarang` 25 · `Nanti` 73.
+Menurut Urgensi Fase: `Sekarang` 26 · `Nanti` 75.
+
+_(Diperbarui 22 September 2026, sesi 9.)_ Tiga temuan baru lahir saat membangun design system dan lima komponen bersama di Figma: **U-99** (kontras AA kode tenant dan tombol utama, Terbuka), **U-100** (label teks varian Kanal 2 tidak ditetapkan, Terbuka), **U-101** (isi Kartu Hasil Scan Portal Vendor, Ditutup lewat keputusan pemilik proyek pada sesi yang sama).
 
 Yang masih `Terbuka` setelah sesi 8: **U-02** (prototipe Grup A+B hilang, ditutup di sesi 10 lewat H-20), **U-14** (tema gelap, menunggu ADR-0009), **U-32** (dasar OCR, menunggu keputusan tertunda ROADMAP §9 butir 4.11), **U-63** (angka pemakaian master per tenant, menunggu pengecualian tertulis di PRD-01 dan PRD-10), serta tiga temuan baru sesi 8: **U-96**, **U-97**, **U-98**. **U-60** tetap `Ditunda` (hibah keluar organisasi); kedua cacat Blueprint-nya — judul Grup J dan klaim cakupan §10.2 — sudah dibetulkan di v2.0.
 
@@ -4929,6 +4934,71 @@ Pemicu perpindahan status, dan tindakan pemulihan bagi catatan Tertahan beserta 
 
 **Catatan Penutupan:** —
 
+### U-99 — Kode tenant dan tombol utama tidak memenuhi kontras AA
+
+**Tingkat:** Major · **Urgensi Fase:** `Sekarang` · **Sesi:** 9 · **Status:** `Terbuka` · **Lintas-seksi:** —
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `FOUNDATION.md` §5, kelas "Indikator tenant" | Kode: `flex items-center px-2.5 bg-tenant-sy text-ground font-mono font-bold text-[13px]` |
+| `FOUNDATION.md` §5, kelas "Tombol utama" | `... bg-accent text-ground ...` |
+| `FOUNDATION.md` §9 | "Diperiksa **saat komponen dibuat**, bukan setelah screen selesai" |
+
+**Akibat**
+
+Dihitung sendiri saat membangun komponen Indikator Tenant Aktif di Figma (sesi 9): teks `ground` (`#f3f2f2`) di atas warna tenant menghasilkan 3,76:1 (SY `#ec3013`), 3,52:1 (JP), dan 3,35:1 (AG) — ketiganya di bawah syarat AA 4,5:1 untuk teks 13px. Akar yang sama mengenai kelas Tombol utama (`bg-accent text-ground`, 14px, 3,76:1), yang bukan jatah sesi 9 tapi memakai kombinasi warna sama. `FOUNDATION.md` §9 sendiri mewajibkan pemeriksaan ini dilakukan saat komponen dibuat — ditemukan tepat sesuai prosedurnya sendiri.
+
+Tidak ditambal sendiri di Figma (ST-12, `docs/ROADMAP.md` §22): warna adalah nilai token, bukan detail tata letak.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah kode tenant dan teks tombol utama pindah ke warna lain yang tetap dari ramp aksen (mis. lebih gelap dari `ground` polos), atau ukuran/bobot hurufnya dinaikkan sampai ambang teks besar (≥18px reguler atau ≥14px tebal, syarat AA turun ke 3:1) — keduanya mengubah `FOUNDATION.md` §5, dokumen beku.
+
+**Catatan Penutupan:** —
+
+### U-100 — Label teks varian Kanal 2 tidak ditetapkan
+
+**Tingkat:** Minor · **Urgensi Fase:** `Nanti` · **Sesi:** 9 · **Status:** `Terbuka` · **Lintas-seksi:** —
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| `docs/prd/02-master-status-aset.md` § Kondisi Transaksi | "**Varian** tampil sebagai bentuk lain dari chip induknya, bukan chip kedua. Aset yang terlambat dikembalikan menyandang satu chip 'Sedang Dipinjamkan' dalam varian terlambat" |
+| Blueprint v2.0 §4.4 | "Label: `ui.condition.*`" — tanpa merinci kunci per varian |
+
+**Akibat**
+
+Ditemukan saat menggambar Penanda Kondisi Transaksi di Figma sesi 9. Kalimat PRD-02 menetapkan bahwa varian adalah bentuk lain dari chip induknya, dan komponen digambar mengikuti itu secara harfiah: label kedua varian (Terlambat Dikembalikan, Tertahan) tetap nama kondisi induknya (Sedang Dipinjamkan / Dalam Proses Hibah Antar Tenant), dan yang membedakan hanya ikon serta garis tepi `accent-700`. Akibatnya kata "Terlambat Dikembalikan" dan "Tertahan" tidak pernah muncul sebagai teks pada chip — hanya sebagai nama variannya. Tidak ada dokumen yang menyatakan ini benar atau menuntut label berbeda untuk varian.
+
+**Yang perlu diputuskan pemilik proyek**
+
+Apakah label chip tetap nama kondisi induk (seperti digambar), atau varian butuh teks pembedanya sendiri di `ui.condition.*` — mempengaruhi jumlah kunci lang/id yang perlu ditulis nanti.
+
+**Catatan Penutupan:** —
+
+### U-101 — Isi Kartu Hasil Scan versi Portal Vendor tidak dirinci
+
+**Tingkat:** Minor · **Urgensi Fase:** `Nanti` · **Sesi:** 9 · **Status:** `Ditutup` · **Lintas-seksi:** —
+
+**Sumber**
+
+| Tempat | Yang tertulis |
+|---|---|
+| Blueprint v2.0 §5 SCR-H03 | "Pemindai kamera; keranjang aset; penolakan jelas bila aset tidak terdaftar di PO ini..." — isi keranjang tidak dirinci |
+| Blueprint v2.0 §5 SCR-D01 | Kartu ringkas aset versi aplikasi utama dirinci lengkap: nomor, nama, foto, status, kondisi transaksi, aksi kontekstual |
+| N-04, §0.2 | Portal Vendor tanpa indikator tenant, menu, pemilih tenant, pencarian |
+
+**Akibat**
+
+Ketika membangun komponen bersama Kartu Hasil Scan (ST-04) di Figma sesi 9, muncul pertanyaan apakah vendor ikut melihat Penanda Status (Kanal 1) dan Penanda Kondisi Transaksi (Kanal 2) aset di keranjangnya — Blueprint tidak melarang maupun mewajibkannya secara tertulis.
+
+**Keputusan pemilik proyek 22 September 2026:** varian Portal Vendor digambar TANPA Kanal 1 dan Kanal 2 — kartu hanya memuat foto, nomor aset, nama, dan slot aksi. Dipilih karena paling setia pada yang tertulis, tidak membocorkan keadaan internal tenant ke pihak luar, dan sejalan semangat N-04/NFR-05.
+
+**Catatan Penutupan:** Ditutup 22 September 2026. Komponen Kartu Hasil Scan (Figma, sesi 9) dibangun dengan dua varian — `Konteks=Aplikasi` (lengkap) dan `Konteks=Portal Vendor` (tanpa Kanal 1/2) — sebagai satu komponen dengan bagian yang bisa dihidup-matikan, bukan dua komponen terpisah, agar mudah diubah bila PRD-07 kelak merinci ini secara berbeda.
+
 ## 7. Riwayat berkas
 
 | Tanggal | Sesi | Perubahan |
@@ -5092,3 +5162,23 @@ Dikerjakan 17–21 September 2026 di branch `docs/uib-v2-sesi-08` (issue #35), e
 | `docs/prd/05-pemindahan-aset.md` | Pemicu perpindahan ke Ditutup di Asal; tindakan pemulihan catatan Tertahan | U-98 |
 | `docs/prd/01-master-data-kategori-lokasi.md` dan `docs/prd/10-multi-tenant-user-akses.md` | Pengecualian tertulis agar angka pemakaian master dapat dirinci per tenant | U-63 |
 | `docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md` | Klarifikasi apakah Portal Vendor memakai berkas bahasa yang sama | U-13 |
+
+## 9. Keputusan sebelum sesi 9
+
+Jawaban empat pertanyaan wajib §4 Blueprint §11.3, dikumpulkan sebelum menggambar, dicatat juga di catatan serah-terima sesi 9.
+
+| Pertanyaan | Keputusan |
+|---|---|
+| Daftar kondisi transaksi `FOUNDATION.md` §4 | Diperbarui agar sejalan PRD-02, lingkup sempit — hanya §4 dan satu baris kelas varian di §5, ditandai bertanggal. Tabel nilai token §1–§3 tidak disentuh |
+| Berkas Figma | Dibuat sesi ini lewat sambungan Figma: "Sistem Inventaris Aset — Paroki St. Yakobus", tim Squarefood, tiga halaman sesuai §11.1 |
+| Penamaan variabel Figma | Berjenjang mengikuti struktur `tailwind.config` (`accent/700`, `tenant/sy`, dst.) — `/` setara `.`/`-` di kode |
+| Jejak di repositori | Catatan serah-terima sesi 9 + satu baris tautan berkas Figma dan nama halaman di Blueprint §11.1 |
+
+Dua keputusan tambahan, muncul saat menggambar (dicatat juga sebagai U-99, U-101):
+
+| Hal | Keputusan |
+|---|---|
+| Huruf monospace pengganti `ui-monospace` di Figma | **Roboto Mono** — penggantian khusus Figma, `FOUNDATION.md` tidak diubah karena `ui-monospace` tetap benar untuk kode |
+| Isi Kartu Hasil Scan versi Portal Vendor | Tanpa Kanal 1 dan Kanal 2 — lihat U-101 |
+
+**Keadaan register setelah sesi 9:** 101 temuan — 91 `Ditutup`, 9 `Terbuka`, 1 `Ditunda`.
