@@ -81,4 +81,18 @@ return [
         'save' => 'Simpan',
     ],
 
+    // SCR-A06 Tanpa Wewenang (403)
+    'forbidden' => [
+        'title' => 'Tanpa Wewenang',
+        'message' => 'Anda tidak memiliki wewenang untuk mengakses halaman ini. Hubungi Admin tenant bila menurut Anda ini keliru.',
+        'back_to_dashboard' => 'Kembali ke Dashboard',
+    ],
+
+    // SCR-A07 Tidak Ditemukan (404)
+    'not_found' => [
+        'title' => 'Halaman Tidak Ditemukan',
+        'message' => 'Halaman yang Anda tuju tidak ditemukan. Tautan mungkin sudah kedaluwarsa atau salah ketik.',
+        'back_to_dashboard' => 'Kembali ke Dashboard',
+    ],
+
 ];

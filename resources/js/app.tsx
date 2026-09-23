@@ -15,6 +15,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'auth/tenant-select':
+            case name.startsWith('errors/'):
                 return TenantSelectLayout;
             case name === 'auth/login':
                 return LoginLayout;
