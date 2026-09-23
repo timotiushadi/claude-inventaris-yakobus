@@ -8,11 +8,13 @@ use App\Models\User;
 use App\Models\UserTenantRole;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsTenantRoles, RefreshDatabase;
 
     public function test_guests_are_redirected_to_the_login_page()
     {
@@ -55,5 +57,23 @@ class DashboardTest extends TestCase
         $response = $this->actingAs($user)->get(route('dashboard'));
 
         $response->assertRedirect(route('tenant.selection', absolute: false));
+    }
+
+    /**
+     * Checkpoint 2.9 -- `shell.menu` (MenuBuilder) dikirim begitu tenant
+     * aktif ada, dan berisi simpul yang kapabilitasnya dipegang role ini.
+     */
+    public function test_shell_menu_prop_lists_dashboard_when_the_role_holds_the_view_capability()
+    {
+        $tenant = Tenant::factory()->create();
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['dashboard.view']));
+
+        $response = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('dashboard'));
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('shell.menu.0.key', 'dashboard')
+        );
     }
 }

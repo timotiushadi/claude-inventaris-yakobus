@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Menu\MenuBuilder;
 use App\Support\Tenancy\TenantAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ class HandleInertiaRequests extends Middleware
     public function __construct(
         protected TenantContext $tenantContext,
         protected TenantAccess $tenantAccess,
+        protected MenuBuilder $menuBuilder,
     ) {}
 
     /**
@@ -51,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 ...$this->tenantSwitcherProps($request),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            ...$this->shellProps($request),
 
             // Teks antarmuka tinggal di lang/id/ui.php dan dikirim ke React dari
             // sini (ADR-0010). Satu grup `ui` saja — grup lain ditambahkan bila
@@ -93,6 +96,27 @@ class HandleInertiaRequests extends Middleware
                 'role_name' => $tenant->userTenantRoles->first()?->role?->name,
                 'is_active' => $tenant->id === $active->id,
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * `shell.menu` untuk App Shell (SCR desktop §4.1 / mobile §4.2, checkpoint
+     * 2.9). Sama seperti tenant switcher, menu tidak berarti apa-apa sebelum
+     * tenant aktif ada (UI Blueprint §0.2) -- dan {@see MenuBuilder} sendiri
+     * butuh tenant aktif untuk menjawab kapabilitas per role.
+     *
+     * @return array{shell?: array{menu: list<array{key: string, href: string}>}}
+     */
+    protected function shellProps(Request $request): array
+    {
+        if (! $request->user() || ! $this->tenantContext->has()) {
+            return [];
+        }
+
+        return [
+            'shell' => [
+                'menu' => $this->menuBuilder->build($request->user()),
+            ],
         ];
     }
 }
