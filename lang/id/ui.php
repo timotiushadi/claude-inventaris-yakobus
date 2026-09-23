@@ -29,4 +29,26 @@ return [
         'submit' => 'Masuk',
     ],
 
+    // SCR-A02 Pemilihan Tenant
+    'tenant_select' => [
+        'title' => 'Pilih Tenant',
+        'description' => 'Pilih tenant yang ingin Anda masuki',
+        'role_prefix' => 'Peran',
+        'enter' => 'Masuk',
+        'logout' => 'Keluar',
+        'empty_title' => 'Belum ada akses tenant',
+        'empty_message' => 'Akun Anda belum memiliki akses ke tenant mana pun. Hubungi Admin untuk mendapatkan akses.',
+    ],
+
+    // SCR-A03 Tenant Switcher
+    'tenant_switcher' => [
+        'title' => 'Pindah Tenant',
+        'active_label' => 'Aktif Sekarang',
+        'empty_title' => 'Tidak ada tenant lain',
+        'empty_message' => 'Akun Anda hanya berwenang atas tenant yang sedang aktif ini.',
+        'warning' => 'Anda akan dibawa ke Dashboard tenant baru. Isian yang belum disimpan akan ditinggalkan; draft aset tetap tersimpan.',
+        'cancel' => 'Batal',
+        'confirm' => 'Pindah',
+    ],
+
 ];

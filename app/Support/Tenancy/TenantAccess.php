@@ -46,6 +46,31 @@ class TenantAccess
     }
 
     /**
+     * Tenant yang boleh dimasuki pengguna, dengan role pengguna di tiap tenant
+     * ikut termuat — dipakai kartu SCR-A02 (checkpoint 2.6). Query dasarnya
+     * sama dengan grantedTenants(), hanya menambah eager load relasi role agar
+     * layar tidak perlu query N+1 per kartu.
+     *
+     * @return Collection<int, Tenant>
+     */
+    public function grantedTenantsWithRole(User $user): Collection
+    {
+        if (! $user->is_active) {
+            /** @var Collection<int, Tenant> $none */
+            $none = new Collection;
+
+            return $none;
+        }
+
+        return Tenant::query()
+            ->where('is_active', true)
+            ->whereHas('userTenantRoles', fn ($query) => $query->where('user_id', $user->id))
+            ->with(['userTenantRoles' => fn ($query) => $query->where('user_id', $user->id)->with('role')])
+            ->orderBy('code')
+            ->get();
+    }
+
+    /**
      * Apakah pengguna berhak atas satu tenant tertentu.
      */
     public function hasAccess(User $user, string $tenantId): bool

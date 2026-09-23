@@ -1,7 +1,6 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -11,17 +10,36 @@ import { useTranslation } from '@/lib/translations';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
+const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+/** Kelas input mengikuti kotak input Figma: `bg-surface`, tanpa bayangan/h-9 tetap. */
+const FIELD_INPUT_CLASS =
+    'border-divider bg-surface h-auto rounded-none px-3 py-2 text-[13px] shadow-none placeholder:text-foreground/50';
+
 type Props = {
     status?: string;
     canResetPassword: boolean;
 };
 
+/**
+ * SCR-A01 — markup mengikuti frame Figma apa adanya (file
+ * `imqvNls3MUlzaPLksTmrua`, node `35:17`). Lockup merek ada di dalam kartu
+ * itu sendiri; lihat `resources/js/layouts/login-layout.tsx` untuk bingkai
+ * kotak-di-tengahnya.
+ */
 export default function Login({ status, canResetPassword }: Props) {
     const t = useTranslation();
 
     return (
         <>
             <Head title={t('login.title')} />
+
+            <div className="flex items-center gap-2">
+                <div className="bg-primary size-8 shrink-0" />
+                <p className="text-h5 text-foreground font-extrabold">
+                    {appName}
+                </p>
+            </div>
 
             {/* Satu panel untuk dua pesan yang sama-sama netral: tautan reset
                 kata sandi sudah dikirim, dan sesi diputus karena akunnya
@@ -36,78 +54,85 @@ export default function Login({ status, canResetPassword }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="flex w-full flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    {t('login.email_label')}
-                                </Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder={t('login.email_placeholder')}
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">
-                                        {t('login.password_label')}
-                                    </Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                            tabIndex={5}
-                                        >
-                                            {t('login.forgot_password')}
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder={t(
-                                        'login.password_placeholder',
-                                    )}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">
-                                    {t('login.remember')}
-                                </Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
+                        <div className="flex flex-col gap-1">
+                            <Label
+                                htmlFor="email"
+                                className="text-label font-semibold"
                             >
-                                {processing && <Spinner />}
-                                {t('login.submit')}
-                            </Button>
+                                {t('login.email_label')}
+                            </Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                name="email"
+                                required
+                                autoFocus
+                                tabIndex={1}
+                                autoComplete="email"
+                                placeholder={t('login.email_placeholder')}
+                                className={FIELD_INPUT_CLASS}
+                            />
+                            <InputError message={errors.email} />
                         </div>
+
+                        <div className="flex flex-col gap-1">
+                            <Label
+                                htmlFor="password"
+                                className="text-label font-semibold"
+                            >
+                                {t('login.password_label')}
+                            </Label>
+                            <PasswordInput
+                                id="password"
+                                name="password"
+                                required
+                                tabIndex={2}
+                                autoComplete="current-password"
+                                placeholder={t('login.password_placeholder')}
+                                className={FIELD_INPUT_CLASS}
+                            />
+                            <InputError message={errors.password} />
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                            <Checkbox
+                                id="remember"
+                                name="remember"
+                                tabIndex={3}
+                                className="border-divider rounded-none border-[1.5px]"
+                            />
+                            <Label
+                                htmlFor="remember"
+                                className="text-label font-normal"
+                            >
+                                {t('login.remember')}
+                            </Label>
+                        </div>
+
+                        <Button
+                            type="submit"
+                            className="text-h4 h-auto w-full py-2 font-extrabold shadow-none"
+                            tabIndex={4}
+                            disabled={processing}
+                            data-test="login-button"
+                        >
+                            {processing && <Spinner />}
+                            {t('login.submit')}
+                        </Button>
+
+                        {canResetPassword && (
+                            <Link
+                                href={request()}
+                                tabIndex={5}
+                                className="text-accent-700 block w-full text-center text-xs"
+                            >
+                                {t('login.forgot_password')}
+                            </Link>
+                        )}
                     </>
                 )}
             </Form>
@@ -115,10 +140,7 @@ export default function Login({ status, canResetPassword }: Props) {
     );
 }
 
-// Judul dan deskripsi diberikan sebagai kunci, bukan teks jadi: AuthLayout yang
-// menerjemahkannya, karena objek ini dievaluasi saat modul dimuat dan tidak
-// dapat memanggil hook (ADR-0010).
-Login.layout = {
-    title: 'login.title',
-    description: 'login.description',
-};
+// Judul dan deskripsi diberikan sebagai kunci, bukan teks jadi: dipakai untuk
+// tag <Head> di atas (ADR-0010). Halaman ini punya layout khusus
+// (`login-layout.tsx`), bukan `AuthLayout`, jadi properti `.layout` statis
+// tidak dipakai lagi di sini.

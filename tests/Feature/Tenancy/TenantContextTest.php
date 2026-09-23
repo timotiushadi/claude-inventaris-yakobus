@@ -45,7 +45,12 @@ class TenantContextTest extends TestCase
         $this->get('/__tenant-probe')->assertOk()->assertJson(['tenant_id' => null]);
     }
 
-    public function test_a_single_granted_tenant_is_selected_automatically(): void
+    /**
+     * Tidak ada auto-select, termasuk bagi pengguna dengan satu tenant — SCR-A02
+     * selalu tampil setelah login (UI Blueprint v2.0 G-1/U-04, checkpoint 2.6).
+     * Ini membatalkan teks lama ROADMAP §7 2.3 yang menyebut auto-select.
+     */
+    public function test_a_single_granted_tenant_is_not_selected_automatically(): void
     {
         $tenant = Tenant::factory()->create();
         $user = $this->userWithAccess([$tenant]);
@@ -53,8 +58,8 @@ class TenantContextTest extends TestCase
         $this->actingAs($user)
             ->get('/__tenant-probe')
             ->assertOk()
-            ->assertJson(['tenant_id' => $tenant->id])
-            ->assertSessionHas(TenantContext::SESSION_KEY, $tenant->id);
+            ->assertJson(['tenant_id' => null])
+            ->assertSessionMissing(TenantContext::SESSION_KEY);
     }
 
     public function test_several_granted_tenants_leave_the_choice_open(): void
@@ -111,12 +116,14 @@ class TenantContextTest extends TestCase
             ->where('tenant_id', $revoked->id)
             ->delete();
 
-        // Satu tenant tersisa, jadi pemilihan otomatis berlaku lagi.
+        // Tenant di session sudah dicabut, jadi dilupakan — bukan berpindah
+        // otomatis ke $kept (tidak ada auto-select, checkpoint 2.6). $kept
+        // tetap berhak dipilih ulang lewat SCR-A02.
         $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $revoked->id])
             ->get('/__tenant-probe')
             ->assertOk()
-            ->assertJson(['tenant_id' => $kept->id]);
+            ->assertJson(['tenant_id' => null]);
     }
 
     public function test_a_deactivated_tenant_cannot_become_active(): void
@@ -168,12 +175,19 @@ class TenantContextTest extends TestCase
             ->assertSessionMissing(TenantContext::SESSION_KEY);
     }
 
+    /**
+     * SCR-A02 sudah terdaftar sejak checkpoint 2.6, jadi RequireTenantContext
+     * mengalihkan ke sana — bukan lagi 409. 409 hanya berlaku sebelum SCR-A02
+     * ada (lihat riwayat checkpoint 2.3).
+     */
     public function test_a_route_that_needs_a_tenant_is_closed_without_one(): void
     {
         $tenants = Tenant::factory()->count(2)->create();
         $user = $this->userWithAccess($tenants->all());
 
-        $this->actingAs($user)->get('/__tenant-required')->assertStatus(409);
+        $this->actingAs($user)
+            ->get('/__tenant-required')
+            ->assertRedirect(route('tenant.selection', absolute: false));
     }
 
     public function test_a_route_that_needs_a_tenant_opens_once_one_is_active(): void
@@ -181,7 +195,10 @@ class TenantContextTest extends TestCase
         $tenant = Tenant::factory()->create();
         $user = $this->userWithAccess([$tenant]);
 
+        // Tanpa auto-select, tenant aktif hanya ada setelah dipilih di SCR-A02
+        // — disimulasikan lewat session di sini.
         $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
             ->get('/__tenant-required')
             ->assertOk()
             ->assertJson(['tenant_id' => $tenant->id]);
