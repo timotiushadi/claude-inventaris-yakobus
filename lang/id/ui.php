@@ -51,4 +51,48 @@ return [
         'confirm' => 'Pindah',
     ],
 
+    // SCR-A04 Profil Pengguna
+    'profile' => [
+        'title' => 'Profil Pengguna',
+        'description' => 'Kelola nama, email, dan lihat peran Anda di setiap tenant.',
+        'identity_heading' => 'Identitas',
+        'name_label' => 'Nama',
+        'email_label' => 'Email',
+        'identity_assurance' => 'Perubahan nama atau email akan dicatat dalam riwayat akun. Email harus unik di seluruh sistem.',
+        'save' => 'Simpan',
+        'tenant_heading' => 'Tenant & Peran Anda',
+        'change_password' => 'Ubah Kata Sandi',
+        'logout' => 'Keluar',
+    ],
+
+    // SCR-A05 Ubah Kata Sandi
+    'password_change' => [
+        'title' => 'Ubah Kata Sandi',
+        'description' => 'Perbarui kata sandi akun Anda secara berkala untuk menjaga keamanan.',
+        'current_password_label' => 'Kata Sandi Lama',
+        'password_label' => 'Kata Sandi Baru',
+        'password_confirmation_label' => 'Konfirmasi Kata Sandi Baru',
+        'requirements_heading' => 'Syarat kata sandi:',
+        'requirement_min_length' => 'Minimal :min karakter',
+        'requirement_mixed_case' => 'Kombinasi huruf besar dan kecil',
+        'requirement_letters_numbers' => 'Mengandung huruf dan angka',
+        'requirement_symbols' => 'Mengandung simbol',
+        'requirement_uncompromised' => 'Tidak pernah muncul dalam kebocoran data yang diketahui',
+        'save' => 'Simpan',
+    ],
+
+    // SCR-A06 Tanpa Wewenang (403)
+    'forbidden' => [
+        'title' => 'Tanpa Wewenang',
+        'message' => 'Anda tidak memiliki wewenang untuk mengakses halaman ini. Hubungi Admin tenant bila menurut Anda ini keliru.',
+        'back_to_dashboard' => 'Kembali ke Dashboard',
+    ],
+
+    // SCR-A07 Tidak Ditemukan (404)
+    'not_found' => [
+        'title' => 'Halaman Tidak Ditemukan',
+        'message' => 'Halaman yang Anda tuju tidak ditemukan. Tautan mungkin sudah kedaluwarsa atau salah ketik.',
+        'back_to_dashboard' => 'Kembali ke Dashboard',
+    ],
+
 ];

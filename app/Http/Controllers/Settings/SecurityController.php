@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
+use App\Support\PasswordPolicy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -21,6 +22,11 @@ class SecurityController extends Controller
         // Halaman ini kini hanya menangani ganti kata sandi.
         return Inertia::render('settings/security', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            // Kunci teks + placeholder untuk indikator syarat SCR-A05 --
+            // teksnya sendiri di lang/id/ui.php (ADR-0010), yang mana yang
+            // berlaku sekarang datang dari PasswordPolicy (sumber yang sama
+            // dipakai AppServiceProvider untuk aturan validasi sungguhan).
+            'passwordRequirements' => PasswordPolicy::requirementLines(),
         ]);
     }
 

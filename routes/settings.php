@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
-use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -13,8 +12,12 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::middleware(['auth'])->group(function () {
+    // Tanpa RequirePassword: SCR-A05 di UI Blueprint tidak mensyaratkan
+    // konfirmasi kata sandi tambahan sebelum masuk halaman ini, konsisten
+    // dengan PRD-10 yang sudah menerima risiko sesi terbuka untuk identitas
+    // akun (SCR-A04). Konfirmasi kata sandi sebagai layar tersendiri
+    // (SCR-A10) belum masuk checkpoint manapun di ROADMAP §20.
     Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
         ->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])

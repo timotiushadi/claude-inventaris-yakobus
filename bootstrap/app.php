@@ -5,11 +5,14 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireTenantContext;
 use App\Http\Middleware\ResolveTenantContext;
+use App\Support\ErrorPageContext;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -42,4 +45,28 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // SCR-A06 (403) / SCR-A07 (404), checkpoint 2.8 -- halaman Inertia
+        // kustom, bukan fallback Laravel default. Laravel sudah mengubah
+        // ModelNotFoundException/AuthorizationException menjadi
+        // NotFoundHttpException/AccessDeniedHttpException sebelum callback
+        // ini dipanggil, jadi HttpExceptionInterface + getStatusCode() cukup
+        // menangkap keduanya tanpa daftar tipe exception yang panjang.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+
+            $status = $e->getStatusCode();
+
+            if (! in_array($status, [403, 404], true)) {
+                return null;
+            }
+
+            $page = $status === 403 ? 'errors/403' : 'errors/404';
+
+            return Inertia::render($page, app(ErrorPageContext::class)->forRequest($request))
+                ->toResponse($request)
+                ->setStatusCode($status);
+        });
     })->create();
