@@ -2,12 +2,19 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Tenancy\TenantAccess;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Lang;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public function __construct(
+        protected TenantContext $tenantContext,
+        protected TenantAccess $tenantAccess,
+    ) {}
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -41,6 +48,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                ...$this->tenantSwitcherProps($request),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
 
@@ -50,6 +58,41 @@ class HandleInertiaRequests extends Middleware
             // request tidak ikut tumbuh bersama seluruh sistem.
             'locale' => app()->getLocale(),
             'translations' => Lang::get('ui'),
+        ];
+    }
+
+    /**
+     * `active_tenant` + `switchable_tenants` untuk Tenant Switcher (SCR-A03,
+     * checkpoint 2.7). Hanya diisi bila tenant aktif sudah ada — sebelum itu
+     * (SCR-A01/A02/A08/A09) indikator dan switcher memang tidak tampil (UI
+     * Blueprint §0.2), jadi query tenant tidak perlu jalan di layar-layar itu.
+     *
+     * @return array{active_tenant?: array<string, mixed>, switchable_tenants?: array<int, array<string, mixed>>}
+     */
+    protected function tenantSwitcherProps(Request $request): array
+    {
+        if (! $request->user() || ! $this->tenantContext->has()) {
+            return [];
+        }
+
+        $active = $this->tenantContext->tenant();
+        $granted = $this->tenantAccess->grantedTenantsWithRole($request->user());
+
+        return [
+            'active_tenant' => [
+                'id' => $active->id,
+                'code' => $active->code,
+                'name' => $active->name,
+                'type' => $active->type,
+            ],
+            'switchable_tenants' => $granted->map(fn ($tenant) => [
+                'id' => $tenant->id,
+                'code' => $tenant->code,
+                'name' => $tenant->name,
+                'type' => $tenant->type,
+                'role_name' => $tenant->userTenantRoles->first()?->role?->name,
+                'is_active' => $tenant->id === $active->id,
+            ])->values()->all(),
         ];
     }
 }

@@ -1,31 +1,17 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
 import { useTranslation } from '@/lib/translations';
 import { logout } from '@/routes';
 import { selection } from '@/routes/tenant';
-import type { User } from '@/types';
-
-type TenantOption = {
-    id: string;
-    code: string;
-    name: string;
-    type: string;
-    role_name: string | null;
-};
+import type { TenantOption, User } from '@/types';
 
 type Props = {
     tenants: TenantOption[];
     auth: {
         user: User;
     };
-};
-
-/** Kotak kode 44×44 tiap tenant — token warna K-03, khusus SCR-A02. */
-const TENANT_CODE_CLASS: Record<string, string> = {
-    SY: 'bg-tenant-sy',
-    JP: 'bg-tenant-jp',
-    AG: 'bg-tenant-ag',
 };
 
 function capitalize(value: string): string {
