@@ -1346,7 +1346,7 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.5 Authentication                   | `[x]`  | Selesai 10 September 2026. Penolakan akun nonaktif di lapis autentikasi, `EnsureAccountIsActive` memutus sesi yang akunnya dimatikan, regenerasi dan invalidasi sesi terbukti lewat test, bahasa antarmuka Indonesia (ADR-0010). Klarifikasi keputusannya di ADR-0008 §Klarifikasi 10 September 2026 |
 | 2.6 Tenant Selection                 | `[x]`  | Selesai 23 September 2026. SCR-A02 selalu tampil setelah login, tanpa auto-select (UI Blueprint v2.0 G-1/U-04 membatalkan teks lama di baris ini dan di §24) — cabang auto-select 1-tenant di `ResolveTenantContext` dihapus. Validasi `tenant_id` server-side lewat `TenantAccess::hasAccess()` (BR-167), `TenantContext::set()` dipakai ulang                |
 | 2.7 Tenant Switcher                  | `[x]`  | Selesai 23 September 2026. SCR-A03 dari Figma frame 36:48 — panel switch tenant lewat AlertDialog (bukan Dialog biasa), memakai ulang endpoint `tenant.selection.store` dari 2.6 tanpa route baru. Trigger dipasang sementara di `app-sidebar-header.tsx` menunggu Application Shell (2.9) — ditandai untuk dipindah, bukan dibongkar ulang. `TenantSwitcherTest` hijau; persistensi draft aset (N-02) sengaja tidak diuji karena modul draft belum ada |
-| 2.8 Profile / Password / Error Pages | `[ ]`  | SCR-A04/A05 masuk scope sejak C10 ditutup                                                                                                             |
+| 2.8 Profile / Password / Error Pages | `[x]`  | Selesai 23 September 2026 — commit `d0bc982`, `3c1127a`. RequirePassword dicopot dari rute ganti sandi, perubahan nama/email tercatat di `user_identity_events`, `PasswordPolicy` jadi satu sumber kebijakan sandi (validasi + tampilan UI), halaman 403/404 kustom (ST-P8) lewat `bootstrap/app.php` + `ErrorPageContext` |
 | 2.9 Application Shell                | `[ ]`  | Termasuk `MenuBuilder` (ADR-0003), dipindah dari 2.4 pada 9 September 2026. Prasyarat sejak 16 September 2026: kapabilitas lihat per modul sudah di-seed; menu tidak merender simpul yang layarnya belum dibangun |
 | 2.10 Dashboard Provider              | `[ ]`  | Kontrak ada di ADR-0004                                                                                                                               |
 | 2.11 Dashboard UI                    | `[ ]`  | Komposisi 7/7 role sudah Ratified                                                                                                                     |
@@ -1359,7 +1359,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.8 Profile / Password / Error Pages`.
+**Current next action:** `2.9 Application Shell`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1436,12 +1436,23 @@ Status milestone saat ini — **10 September 2026**:
 [ ] M8 / Production Ready
 ```
 
+Checkpoint 2.8 ditutup 23 September 2026 — SCR-A04 Profil & SCR-A05 Ubah Kata
+Sandi. RequirePassword dicopot dari rute ganti sandi (keputusan user), perubahan nama/email
+tercatat ke `user_identity_events` (append-only, pola sama dengan `user_tenant_role_events`),
+dan `PasswordPolicy` jadi satu sumber kebijakan sandi supaya validasi server dan syarat yang
+ditampilkan di UI tidak bisa berbeda (mock Figma sebelumnya menampilkan teks statis yang
+tidak sesuai kebijakan produksi). SCR-A06/A07 (403/404) juga selesai di checkpoint ini:
+halaman kustom lewat `bootstrap/app.php` + `ErrorPageContext`, indikator tenant hanya
+tampil bila `TenantContext` benar-benar terisi lewat middleware `ResolveTenantContext`.
+
+Berikutnya: checkpoint 2.9 Application Shell.
+
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
 `tenant.selection.store` dari 2.6 tanpa route baru. Trigger dipasang sementara di
 header sidebar sampai Application Shell (2.9) berdiri.
 
-Berikutnya: checkpoint 2.8 Profile / Password / Error Pages. Checkpoint 2.6 ditutup 23 September 2026 —
+Checkpoint 2.6 ditutup 23 September 2026 —
 SCR-A02 selalu tampil setelah login termasuk bagi pengguna satu tenant, tanpa auto-select
 (UI Blueprint v2.0 G-1/U-04), validasi `tenant_id` server-side (BR-167), dan `dashboard`
 kini dijaga middleware `tenant` sebagai jaring pengaman.
@@ -1498,7 +1509,10 @@ Tenant Selection (2.6)              ✓  23 September 2026
 Tenant Switcher (2.7)                ✓  23 September 2026
   SCR-A03 · AlertDialog · reuse tenant.selection.store
           ↓
-Profile / Password / Error Pages (2.8) ← CURRENT
+Profile / Password / Error Pages (2.8) ✓  23 September 2026
+  SCR-A04/A05/A06/A07 · PasswordPolicy · user_identity_events · ST-P8
+          ↓
+Application Shell (2.9) ← CURRENT
           ↓
 Group A+B
 ```
