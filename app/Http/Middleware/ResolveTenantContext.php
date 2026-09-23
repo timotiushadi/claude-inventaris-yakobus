@@ -17,6 +17,10 @@ use Symfony\Component\HttpFoundation\Response;
  * berlaku seketika tanpa menunggu login ulang atau session kedaluwarsa. Karena
  * itu tenant di session diperiksa lagi di sini, bukan dipercaya.
  *
+ * Tidak ada auto-select, termasuk bagi pengguna dengan satu tenant — SCR-A02
+ * selalu tampil setelah login (UI Blueprint v2.0 G-1/U-04, checkpoint 2.6).
+ * Ini membatalkan teks lama ROADMAP §7 2.3 yang menyebut auto-select.
+ *
  * Middleware ini tidak pernah mengalihkan halaman. Tugasnya hanya menetapkan
  * atau mengosongkan konteks; yang memaksa adanya tenant aktif adalah
  * RequireTenantContext pada route yang memang membutuhkannya. Pemisahan ini
@@ -50,19 +54,15 @@ class ResolveTenantContext
             : null;
 
         // Tenant di session sudah tidak boleh diakses — role dicabut, tenant
-        // dinonaktifkan, atau akun dimatikan. Dilupakan lebih dulu supaya tidak
-        // ada sisa pilihan lama yang terbawa.
+        // dinonaktifkan, atau akun dimatikan. Dilupakan supaya tidak ada sisa
+        // pilihan lama yang terbawa; pengguna memilih ulang di SCR-A02.
         if (! $active instanceof Tenant) {
             $this->context->forget();
 
-            // Satu tenant saja berarti tidak ada yang perlu dipilih (PRD-10
-            // tahap 4; ROADMAP §7 2.3 "auto-select jika hanya satu tenant").
-            $active = $granted->count() === 1 ? $granted->first() : null;
+            return $next($request);
         }
 
-        if ($active instanceof Tenant) {
-            $this->context->set($active);
-        }
+        $this->context->set($active);
 
         return $next($request);
     }

@@ -2,7 +2,11 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\UserTenantRole;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
@@ -73,9 +77,18 @@ class InactiveAccountTest extends TestCase
      */
     public function test_users_deactivated_mid_session_are_logged_out_on_the_next_request(): void
     {
+        $tenant = Tenant::factory()->create();
+        $role = Role::factory()->create();
         $user = User::factory()->create();
 
-        $this->actingAs($user);
+        UserTenantRole::factory()->create([
+            'user_id' => $user->id,
+            'tenant_id' => $tenant->id,
+            'role_id' => $role->id,
+            'granted_by' => $user->id,
+        ]);
+
+        $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
         $this->get(route('dashboard'))->assertOk();
 
         $user->forceFill(['is_active' => false])->save();

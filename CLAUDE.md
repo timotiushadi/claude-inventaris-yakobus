@@ -30,11 +30,11 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 ## Status Proyek
 
-**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext**, **2.4 RBAC** serta **2.5 Authentication** sudah selesai.
+**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext**, **2.4 RBAC**, **2.5 Authentication** serta **2.6 Tenant Selection** sudah selesai.
 
 Sudah ada di repo: 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 57 permission / 180 `role_permissions` — sejak 16 September 2026 termasuk 15 kapabilitas lihat per modul dan 6 kapabilitas tindakan baru; sebelumnya 36 / 88), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
 
-**Checkpoint berjalan: 2.6 Tenant Selection.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
+**Checkpoint berjalan: 2.7 Tenant Switcher.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20 dan §24 — bukan dari file ini.
 
 **Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi, bahasa antarmuka Indonesia lewat `lang/`) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
 

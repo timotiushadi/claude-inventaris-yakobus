@@ -29,4 +29,15 @@ return [
         'submit' => 'Masuk',
     ],
 
+    // SCR-A02 Pemilihan Tenant
+    'tenant_select' => [
+        'title' => 'Pilih Tenant',
+        'description' => 'Pilih tenant yang ingin Anda masuki',
+        'role_prefix' => 'Peran',
+        'enter' => 'Masuk',
+        'logout' => 'Keluar',
+        'empty_title' => 'Belum ada akses tenant',
+        'empty_message' => 'Akun Anda belum memiliki akses ke tenant mana pun. Hubungi Admin untuk mendapatkan akses.',
+    ],
+
 ];
