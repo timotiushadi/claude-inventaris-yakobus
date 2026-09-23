@@ -1347,7 +1347,7 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.6 Tenant Selection                 | `[x]`  | Selesai 23 September 2026. SCR-A02 selalu tampil setelah login, tanpa auto-select (UI Blueprint v2.0 G-1/U-04 membatalkan teks lama di baris ini dan di §24) — cabang auto-select 1-tenant di `ResolveTenantContext` dihapus. Validasi `tenant_id` server-side lewat `TenantAccess::hasAccess()` (BR-167), `TenantContext::set()` dipakai ulang                |
 | 2.7 Tenant Switcher                  | `[x]`  | Selesai 23 September 2026. SCR-A03 dari Figma frame 36:48 — panel switch tenant lewat AlertDialog (bukan Dialog biasa), memakai ulang endpoint `tenant.selection.store` dari 2.6 tanpa route baru. Trigger dipasang sementara di `app-sidebar-header.tsx` menunggu Application Shell (2.9) — ditandai untuk dipindah, bukan dibongkar ulang. `TenantSwitcherTest` hijau; persistensi draft aset (N-02) sengaja tidak diuji karena modul draft belum ada |
 | 2.8 Profile / Password / Error Pages | `[x]`  | Selesai 23 September 2026 — commit `d0bc982`, `3c1127a`. RequirePassword dicopot dari rute ganti sandi, perubahan nama/email tercatat di `user_identity_events`, `PasswordPolicy` jadi satu sumber kebijakan sandi (validasi + tampilan UI), halaman 403/404 kustom (ST-P8) lewat `bootstrap/app.php` + `ErrorPageContext` |
-| 2.9 Application Shell                | `[ ]`  | Termasuk `MenuBuilder` (ADR-0003), dipindah dari 2.4 pada 9 September 2026. Prasyarat sejak 16 September 2026: kapabilitas lihat per modul sudah di-seed; menu tidak merender simpul yang layarnya belum dibangun |
+| 2.9 Application Shell                | `[x]`  | Selesai 23 September 2026 — commit `e8b6e38`, `6bc3d66`. `MenuBuilder` (ADR-0003) menyaring menu lewat kapabilitas + `Route::has()` (N-06). Desktop shell dari Figma frame 34:12, mobile shell (baru, dikerjakan sekarang bukan ditunda) dari frame 34:74 — header mobile tanpa profil (Figma), jadi Profil/Ubah Kata Sandi/Keluar dipindah ke drawer "Menu Lainnya". Pencarian global dan lonceng notifikasi disembunyikan (target Grup C/N belum boleh dikerjakan) |
 | 2.10 Dashboard Provider              | `[ ]`  | Kontrak ada di ADR-0004                                                                                                                               |
 | 2.11 Dashboard UI                    | `[ ]`  | Komposisi 7/7 role sudah Ratified                                                                                                                     |
 | 2.12 Tugas Saya                      | `[ ]`  |                                                                                                                                                       |
@@ -1359,7 +1359,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.9 Application Shell`.
+**Current next action:** `2.10 Dashboard Provider`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1445,7 +1445,20 @@ tidak sesuai kebijakan produksi). SCR-A06/A07 (403/404) juga selesai di checkpoi
 halaman kustom lewat `bootstrap/app.php` + `ErrorPageContext`, indikator tenant hanya
 tampil bila `TenantContext` benar-benar terisi lewat middleware `ResolveTenantContext`.
 
-Berikutnya: checkpoint 2.9 Application Shell.
+Checkpoint 2.9 ditutup 23 September 2026 — `MenuBuilder` (ADR-0003, lahir di
+2.9 bukan 2.4 per Klarifikasi 9 September 2026) menyaring 13 grup menu UI Blueprint §3
+lewat dua syarat sekaligus: kapabilitas lihat modul (`AbilityResolver`) DAN rute
+targetnya sudah terdaftar (`Route::has()`, N-06 — menu tidak merender simpul yang
+layarnya belum dibangun walau role berwenang). Desktop shell (bilah atas + menu
+samping) dan mobile shell (header + navigasi bawah 5 slot + drawer "Menu Lainnya")
+dibangun dari Figma frame 34:12/34:74 (halaman 2), bukan cuma teks Blueprint —
+ketahuan dari situ header mobile Figma tidak punya slot profil sama sekali, jadi
+Profil/Ubah Kata Sandi/Keluar dipindah ke drawer, bukan ikut di header seperti
+percobaan pertama. Pencarian global dan lonceng notifikasi disembunyikan seluruhnya
+(bukan tampil nonaktif) karena target keduanya (Grup C/N) belum boleh dikerjakan di
+fase ini. Sisa layout starter-kit yang tidak lagi dipakai dibuang sekalian.
+
+Berikutnya: checkpoint 2.10 Dashboard Provider.
 
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
@@ -1512,7 +1525,10 @@ Tenant Switcher (2.7)                ✓  23 September 2026
 Profile / Password / Error Pages (2.8) ✓  23 September 2026
   SCR-A04/A05/A06/A07 · PasswordPolicy · user_identity_events · ST-P8
           ↓
-Application Shell (2.9) ← CURRENT
+Application Shell (2.9)              ✓  23 September 2026
+  MenuBuilder (N-06) · desktop+mobile shell dari Figma 34:12/34:74
+          ↓
+Dashboard Provider (2.10) ← CURRENT
           ↓
 Group A+B
 ```

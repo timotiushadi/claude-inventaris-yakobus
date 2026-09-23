@@ -36,8 +36,7 @@ export default function Forbidden({ tenant, back_to: backTo }: Props) {
                     <TenantIndicator code={tenant.code} name={tenant.name} />
                     {tenant.role_name && (
                         <p className="text-label text-foreground/65">
-                            {t('tenant_select.role_prefix')}:{' '}
-                            {tenant.role_name}
+                            {t('tenant_select.role_prefix')}: {tenant.role_name}
                         </p>
                     )}
                 </div>
