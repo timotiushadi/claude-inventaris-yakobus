@@ -2,11 +2,15 @@
 
 namespace App\Providers;
 
+use App\Contracts\Dashboard\DashboardDataProvider;
+use App\Exceptions\DashboardDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\PasswordPolicy;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -31,6 +35,36 @@ class AppServiceProvider extends ServiceProvider
         // berikutnya tetap menghitung ulang dari database, sehingga pencabutan
         // tetap berlaku seketika. Lihat catatan klarifikasi di ADR-0003.
         $this->app->scoped(AbilityResolver::class);
+
+        // scoped, bukan singleton: FixtureDashboardProvider memoisasi data
+        // fixture tenant aktif (lihat class-nya) -- tenant bisa berbeda antar
+        // request pada worker yang berumur panjang.
+        $this->app->scoped(DashboardDataProvider::class, function (Application $app) {
+            return $this->resolveDashboardDataProvider($app);
+        });
+    }
+
+    /**
+     * Bentuk binding DashboardDataProvider dari DASHBOARD_DATA_SOURCE
+     * (ADR-0004 "Fixture Provider Boundary", checkpoint 2.10).
+     *
+     * Fail closed di ketiga cabang gagal: kosong, nilai tidak dikenal, dan
+     * `domain` yang dipilih padahal implementasinya belum ada -- tidak ada
+     * fallback diam-diam ke fixture maupun ke provider kosong.
+     */
+    protected function resolveDashboardDataProvider(Application $app): DashboardDataProvider
+    {
+        $source = config('dashboard.data_source');
+
+        if ($source === null || $source === '') {
+            throw DashboardDataSourceException::forMissingValue();
+        }
+
+        return match ($source) {
+            'fixture' => $app->make(FixtureDashboardProvider::class),
+            'domain' => throw DashboardDataSourceException::forUnimplementedDomainProvider(),
+            default => throw DashboardDataSourceException::forUnknownValue($source),
+        };
     }
 
     /**

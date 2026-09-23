@@ -1348,7 +1348,7 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.7 Tenant Switcher                  | `[x]`  | Selesai 23 September 2026. SCR-A03 dari Figma frame 36:48 — panel switch tenant lewat AlertDialog (bukan Dialog biasa), memakai ulang endpoint `tenant.selection.store` dari 2.6 tanpa route baru. Trigger dipasang sementara di `app-sidebar-header.tsx` menunggu Application Shell (2.9) — ditandai untuk dipindah, bukan dibongkar ulang. `TenantSwitcherTest` hijau; persistensi draft aset (N-02) sengaja tidak diuji karena modul draft belum ada |
 | 2.8 Profile / Password / Error Pages | `[x]`  | Selesai 23 September 2026 — commit `d0bc982`, `3c1127a`. RequirePassword dicopot dari rute ganti sandi, perubahan nama/email tercatat di `user_identity_events`, `PasswordPolicy` jadi satu sumber kebijakan sandi (validasi + tampilan UI), halaman 403/404 kustom (ST-P8) lewat `bootstrap/app.php` + `ErrorPageContext` |
 | 2.9 Application Shell                | `[x]`  | Selesai 23 September 2026 — commit `e8b6e38`, `6bc3d66`. `MenuBuilder` (ADR-0003) menyaring menu lewat kapabilitas + `Route::has()` (N-06). Desktop shell dari Figma frame 34:12, mobile shell (baru, dikerjakan sekarang bukan ditunda) dari frame 34:74 — header mobile tanpa profil (Figma), jadi Profil/Ubah Kata Sandi/Keluar dipindah ke drawer "Menu Lainnya". Pencarian global dan lonceng notifikasi disembunyikan (target Grup C/N belum boleh dikerjakan) |
-| 2.10 Dashboard Provider              | `[ ]`  | Kontrak ada di ADR-0004                                                                                                                               |
+| 2.10 Dashboard Provider              | `[x]`  | Selesai 23 September 2026 -- commit `0889149`. Interface 19 method (FR-18 + 7 blok tambahan), `FixtureDashboardProvider` dari `database/fixtures/dashboard/{SY,JP,AG}.php` (angka beda sengaja per tenant), resolver fail closed baca `DASHBOARD_DATA_SOURCE`. `TaskProvider` ditunda ke 2.12 (keputusan user) |
 | 2.11 Dashboard UI                    | `[ ]`  | Komposisi 7/7 role sudah Ratified                                                                                                                     |
 | 2.12 Tugas Saya                      | `[ ]`  |                                                                                                                                                       |
 | 2.13 Group A+B Integration Test      | `[ ]`  |                                                                                                                                                       |
@@ -1359,7 +1359,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.10 Dashboard Provider`.
+**Current next action:** `2.11 Dashboard UI`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1458,7 +1458,22 @@ percobaan pertama. Pencarian global dan lonceng notifikasi disembunyikan seluruh
 (bukan tampil nonaktif) karena target keduanya (Grup C/N) belum boleh dikerjakan di
 fase ini. Sisa layout starter-kit yang tidak lagi dipakai dibuang sekalian.
 
-Berikutnya: checkpoint 2.10 Dashboard Provider.
+Checkpoint 2.10 ditutup 23 September 2026 -- kontrak `DashboardDataProvider`
+(ADR-0004) 19 method, satu per blok isi dashboard (FR-18 + tujuh blok tambahan
+`DASHBOARD_BLOCK_MAPPING.md`), bukan satu DTO besar, supaya 2.11 bisa memuat
+tiap blok lewat Inertia deferred prop sendiri-sendiri. `FixtureDashboardProvider`
+baca `database/fixtures/dashboard/{SY,JP,AG}.php` -- angka dibuat beda sengaja
+per tenant sejak awal supaya test isolasi bermakna sebelum Group C berdiri.
+Resolver di `AppServiceProvider` fail closed: `DASHBOARD_DATA_SOURCE` kosong,
+tidak dikenal, atau `domain` yang implementasinya belum ada sama-sama throw,
+tidak ada fallback diam-diam ke fixture. Flag `dashboard.usingFixtureData`
+dikirim lewat `HandleInertiaRequests` untuk banner "data pengembangan" yang
+dibangun 2.11. `TaskProvider` ditunda ke 2.12 (keputusan user -- ROADMAP §20
+mengatasi ADR-0004 yang aslinya menyatukan Dashboard+Task provider). Test
+guard produksi->domain ditulis tapi di-skip berdokumen (pola sama N-02),
+karena domain provider memang belum ada sampai Group C.
+
+Berikutnya: checkpoint 2.11 Dashboard UI.
 
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
@@ -1528,7 +1543,10 @@ Profile / Password / Error Pages (2.8) ✓  23 September 2026
 Application Shell (2.9)              ✓  23 September 2026
   MenuBuilder (N-06) · desktop+mobile shell dari Figma 34:12/34:74
           ↓
-Dashboard Provider (2.10) ← CURRENT
+Dashboard Provider (2.10)            ✓  23 September 2026
+  19 method (ADR-0004) · fixture SY/JP/AG · TaskProvider ditunda ke 2.12
+          ↓
+Dashboard UI (2.11) ← CURRENT
           ↓
 Group A+B
 ```

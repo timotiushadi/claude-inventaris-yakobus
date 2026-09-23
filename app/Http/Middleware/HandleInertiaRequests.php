@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Contracts\Dashboard\DashboardDataProvider;
+use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Menu\MenuBuilder;
 use App\Support\Tenancy\TenantAccess;
 use App\Support\Tenancy\TenantContext;
@@ -15,6 +17,7 @@ class HandleInertiaRequests extends Middleware
         protected TenantContext $tenantContext,
         protected TenantAccess $tenantAccess,
         protected MenuBuilder $menuBuilder,
+        protected DashboardDataProvider $dashboardDataProvider,
     ) {}
 
     /**
@@ -54,6 +57,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             ...$this->shellProps($request),
+            ...$this->dashboardProps($request),
 
             // Teks antarmuka tinggal di lang/id/ui.php dan dikirim ke React dari
             // sini (ADR-0010). Satu grup `ui` saja — grup lain ditambahkan bila
@@ -116,6 +120,29 @@ class HandleInertiaRequests extends Middleware
         return [
             'shell' => [
                 'menu' => $this->menuBuilder->build($request->user()),
+            ],
+        ];
+    }
+
+    /**
+     * `dashboard.usingFixtureData` -- penanda "data pengembangan" (ADR-0004)
+     * untuk banner yang dibangun 2.11. Sengaja benar-benar resolve
+     * DashboardDataProvider (bukan cuma membaca config mentah) supaya
+     * DASHBOARD_DATA_SOURCE yang salah diset langsung terlihat di setiap
+     * halaman bertenant -- fail closed, bukan dashboard kosong yang
+     * membingungkan (ADR-0004 §Consequences).
+     *
+     * @return array{dashboard?: array{usingFixtureData: bool}}
+     */
+    protected function dashboardProps(Request $request): array
+    {
+        if (! $request->user() || ! $this->tenantContext->has()) {
+            return [];
+        }
+
+        return [
+            'dashboard' => [
+                'usingFixtureData' => $this->dashboardDataProvider instanceof FixtureDashboardProvider,
             ],
         ];
     }
