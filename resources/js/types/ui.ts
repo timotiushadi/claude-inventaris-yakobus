@@ -6,7 +6,21 @@ export type AppLayoutProps = {
     breadcrumbs?: BreadcrumbItem[];
 };
 
-export type AppVariant = 'header' | 'sidebar';
+/**
+ * Satu simpul menu App Shell (UI Blueprint §3, checkpoint 2.9) --
+ * `MenuBuilder::build()` di server. `key` dipetakan ke label lewat
+ * `shell.menu.{key}` (ADR-0010); komponen tidak menerima label jadi supaya
+ * teks tetap satu sumber.
+ */
+export type MenuItem = {
+    key: string;
+    href: string;
+};
+
+/** `shell` dikirim `HandleInertiaRequests` begitu tenant aktif ada. */
+export type Shell = {
+    menu: MenuItem[];
+};
 
 export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';

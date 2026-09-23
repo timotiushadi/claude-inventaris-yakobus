@@ -81,6 +81,41 @@ return [
         'save' => 'Simpan',
     ],
 
+    // App Shell -- checkpoint 2.9, UI Blueprint §3, §4.1 (desktop), §4.2
+    // (mobile). `menu` dan `bottom_nav` dipetakan lewat `key` dari
+    // MenuBuilder, bukan nomor SCR, karena satu simpul bisa membuka
+    // beberapa layar sekaligus (ADR-0003 -- "kapabilitas, bukan ID layar").
+    'shell' => [
+        'menu' => [
+            'dashboard' => 'Dashboard',
+            'task' => 'Tugas Saya',
+            'asset' => 'Aset',
+            'scan' => 'Scan',
+            'location' => 'Lokasi & Ruangan',
+            'movement' => 'Pemindahan',
+            'maintenance' => 'Pemeliharaan & PO',
+            'audit' => 'Audit & Stock Opname',
+            'disposal' => 'Penghapusan & Penggantian',
+            'depreciation' => 'Penyusutan',
+            'report' => 'Laporan & Dokumen',
+            'master_data' => 'Master Data',
+            'user_access' => 'Pengguna & Akses',
+        ],
+        'profile_menu' => [
+            'profile' => 'Profil',
+            'change_password' => 'Ubah Kata Sandi',
+            'logout' => 'Keluar',
+        ],
+        'bottom_nav' => [
+            'dashboard' => 'Dashboard',
+            'asset' => 'Aset',
+            'task' => 'Tugas Saya',
+            'notification' => 'Notifikasi',
+            'more' => 'Lainnya',
+        ],
+        'menu_drawer_title' => 'Menu Lainnya',
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',

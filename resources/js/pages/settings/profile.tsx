@@ -148,7 +148,11 @@ export default function Profile({ tenants }: Props) {
                 <div className="bg-divider h-px w-full" />
 
                 <div className="flex items-center justify-between">
-                    <Button variant="outline" asChild data-test="change-password-button">
+                    <Button
+                        variant="outline"
+                        asChild
+                        data-test="change-password-button"
+                    >
                         <Link href={editSecurity()}>
                             {t('profile.change_password')}
                         </Link>

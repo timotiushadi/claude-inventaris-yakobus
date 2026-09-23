@@ -69,7 +69,9 @@ export default function Security(props: Props) {
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    {t('password_change.current_password_label')}
+                                    {t(
+                                        'password_change.current_password_label',
+                                    )}
                                 </Label>
 
                                 <PasswordInput
@@ -121,16 +123,20 @@ export default function Security(props: Props) {
                             </div>
 
                             <div className="text-label flex flex-col gap-1">
-                                <p>{t('password_change.requirements_heading')}</p>
-                                {props.passwordRequirements.map((requirement) => (
-                                    <p key={requirement.key}>
-                                        &bull;{' '}
-                                        {t(
-                                            `password_change.${requirement.key}`,
-                                            requirement.replacements,
-                                        )}
-                                    </p>
-                                ))}
+                                <p>
+                                    {t('password_change.requirements_heading')}
+                                </p>
+                                {props.passwordRequirements.map(
+                                    (requirement) => (
+                                        <p key={requirement.key}>
+                                            &bull;{' '}
+                                            {t(
+                                                `password_change.${requirement.key}`,
+                                                requirement.replacements,
+                                            )}
+                                        </p>
+                                    ),
+                                )}
                             </div>
 
                             <div className="flex items-center gap-4">

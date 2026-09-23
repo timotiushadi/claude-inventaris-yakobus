@@ -1,18 +1,18 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
+import { TenantIndicator } from '@/components/tenant-indicator';
 import { TenantSwitcherPanel } from './panel';
 
 /**
- * Pemicu SCR-A03 — TEMPORARY sampai App Shell (2.9, `docs/ROADMAP.md` §20)
- * membangun indikator tenant sungguhan (`DropdownMenu` + `Button` per
- * FOUNDATION.md §6). Dipasang di `app-sidebar-header.tsx`; begitu 2.9 jadi,
- * komponen ini DIPINDAH ke indikator tersebut, bukan dibongkar ulang — badge
- * kode tenant dan `TenantSwitcherPanel` yang dipicunya tetap sama.
+ * Indikator Tenant Aktif (K-03) yang memicu SCR-A03 -- wajib di setiap layar
+ * aplikasi (UI Blueprint §0.2, §4.1 desktop, §4.2 mobile). Dipakai bersama
+ * oleh top bar desktop dan header mobile sejak App Shell (checkpoint 2.9).
  *
  * Tidak dirender bila tenant aktif belum ada (`HandleInertiaRequests` hanya
  * mengisi `auth.active_tenant` setelah tenant dipilih, UI Blueprint §0.2).
+ * Bila pengguna hanya memegang satu tenant, indikator tetap tampil tapi
+ * tanpa `onClick` -- tidak dapat diklik, chevron tidak dirender (spesifikasi
+ * komponen "Indikator Tenant Aktif" di Figma, node `14:35`).
  */
 export function TenantSwitcherTrigger() {
     const { auth } = usePage().props;
@@ -27,21 +27,11 @@ export function TenantSwitcherTrigger() {
 
     return (
         <>
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-2 font-mono"
-                onClick={() => setOpen(true)}
-                data-test="tenant-switcher-trigger"
-            >
-                <span
-                    className={`text-background flex size-5 shrink-0 items-center justify-center text-[10px] font-bold ${TENANT_CODE_CLASS[activeTenant.code] ?? 'bg-tenant-sy'}`}
-                >
-                    {activeTenant.code}
-                </span>
-                {activeTenant.name}
-            </Button>
+            <TenantIndicator
+                code={activeTenant.code}
+                name={activeTenant.name}
+                onClick={tenants.length > 1 ? () => setOpen(true) : undefined}
+            />
 
             <TenantSwitcherPanel
                 open={open}
