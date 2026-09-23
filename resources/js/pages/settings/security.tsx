@@ -6,27 +6,41 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/lib/translations';
 import { edit } from '@/routes/security';
+
+type PasswordRequirement = {
+    key: string;
+    replacements?: Record<string, number>;
+};
 
 type Props = {
     passwordRules: string;
+    passwordRequirements: PasswordRequirement[];
 };
 
+/**
+ * SCR-A05 — Ubah Kata Sandi. Tanpa RequirePassword/konfirmasi kata sandi
+ * tambahan (routes/settings.php, checkpoint 2.8) -- SCR-A10 belum masuk
+ * checkpoint manapun.
+ *
+ * Markup mengikuti frame Figma SCR-A05 (file `imqvNls3MUlzaPLksTmrua`, node
+ * `40:17`).
+ */
 export default function Security(props: Props) {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
+    const t = useTranslation();
 
     return (
         <>
-            <Head title="Security settings" />
-
-            <h1 className="sr-only">Security settings</h1>
+            <Head title={t('password_change.title')} />
 
             <div className="space-y-6">
                 <Heading
                     variant="small"
-                    title="Update password"
-                    description="Ensure your account is using a long, random password to stay secure"
+                    title={t('password_change.title')}
+                    description={t('password_change.description')}
                 />
 
                 <Form
@@ -49,13 +63,13 @@ export default function Security(props: Props) {
                             currentPasswordInput.current?.focus();
                         }
                     }}
-                    className="space-y-6"
+                    className="space-y-4"
                 >
                     {({ errors, processing }) => (
                         <>
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">
-                                    Current password
+                                    {t('password_change.current_password_label')}
                                 </Label>
 
                                 <PasswordInput
@@ -64,14 +78,15 @@ export default function Security(props: Props) {
                                     name="current_password"
                                     className="mt-1 block w-full"
                                     autoComplete="current-password"
-                                    placeholder="Current password"
                                 />
 
                                 <InputError message={errors.current_password} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">New password</Label>
+                                <Label htmlFor="password">
+                                    {t('password_change.password_label')}
+                                </Label>
 
                                 <PasswordInput
                                     id="password"
@@ -79,7 +94,6 @@ export default function Security(props: Props) {
                                     name="password"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="New password"
                                     passwordrules={props.passwordRules}
                                 />
 
@@ -88,7 +102,9 @@ export default function Security(props: Props) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    {t(
+                                        'password_change.password_confirmation_label',
+                                    )}
                                 </Label>
 
                                 <PasswordInput
@@ -96,7 +112,6 @@ export default function Security(props: Props) {
                                     name="password_confirmation"
                                     className="mt-1 block w-full"
                                     autoComplete="new-password"
-                                    placeholder="Confirm password"
                                     passwordrules={props.passwordRules}
                                 />
 
@@ -105,12 +120,25 @@ export default function Security(props: Props) {
                                 />
                             </div>
 
+                            <div className="text-label flex flex-col gap-1">
+                                <p>{t('password_change.requirements_heading')}</p>
+                                {props.passwordRequirements.map((requirement) => (
+                                    <p key={requirement.key}>
+                                        &bull;{' '}
+                                        {t(
+                                            `password_change.${requirement.key}`,
+                                            requirement.replacements,
+                                        )}
+                                    </p>
+                                ))}
+                            </div>
+
                             <div className="flex items-center gap-4">
                                 <Button
                                     disabled={processing}
                                     data-test="update-password-button"
                                 >
-                                    Save
+                                    {t('password_change.save')}
                                 </Button>
                             </div>
                         </>
@@ -124,7 +152,7 @@ export default function Security(props: Props) {
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Security settings',
+            title: 'Ubah Kata Sandi',
             href: edit(),
         },
     ],
