@@ -1392,7 +1392,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0 Persiapan selesai, lanjut `3.1 Pola Dasar Master`.
+**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.1 selesai, lanjut `3.2 Master Bersama Sederhana`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1412,7 +1412,7 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 | Checkpoint | Status | Isi |
 | ---------- | ------ | --- |
 | 3.0 Persiapan | `[x]` | Verifikasi `migrate:fresh --seed` terhadap MySQL sungguhan di Windows (utang Fase 2). Catat keputusan tabel di bawah ke dokumen asalnya (PRD-10, UI Blueprint, `database-schema.md` §9, `CONTEXT_VALIDATION_CONFLICTS.md`). Commit perubahan ROADMAP + handoff ini **Ditutup 24 September 2026:** `migrate:fresh --seed` di MySQL Windows hijau (3 tenant / 7 role / 57 permission / 180 `role_permissions`); K-3, K-4, K-8 tercatat di dokumen asal (PRD-10 baris 8, UI Blueprint SCR-M02, konflik C14, `database-schema.md` §9 D-05) |
-| 3.1 Pola Dasar Master | `[ ]` | Pola soft delete dua lapis (nonaktif + dibuang, BR-08) untuk seluruh master; tabel `shared_master_audit_logs` (keputusan K-8); komponen tabel master baku (cari, centang, urut, buang massal -- pola Figma Grup L); halaman indeks Master Data (`master-data.index`); provider fixture untuk angka yang bergantung data aset (keputusan K-2, pola ADR-0004) |
+| 3.1 Pola Dasar Master | `[x]` | Pola soft delete dua lapis (nonaktif + dibuang, BR-08) untuk seluruh master; tabel `shared_master_audit_logs` (keputusan K-8); komponen tabel master baku (cari, centang, urut, buang massal -- pola Figma Grup L); halaman indeks Master Data (`master-data.index`); provider fixture untuk angka yang bergantung data aset (keputusan K-2, pola ADR-0004) **Ditutup 24 September 2026** -- lihat paragraf penutupan di bawah |
 | 3.2 Master Bersama Sederhana | `[ ]` | SCR-L06 Satuan Hitung, SCR-L07 Status Aset (8 bawaan + 3 penanda), SCR-L13 Kata Kunci Barang Habis Pakai, SCR-L12 Referensi Kelompok Pajak -- beserta seed |
 | 3.3 Kategori 3 Level | `[ ]` | SCR-L01-L05: pohon kategori, form induk/sub (pewarisan BR-174/BR-161, panel nilai efektif), Jenis Barang per tenant (cek kemiripan nama + peringatan lunak BR-178), custom field. Seed 14 Kategori Induk / 25 Sub-kategori + default umur ekonomis & Kelompok Pajak (PRD-01, PRD-08). Jenis Barang dibiarkan kosong |
 | 3.4 Master Bertenant Sederhana | `[ ]` | SCR-L14 Divisi, SCR-L08 Alasan Pemindahan, SCR-L11 Peminjam; tabel + seed `master_work_types` tanpa layar (keputusan K-3) |
@@ -1438,7 +1438,7 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 
 Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (`deleted_at`, riwayat lama tetap terbaca), ditolak bila masih dipakai; nonaktif tetap saklar terpisah (BR-08, BR-09).
 
-**Current next action Fase 3:** `3.1 Pola Dasar Master`.
+**Current next action Fase 3:** `3.2 Master Bersama Sederhana`.
 
 ---
 
@@ -1555,6 +1555,8 @@ Berikutnya: Fase 3 -- Master Data Foundation. Checkpoint kerja Fase 3 dipecah 24
 
 Checkpoint 3.0 ditutup 24 September 2026 -- persiapan Fase 3, tanpa kode aplikasi. `migrate:fresh --seed` terhadap MySQL sungguhan di Windows menghasilkan 3 tenant / 7 role / 57 permission / 180 `role_permissions`, sama dengan angka di CLAUDE.md; utang periksa Fase 2 lunas. Tiga keputusan dicatat ke dokumen asalnya sebelum ada kode yang bergantung padanya: K-4 (kata sandi sementara) ke PRD-10 baris 8 dan UI Blueprint SCR-M02, K-3 (`master_work_types` tanpa layar) sebagai konflik tertutup C14, dan K-8 (`shared_master_audit_logs`) sebagai keputusan D-05 di `database-schema.md` §9. Migration untuk kolom penanda wajib-ganti kata sandi baru ditulis di 3.8.
 
+Checkpoint 3.1 ditutup 24 September 2026 -- pola dasar seluruh master, belum ada master konkret. Trait `IsMasterData` + interface `MasterRecord` memberi soft delete dua lapis (nonaktif dan dibuang, BR-08); buang baris yang masih dipakai dan hapus permanen ditolak di event model, bukan di controller, supaya jalur hapus mana pun tertahan (BR-09). Master bersama memakai `RecordsSharedMasterWrites`: setiap penulisan oleh pengguna mengisi `shared_master_audit_logs` (pelaku, tenant asal, waktu, tabel, id baris, jenis tindakan -- K-8 ditambah dua kolom atas keputusan pemilik proyek); penulisan tanpa pengguna (seeder) tidak dicatat, dan penulisan tanpa tenant aktif ditolak. Angka pemakaian aset lewat `AssetUsageProvider` satu kontrak umum per master + kunci alami (K-3 pilihan A), fixture per tenant di `database/fixtures/asset-usage/`, `ASSET_USAGE_DATA_SOURCE` fail closed (K-2, pola ADR-0004); master yang belum terdaftar di fixture melempar, bukan dibaca nol. Hapus massal membuang baris yang bebas dan melaporkan yang tertahan (keputusan pemilik proyek). Tabel master baku dibangun di atas `Table` shadcn + TanStack Table v9 sesuai FOUNDATION.md (keputusan pemilik proyek; paket baru `@tanstack/react-table`). Navigasi: anak menu Master Data di menu samping desktop dari `MasterDataCatalog` + halaman pintu masuk `master-data.index` (tujuan klik grup dan satu-satunya jalan dari drawer ponsel) -- keputusan pemilik proyek, dicatat di UI Blueprint §3 dan Figma halaman 2-3. Grup tersembunyi dan halaman pintu masuk 404 sampai layar master pertama lahir di 3.2. Test: 175 (172 lolos, 3 skip berdokumen), vitest 17.
+
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
 `tenant.selection.store` dari 2.6 tanpa route baru. Trigger dipasang sementara di
@@ -1643,6 +1645,7 @@ Phase Gate (2.14)                    ✓  24 September 2026
 Fase 3 — Master Data Foundation ← CURRENT
   11 checkpoint (3.0-3.10) direncanakan 24 September 2026 -- lihat §20A
   Persiapan (3.0)                      ✓  24 September 2026
+  Pola Dasar Master (3.1)              ✓  24 September 2026
 ```
 
 Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.
