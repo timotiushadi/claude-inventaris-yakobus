@@ -300,6 +300,7 @@ Catatan pemisahan yang disengaja:
 | Pengaturan Notifikasi anak menu Master Data _(v2.0)_ | Pengaturan tenant yang dikelola Admin; sebelumnya tidak punya simpul | H-12, H-49, U-84 |
 | Terima Hibah simpul sendiri di Pemindahan _(v2.0)_ | Tenant penerima butuh titik masuk; layar ini membuka Input Tunggal alur perolehan standar, bukan layar pencatatan tersendiri | H-33, PRD-05 § Terima Hibah di Tenant Tujuan, U-90 |
 | Koreksi Pemindahan bukan simpul menu _(v2.0)_ | Koreksi selalu atas satu baris riwayat; pintunya tombol Koreksi per baris di Riwayat Pemindahan | H-34, U-91 |
+| Master Data: anak menu di desktop, halaman pintu masuk sebagai tujuan grup _(baru 24 Sep 2026)_ | Menu samping desktop memuat anak menu Master Data yang bisa dibuka dan dilipat; klik tulisan grup membuka **halaman pintu masuk Master Data** (kartu per layar master beserta penanda jangkauannya, tanpa nomor SCR). Drawer ponsel tetap datar dan menuju halaman pintu masuk. Anak menu dan kartu hanya tampil untuk layar yang sudah dibangun dan boleh dilihat; tanpa satu pun, grup tidak dirender. Mitra, Donatur, dan Peminjam jadi tiga simpul karena kapabilitas lihatnya berbeda | Keputusan pemilik proyek 24 September 2026, checkpoint 3.1 (`docs/ROADMAP.md` §20A); Figma halaman 2 "Kerangka Desktop — anak menu (Master Data terbuka)" dan halaman 3 "Master Data · Halaman Pintu Masuk" |
 | Pinjam antar tenant tidak punya simpul sendiri _(v2.0)_ | Dicatat dengan Catat Peminjaman biasa, peminjam "Internal — Tenant [Kode]" | H-31, BR-155, U-43 |
 
 ---
