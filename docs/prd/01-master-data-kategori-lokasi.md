@@ -63,6 +63,8 @@ Tersedia di **L1 dan L2** (pewarisan: nilai Sub-kategori mengungguli Kategori In
 
 Admin definisikan field tambahan per kategori: nama field, tipe data (**Teks, Angka, Tanggal, Ya/Tidak, Pilihan** — _baru 24 Sep 2026_), wajib/opsional, urutan tampil. Field Kategori Induk dan Sub-kategori **digabung**; bila namanya sama, versi Sub-kategori yang dipakai _(baru 24 Sep 2026)_. Form input aset otomatis menampilkan field sesuai kategori terpilih. Contoh: CCTV → Alamat IP, Arah Sorot; Kendaraan → Plat Nomor, Nomor Rangka; Jubah Liturgi → Warna, Bahan.
 
+_(baru 24 Sep 2026)_ Custom Field yang sudah dipakai aset **tidak dapat dibuang dan tipe datanya terkunci**; nama, urutan, dan wajib/opsional tetap boleh diubah. Nama field unik per kategori (huruf besar/kecil diabaikan).
+
 ## FR-03 — Master Lokasi & Modul Ruangan
 
 | Tingkat              | Sifat                                                                           |
@@ -128,6 +130,7 @@ Deret kode bersifat global lintas tenant — tiap tenant hanya memakai subset mi
 - **BR-15** — Barang menempel bangunan (wastafel, kloset, keran, lampu) **bukan** aset → Karakteristik Ruangan.
 - **BR-16** — Percetakan/blanko/ATK kecil/alat kebersihan murah **tidak** dicatat sebagai aset. Ditegakkan via **BR-178**.
 - **BR-178** _(baru v9.5)_ — Sistem beri **peringatan lunak** (bukan larangan) bila nama Jenis Barang cocok kata kunci habis pakai — berlaku di input tunggal & impor massal (dirangkum per file, tidak menghentikan proses). Keputusan akhir tetap manusia. Daftar kata kunci: seed awal, dapat ditambah Admin.
+  _(klarifikasi 24 Sep 2026)_ Nama Jenis Barang yang **persis sama** (huruf besar/kecil dan spasi diabaikan) dalam satu Sub-kategori satu tenant **ditolak**; nama yang **mirip** (sama setelah dibersihkan, atau selisih huruf kecil) hanya diberi peringatan, dicek di seluruh Sub-kategori tenant itu. Rumus ambangnya di ROADMAP §20A keputusan 3.3b-B.
 - **BR-17** — Field "Mobilitas" (Permanen/Mobile) dari sistem lama **tidak dipakai**.
 
 ## Perubahan dari MRD v9.5

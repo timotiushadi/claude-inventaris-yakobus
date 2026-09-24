@@ -65,7 +65,7 @@ Wewenang diperiksa terhadap tenant **sasaran**, bukan tenant aktif. Admin Stasi 
 | Aksi                                           | Admin | Inventaris | Sarpras | Bendahara | Sekretariat | Romo | Auditor |
 | ---------------------------------------------- | :---: | :--------: | :-----: | :-------: | :---------: | :--: | :-----: |
 | Input & edit aset                              |   ✓   |     ✓      |    ✓    |     –     |      –      |  –   |    –    |
-| Tambah master Jenis Barang                     |   ✓   |     ✓      |    –    |     –     |      –      |  –   |    –    |
+| Tambah & ganti nama master Jenis Barang        |   ✓   |     ✓      |    –    |     –     |      –      |  –   |    –    |
 | Input massal / draft aset                      |   ✓   |     ✓      |    ✓    |     –     |      –      |  –   |    –    |
 | Impor Excel                                    |   ✓   |     –      |    –    |     –     |      –      |  –   |    –    |
 | Kelola master Mitra _(khusus Admin tenant SY)_ |   ✓   |     –      |    –    |     –     |      –      |  –   |    –    |

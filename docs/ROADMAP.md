@@ -1470,6 +1470,15 @@ Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (
 | 3.3a-I | Sub-kategori pindah ke Kategori Induk lain | **Tidak boleh** -- ditolak di model. Salah taruh: buang lalu buat ulang selama belum dipakai aset |
 | 3.3a-J | Batas Default Umur Ekonomis | **1-100 tahun** (usulan, bukan dari dokumen) |
 
+**Keputusan 3.3b -- pemilik proyek, 24 September 2026** (hal yang dokumen tidak jawab, ditanyakan sebelum kode dan disetujui):
+
+| No | Pertanyaan | Keputusan |
+| -- | ---------- | --------- |
+| 3.3b-A | Siapa boleh mengubah Jenis Barang | Admin **dan Inventaris** boleh menambah **dan mengganti nama** (kapabilitas `master.item-type.create`, tanpa permission baru; matriks tetap 57 / 180). Menonaktifkan dan menghapus: Admin saja (`master.other.manage`) |
+| 3.3b-B | Batas "nama persis" dan "nama mirip" | **Persis** (ditolak, 3.3-D1): sama setelah huruf kecil dan semua spasi dibuang, dalam tenant + Sub-kategori yang sama. **Mirip** (peringatan saja, dicek di seluruh tenant lintas Sub-kategori): sama setelah dibersihkan (huruf, spasi, tanda baca, urutan kata) **atau** selisih huruf (Levenshtein) paling banyak 2 -- ambang selisih 2 bila nama lebih pendek >= 6 huruf, 1 bila >= 4, selain itu hanya sama persis. Nama yang sama di Sub-kategori lain ikut dihitung "mirip". Kata kunci habis pakai (BR-178) juga peringatan saja. Angka ambang ini usulan, bukan dari dokumen |
+| 3.3b-C | Custom Field yang sudah dipakai aset | **Tidak dapat dibuang dan tipe datanya terkunci.** Nama, urutan, dan wajib/opsional tetap boleh diubah |
+| 3.3b-D | Seed Custom Field | Contoh PRD-01 di-seed sebagai **usulan yang perlu konfirmasi lapangan** (K-7): CCTV (Alamat IP, Arah Sorot), Kendaraan (Plat Nomor, Nomor Rangka), Jubah Liturgi (Warna, Bahan). Jenis Barang tetap **kosong** saat seed |
+
 **Current next action Fase 3:** `3.3b Jenis Barang & Custom Field`.
 
 ---
