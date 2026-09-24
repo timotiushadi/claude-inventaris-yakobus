@@ -1413,8 +1413,8 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (ย
 | ---------- | ------ | --- |
 | 3.0 Persiapan | `[x]` | Verifikasi `migrate:fresh --seed` terhadap MySQL sungguhan di Windows (utang Fase 2). Catat keputusan tabel di bawah ke dokumen asalnya (PRD-10, UI Blueprint, `database-schema.md` ยง9, `CONTEXT_VALIDATION_CONFLICTS.md`). Commit perubahan ROADMAP + handoff ini **Ditutup 24 September 2026:** `migrate:fresh --seed` di MySQL Windows hijau (3 tenant / 7 role / 57 permission / 180 `role_permissions`); K-3, K-4, K-8 tercatat di dokumen asal (PRD-10 baris 8, UI Blueprint SCR-M02, konflik C14, `database-schema.md` ยง9 D-05) |
 | 3.1 Pola Dasar Master | `[x]` | Pola soft delete dua lapis (nonaktif + dibuang, BR-08) untuk seluruh master; tabel `shared_master_audit_logs` (keputusan K-8); komponen tabel master baku (cari, centang, urut, buang massal -- pola Figma Grup L); halaman indeks Master Data (`master-data.index`); provider fixture untuk angka yang bergantung data aset (keputusan K-2, pola ADR-0004) **Ditutup 24 September 2026** -- lihat paragraf penutupan di bawah |
-| 3.2 Master Bersama Sederhana | `[ ]` | SCR-L06 Satuan Hitung, SCR-L07 Status Aset (8 bawaan + 3 penanda), SCR-L13 Kata Kunci Barang Habis Pakai, SCR-L12 Referensi Kelompok Pajak -- beserta seed |
-| 3.3 Kategori 3 Level | `[ ]` | SCR-L01-L05: pohon kategori, form induk/sub (pewarisan BR-174/BR-161, panel nilai efektif), Jenis Barang per tenant (cek kemiripan nama + peringatan lunak BR-178), custom field. Seed 14 Kategori Induk / 25 Sub-kategori + default umur ekonomis & Kelompok Pajak (PRD-01, PRD-08). Jenis Barang dibiarkan kosong |
+| 3.2 Master Bersama Sederhana | `[ ]` | SCR-L06 Satuan Hitung, SCR-L07 Status Aset (8 bawaan + 3 penanda), SCR-L13 Kata Kunci Barang Habis Pakai -- beserta seed. SCR-L12 Referensi Kelompok Pajak **dipindah ke 3.3** (keputusan 3.2-A1) |
+| 3.3 Kategori 3 Level | `[ ]` | SCR-L01-L05: pohon kategori, form induk/sub (pewarisan BR-174/BR-161, panel nilai efektif), Jenis Barang per tenant (cek kemiripan nama + peringatan lunak BR-178), custom field. Seed 14 Kategori Induk / 25 Sub-kategori + default umur ekonomis & Kelompok Pajak (PRD-01, PRD-08). Jenis Barang dibiarkan kosong. Ditambah SCR-L12 Referensi Kelompok Pajak (dari 3.2, keputusan 3.2-A1) |
 | 3.4 Master Bertenant Sederhana | `[ ]` | SCR-L14 Divisi, SCR-L08 Alasan Pemindahan, SCR-L11 Peminjam; tabel + seed `master_work_types` tanpa layar (keputusan K-3) |
 | 3.5 Mitra & Donatur | `[ ]` | SCR-L09 (hanya Admin tenant SY, BR-152 -- Policy), SCR-L10 (saringan donatur Kapel/Stasi BR-151 lewat provider fixture sampai data donasi aset ada) |
 | 3.6 Lokasi & Ruangan | `[ ]` | SCR-L15, SCR-E01, SCR-E02, SCR-E04: kode Lokasi Utama global 2 digit kelipatan 10, nomor ruangan `[TENANT]-[LOKASI]-[SUB]`, placeholder 99 + satu ruangan "Tidak Diketahui" per tenant (BR-159), foto ruangan |
@@ -1437,6 +1437,17 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (ย
 | K-8 | Jejak penulisan tabel bersama (BR-180, isu D-05 `database-schema.md`) | **Satu tabel `shared_master_audit_logs`**: pelaku, tenant asal, waktu, tabel sasaran. Riwayat isi (BR-181) tetap kebutuhan terpisah |
 
 Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (`deleted_at`, riwayat lama tetap terbaca), ditolak bila masih dipakai; nonaktif tetap saklar terpisah (BR-08, BR-09).
+
+**Keputusan checkpoint 3.2 -- pemilik proyek, 24 September 2026:**
+
+| No | Pertanyaan | Keputusan |
+| -- | ---------- | --------- |
+| 3.2-A1 | Referensi Kelompok Pajak tidak punya tabel di skema, dan isi utamanya (penanda review per kategori) butuh tabel kategori | **Layar pindah ke 3.3.** Daftar Kelompok Pajak I=4, II=8, III=16, IV=20 tahun (PRD-08) jadi daftar tetap di kode, bukan tabel master |
+| 3.2-B1 | Kata Kunci Barang Habis Pakai tidak punya tabel di skema | **Tabel bersama baru `master_consumable_keywords`**, satu daftar untuk seluruh tenant |
+| 3.2-C1 | Nama status boleh diubah (BR-09), padahal sistem butuh kunci tetap (status awal "Baik" BR-109, fixture pemakaian) | **Kolom `code` tetap pada `master_statuses`**; status tambahan dapat kode dari namanya saat dibuat |
+| 3.2-D1 | Penanda status bawaan boleh diubah? | **Penanda 8 status bawaan dikunci**, status bawaan selalu aktif; penanda status tambahan boleh diubah |
+| 3.2-E | Seed usulan (K-7) | Satuan: Unit, Buah, Set, Pasang, Lembar, Meter. Status: 8 bawaan PRD-02. Kata kunci: contoh PRD-01. Semua ditandai perlu konfirmasi lapangan |
+| 3.2-F | Form tambah/ubah master sederhana tidak digambar | **Dialog** di atas tabel (Figma halaman 3) |
 
 **Current next action Fase 3:** `3.2 Master Bersama Sederhana`.
 
