@@ -29,8 +29,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C13 | Minor    | **Closed**                    | Catatan reminder ditambahkan di `CLAUDE.md`: abaikan lampiran Claude Project v9.1, baseline adalah repo v9.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | C14 | Minor    | **Closed — 24 September 2026** | Keputusan K-3 pemilik proyek (`docs/ROADMAP.md` §20A): tabel `master_work_types` dan seed dibuat di checkpoint 3.4 tanpa layar; layar kelola menyusul di fase Pemeliharaan (Grup G) |
 | C15 | Minor    | **Closed — 24 September 2026** | Keputusan 3.2-A1, 3.2-B1, 3.2-C1 pemilik proyek (`docs/ROADMAP.md` §20A); skema diperbarui di `database-schema.md` §3 |
+| C16 | Minor    | **Closed — 24 September 2026** | Keputusan 3.3-A1 pemilik proyek: kode Kategori Induk wajib kelipatan 10; kalimat slot 011-019 di PRD-01 dicoret |
 
-**Seluruh C1–C15 Closed.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C16 Closed.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -86,6 +87,7 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 | C13 | Minor        | Dokumen di Claude Project masih v9.1, baseline repo v9.5                                                 | Risiko membaca requirement usang                             |
 | C14 | Minor        | Master Jenis Pekerjaan Pemeliharaan disebut requirement dan skema, tetapi UI Blueprint tidak punya layar kelolanya | Tabel harus ada di Fase 3, layarnya tidak |
 | C15 | Minor        | Layar master Kata Kunci dan Referensi Kelompok Pajak tanpa tabel di skema; status tanpa kunci tetap padahal namanya boleh diubah | Tabel dan kolom harus diputuskan sebelum 3.2 |
+| C16 | Minor        | PRD-01: kode Kategori Induk "kelipatan 10" (BR-162) bertentangan dengan "slot 011-019 dicadangkan" | Validasi kode kategori harus memilih salah satu |
 
 ---
 
@@ -335,6 +337,20 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 | `docs/prd/01-master-data-kategori-lokasi.md` BR-09, `docs/prd/03-perolehan-aset.md` BR-109 | Nama status boleh diubah; aset baru otomatis berstatus "Baik" |
 
 **Keputusan (pemilik proyek, 24 September 2026):** kata kunci jadi tabel bersama `master_consumable_keywords` (3.2-B1); Kelompok Pajak jadi daftar tetap di kode dan layarnya pindah ke 3.3 bersama kategori (3.2-A1); `master_statuses` mendapat kolom `code` tetap (3.2-C1).
+
+---
+
+## C16 — Kode Kategori Induk: Kelipatan 10 atau Slot Sisipan
+
+**Tingkat:** Minor · **Ditemukan:** 24 September 2026, perencanaan checkpoint 3.3 · **Status:** Closed
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/01-master-data-kategori-lokasi.md` FR-01, BR-162 | "Kode numerik 3 digit, kelipatan 10 (010, 020, …)" |
+| `docs/prd/01-master-data-kategori-lokasi.md` FR-01 | "Slot kode di antara dua kode berurutan (mis. 011–019) dicadangkan untuk kategori baru" |
+| `docs/design/UI_BLUEPRINT.md` SCR-L02 | "kode 3 digit kelipatan sepuluh (BR-162)" |
+
+**Keputusan (3.3-A1, pemilik proyek, 24 September 2026):** kode wajib kelipatan 10 (010–990). Kalimat slot 011–019 dicoret di PRD-01.
 
 ---
 

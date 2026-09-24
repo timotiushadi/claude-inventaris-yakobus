@@ -29,7 +29,7 @@
 | 130  | Kendaraan                    | Kendaraan & Alat Angkut                                                                                      |
 | 140  | Bangunan & Instalasi         | Instalasi Listrik & Mekanikal                                                                                |
 
-Slot kode di antara dua kode berurutan (mis. 011–019) dicadangkan untuk kategori baru tanpa merusak urutan (BR-162).
+~~Slot kode di antara dua kode berurutan (mis. 011–019) dicadangkan untuk kategori baru tanpa merusak urutan (BR-162).~~ _(tidak berlaku sejak 24 Sep 2026 — kode wajib kelipatan 10 sesuai BR-162; kategori baru memakai kelipatan 10 berikutnya. Lihat Perubahan dari MRD v9.5 baris 1)_
 
 > Daftar berstatus FINAL sebagai keputusan desain, namun wajib dibacakan ulang bersama Sie Sarpras/Inventaris sebelum seeding (action item lapangan, non-blocking — lihat [12-migrasi-data-lama.md](12-migrasi-data-lama.md)).
 
@@ -61,7 +61,7 @@ Tersedia di **L1 dan L2** (pewarisan: nilai Sub-kategori mengungguli Kategori In
 
 ## FR-02 — Custom Field Dinamis per Kategori
 
-Admin definisikan field tambahan per kategori: nama field, tipe data, wajib/opsional, urutan tampil. Form input aset otomatis menampilkan field sesuai kategori terpilih. Contoh: CCTV → Alamat IP, Arah Sorot; Kendaraan → Plat Nomor, Nomor Rangka; Jubah Liturgi → Warna, Bahan.
+Admin definisikan field tambahan per kategori: nama field, tipe data (**Teks, Angka, Tanggal, Ya/Tidak, Pilihan** — _baru 24 Sep 2026_), wajib/opsional, urutan tampil. Field Kategori Induk dan Sub-kategori **digabung**; bila namanya sama, versi Sub-kategori yang dipakai _(baru 24 Sep 2026)_. Form input aset otomatis menampilkan field sesuai kategori terpilih. Contoh: CCTV → Alamat IP, Arah Sorot; Kendaraan → Plat Nomor, Nomor Rangka; Jubah Liturgi → Warna, Bahan.
 
 ## FR-03 — Master Lokasi & Modul Ruangan
 
@@ -107,7 +107,7 @@ Deret kode bersifat global lintas tenant — tiap tenant hanya memakai subset mi
 ## Business Rules — Master Data & Penamaan (§3.1)
 
 - **BR-01** — Nama aset **tidak boleh** teks bebas; wajib dari master Jenis Barang (L3). Keterangan tambahan boleh teks bebas terpisah.
-- **BR-02** — Nama Jenis Barang sebaiknya spesifik (bukan "Kursi" saja). **Himbauan**, bukan validasi ketat.
+- **BR-02** — Nama Jenis Barang sebaiknya spesifik (bukan "Kursi" saja). **Himbauan**, bukan validasi ketat. _(Pelengkap 24 Sep 2026: nama persis sama — abaikan huruf besar dan spasi — dalam tenant dan sub-kategori yang sama ditolak; nama mirip hanya peringatan.)_
 - **BR-03** — Kode kategori 3 digit hanya di Kategori Induk (L1).
 - **BR-04** — Kategori Pengerjaan Vendor: teks bebas + wajib autocomplete dari entri lama.
 - **BR-05** — Nama Item Anak: teks bebas per aset (bukan master) — lihat [06-item-anak-penanda-aset.md](06-item-anak-penanda-aset.md).
@@ -129,6 +129,17 @@ Deret kode bersifat global lintas tenant — tiap tenant hanya memakai subset mi
 - **BR-16** — Percetakan/blanko/ATK kecil/alat kebersihan murah **tidak** dicatat sebagai aset. Ditegakkan via **BR-178**.
 - **BR-178** _(baru v9.5)_ — Sistem beri **peringatan lunak** (bukan larangan) bila nama Jenis Barang cocok kata kunci habis pakai — berlaku di input tunggal & impor massal (dirangkum per file, tidak menghentikan proses). Keputusan akhir tetap manusia. Daftar kata kunci: seed awal, dapat ditambah Admin.
 - **BR-17** — Field "Mobilitas" (Permanen/Mobile) dari sistem lama **tidak dipakai**.
+
+## Perubahan dari MRD v9.5
+
+Dicatat 24 September 2026 saat perencanaan checkpoint 3.3 (`docs/ROADMAP.md` §20A). Baris yang berubah diberi tanda _(baru/tidak berlaku 24 Sep 2026)_ di tempatnya.
+
+| No | Bagian | Bunyi MRD v9.5 | Bunyi sekarang | Dasar keputusan |
+| --- | --- | --- | --- | --- |
+| 1 | FR-01 kode Kategori Induk | "Kelipatan 10 (BR-162)" sekaligus "slot 011–019 dicadangkan untuk kategori baru" | Wajib kelipatan 10 (010–990); kalimat slot tidak berlaku | 3.3-A1, konflik C16 |
+| 2 | FR-02 tipe data custom field | Tidak dienumerasi | Teks, Angka, Tanggal, Ya/Tidak, Pilihan | 3.3-B |
+| 3 | FR-02 / BR-174 custom field Induk dan Sub | "Definisi Sub-kategori mengungguli Induk" | Digabung; nama sama → versi Sub | 3.3-C1 |
+| 4 | BR-02 / Blueprint SCR-L04 pemeriksaan kemiripan | Tidak menyebut cara | Nama persis sama ditolak, nama mirip peringatan | 3.3-D1 |
 
 ## Referensi Data Model
 
