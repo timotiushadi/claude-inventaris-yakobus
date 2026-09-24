@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
 use App\Http\Controllers\MasterData\StatusController;
+use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\TasksController;
@@ -48,6 +50,22 @@ Route::middleware(['auth'])->group(function () {
             Route::put('statuses/{status}', [StatusController::class, 'update'])->name('statuses.update');
             Route::delete('statuses', [StatusController::class, 'destroy'])->name('statuses.destroy');
         });
+
+        // SCR-L01-L03 Kategori Induk & Sub-kategori (3.3a) -- lihat:
+        // master.category.view, kelola: Admin.
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index')->middleware('can:master.category.view');
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+            Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+            Route::post('categories/{category}/subcategories', [CategoryController::class, 'storeSubcategory'])->name('categories.subcategories.store');
+            Route::put('subcategories/{subcategory}', [CategoryController::class, 'updateSubcategory'])->name('subcategories.update');
+            Route::delete('categories', [CategoryController::class, 'destroy'])->name('categories.destroy');
+        });
+
+        // SCR-L12 Referensi Kelompok Pajak (3.3a) -- lihat:
+        // master.reference.view, penanda review: Admin.
+        Route::get('tax-groups', [TaxGroupController::class, 'index'])->name('tax-groups.index')->middleware('can:master.reference.view');
+        Route::put('tax-groups/reviews/{category}', [TaxGroupController::class, 'review'])->name('tax-groups.review')->middleware('can:master.other.manage');
 
         // SCR-L13 Kata Kunci Barang Habis Pakai -- Admin saja.
         Route::middleware('can:master.other.manage')->group(function () {

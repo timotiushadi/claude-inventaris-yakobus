@@ -86,10 +86,11 @@ class MenuBuilderTest extends TestCase
 
     public function test_master_data_stays_hidden_while_no_permitted_master_screen_is_built(): void
     {
-        // Peminjam dan Mitra/Donatur belum dibangun; kapabilitasnya dipegang,
-        // tapi grup berkatalog tidak boleh muncul kosong.
+        // Peminjam belum dibangun; kapabilitasnya dipegang, tapi grup
+        // berkatalog tidak boleh muncul kosong. (master.reference.view tidak
+        // lagi dipakai di sini: Kelompok Pajak sudah dibangun sejak 3.3a.)
         $tenant = Tenant::factory()->create();
-        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.borrower.view', 'master.reference.view']));
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.borrower.view']));
         app(TenantContext::class)->set($tenant, remember: false);
 
         $menu = app(MenuBuilder::class)->build($user);
@@ -125,8 +126,11 @@ class MenuBuilderTest extends TestCase
         Route::name('master-data.units.index')->get('/master-data/units', fn () => 'ok');
 
         $tenant = Tenant::factory()->create();
-        // Bendahara: tidak memegang master.other.manage (Blueprint §7, L06 Admin saja).
-        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.category.view', 'master.reference.view']));
+        // Hanya memegang kapabilitas Peminjam (belum dibangun); Satuan Hitung
+        // yang sudah dibangun butuh master.other.manage (Blueprint §7, L06
+        // Admin saja). Kategori dan Kelompok Pajak sudah dibangun sejak 3.3a,
+        // jadi kapabilitas lihatnya tidak dipakai di sini.
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.borrower.view']));
         app(TenantContext::class)->set($tenant, remember: false);
 
         $menu = app(MenuBuilder::class)->build($user);

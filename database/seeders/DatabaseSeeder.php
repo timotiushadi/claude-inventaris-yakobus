@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             MasterUnitSeeder::class,
             MasterStatusSeeder::class,
             MasterConsumableKeywordSeeder::class,
+            MasterCategorySeeder::class,
         ]);
     }
 }

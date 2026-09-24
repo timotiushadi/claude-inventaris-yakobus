@@ -19,4 +19,19 @@ return [
 
     // Checkpoint 3.2 -- SCR-L07 Status Aset.
     'master_statuses' => ['BAIK' => 481, 'RUSAK_RINGAN' => 22, 'RUSAK_BERAT' => 6, 'HILANG' => 3, 'DALAM_PROSES_PENGHAPUSAN' => 2, 'DIHAPUS' => 11, 'DIHIBAHKAN' => 1, 'NONAKTIF_DIGANTI' => 2],
+
+    // Checkpoint 3.3a -- SCR-L01 Master Kategori. Kunci Sub-kategori =
+    // "{kode induk}/{nama}"; aset hanya menempel pada Sub-kategori, jadi
+    // angka Kategori Induk = jumlah anak-anaknya (dihitung, tidak ditulis).
+    'master_categories' => [
+        '010/Kursi' => 96, '010/Meja' => 41, '010/Lemari/Rak & Penyimpanan' => 38, '010/Tempat Tidur & Kasur' => 12,
+        '020/Tekstil Ruangan' => 9,
+        '030/Audio & Sound System' => 18, '030/Visual & Proyeksi' => 7, '030/Pendingin & Sirkulasi' => 15,
+        '030/Komputer & Peripheral' => 26, '030/Telekomunikasi' => 3,
+        '040/CCTV & Jaringan' => 11, '050/Peralatan Produksi Konten' => 6, '060/Alat Musik Liturgi' => 5,
+        '070/Perlengkapan Altar & Ibadat' => 64, '070/Dekorasi & Devosionalia' => 29,
+        '070/Buku Liturgi & Arsip Sakramen' => 12, '070/Jubah & Kain Liturgi' => 7,
+        '080/Perlengkapan Kantor & Ruang' => 21, '090/Peralatan Dapur & Rumah Tangga' => 17,
+        '100/Alat Keselamatan' => 8, '110/Peralatan Kerja' => 4, '130/Kendaraan & Alat Angkut' => 1,
+    ],
 ];

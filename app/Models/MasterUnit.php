@@ -17,8 +17,8 @@ use Illuminate\Support\Carbon;
  * Satuan Hitung -- daftar tertutup bersama seluruh tenant (BR-177, DD-51),
  * SCR-L06. Dipilih kategori (L1/L2, BR-174), tidak diketik bebas.
  *
- * Pemakaian oleh kategori baru bisa diperiksa setelah tabel kategori lahir
- * di checkpoint 3.3 -- saat itu {@see isUsedByOtherMasters()} ditimpa di sini.
+ * Satuan yang masih dipilih kategori (Induk maupun Sub) tidak dapat dibuang
+ * (BR-09) -- lihat {@see isUsedByOtherMasters()}, sejak checkpoint 3.3a.
  *
  * @property string $id
  * @property string $code
@@ -37,5 +37,13 @@ class MasterUnit extends Model implements MasterRecord
     public function assetUsageKey(): string
     {
         return $this->code;
+    }
+
+    /**
+     * Dipilih kategori yang belum dibuang (BR-174).
+     */
+    protected function isUsedByOtherMasters(): bool
+    {
+        return MasterCategory::query()->where('master_unit_id', $this->id)->exists();
     }
 }
