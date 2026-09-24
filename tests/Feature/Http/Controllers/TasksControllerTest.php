@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers;
+
+use App\Models\Tenant;
+use App\Support\Task\FixtureTaskProvider;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BuildsTenantRoles;
+use Tests\TestCase;
+
+/**
+ * Checkpoint 2.12 -- SCR-B02 Tugas Saya. Angka yang diperiksa berasal dari
+ * fixture SY/AG ({@see FixtureTaskProvider}) --
+ * lihat `database/fixtures/tasks/`. Logika penggabungan/pengurutan sendiri
+ * sudah diuji terisolasi di `TaskComposerTest`; test ini memeriksa kontroler
+ * benar-benar menyambungkannya jadi props Inertia yang tepat, dan bahwa
+ * rute `tasks.index` benar-benar tertutup bagi role yang tidak berwenang
+ * (AC-09), bukan cuma disembunyikan dari menu.
+ */
+class TasksControllerTest extends TestCase
+{
+    use BuildsTenantRoles, RefreshDatabase;
+
+    public function test_inventaris_sees_the_merged_task_list_from_sy_fixture_data(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['task.view']));
+
+        $response = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'));
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('task.role', 'inventaris')
+            ->where('task.usingFixtureData', true)
+            // 2 draft aset + 2 temuan audit + 1 tindak lanjut, SY.
+            ->where('task.total', 5)
+        );
+
+        // Dalam kategori asset_draft: drf-sy-2 (due_at 2026-08-15) lebih dulu
+        // dari drf-sy-1 (due_at null -> akhir) -- due_at menang atas urutan
+        // penulisan fixture. Sama untuk audit_finding: aud-sy-2 sebelum
+        // aud-sy-1.
+        $items = $response->viewData('page')['props']['task']['items'];
+        $this->assertSame(
+            ['drf-sy-2', 'drf-sy-1', 'aud-sy-2', 'aud-sy-1', 'tl-sy-1'],
+            array_column($items, 'id'),
+        );
+        $this->assertSame(
+            ['asset_draft', 'asset_draft', 'audit_finding', 'audit_finding', 'follow_up'],
+            array_column($items, 'category'),
+        );
+    }
+
+    public function test_sarpras_only_sees_po_signatures_from_sy_fixture(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('sarpras', ['task.view']));
+
+        $response = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'));
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('task.role', 'sarpras')
+            ->where('task.total', 1)
+        );
+
+        $items = $response->viewData('page')['props']['task']['items'];
+        $this->assertSame(['po-sy-1'], array_column($items, 'id'));
+        $this->assertSame(['po_signature'], array_column($items, 'category'));
+    }
+
+    public function test_auditor_only_sees_the_suspended_audit_session_from_sy_fixture(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('auditor', ['task.view']));
+
+        $response = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'));
+
+        $items = $response->viewData('page')['props']['task']['items'];
+        $this->assertSame(['ses-sy-1'], array_column($items, 'id'));
+        $this->assertSame(['audit_session'], array_column($items, 'category'));
+    }
+
+    public function test_empty_categories_from_ag_fixture_yield_the_empty_positive_state(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'AG']);
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['task.view']));
+
+        $response = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'));
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('task.items', [])
+            ->where('task.total', 0)
+        );
+    }
+
+    public function test_roles_without_task_view_are_forbidden_direct_url_access(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+
+        foreach (['bendahara', 'sekretariat', 'romo'] as $roleCode) {
+            // Tanpa `task.view` sama sekali -- persis matriks kewenangan PRD-10.
+            $user = $this->userWithRole($tenant, $this->roleWith($roleCode, []));
+
+            $this->actingAs($user)
+                ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+                ->get(route('tasks.index'))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_item_detail_link_degrades_to_null_until_its_route_exists_then_activates(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('sarpras', ['task.view']));
+
+        $withoutRoute = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'));
+        $items = $withoutRoute->viewData('page')['props']['task']['items'];
+        $this->assertNull($items[0]['href']);
+
+        Route::name('purchase-orders.index')->get('/uji-tugas-po', fn () => 'ok');
+
+        $withRoute = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'));
+        $items = $withRoute->viewData('page')['props']['task']['items'];
+        $this->assertSame(route('purchase-orders.index', absolute: false), $items[0]['href']);
+    }
+}
