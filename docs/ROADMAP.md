@@ -1392,7 +1392,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.1 selesai, lanjut `3.2 Master Bersama Sederhana`.
+**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.2 selesai, lanjut `3.3 Kategori 3 Level`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1413,8 +1413,8 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 | ---------- | ------ | --- |
 | 3.0 Persiapan | `[x]` | Verifikasi `migrate:fresh --seed` terhadap MySQL sungguhan di Windows (utang Fase 2). Catat keputusan tabel di bawah ke dokumen asalnya (PRD-10, UI Blueprint, `database-schema.md` §9, `CONTEXT_VALIDATION_CONFLICTS.md`). Commit perubahan ROADMAP + handoff ini **Ditutup 24 September 2026:** `migrate:fresh --seed` di MySQL Windows hijau (3 tenant / 7 role / 57 permission / 180 `role_permissions`); K-3, K-4, K-8 tercatat di dokumen asal (PRD-10 baris 8, UI Blueprint SCR-M02, konflik C14, `database-schema.md` §9 D-05) |
 | 3.1 Pola Dasar Master | `[x]` | Pola soft delete dua lapis (nonaktif + dibuang, BR-08) untuk seluruh master; tabel `shared_master_audit_logs` (keputusan K-8); komponen tabel master baku (cari, centang, urut, buang massal -- pola Figma Grup L); halaman indeks Master Data (`master-data.index`); provider fixture untuk angka yang bergantung data aset (keputusan K-2, pola ADR-0004) **Ditutup 24 September 2026** -- lihat paragraf penutupan di bawah |
-| 3.2 Master Bersama Sederhana | `[ ]` | SCR-L06 Satuan Hitung, SCR-L07 Status Aset (8 bawaan + 3 penanda), SCR-L13 Kata Kunci Barang Habis Pakai, SCR-L12 Referensi Kelompok Pajak -- beserta seed |
-| 3.3 Kategori 3 Level | `[ ]` | SCR-L01-L05: pohon kategori, form induk/sub (pewarisan BR-174/BR-161, panel nilai efektif), Jenis Barang per tenant (cek kemiripan nama + peringatan lunak BR-178), custom field. Seed 14 Kategori Induk / 25 Sub-kategori + default umur ekonomis & Kelompok Pajak (PRD-01, PRD-08). Jenis Barang dibiarkan kosong |
+| 3.2 Master Bersama Sederhana | `[x]` | SCR-L06 Satuan Hitung, SCR-L07 Status Aset (8 bawaan + 3 penanda), SCR-L13 Kata Kunci Barang Habis Pakai -- beserta seed. SCR-L12 Referensi Kelompok Pajak **dipindah ke 3.3** (keputusan 3.2-A1) **Ditutup 24 September 2026** -- lihat paragraf penutupan di bawah |
+| 3.3 Kategori 3 Level | `[ ]` | SCR-L01-L05: pohon kategori, form induk/sub (pewarisan BR-174/BR-161, panel nilai efektif), Jenis Barang per tenant (cek kemiripan nama + peringatan lunak BR-178), custom field. Seed 14 Kategori Induk / 25 Sub-kategori + default umur ekonomis & Kelompok Pajak (PRD-01, PRD-08). Jenis Barang dibiarkan kosong. Ditambah SCR-L12 Referensi Kelompok Pajak (dari 3.2, keputusan 3.2-A1) |
 | 3.4 Master Bertenant Sederhana | `[ ]` | SCR-L14 Divisi, SCR-L08 Alasan Pemindahan, SCR-L11 Peminjam; tabel + seed `master_work_types` tanpa layar (keputusan K-3) |
 | 3.5 Mitra & Donatur | `[ ]` | SCR-L09 (hanya Admin tenant SY, BR-152 -- Policy), SCR-L10 (saringan donatur Kapel/Stasi BR-151 lewat provider fixture sampai data donasi aset ada) |
 | 3.6 Lokasi & Ruangan | `[ ]` | SCR-L15, SCR-E01, SCR-E02, SCR-E04: kode Lokasi Utama global 2 digit kelipatan 10, nomor ruangan `[TENANT]-[LOKASI]-[SUB]`, placeholder 99 + satu ruangan "Tidak Diketahui" per tenant (BR-159), foto ruangan |
@@ -1438,7 +1438,18 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 
 Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (`deleted_at`, riwayat lama tetap terbaca), ditolak bila masih dipakai; nonaktif tetap saklar terpisah (BR-08, BR-09).
 
-**Current next action Fase 3:** `3.2 Master Bersama Sederhana`.
+**Keputusan checkpoint 3.2 -- pemilik proyek, 24 September 2026:**
+
+| No | Pertanyaan | Keputusan |
+| -- | ---------- | --------- |
+| 3.2-A1 | Referensi Kelompok Pajak tidak punya tabel di skema, dan isi utamanya (penanda review per kategori) butuh tabel kategori | **Layar pindah ke 3.3.** Daftar Kelompok Pajak I=4, II=8, III=16, IV=20 tahun (PRD-08) jadi daftar tetap di kode, bukan tabel master |
+| 3.2-B1 | Kata Kunci Barang Habis Pakai tidak punya tabel di skema | **Tabel bersama baru `master_consumable_keywords`**, satu daftar untuk seluruh tenant |
+| 3.2-C1 | Nama status boleh diubah (BR-09), padahal sistem butuh kunci tetap (status awal "Baik" BR-109, fixture pemakaian) | **Kolom `code` tetap pada `master_statuses`**; status tambahan dapat kode dari namanya saat dibuat |
+| 3.2-D1 | Penanda status bawaan boleh diubah? | **Penanda 8 status bawaan dikunci**, status bawaan selalu aktif; penanda status tambahan boleh diubah |
+| 3.2-E | Seed usulan (K-7) | Satuan: Unit, Buah, Set, Pasang, Lembar, Meter. Status: 8 bawaan PRD-02. Kata kunci: contoh PRD-01. Semua ditandai perlu konfirmasi lapangan |
+| 3.2-F | Form tambah/ubah master sederhana tidak digambar | **Dialog** di atas tabel (Figma halaman 3) |
+
+**Current next action Fase 3:** `3.3 Kategori 3 Level`.
 
 ---
 
@@ -1557,6 +1568,8 @@ Checkpoint 3.0 ditutup 24 September 2026 -- persiapan Fase 3, tanpa kode aplikas
 
 Checkpoint 3.1 ditutup 24 September 2026 -- pola dasar seluruh master, belum ada master konkret. Trait `IsMasterData` + interface `MasterRecord` memberi soft delete dua lapis (nonaktif dan dibuang, BR-08); buang baris yang masih dipakai dan hapus permanen ditolak di event model, bukan di controller, supaya jalur hapus mana pun tertahan (BR-09). Master bersama memakai `RecordsSharedMasterWrites`: setiap penulisan oleh pengguna mengisi `shared_master_audit_logs` (pelaku, tenant asal, waktu, tabel, id baris, jenis tindakan -- K-8 ditambah dua kolom atas keputusan pemilik proyek); penulisan tanpa pengguna (seeder) tidak dicatat, dan penulisan tanpa tenant aktif ditolak. Angka pemakaian aset lewat `AssetUsageProvider` satu kontrak umum per master + kunci alami (K-3 pilihan A), fixture per tenant di `database/fixtures/asset-usage/`, `ASSET_USAGE_DATA_SOURCE` fail closed (K-2, pola ADR-0004); master yang belum terdaftar di fixture melempar, bukan dibaca nol. Hapus massal membuang baris yang bebas dan melaporkan yang tertahan (keputusan pemilik proyek). Tabel master baku dibangun di atas `Table` shadcn + TanStack Table v9 sesuai FOUNDATION.md (keputusan pemilik proyek; paket baru `@tanstack/react-table`). Navigasi: anak menu Master Data di menu samping desktop dari `MasterDataCatalog` + halaman pintu masuk `master-data.index` (tujuan klik grup dan satu-satunya jalan dari drawer ponsel) -- keputusan pemilik proyek, dicatat di UI Blueprint §3 dan Figma halaman 2-3. Grup tersembunyi dan halaman pintu masuk 404 sampai layar master pertama lahir di 3.2. Test: 175 (172 lolos, 3 skip berdokumen), vitest 17.
 
+Checkpoint 3.2 ditutup 24 September 2026 -- SCR-L06 Satuan Hitung, SCR-L07 Status Aset, SCR-L13 Kata Kunci Barang Habis Pakai di atas pola 3.1; SCR-L12 Referensi Kelompok Pajak pindah ke 3.3 (3.2-A1). `HasStableCode` memberi kode tetap dari nama saat dibuat (3.2-C1) sehingga nama boleh diubah (BR-09) tanpa memutus rujukan -- status awal aset dicari lewat `MasterStatus::INITIAL_CODE`. Delapan status bawaan di-seed persis matriks PRD-02 (test mengunci angkanya); penanda dan keadaan aktif status bawaan dikunci di model dan ditolak di validasi (3.2-D1), dan status bawaan dianggap "dipakai alur sistem" sehingga tidak pernah dibuang. Kata kunci jadi tabel bersama `master_consumable_keywords`, disimpan huruf kecil (3.2-B1). Seed satuan (Unit, Buah, Set, Pasang, Lembar, Meter) dan kata kunci adalah usulan yang perlu konfirmasi lapangan (K-7). Tinjauan pemilik proyek menghasilkan pola UI yang kini berlaku untuk semua tabel master: jalan ubah = isi kolom pertama bergaris bawah tipis + ikon pensil yang selalu tampil (pilihan F, bukan kolom tombol), bar aksi massal memakai token tema tanpa garis atas dengan tombol utama biasa, penunjuk tangan + sorotan hover global untuk semua yang bisa diklik, dan tombol utama tema gelap memakai accent-600 + teks terang (±4,2:1) -- seluruhnya dicatat di FOUNDATION.md. **Utang tercatat untuk Grup D:** tombol Scan navigasi bawah memakai `bg-accent`, yang di proyek ini berarti abu muda permukaan hover shadcn, bukan merah merek; ikon terangnya nyaris tak terlihat. Belum tampil karena rute `scan.index` belum ada -- perbaiki saat layar Scan dibangun. Test: 194 (191 lolos, 3 skip berdokumen), vitest 19.
+
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
 `tenant.selection.store` dari 2.6 tanpa route baru. Trigger dipasang sementara di
@@ -1646,6 +1659,7 @@ Fase 3 — Master Data Foundation ← CURRENT
   11 checkpoint (3.0-3.10) direncanakan 24 September 2026 -- lihat §20A
   Persiapan (3.0)                      ✓  24 September 2026
   Pola Dasar Master (3.1)              ✓  24 September 2026
+  Master Bersama Sederhana (3.2)       ✓  24 September 2026
 ```
 
 Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.

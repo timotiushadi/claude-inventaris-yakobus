@@ -28,7 +28,7 @@ export function ProfileMenu() {
                 <button
                     type="button"
                     data-test="profile-menu-trigger"
-                    className="focus-visible:ring-accent flex items-center gap-2 rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="focus-visible:ring-accent flex items-center gap-2 rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                     <Avatar className="size-7">
                         <AvatarImage

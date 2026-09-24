@@ -9,7 +9,14 @@
  * Angka sengaja berbeda per tenant. Setiap checkpoint yang membangun layar
  * master menambah bagian tabelnya sendiri di ketiga berkas tenant.
  *
- * Checkpoint 3.1: belum ada master konkret, jadi belum ada bagian apa pun.
+ * Kunci alami = kolom `code` master (keputusan 3.2-C1). Kode yang tidak
+ * tercantum dibaca nol.
  */
 
-return [];
+return [
+    // Checkpoint 3.2 -- SCR-L06 Satuan Hitung.
+    'master_units' => ['UNIT' => 41, 'SET' => 6, 'LEMBAR' => 3],
+
+    // Checkpoint 3.2 -- SCR-L07 Status Aset.
+    'master_statuses' => ['BAIK' => 64, 'RUSAK_RINGAN' => 4, 'RUSAK_BERAT' => 1, 'DIHAPUS' => 2],
+];

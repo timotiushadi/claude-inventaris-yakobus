@@ -62,7 +62,7 @@ export function MobileBottomNav({ onOpenMenu }: Props) {
             {scanItem && (
                 <Link
                     href={scanItem.href}
-                    className="bg-accent text-background focus-visible:ring-accent -mt-4 flex size-12 items-center justify-center self-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                    className="bg-accent text-background focus-visible:ring-accent -mt-4 flex size-12 items-center justify-center self-center rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
                     <ScanLine className="size-6" />
                 </Link>
@@ -78,7 +78,7 @@ export function MobileBottomNav({ onOpenMenu }: Props) {
             <button
                 type="button"
                 onClick={onOpenMenu}
-                className="flex flex-1 flex-col items-center justify-center gap-0.5"
+                className="hover:bg-ink/[0.07] flex flex-1 flex-col items-center justify-center gap-0.5"
             >
                 <Menu className="text-foreground/60 size-[22px]" />
                 <span className="text-foreground/60 text-[10px]">
@@ -107,7 +107,7 @@ function NavSlot({
     return (
         <Link
             href={item.href}
-            className="flex flex-1 flex-col items-center justify-center gap-0.5"
+            className="hover:bg-ink/[0.07] flex flex-1 flex-col items-center justify-center gap-0.5"
         >
             <Icon
                 className={`size-[22px] ${active ? 'text-accent' : 'text-foreground/60'}`}

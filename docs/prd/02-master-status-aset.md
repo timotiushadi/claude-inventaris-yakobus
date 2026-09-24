@@ -95,8 +95,9 @@ Perubahan status mengikuti matriks role (lihat [10-multi-tenant-user-akses.md](1
 
 ## Perubahan dari MRD v9.5
 
-Dicatat 16 September 2026. Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
+Dicatat 16 September 2026 (baris 2 ditambahkan 24 September 2026). Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
 
 | No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
 | --- | --- | --- | --- | --- |
 | 1 | FR-20 dan BR-170 (kondisi transaksi) | "Tiga kondisi transaksi yang bukan status": sedang dalam PO aktif, sedang dipinjamkan, draft belum difinalkan. Tidak dinyatakan tertutup | Daftar tertutup lima baris: tiga kondisi lama, ditambah "Hasil Impor — Foto Belum Lengkap" dan "Dalam Proses Hibah Antar Tenant" (varian Tertahan). "Terlambat Dikembalikan" menjadi varian "Sedang Dipinjamkan". Draft tetap kondisi tetapi tampil sebagai pita. Dalam Proses Penghapusan tetap status. Admin tetap boleh menambah status | H-21 (kondisi transaksi menjadi daftar tertutup), isi final dipilih pemilik proyek 16 September 2026; menjawab temuan U-10 |
+| 2 | BR-164 dan BR-09 (status bawaan) | Status bawaan tidak dapat dihapus; namanya boleh diubah. Tidak dinyatakan apakah penandanya boleh diubah | _(baru 24 Sep 2026)_ Penanda ketiga status bawaan **dikunci** dan status bawaan selalu aktif; penanda status tambahan buatan Admin boleh diubah. Setiap status punya kode tetap yang tidak berubah walau namanya diganti | Keputusan pemilik proyek 24 September 2026, checkpoint 3.2 (3.2-C1, 3.2-D1, `docs/ROADMAP.md` §20A) |

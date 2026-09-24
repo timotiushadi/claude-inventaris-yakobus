@@ -38,7 +38,11 @@ export default function TenantSelect({ tenants, auth }: Props) {
                 <p className="text-h4 font-extrabold">
                     {t('tenant_select.title')} — {auth.user.name}
                 </p>
-                <Link href={logout()} as="button" className="text-[13px]">
+                <Link
+                    href={logout()}
+                    as="button"
+                    className="text-[13px] hover:underline"
+                >
                     {t('tenant_select.logout')}
                 </Link>
             </div>

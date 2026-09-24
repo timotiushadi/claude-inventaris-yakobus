@@ -54,7 +54,7 @@ export function TenantIndicator({ code, name, onClick }: Props) {
             type="button"
             onClick={onClick}
             data-test="tenant-switcher-trigger"
-            className="border-divider focus-visible:ring-accent inline-flex h-[34px] w-fit min-w-[200px] items-stretch border-[1.5px] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+            className="border-divider focus-visible:ring-accent inline-flex h-[34px] w-fit min-w-[200px] items-stretch border-[1.5px] hover:opacity-85 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
             {content}
         </button>

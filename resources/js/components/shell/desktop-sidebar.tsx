@@ -84,7 +84,7 @@ function MenuGroup({
                     aria-controls={listId}
                     aria-label={t('shell.submenu_toggle', { label })}
                     onClick={() => setOpen((value) => !value)}
-                    className="text-foreground flex size-6 shrink-0 items-center justify-center"
+                    className="text-foreground hover:bg-ink/[0.07] flex size-6 shrink-0 items-center justify-center"
                 >
                     {open ? (
                         <ChevronDown className="size-3.5" />

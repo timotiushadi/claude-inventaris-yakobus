@@ -67,7 +67,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                                 className={`block px-4 py-2.5 text-[13px] ${
                                     active
                                         ? 'bg-accent text-foreground font-semibold'
-                                        : 'text-foreground font-normal'
+                                        : 'text-foreground hover:bg-ink/[0.07] font-normal'
                                 }`}
                             >
                                 {t(`shell.menu.${item.key}`)}
@@ -82,7 +82,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                             href={edit()}
                             prefetch
                             onClick={() => onOpenChange(false)}
-                            className="text-foreground flex items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
+                            className="text-foreground hover:bg-ink/[0.07] flex items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
                         >
                             <UserRound className="size-4" />
                             {t('shell.profile_menu.profile')}
@@ -91,7 +91,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                             href={editSecurity()}
                             prefetch
                             onClick={() => onOpenChange(false)}
-                            className="text-foreground flex items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
+                            className="text-foreground hover:bg-ink/[0.07] flex items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
                         >
                             <KeyRound className="size-4" />
                             {t('shell.profile_menu.change_password')}
@@ -101,7 +101,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                             as="button"
                             onClick={handleLogout}
                             data-test="logout-button"
-                            className="text-foreground flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] font-normal"
+                            className="text-foreground hover:bg-ink/[0.07] flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] font-normal"
                         >
                             <LogOut className="size-4" />
                             {t('shell.profile_menu.logout')}

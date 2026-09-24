@@ -128,7 +128,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             <Link
                                 href={request()}
                                 tabIndex={5}
-                                className="text-accent-700 block w-full text-center text-xs"
+                                className="text-accent-700 block w-full text-center text-xs hover:underline"
                             >
                                 {t('login.forgot_password')}
                             </Link>

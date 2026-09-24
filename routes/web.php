@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MasterData\ConsumableKeywordController;
+use App\Http\Controllers\MasterData\StatusController;
+use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\TasksController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +29,34 @@ Route::middleware(['auth'])->group(function () {
     // dari layar-layar master di bawahnya, jadi diperiksa di kontroler lewat
     // MasterDataCatalog, bukan satu kapabilitas `can:` di sini.
     Route::get('master-data', [MasterDataController::class, 'index'])->name('master-data.index')->middleware('tenant');
+
+    // Layar master (checkpoint 3.2 dst.). Kapabilitas per rute mengikuti
+    // MasterDataCatalog dan UI Blueprint §7: lihat dan kelola bisa berbeda.
+    Route::prefix('master-data')->name('master-data.')->middleware('tenant')->group(function () {
+        // SCR-L06 Satuan Hitung -- Admin saja.
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::get('units', [UnitController::class, 'index'])->name('units.index');
+            Route::post('units', [UnitController::class, 'store'])->name('units.store');
+            Route::put('units/{unit}', [UnitController::class, 'update'])->name('units.update');
+            Route::delete('units', [UnitController::class, 'destroy'])->name('units.destroy');
+        });
+
+        // SCR-L07 Status Aset -- lihat: master.status.view, kelola: Admin.
+        Route::get('statuses', [StatusController::class, 'index'])->name('statuses.index')->middleware('can:master.status.view');
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::post('statuses', [StatusController::class, 'store'])->name('statuses.store');
+            Route::put('statuses/{status}', [StatusController::class, 'update'])->name('statuses.update');
+            Route::delete('statuses', [StatusController::class, 'destroy'])->name('statuses.destroy');
+        });
+
+        // SCR-L13 Kata Kunci Barang Habis Pakai -- Admin saja.
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::get('consumable-keywords', [ConsumableKeywordController::class, 'index'])->name('consumable-keywords.index');
+            Route::post('consumable-keywords', [ConsumableKeywordController::class, 'store'])->name('consumable-keywords.store');
+            Route::put('consumable-keywords/{keyword}', [ConsumableKeywordController::class, 'update'])->name('consumable-keywords.update');
+            Route::delete('consumable-keywords', [ConsumableKeywordController::class, 'destroy'])->name('consumable-keywords.destroy');
+        });
+    });
 });
 
 require __DIR__.'/settings.php';
