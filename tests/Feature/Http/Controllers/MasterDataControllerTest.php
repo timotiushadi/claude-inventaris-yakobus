@@ -1,0 +1,76 @@
+<?php
+
+namespace Tests\Feature\Http\Controllers;
+
+use App\Models\Tenant;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\BuildsTenantRoles;
+use Tests\TestCase;
+
+/**
+ * Checkpoint 3.1 -- halaman pintu masuk Master Data. Isinya turunan dari
+ * layar master yang sudah dibangun dan boleh dilihat; tanpa wewenang satu
+ * simpul pun berakhir 403, berwenang tapi belum ada layar berakhir 404.
+ */
+class MasterDataControllerTest extends TestCase
+{
+    use BuildsTenantRoles, RefreshDatabase;
+
+    public function test_a_user_without_any_master_capability_is_forbidden(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = $this->userWithRole($tenant, $this->roleWith('sekretariat', ['dashboard.view']));
+
+        $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('master-data.index'))
+            ->assertForbidden();
+    }
+
+    public function test_an_entitled_user_gets_not_found_while_no_master_screen_exists(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['master.other.manage']));
+
+        $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('master-data.index'))
+            ->assertNotFound();
+    }
+
+    public function test_the_page_lists_only_built_and_permitted_masters_with_their_scope(): void
+    {
+        Route::name('master-data.units.index')->get('/master-data/units', fn () => 'ok');
+        Route::name('master-data.borrowers.index')->get('/master-data/borrowers', fn () => 'ok');
+        Route::name('master-data.statuses.index')->get('/master-data/statuses', fn () => 'ok');
+
+        $tenant = Tenant::factory()->create();
+        // Tidak memegang master.status.view -- Status Aset harus tidak tampil.
+        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['master.other.manage', 'master.borrower.view']));
+
+        $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('master-data.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('master-data/index')
+                ->where('entries', [
+                    ['key' => 'units', 'href' => '/master-data/units', 'scope' => 'shared'],
+                    ['key' => 'borrowers', 'href' => '/master-data/borrowers', 'scope' => 'tenant'],
+                ])
+            );
+    }
+
+    public function test_the_page_requires_an_active_tenant(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['master.other.manage']));
+
+        $this->actingAs($user)
+            ->get(route('master-data.index'))
+            ->assertRedirect(route('tenant.selection'));
+    }
+}

@@ -15,6 +15,19 @@ export type AppLayoutProps = {
 export type MenuItem = {
     key: string;
     href: string;
+    /**
+     * Anak menu (checkpoint 3.1) -- sementara hanya Master Data. Dirender
+     * menu samping desktop; drawer ponsel sengaja tetap datar dan memakai
+     * `href` grup (halaman pintu masuk).
+     */
+    children?: SubMenuItem[];
+};
+
+/** `label_key` = kunci teks lengkap di lang/id/ui.php, mis. `master_data.entries.units`. */
+export type SubMenuItem = {
+    key: string;
+    href: string;
+    label_key: string;
 };
 
 /** `shell` dikirim `HandleInertiaRequests` begitu tenant aktif ada. */

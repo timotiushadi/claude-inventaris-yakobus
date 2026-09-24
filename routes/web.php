@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\TasksController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,6 +21,11 @@ Route::middleware(['auth'])->group(function () {
     // langsung ke URL bagi Bendahara/Sekretariat/Romo dengan 403 (SCR-A06),
     // bukan cuma menyembunyikan menu/slot bottom nav (AC-09, N-01).
     Route::get('tasks', [TasksController::class, 'index'])->name('tasks.index')->middleware(['tenant', 'can:task.view']);
+
+    // Halaman pintu masuk Master Data (checkpoint 3.1). Wewenangnya turunan
+    // dari layar-layar master di bawahnya, jadi diperiksa di kontroler lewat
+    // MasterDataCatalog, bukan satu kapabilitas `can:` di sini.
+    Route::get('master-data', [MasterDataController::class, 'index'])->name('master-data.index')->middleware('tenant');
 });
 
 require __DIR__.'/settings.php';
