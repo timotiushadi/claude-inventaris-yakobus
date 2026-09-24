@@ -2,6 +2,7 @@
 
 namespace App\Contracts\Dashboard;
 
+use App\Support\Dashboard\DashboardComposer;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Menu\MenuBuilder;
 
@@ -28,10 +29,22 @@ use App\Support\Menu\MenuBuilder;
  * \App\Support\Authorization\AbilityResolver}) -- tidak menerima parameter
  * tenant maupun user/role. Penyaringan blok mana yang boleh dilihat role apa
  * (`DASHBOARD_BLOCK_MAPPING.md`) adalah keputusan 2.11 di lapisan
- * kontroler/komponen, sama seperti {@see MenuBuilder}
- * memisahkan "data yang tersedia" dari "yang boleh dilihat pengguna ini".
+ * kontroler/komponen ({@see DashboardComposer}), sama
+ * seperti {@see MenuBuilder} memisahkan "data yang tersedia" dari "yang boleh
+ * dilihat pengguna ini".
+ *
+ * **Revisi 2.11** (dua celah ketahuan saat menyusun antrian Level 1 gabungan
+ * lintas-sumber, checkpoint 2.10 sudah closed tapi belum ada domain provider
+ * yang bergantung pada bentuk lama -- aman diubah): {@see self::activeLoans()}
+ * pecah `overdue` jadi sublist sendiri (dulu cuma `overdue_count`);
+ * {@see self::pendingSignatures()} tambah `document_type` per baris;
+ * {@see self::stockOpnameProgress()} tambah `rooms_not_started`; method baru
+ * {@see self::suspendedAuditSession()} untuk Auditor Level 1 yang sebelumnya
+ * tidak punya sumber data sama sekali.
  *
  * @phpstan-type DashboardQueueItem array{id: string, label: string, due_at: string|null}
+ * @phpstan-type DashboardSignatureQueueItem array{id: string, label: string, due_at: string|null, document_type: 'po_physical'|'inter_tenant_grant'|'audit_recap'|'disposal'}
+ * @phpstan-type DashboardRoomRef array{id: string, name: string}
  */
 interface DashboardDataProvider
 {
@@ -88,9 +101,10 @@ interface DashboardDataProvider
 
     /**
      * Progres Periode Stock Opname berjalan: jumlah ruangan sudah/belum
-     * diaudit.
+     * diaudit, plus daftar ruangan yang belum dimulai (Auditor, Level 2
+     * `DASHBOARD_BLOCK_MAPPING.md`).
      *
-     * @return array{rooms_audited: int, rooms_total: int}
+     * @return array{rooms_audited: int, rooms_total: int, rooms_not_started: list<DashboardRoomRef>}
      */
     public function stockOpnameProgress(): array;
 
@@ -102,10 +116,23 @@ interface DashboardDataProvider
     public function openAuditFindings(): array;
 
     /**
-     * Daftar aset sedang dipinjamkan, beserta jumlah yang melewati tenggat
-     * peminjaman.
+     * Sesi audit tertunda (suspended) milik pengguna, bila ada -- Auditor
+     * Level 1 (`DASHBOARD_BLOCK_MAPPING.md`). Nol atau satu baris; list
+     * dipakai (bukan nullable) supaya konsisten dengan method sejenis di
+     * kontrak ini, bukan karena bisa lebih dari satu.
      *
-     * @return array{items: list<DashboardQueueItem>, overdue_count: int}
+     * @return list<DashboardQueueItem>
+     */
+    public function suspendedAuditSession(): array;
+
+    /**
+     * Daftar aset sedang dipinjamkan, beserta yang melewati tenggat
+     * peminjaman sebagai sublist tersendiri -- dipakai Level 1 (antrian
+     * campuran "peminjaman jatuh tempo") maupun Level 2 (daftar penuh),
+     * pola sama {@see self::maintenanceQueue()} dan
+     * {@see self::childItemDueDates()}.
+     *
+     * @return array{items: list<DashboardQueueItem>, overdue: list<DashboardQueueItem>}
      */
     public function activeLoans(): array;
 
@@ -129,9 +156,12 @@ interface DashboardDataProvider
     /**
      * Antrian Perlu Tanda Tangan (PO fisik, draft BA Hibah Antar Tenant, draft
      * BA Rekap Audit, draft BA Penghapusan) sebagai satu antrian gabungan
-     * (Romo).
+     * (Romo, lihat semua jenis). `document_type` per baris memungkinkan
+     * peran lain menyaring sebagian saja -- Sarpras cuma boleh lihat baris
+     * `po_physical` (`DASHBOARD_BLOCK_MAPPING.md`), TIDAK boleh melihat tiga
+     * jenis lainnya yang bukan wewenangnya.
      *
-     * @return list<DashboardQueueItem>
+     * @return list<DashboardSignatureQueueItem>
      */
     public function pendingSignatures(): array;
 

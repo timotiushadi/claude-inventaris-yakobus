@@ -77,6 +77,11 @@ class FixtureDashboardProvider implements DashboardDataProvider
         return $this->data()['open_audit_findings'];
     }
 
+    public function suspendedAuditSession(): array
+    {
+        return $this->data()['suspended_audit_session'];
+    }
+
     public function activeLoans(): array
     {
         return $this->data()['active_loans'];

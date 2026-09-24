@@ -28,7 +28,10 @@ class DashboardTest extends TestCase
      */
     public function test_authenticated_users_with_an_active_tenant_can_visit_the_dashboard()
     {
-        $tenant = Tenant::factory()->create();
+        // Kode fixture sungguhan (checkpoint 2.10/2.11) -- kode acak factory
+        // tidak punya berkas `database/fixtures/dashboard/`, dan sejak
+        // DashboardController menyusun blok sungguhan itu bikin 500, bukan 200.
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
         $role = Role::factory()->create();
         $user = User::factory()->create();
 
@@ -65,7 +68,7 @@ class DashboardTest extends TestCase
      */
     public function test_shell_menu_prop_lists_dashboard_when_the_role_holds_the_view_capability()
     {
-        $tenant = Tenant::factory()->create();
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
         $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['dashboard.view']));
 
         $response = $this->actingAs($user)
