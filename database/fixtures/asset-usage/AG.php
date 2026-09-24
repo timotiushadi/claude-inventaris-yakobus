@@ -19,4 +19,11 @@ return [
 
     // Checkpoint 3.2 -- SCR-L07 Status Aset.
     'master_statuses' => ['BAIK' => 27, 'RUSAK_RINGAN' => 2, 'HILANG' => 1],
+
+    // Checkpoint 3.3a -- SCR-L01 Master Kategori. Kunci Sub-kategori =
+    // "{kode induk}/{nama}"; angka Kategori Induk = jumlah anak-anaknya.
+    'master_categories' => [
+        '010/Kursi' => 9, '030/Audio & Sound System' => 2, '070/Perlengkapan Altar & Ibadat' => 8,
+        '070/Dekorasi & Devosionalia' => 3, '110/Peralatan Kerja' => 2,
+    ],
 ];

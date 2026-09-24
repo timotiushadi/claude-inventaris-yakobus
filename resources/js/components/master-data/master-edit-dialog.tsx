@@ -17,6 +17,10 @@ type Props = {
     onOpenChange: (open: boolean) => void;
     title: string;
     form: RouteFormDefinition<'post' | 'put'>;
+    /** Tombol tambahan di kiri bawah, mis. "Hapus" pada form kategori. */
+    extraAction?: ReactNode;
+    /** Lebar tambahan untuk form yang lebih panjang. */
+    wide?: boolean;
     children: (state: {
         errors: Record<string, string>;
         processing: boolean;
@@ -34,13 +38,21 @@ export function MasterEditDialog({
     onOpenChange,
     title,
     form,
+    extraAction,
+    wide = false,
     children,
 }: Props) {
     const t = useTranslation();
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent
+                className={
+                    wide
+                        ? 'max-h-[90vh] overflow-y-auto sm:max-w-lg'
+                        : 'sm:max-w-md'
+                }
+            >
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
@@ -54,6 +66,11 @@ export function MasterEditDialog({
                         <>
                             {children({ errors, processing })}
                             <DialogFooter>
+                                {extraAction && (
+                                    <div className="sm:mr-auto">
+                                        {extraAction}
+                                    </div>
+                                )}
                                 <DialogClose asChild>
                                     <Button type="button" variant="outline">
                                         {t('master_data.form.cancel')}
