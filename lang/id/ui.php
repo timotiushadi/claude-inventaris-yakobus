@@ -188,6 +188,21 @@ return [
         'fixture_notice' => 'Data pada dashboard ini masih berupa data contoh (fixture) — belum tersambung ke data sesungguhnya.',
     ],
 
+    // SCR-B02 Tugas Saya (checkpoint 2.12)
+    'tasks' => [
+        'title' => 'Tugas Saya',
+        'empty' => 'Tidak ada pekerjaan tergantung.',
+        'continue' => 'Lanjutkan',
+        'fixture_notice' => 'Data pada Tugas Saya ini masih berupa data contoh (fixture) — belum tersambung ke data sesungguhnya.',
+        'categories' => [
+            'asset_draft' => 'Draft aset menggantung',
+            'audit_session' => 'Sesi audit tergantung',
+            'audit_finding' => 'Temuan audit belum ditutup',
+            'follow_up' => 'Tindak lanjut belum ditangani',
+            'po_signature' => 'PO menunggu tanda tangan dan unggah',
+        ],
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',

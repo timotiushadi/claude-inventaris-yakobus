@@ -3,11 +3,14 @@
 namespace App\Providers;
 
 use App\Contracts\Dashboard\DashboardDataProvider;
+use App\Contracts\Task\TaskProvider;
 use App\Exceptions\DashboardDataSourceException;
+use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\PasswordPolicy;
+use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
@@ -42,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(DashboardDataProvider::class, function (Application $app) {
             return $this->resolveDashboardDataProvider($app);
         });
+
+        // scoped, alasan sama seperti DashboardDataProvider di atas --
+        // FixtureTaskProvider memoisasi data fixture tenant aktif juga.
+        $this->app->scoped(TaskProvider::class, function (Application $app) {
+            return $this->resolveTaskDataProvider($app);
+        });
     }
 
     /**
@@ -64,6 +73,26 @@ class AppServiceProvider extends ServiceProvider
             'fixture' => $app->make(FixtureDashboardProvider::class),
             'domain' => throw DashboardDataSourceException::forUnimplementedDomainProvider(),
             default => throw DashboardDataSourceException::forUnknownValue($source),
+        };
+    }
+
+    /**
+     * Bentuk binding TaskProvider dari TASK_DATA_SOURCE (ADR-0004 diperluas,
+     * checkpoint 2.12). Fail closed sama seperti
+     * {@see self::resolveDashboardDataProvider()} -- lihat PHPDoc di sana.
+     */
+    protected function resolveTaskDataProvider(Application $app): TaskProvider
+    {
+        $source = config('dashboard.task_data_source');
+
+        if ($source === null || $source === '') {
+            throw TaskDataSourceException::forMissingValue();
+        }
+
+        return match ($source) {
+            'fixture' => $app->make(FixtureTaskProvider::class),
+            'domain' => throw TaskDataSourceException::forUnimplementedDomainProvider(),
+            default => throw TaskDataSourceException::forUnknownValue($source),
         };
     }
 

@@ -22,4 +22,6 @@ return [
 
     'data_source' => env('DASHBOARD_DATA_SOURCE'),
 
+    'task_data_source' => env('TASK_DATA_SOURCE'),
+
 ];

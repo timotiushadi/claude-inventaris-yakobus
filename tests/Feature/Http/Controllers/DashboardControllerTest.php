@@ -7,7 +7,6 @@ use App\Support\Dashboard\DashboardComposer;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
@@ -93,8 +92,6 @@ class DashboardControllerTest extends TestCase
 
     public function test_romo_level1_queue_never_gets_a_lihat_semua_link(): void
     {
-        Route::name('tasks.index')->get('/uji-dashboard-tugas', fn () => 'ok');
-
         $tenant = Tenant::factory()->create(['code' => 'SY']);
         $user = $this->userWithRole($tenant, $this->roleWith('romo', []));
 
@@ -111,24 +108,27 @@ class DashboardControllerTest extends TestCase
         $this->assertArrayNotHasKey('detailHref', $level1);
     }
 
-    public function test_action_queue_detail_link_degrades_to_null_until_its_route_exists_then_activates(): void
+    /**
+     * `tasks.index` sungguhan lahir di checkpoint 2.12 -- detailHref sekarang
+     * selalu aktif bagi Inventaris/Admin/Sarpras, bukan lagi menunggu
+     * `Route::has()` seperti saat test ini ditulis di 2.11. Mekanisme
+     * graceful-degrade `Route::has()` itu sendiri masih diuji generik lewat
+     * blok Level 2/3 lain yang rutenya memang belum ada (lihat test lain di
+     * kelas ini) -- test ini sekarang memeriksa bahwa 2.12 benar-benar
+     * menyambungkannya, bukan mekanismenya sendiri.
+     */
+    public function test_action_queue_detail_link_points_to_the_real_tasks_index_route(): void
     {
         $tenant = Tenant::factory()->create(['code' => 'SY']);
-        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', []));
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['task.view']));
 
-        $withoutRoute = $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
             ->get(route('dashboard'));
-        $this->assertNull($withoutRoute->viewData('page')['props']['dashboard']['level1']['detailHref']);
 
-        Route::name('tasks.index')->get('/uji-dashboard-tugas-2', fn () => 'ok');
-
-        $withRoute = $this->actingAs($user)
-            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
-            ->get(route('dashboard'));
         $this->assertSame(
             route('tasks.index', absolute: false),
-            $withRoute->viewData('page')['props']['dashboard']['level1']['detailHref'],
+            $response->viewData('page')['props']['dashboard']['level1']['detailHref'],
         );
     }
 
