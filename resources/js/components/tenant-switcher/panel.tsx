@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
 import { useTranslation } from '@/lib/translations';
-import { selection } from '@/routes/tenant';
+import { store } from '@/routes/tenant/selection';
 import type { ActiveTenant, TenantOption } from '@/types';
 
 type Props = {
@@ -120,7 +120,7 @@ export function TenantSwitcherPanel({
                         {t('tenant_switcher.cancel')}
                     </AlertDialogCancel>
                     <Form
-                        {...selection.store.form()}
+                        {...store.form()}
                         onSuccess={() => handleOpenChange(false)}
                     >
                         {({ processing }) => (
