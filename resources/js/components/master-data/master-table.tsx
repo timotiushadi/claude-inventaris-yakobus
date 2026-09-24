@@ -9,7 +9,7 @@ import {
     tableFeatures,
     useTable,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import {
@@ -55,6 +55,19 @@ type Props<Row extends { id: string }> = {
     action?: ReactNode;
     /** Pilihan baris + bar hapus hanya aktif bila pengguna boleh membuang. */
     onDiscard?: (ids: string[]) => void;
+    /**
+     * Baris yang boleh dipilih untuk dibuang, mis. bukan status bawaan.
+     * Baris lain tidak diberi kotak centang.
+     */
+    isRowSelectable?: (row: Row) => boolean;
+    /**
+     * Jalan ubah per baris (keputusan pemilik proyek 3.2, pilihan F): isi
+     * kolom pertama menjadi tautan bergaris bawah tipis dengan ikon pensil
+     * kecil yang selalu tampil -- tetap terlihat di ponsel yang tidak punya
+     * kursor. Tanpa `onEdit` (pengguna hanya boleh melihat) kolom itu tampil
+     * sebagai teks biasa.
+     */
+    onEdit?: (row: Row) => void;
 };
 
 /**
@@ -102,6 +115,8 @@ export function MasterTable<Row extends { id: string }>({
     rowLabel,
     action,
     onDiscard,
+    isRowSelectable,
+    onEdit,
 }: Props<Row>) {
     const t = useTranslation();
     const [confirming, setConfirming] = useState(false);
@@ -137,7 +152,8 @@ export function MasterTable<Row extends { id: string }>({
         columns: columnDefs,
         data: rows,
         getRowId: (row) => row.id,
-        enableRowSelection: selectable,
+        enableRowSelection: (row) =>
+            selectable && (isRowSelectable?.(row.original) ?? true),
         sortDescFirst: false,
         getColumnCanGlobalFilter: (column) => column.id === SEARCH_COLUMN,
         globalFilterFn: (row, columnId, filterValue: string) =>
@@ -161,8 +177,32 @@ export function MasterTable<Row extends { id: string }>({
         setConfirming(false);
     };
 
-    const renderCell = (row: TableRowModel<Features, Row>, key: string) =>
-        columnByKey.get(key)?.cell(row.original);
+    const editColumnKey = columns[0]?.key;
+
+    const renderCell = (row: TableRowModel<Features, Row>, key: string) => {
+        const content = columnByKey.get(key)?.cell(row.original);
+
+        if (!onEdit || key !== editColumnKey) {
+            return content;
+        }
+
+        return (
+            <button
+                type="button"
+                onClick={() => onEdit(row.original)}
+                aria-label={t('master_data.table.edit_row', {
+                    label: rowLabel(row.original),
+                })}
+                className="decoration-foreground/30 hover:decoration-foreground inline-flex items-center gap-1.5 text-left underline underline-offset-4"
+            >
+                {content}
+                <Pencil
+                    aria-hidden="true"
+                    className="text-foreground/50 size-3.5 shrink-0"
+                />
+            </button>
+        );
+    };
 
     return (
         <div className="flex w-full flex-col gap-3">
@@ -180,9 +220,12 @@ export function MasterTable<Row extends { id: string }>({
                 {action}
             </div>
 
+            {/* Bar aksi massal FOUNDATION §5: token tema tanpa garis atas,
+                tombol Hapus memakai tombol utama yang sama dengan tombol lain
+                (keputusan pemilik proyek 24 September 2026). */}
             {selectable && selectedIds.length > 0 && (
                 <div
-                    className="bg-surface flex items-center justify-between gap-3 px-3 py-2 text-[13px]"
+                    className="bg-surface text-foreground flex items-center justify-between gap-3.5 px-3.5 py-2.5 text-[13px]"
                     role="status"
                 >
                     <span>
@@ -192,7 +235,6 @@ export function MasterTable<Row extends { id: string }>({
                     </span>
                     <Button
                         type="button"
-                        variant="destructive"
                         size="sm"
                         onClick={() => setConfirming(true)}
                     >
@@ -253,7 +295,7 @@ export function MasterTable<Row extends { id: string }>({
                                                         column: header,
                                                     },
                                                 )}
-                                                className="inline-flex items-center gap-1.5"
+                                                className="hover:bg-ink/[0.07] -mx-1 inline-flex items-center gap-1.5 px-1"
                                             >
                                                 {header}
                                                 {direction === 'asc' ? (
@@ -283,22 +325,24 @@ export function MasterTable<Row extends { id: string }>({
                             >
                                 {selectable && (
                                     <TableCell className="px-3 py-2.5">
-                                        <Checkbox
-                                            aria-label={t(
-                                                'master_data.table.select_row',
-                                                {
-                                                    label: rowLabel(
-                                                        row.original,
-                                                    ),
-                                                },
-                                            )}
-                                            checked={row.getIsSelected()}
-                                            onCheckedChange={(checked) =>
-                                                row.toggleSelected(
-                                                    checked === true,
-                                                )
-                                            }
-                                        />
+                                        {row.getCanSelect() && (
+                                            <Checkbox
+                                                aria-label={t(
+                                                    'master_data.table.select_row',
+                                                    {
+                                                        label: rowLabel(
+                                                            row.original,
+                                                        ),
+                                                    },
+                                                )}
+                                                checked={row.getIsSelected()}
+                                                onCheckedChange={(checked) =>
+                                                    row.toggleSelected(
+                                                        checked === true,
+                                                    )
+                                                }
+                                            />
+                                        )}
                                     </TableCell>
                                 )}
                                 {dataColumns.map((column) => (

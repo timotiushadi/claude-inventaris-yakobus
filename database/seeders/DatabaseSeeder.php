@@ -19,6 +19,9 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             PermissionSeeder::class,
             RolePermissionSeeder::class,
+            MasterUnitSeeder::class,
+            MasterStatusSeeder::class,
+            MasterConsumableKeywordSeeder::class,
         ]);
     }
 }

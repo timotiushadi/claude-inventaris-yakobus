@@ -33,7 +33,8 @@ class MasterDataControllerTest extends TestCase
     public function test_an_entitled_user_gets_not_found_while_no_master_screen_exists(): void
     {
         $tenant = Tenant::factory()->create();
-        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['master.other.manage']));
+        // Peminjam baru dibangun di 3.4.
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['master.borrower.view']));
 
         $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
@@ -60,6 +61,7 @@ class MasterDataControllerTest extends TestCase
                 ->where('entries', [
                     ['key' => 'units', 'href' => '/master-data/units', 'scope' => 'shared'],
                     ['key' => 'borrowers', 'href' => '/master-data/borrowers', 'scope' => 'tenant'],
+                    ['key' => 'consumable_keywords', 'href' => '/master-data/consumable-keywords', 'scope' => null],
                 ])
             );
     }

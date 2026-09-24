@@ -153,6 +153,76 @@ return [
             'cancel' => 'Batal',
             'empty' => 'Belum ada data.',
             'no_results' => 'Tidak ada data yang cocok dengan pencarian.',
+            'edit_row' => 'Ubah :label',
+        ],
+        'flash' => [
+            'saved' => 'Perubahan disimpan.',
+            'discarded' => ':count data dihapus.',
+            'discard_partial' => ':count data dihapus. Yang masih dipakai tidak ikut dihapus: :names. Nonaktifkan saja bila tidak ingin dipakai lagi.',
+        ],
+        'form' => [
+            'cancel' => 'Batal',
+            'save' => 'Simpan',
+            'active' => 'Aktif',
+            'active_hint' => 'Data nonaktif tidak muncul sebagai pilihan baru; data lama tetap tampil.',
+        ],
+        'common' => [
+            'active' => 'Aktif',
+            'inactive' => 'Nonaktif',
+            'yes' => 'Ya',
+            'no' => 'Tidak',
+        ],
+
+        // SCR-L06 Master Satuan Hitung (checkpoint 3.2)
+        'units' => [
+            'title' => 'Master Satuan Hitung',
+            'subtitle' => 'Mengelola daftar satuan yang dipakai di form aset.',
+            'search' => 'Cari satuan...',
+            'add' => 'Tambah Satuan',
+            'add_title' => 'Tambah Satuan',
+            'edit_title' => 'Ubah Satuan',
+            'name' => 'Nama satuan',
+            'status' => 'Status',
+            'usage' => 'Jml. Pemakaian',
+            'closed_list' => 'Satuan Hitung dipilih dari daftar ini, tidak diketik bebas.',
+        ],
+
+        // SCR-L07 Master Status Aset (checkpoint 3.2)
+        'statuses' => [
+            'title' => 'Master Status Aset',
+            'subtitle' => 'Mengelola status aset dan penanda perilakunya.',
+            'search' => 'Cari status...',
+            'add' => 'Tambah Status',
+            'add_title' => 'Tambah Status',
+            'edit_title' => 'Ubah Status',
+            'edit_system_title' => 'Ubah Status — status bawaan',
+            'name' => 'Nama status',
+            'kind' => 'Jenis',
+            'system' => 'Bawaan',
+            'custom' => 'Tambahan',
+            'usage' => 'Jml. Aset',
+            'flags_label' => 'Penanda perilaku (wajib diisi)',
+            'flags' => [
+                'dihitung_aset_aktif' => 'Dihitung Aset Aktif',
+                'wajib_diaudit' => 'Wajib Diaudit',
+                'mengunci_transaksi' => 'Mengunci Transaksi',
+            ],
+            'flag_meaning' => 'Dihitung Aset Aktif: ikut statistik & dashboard. Wajib Diaudit: wajib dipindai saat Stock Opname. Mengunci Transaksi: tidak dapat dipindah, dipelihara, atau diganti — tetapi tetap boleh dihapus atau dihibahkan. Penanda status bawaan dikunci.',
+            'system_locked' => 'Penanda status bawaan dikunci supaya aturan audit dan statistik tidak berubah tanpa sengaja. Namanya tetap boleh diubah, dan status bawaan selalu aktif.',
+            'footer' => 'Status bawaan & status yang sedang dipakai tidak dapat dihapus. Kondisi transaksi (PO aktif, dipinjamkan, hasil impor, hibah antar tenant) dan draft bukan status — daftarnya tertutup.',
+        ],
+
+        // SCR-L13 Master Kata Kunci Barang Habis Pakai (checkpoint 3.2)
+        'consumable_keywords' => [
+            'title' => 'Master Kata Kunci Barang Habis Pakai',
+            'subtitle' => 'Menyiapkan peringatan lunak saat nama barang mirip barang habis pakai.',
+            'search' => 'Cari kata kunci...',
+            'add' => 'Tambah Kata Kunci',
+            'add_title' => 'Tambah Kata Kunci',
+            'edit_title' => 'Ubah Kata Kunci',
+            'keyword' => 'Kata kunci',
+            'status' => 'Status',
+            'warning_only' => 'Sistem memberi peringatan, bukan larangan. Keputusan akhir tetap di tangan pencatat.',
         ],
     ],
 

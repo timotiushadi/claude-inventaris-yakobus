@@ -96,9 +96,12 @@ describe('MasterTable', () => {
             }),
         );
 
-        expect(screen.getByRole('status')).toHaveTextContent(
-            'master_data.table.selected',
-        );
+        const bar = screen.getByRole('status');
+        expect(bar).toHaveTextContent('master_data.table.selected');
+        // Warna bar dari token tema, bukan ramp tetap, supaya mengikuti
+        // tema terang/gelap.
+        expect(bar.className).toContain('bg-surface');
+        expect(bar.className).toContain('text-foreground');
 
         fireEvent.click(
             screen.getByRole('button', { name: 'master_data.table.discard' }),
@@ -111,6 +114,72 @@ describe('MasterTable', () => {
 
         expect(onDiscard).toHaveBeenCalledWith(['a', 'c']);
         expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('baris yang tidak boleh dipilih tidak diberi kotak centang dan dilewati pilih semua', () => {
+        const onDiscard = vi.fn();
+        render(
+            <MasterTable
+                rows={rows}
+                columns={columns}
+                searchText={(row) => row.name}
+                searchPlaceholder="Cari satuan..."
+                rowLabel={(row) => row.name}
+                onDiscard={onDiscard}
+                isRowSelectable={(row) => row.id !== 'a'}
+            />,
+        );
+
+        // 1 kotak pilih semua + 2 baris yang boleh dipilih.
+        expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+
+        fireEvent.click(
+            screen.getByRole('checkbox', {
+                name: 'master_data.table.select_all',
+            }),
+        );
+        fireEvent.click(
+            screen.getByRole('button', { name: 'master_data.table.discard' }),
+        );
+        fireEvent.click(
+            within(screen.getByRole('alertdialog')).getByRole('button', {
+                name: 'master_data.table.discard',
+            }),
+        );
+
+        expect(onDiscard).toHaveBeenCalledWith(['b', 'c']);
+    });
+
+    it('isi kolom pertama jadi tautan ubah berpensil, dan teks biasa tanpa onEdit', () => {
+        const onEdit = vi.fn();
+        const { unmount } = render(
+            <MasterTable
+                rows={rows}
+                columns={columns}
+                searchText={(row) => row.name}
+                searchPlaceholder="Cari satuan..."
+                rowLabel={(row) => row.name}
+                onEdit={onEdit}
+            />,
+        );
+
+        const buttons = screen.getAllByRole('button', {
+            name: 'master_data.table.edit_row',
+        });
+        expect(buttons).toHaveLength(3);
+        expect(buttons[1]).toHaveTextContent('Set');
+
+        fireEvent.click(buttons[1]);
+        expect(onEdit).toHaveBeenCalledWith(rows[1]);
+        unmount();
+
+        renderTable();
+        expect(
+            screen.queryAllByRole('button', {
+                name: 'master_data.table.edit_row',
+            }),
+        ).toHaveLength(0);
+        expect(screen.getByText('Set').closest('button')).toBeNull();
     });
 
     it('tanpa izin membuang, kotak centang dan bar hapus tidak dirender', () => {

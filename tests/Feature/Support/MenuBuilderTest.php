@@ -84,12 +84,12 @@ class MenuBuilderTest extends TestCase
         $this->assertSame(route('dashboard', absolute: false), $menu[0]['href']);
     }
 
-    public function test_master_data_stays_hidden_while_no_master_screen_is_built(): void
+    public function test_master_data_stays_hidden_while_no_permitted_master_screen_is_built(): void
     {
-        // master-data.index sudah terdaftar sejak 3.1, tapi belum ada satu
-        // layar master pun -- grup berkatalog tidak boleh muncul kosong.
+        // Peminjam dan Mitra/Donatur belum dibangun; kapabilitasnya dipegang,
+        // tapi grup berkatalog tidak boleh muncul kosong.
         $tenant = Tenant::factory()->create();
-        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['dashboard.view', 'master.other.manage', 'master.category.view']));
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.borrower.view', 'master.reference.view']));
         app(TenantContext::class)->set($tenant, remember: false);
 
         $menu = app(MenuBuilder::class)->build($user);
@@ -112,11 +112,12 @@ class MenuBuilderTest extends TestCase
 
         $this->assertNotNull($group);
         $this->assertSame(route('master-data.index', absolute: false), $group['href']);
-        $this->assertSame([[
-            'key' => 'units',
-            'href' => '/master-data/units',
-            'label_key' => 'master_data.entries.units',
-        ]], $group['children']);
+        // Satuan Hitung dan Kata Kunci (master.other.manage) sudah dibangun
+        // sejak 3.2; Status Aset tertahan karena master.status.view tidak
+        // dipegang.
+        $this->assertSame(['units', 'consumable_keywords'], array_column($group['children'], 'key'));
+        $this->assertSame('/master-data/units', $group['children'][0]['href']);
+        $this->assertSame('master_data.entries.units', $group['children'][0]['label_key']);
     }
 
     public function test_master_data_stays_hidden_when_every_built_child_is_forbidden(): void
