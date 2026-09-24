@@ -19,7 +19,7 @@ export function OptionalLink({ href, children, className }: Props) {
     }
 
     return (
-        <Link href={href} className={className}>
+        <Link href={href} className={`${className ?? ''} hover:underline`}>
             {children}
         </Link>
     );

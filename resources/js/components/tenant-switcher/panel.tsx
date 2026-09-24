@@ -96,7 +96,7 @@ export function TenantSwitcherPanel({
                             className={`flex w-full items-center gap-2.5 border px-3 py-2 text-left transition-colors ${
                                 selected === tenant.id
                                     ? 'border-accent-600 bg-accent/10 border-2'
-                                    : 'border-divider'
+                                    : 'border-divider hover:bg-ink/[0.07]'
                             }`}
                         >
                             <span

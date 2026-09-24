@@ -18,7 +18,11 @@ import { dashboard } from '@/routes';
 export function DesktopTopBar() {
     return (
         <header className="bg-background border-divider flex h-[60px] shrink-0 items-center justify-between border-b-[1.5px] px-6">
-            <Link href={dashboard()} prefetch className="flex items-center">
+            <Link
+                href={dashboard()}
+                prefetch
+                className="flex items-center hover:opacity-80"
+            >
                 <AppLogo />
             </Link>
 

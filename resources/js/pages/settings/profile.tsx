@@ -161,7 +161,7 @@ export default function Profile({ tenants }: Props) {
                     <Link
                         href={logout()}
                         as="button"
-                        className="text-accent-700 text-h4 font-semibold"
+                        className="text-accent-700 text-h4 font-semibold hover:underline"
                         data-test="profile-logout-button"
                     >
                         {t('profile.logout')}

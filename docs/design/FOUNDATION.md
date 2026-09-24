@@ -202,11 +202,12 @@ theme: {
 | Input                    | `w-full min-h-9 px-2.5 py-1.5 text-sm bg-surface border border-[var(--color-divider)] caret-accent focus-visible:border-accent focus-visible:outline-none`                               |
 | Header tabel             | `text-left text-[11px] uppercase tracking-[0.08em] text-ink/60 px-2 py-2 border-b-2 border-[var(--color-divider)]`                                                                       |
 | Sel tabel                | `px-2 py-2 text-sm border-b border-[var(--color-divider)] group-hover:bg-ink/[0.04]`                                                                                                     |
-| Bar aksi massal          | `flex items-center gap-3.5 border-t-2 border-ink bg-neutral-900 text-ground px-3.5 py-2.5`                                                                                               |
+| Bar aksi massal          | `flex items-center gap-3.5 bg-surface text-foreground px-3.5 py-2.5`, tombol tindakannya tombol utama biasa _(diubah 24 September 2026, keputusan pemilik proyek: semula `border-t-2 border-ink bg-neutral-900 text-ground`, ramp tetap yang tidak mengikuti tema, membuat teks tak terbaca dan garis atas putih di tema gelap. Kini seluruhnya token tema tanpa garis atas; tombol Hapus tidak memakai varian `destructive` supaya warnanya sama dengan tombol lain)_ |
 | Error (memblokir)        | `flex gap-2 border-2 border-accent bg-accent-100 px-3 py-2.5 text-[13px] text-accent-800`                                                                                                |
 | Warning (lunak)          | `flex gap-2 border-y-2 border-ink py-2.5 text-[13px]`                                                                                                                                    |
 | Panel penegas            | `flex gap-2 bg-surface px-3 py-2.5 text-[13px]`                                                                                                                                          |
 | Fokus (global)           | `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`                                                                              |
+| Penunjuk & hover (global) _(baris ditambah 24 September 2026)_ | Semua yang bisa diklik memakai penunjuk tangan (`cursor: pointer`, aturan dasar di `app.css`); yang dinonaktifkan `cursor: not-allowed`. Setiap elemen yang bisa diklik wajib punya sorotan saat kursor di atasnya: tombol/baris menu tanpa isian `hover:bg-ink/[0.07]` (sama dengan tombol sekunder), tautan teks `hover:underline`, logo/avatar/tombol Scan `hover:opacity-80`, tombol utama memakai sorotan bawaannya (`hover:bg-primary/90`). Keputusan pemilik proyek 24 September 2026 |
 | Baris ponsel (kartu)     | `flex flex-col gap-1.5 border-b border-[var(--color-divider)] pb-2.5 min-h-[44px]`                                                                                                       |
 
 ---
@@ -315,6 +316,8 @@ Perbaikan yang benar ada di design system, sekali untuk semua. Sampai itu terjad
 ### Tema gelap
 
 Fondasi asli **tidak** memuat palet gelap, dan UI Blueprint tidak menyebutnya sama sekali. Blok `.dark` di `app.css` adalah **turunan** dari palet terang menurut lima aturan tetap — lihat [ADR-0009](../adr/0009-palet-tema-gelap-turunan.md), berstatus _Proposed_, menunggu ditinjau di layar.
+
+> **Tombol utama di tema gelap** _(ditambah 24 September 2026, keputusan pemilik proyek)_: teks tombol utama tetap terang seperti tema terang. Karena accent-500 + teks terang hanya ≈2,8:1, latar tombol utama tema gelap memakai accent-600 (`#dd2b0f`, ≈4,2:1 — lebih tinggi dari tombol tema terang ≈3,8:1). Aksen sebagai warna teks dan garis fokus tetap accent-500 (aturan 4).
 
 ---
 

@@ -27,7 +27,7 @@ export function MobileHeader({ onOpenMenu }: Props) {
                 type="button"
                 onClick={onOpenMenu}
                 aria-label={t('shell.menu_drawer_title')}
-                className="focus-visible:ring-accent flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-none"
+                className="focus-visible:ring-accent hover:bg-ink/[0.07] flex size-9 items-center justify-center focus-visible:ring-2 focus-visible:outline-none"
             >
                 <Menu className="size-5" />
             </button>

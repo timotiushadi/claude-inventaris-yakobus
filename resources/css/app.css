@@ -266,8 +266,13 @@
     --popover: var(--surface);
     --popover-foreground: var(--ink);
 
-    --primary: #ff563c;
-    --primary-foreground: #201e1d;
+    /* Tombol utama tema gelap: accent-600 + teks terang (keputusan pemilik
+       proyek 24 September 2026), supaya teks tombol sama putihnya dengan
+       tema terang. accent-500 + teks terang hanya ≈2.8:1; accent-600 ≈4.2:1,
+       lebih tinggi dari tombol tema terang (#ec3013 + ground ≈3.8:1). Aksen
+       sebagai warna teks/garis fokus tetap accent-500 (aturan 4, --ring). */
+    --primary: #dd2b0f;
+    --primary-foreground: #f3f2f2;
 
     --secondary: var(--surface);
     --secondary-foreground: var(--ink);
@@ -294,8 +299,8 @@
 
     --sidebar: var(--surface);
     --sidebar-foreground: var(--ink);
-    --sidebar-primary: #ff563c;
-    --sidebar-primary-foreground: #201e1d;
+    --sidebar-primary: #dd2b0f;
+    --sidebar-primary-foreground: #f3f2f2;
     --sidebar-accent: #444141;
     --sidebar-accent-foreground: var(--ink);
     --sidebar-border: var(--divider);
@@ -335,5 +340,41 @@
     :focus-visible {
         outline: 2px solid var(--ring);
         outline-offset: 2px;
+    }
+
+    /* Penunjuk tangan untuk semua yang bisa diklik, penunjuk "dilarang"
+       untuk yang dinonaktifkan (FOUNDATION §5 "Penunjuk & hover", keputusan
+       pemilik proyek 24 September 2026). Tailwind v4 tidak lagi memberi
+       `cursor: pointer` pada tombol. `:where` menjaga spesifisitas nol
+       supaya kelas `cursor-*` di komponen tetap menang. */
+    :where(
+        a[href],
+        button,
+        summary,
+        select,
+        label[for],
+        input[type='checkbox'],
+        input[type='radio'],
+        [role='button'],
+        [role='checkbox'],
+        [role='switch'],
+        [role='tab'],
+        [role='menuitem'],
+        [role='option']
+    ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+        cursor: pointer;
+    }
+
+    :where(
+        button,
+        select,
+        input,
+        [role='button'],
+        [role='checkbox'],
+        [role='switch'],
+        [role='menuitem'],
+        [role='option']
+    ):is(:disabled, [aria-disabled='true'], [data-disabled]) {
+        cursor: not-allowed;
     }
 }
