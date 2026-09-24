@@ -61,6 +61,8 @@ Yang **sudah disepakati** dan berlaku sekarang:
 - **Setiap model master memakai trait `IsMasterData` dan memasang interface `MasterRecord`** (checkpoint 3.1). Kolom wajib `is_active` + `deleted_at`. "Hapus" di layar master = `discard()` (isi `deleted_at`); hapus permanen dan buang baris yang masih dipakai ditolak di event model (BR-08, BR-09). Pemakaian oleh aset dibaca lewat `AssetUsageProvider` dengan kunci alami `assetUsageKey()`; pemakaian antar-master ditulis di `isUsedByOtherMasters()`.
 - **Master bersama (tanpa `tenant_id`) juga memakai `RecordsSharedMasterWrites`** — jejak `shared_master_audit_logs` terisi otomatis (BR-180, K-8). Master bertenant memakai `BelongsToTenant` sebagai gantinya.
 - **Layar master baru didaftarkan di `MasterDataCatalog`** (nama rute `master-data.{jamak}.index`); anak menu desktop dan halaman pintu masuk Master Data muncul sendiri. Tabelnya memakai `MasterTable` + `ScopeNotice` (`resources/js/components/master-data/`), dan bagian pemakaiannya ditambahkan ke ketiga berkas `database/fixtures/asset-usage/{SY,JP,AG}.php`.
+- **Daftar tetap yang mengikuti aturan, bukan pilihan Admin, jadi enum PHP di `app/Enums`** (keputusan 3.3a-G), mis. `TaxGroup`. Bukan tabel master.
+- **Kolom kategori yang diwariskan hanya dibaca lewat `MasterCategory::effectiveValues()`** (BR-174, checkpoint 3.3a). Kosong di Sub-kategori = ikuti Kategori Induk. Jangan menulis aturan pewarisan kedua.
 
 ## Cara Kerja (Workflow)
 
