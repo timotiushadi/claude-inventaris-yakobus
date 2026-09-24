@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             MasterConsumableKeywordSeeder::class,
             MasterCategorySeeder::class,
             CategoryCustomFieldSeeder::class,
+            TenantMasterSeeder::class,
         ]);
     }
 }

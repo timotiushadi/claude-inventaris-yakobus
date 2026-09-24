@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MasterData\BorrowerController;
 use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
 use App\Http\Controllers\MasterData\CustomFieldController;
+use App\Http\Controllers\MasterData\DivisionController;
 use App\Http\Controllers\MasterData\ItemController;
 use App\Http\Controllers\MasterData\StatusController;
 use App\Http\Controllers\MasterData\TaxGroupController;
+use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\TasksController;
@@ -89,6 +92,28 @@ Route::middleware(['auth'])->group(function () {
             Route::post('consumable-keywords', [ConsumableKeywordController::class, 'store'])->name('consumable-keywords.store');
             Route::put('consumable-keywords/{keyword}', [ConsumableKeywordController::class, 'update'])->name('consumable-keywords.update');
             Route::delete('consumable-keywords', [ConsumableKeywordController::class, 'destroy'])->name('consumable-keywords.destroy');
+        });
+
+        // SCR-L14 Divisi Pengelola dan SCR-L08 Alasan Pemindahan (3.4) --
+        // Admin saja.
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::get('divisions', [DivisionController::class, 'index'])->name('divisions.index');
+            Route::post('divisions', [DivisionController::class, 'store'])->name('divisions.store');
+            Route::put('divisions/{division}', [DivisionController::class, 'update'])->name('divisions.update');
+            Route::delete('divisions', [DivisionController::class, 'destroy'])->name('divisions.destroy');
+
+            Route::get('transfer-reasons', [TransferReasonController::class, 'index'])->name('transfer-reasons.index');
+            Route::post('transfer-reasons', [TransferReasonController::class, 'store'])->name('transfer-reasons.store');
+            Route::put('transfer-reasons/{transferReason}', [TransferReasonController::class, 'update'])->name('transfer-reasons.update');
+            Route::delete('transfer-reasons', [TransferReasonController::class, 'destroy'])->name('transfer-reasons.destroy');
+        });
+
+        // SCR-L11 Peminjam (3.4) -- lihat: master.borrower.view, kelola: Admin.
+        Route::get('borrowers', [BorrowerController::class, 'index'])->name('borrowers.index')->middleware('can:master.borrower.view');
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::post('borrowers', [BorrowerController::class, 'store'])->name('borrowers.store');
+            Route::put('borrowers/{borrower}', [BorrowerController::class, 'update'])->name('borrowers.update');
+            Route::delete('borrowers', [BorrowerController::class, 'destroy'])->name('borrowers.destroy');
         });
     });
 });

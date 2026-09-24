@@ -368,6 +368,52 @@ return [
             'status' => 'Status',
             'warning_only' => 'Sistem memberi peringatan, bukan larangan. Keputusan akhir tetap di tangan pencatat.',
         ],
+
+        // SCR-L14 Master Divisi Pengelola (checkpoint 3.4)
+        'divisions' => [
+            'title' => 'Master Divisi Pengelola',
+            'subtitle' => 'Mengelola divisi yang bertanggung jawab atas aset tenant ini.',
+            'search' => 'Cari divisi...',
+            'add' => 'Tambah Divisi',
+            'add_title' => 'Tambah Divisi',
+            'edit_title' => 'Ubah Divisi',
+            'name' => 'Nama divisi',
+            'status' => 'Status',
+            'usage' => 'Jml. Pemakaian',
+            'note' => 'Tenant JP hanya memiliki dua divisi: Liturgi dan Admin. Layar ini tidak membatasi jumlah divisi.',
+        ],
+
+        // SCR-L08 Master Alasan Pemindahan (checkpoint 3.4)
+        'transfer_reasons' => [
+            'title' => 'Master Alasan Pemindahan',
+            'subtitle' => 'Mengelola pilihan alasan saat aset dipindahkan.',
+            'search' => 'Cari alasan...',
+            'add' => 'Tambah Alasan',
+            'add_title' => 'Tambah Alasan Pemindahan',
+            'edit_title' => 'Ubah Alasan Pemindahan',
+            'name' => 'Alasan pemindahan',
+            'status' => 'Status',
+            'usage' => 'Jml. Pemakaian',
+            'closed_list' => 'Alasan dipilih dari daftar ini, tidak diketik bebas.',
+        ],
+
+        // SCR-L11 Master Peminjam (checkpoint 3.4)
+        'borrowers' => [
+            'title' => 'Master Peminjam',
+            'subtitle' => 'Daftar pihak yang dapat meminjam aset tenant ini.',
+            'search' => 'Cari peminjam...',
+            'add' => 'Tambah Peminjam',
+            'add_title' => 'Tambah Peminjam',
+            'edit_title' => 'Ubah Peminjam',
+            'name' => 'Nama peminjam',
+            'institution' => 'Instansi/Paroki asal',
+            'phone' => 'Nomor telepon',
+            'address' => 'Alamat',
+            'status' => 'Status',
+            'usage' => 'Jml. Pemakaian',
+            'internal_note' => 'Entri "Internal — Tenant [Kode]" dipakai untuk pinjam antar tenant. Seluruh isian wajib diisi.',
+            'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin.',
+        ],
     ],
 
     // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)

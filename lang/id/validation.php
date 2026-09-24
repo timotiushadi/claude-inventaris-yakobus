@@ -45,6 +45,15 @@ return [
             'duplicate' => 'Sudah ada Jenis Barang dengan nama yang sama di Sub-kategori ini (huruf besar/kecil dan spasi diabaikan).',
             'inactive_category' => 'Sub-kategori ini nonaktif, jadi belum dapat diberi Jenis Barang baru.',
         ],
+        'division_name' => [
+            'duplicate' => 'Sudah ada Divisi dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
+        ],
+        'transfer_reason_name' => [
+            'duplicate' => 'Sudah ada Alasan Pemindahan dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
+        ],
+        'borrower_name' => [
+            'duplicate' => 'Sudah ada Peminjam dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
+        ],
         'custom_field' => [
             'duplicate' => 'Sudah ada Custom Field dengan nama yang sama di kategori ini.',
             'type_locked' => 'Tipe data tidak dapat diubah karena field ini sudah dipakai aset.',
@@ -75,6 +84,9 @@ return [
         'master_unit_id' => 'Satuan Hitung',
         'mengunci_transaksi' => 'Penanda mengunci transaksi',
         'name' => 'Nama',
+        'institution' => 'Instansi/Paroki asal',
+        'phone' => 'Nomor telepon',
+        'address' => 'Alamat',
         'needs_maintenance_schedule' => 'Perlu Jadwal Maintenance',
         'password' => 'Kata sandi',
         'password_confirmation' => 'Kata sandi',

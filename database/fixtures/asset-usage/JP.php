@@ -39,4 +39,18 @@ return [
     'category_custom_fields' => [
         '040/CCTV & Jaringan/Alamat IP' => 4, '070/Jubah & Kain Liturgi/Warna' => 3,
     ],
+
+    // Checkpoint 3.4 -- master bertenant sederhana. Kunci = nama baris.
+    // SCR-L14 Divisi Pengelola.
+    'divisions' => ['Liturgi' => 44, 'Admin' => 6],
+
+    // SCR-L08 Alasan Pemindahan.
+    'master_transfer_reasons' => ['Kebutuhan Acara' => 5, 'Peminjaman' => 8, 'Penataan Ulang' => 2],
+
+    // SCR-L11 Peminjam.
+    'borrowers' => ['Internal — Tenant SY' => 4, 'Internal — Tenant AG' => 1],
+
+    // Jenis Pekerjaan (tanpa layar, K-3): bagian tetap ada supaya pembacaan
+    // fixture tidak melempar.
+    'master_work_types' => ['Servis Rutin' => 4, 'Perbaikan' => 3],
 ];
