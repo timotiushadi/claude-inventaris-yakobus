@@ -559,6 +559,9 @@ Layar kelola pengguna dan role (Daftar Pengguna, Form Pengguna, Pemberian Role, 
 - galat "pengguna sudah punya role di tenant ini"; ganti role sebagai tindakan sendiri
 - riwayat hak akses dari `user_tenant_role_events`, hanya-tambah
 
+> **Dipecah menjadi checkpoint kerja 24 September 2026** -- lihat §20A beserta delapan keputusan
+> perencanaan pemilik proyek (K-1 s/d K-8).
+
 ## Gate Fase 3
 
 - master inti stabil
@@ -1389,7 +1392,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 2 (Group A+B) selesai. Fase 3 -- Master Data Foundation belum dipecah checkpoint kerja (§20) -- rencanakan bersama pemilik proyek sebelum mulai (CLAUDE.md: jangan mengerjakan modul di luar fase berjalan).
+**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0 Persiapan selesai, lanjut `3.1 Pola Dasar Master`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1399,6 +1402,43 @@ Pengembangan Group A+B dipecah menjadi:
 > _(khusus Admin tenant SY)_". `role_permissions` tidak dapat menyatakan batas per tenant;
 > permission diberikan ke `admin` dan pembatasannya menunggu Policy di Group G. Catatannya
 > ada di `database/seeders/RolePermissionSeeder.php`.
+
+---
+
+# 20A. Checkpoint Fase 3 Saat Ini
+
+Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (§20 checkpoint 2.14). Cakupan isi mengikuti §8 (3.1-3.8); tabel di bawah memakai **penomoran checkpoint kerja** Fase 3, sama seperti §20 untuk Fase 2 -- rujukan "Phase 3.x" dalam percakapan kerja berarti penomoran di seksi ini. Serah-terima lengkap (temuan Figma, batasan lingkungan, alur git): `docs/handoff/2026-09-24-fase-3-kickoff.md`.
+
+| Checkpoint | Status | Isi |
+| ---------- | ------ | --- |
+| 3.0 Persiapan | `[x]` | Verifikasi `migrate:fresh --seed` terhadap MySQL sungguhan di Windows (utang Fase 2). Catat keputusan tabel di bawah ke dokumen asalnya (PRD-10, UI Blueprint, `database-schema.md` §9, `CONTEXT_VALIDATION_CONFLICTS.md`). Commit perubahan ROADMAP + handoff ini **Ditutup 24 September 2026:** `migrate:fresh --seed` di MySQL Windows hijau (3 tenant / 7 role / 57 permission / 180 `role_permissions`); K-3, K-4, K-8 tercatat di dokumen asal (PRD-10 baris 8, UI Blueprint SCR-M02, konflik C14, `database-schema.md` §9 D-05) |
+| 3.1 Pola Dasar Master | `[ ]` | Pola soft delete dua lapis (nonaktif + dibuang, BR-08) untuk seluruh master; tabel `shared_master_audit_logs` (keputusan K-8); komponen tabel master baku (cari, centang, urut, buang massal -- pola Figma Grup L); halaman indeks Master Data (`master-data.index`); provider fixture untuk angka yang bergantung data aset (keputusan K-2, pola ADR-0004) |
+| 3.2 Master Bersama Sederhana | `[ ]` | SCR-L06 Satuan Hitung, SCR-L07 Status Aset (8 bawaan + 3 penanda), SCR-L13 Kata Kunci Barang Habis Pakai, SCR-L12 Referensi Kelompok Pajak -- beserta seed |
+| 3.3 Kategori 3 Level | `[ ]` | SCR-L01-L05: pohon kategori, form induk/sub (pewarisan BR-174/BR-161, panel nilai efektif), Jenis Barang per tenant (cek kemiripan nama + peringatan lunak BR-178), custom field. Seed 14 Kategori Induk / 25 Sub-kategori + default umur ekonomis & Kelompok Pajak (PRD-01, PRD-08). Jenis Barang dibiarkan kosong |
+| 3.4 Master Bertenant Sederhana | `[ ]` | SCR-L14 Divisi, SCR-L08 Alasan Pemindahan, SCR-L11 Peminjam; tabel + seed `master_work_types` tanpa layar (keputusan K-3) |
+| 3.5 Mitra & Donatur | `[ ]` | SCR-L09 (hanya Admin tenant SY, BR-152 -- Policy), SCR-L10 (saringan donatur Kapel/Stasi BR-151 lewat provider fixture sampai data donasi aset ada) |
+| 3.6 Lokasi & Ruangan | `[ ]` | SCR-L15, SCR-E01, SCR-E02, SCR-E04: kode Lokasi Utama global 2 digit kelipatan 10, nomor ruangan `[TENANT]-[LOKASI]-[SUB]`, placeholder 99 + satu ruangan "Tidak Diketahui" per tenant (BR-159), foto ruangan |
+| 3.7 Detail Ruangan & QR | `[ ]` | SCR-E03, SCR-E05, SCR-E06, SCR-E07: karakteristik + riwayat hanya-tambah (BR-22), QR ruangan (keputusan K-5). Tab Daftar Aset & tombol Mulai Audit lewat provider fixture / graceful-degrade |
+| 3.8 Pengguna & Akses | `[ ]` | SCR-M01-M05 (jangkauan Admin PRD-10), kata sandi sementara + wajib ganti saat masuk pertama (keputusan K-4) |
+| 3.9 Integration Test Fase 3 | `[ ]` | Pola checkpoint 2.13: alur HTTP sungguhan + matriks seeded, isolasi tenant master bertenant, 403 langsung |
+| 3.10 Phase Gate Fase 3 | `[ ]` | Pola checkpoint 2.14: kutip tiap butir Gate Fase 3 (§8) ke bukti, rantai pemeriksaan penuh di `main` |
+
+**Keputusan perencanaan -- pemilik proyek, 24 September 2026:**
+
+| No | Pertanyaan | Keputusan |
+| -- | ---------- | --------- |
+| K-1 | Figma berbeda dari dokumen | **Kode mengikuti dokumen.** Figma dirapikan **per checkpoint**, sebelum layar checkpoint itu dikerjakan |
+| K-2 | Angka/fitur yang bergantung data aset (baru lahir Fase 4) | **Data contoh lewat provider fixture** (pola ADR-0004: env var terpisah, fail closed, banner "data pengembangan"), diganti provider domain di Fase 4 |
+| K-3 | Master Jenis Pekerjaan Pemeliharaan tanpa layar di Blueprint/Figma | **Tabel + seed sekarang, layar menyusul** di fase Pemeliharaan (Group G) |
+| K-4 | Kata sandi awal akun buatan Admin (PRD-10 tidak mengatur) | **Admin mengisi kata sandi sementara; pengguna wajib mengganti saat masuk pertama** |
+| K-5 | QR ruangan | **Dibuat di Fase 3 (3.7).** Penambahan paket pembuat QR **disetujui**. Tautan QR wajib bentuk stabil yang tidak berubah saat Halaman QR Ruangan (Grup D) lahir |
+| K-6 | Urutan Pengguna & Akses | **Tetap di akhir** (3.8), sesuai urutan §8 |
+| K-7 | Data awal yang belum final | **Seed usulan dari dokumen, ditandai perlu konfirmasi lapangan**; Jenis Barang (L3) dibiarkan kosong |
+| K-8 | Jejak penulisan tabel bersama (BR-180, isu D-05 `database-schema.md`) | **Satu tabel `shared_master_audit_logs`**: pelaku, tenant asal, waktu, tabel sasaran. Riwayat isi (BR-181) tetap kebutuhan terpisah |
+
+Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (`deleted_at`, riwayat lama tetap terbaca), ditolak bila masih dipakai; nonaktif tetap saklar terpisah (BR-08, BR-09).
+
+**Current next action Fase 3:** `3.1 Pola Dasar Master`.
 
 ---
 
@@ -1511,7 +1551,9 @@ Checkpoint 2.13 ditutup 24 September 2026 -- bukan modul baru, audit test lintas
 
 Checkpoint 2.14 ditutup 24 September 2026 -- Gate Fase 2, audit sign-off (bukan kode baru). Keenam butir §7 "Gate Fase 2" dikutip ke test/commit sungguhan (lihat blok kutipan di bawah tabel §7), dan rantai pemeriksaan penuh (`pint`/`phpstan`/`php artisan test`/`npm run test`/`npm run build`/`npm run check`) dijalankan ulang di `main` gabungan -- seluruhnya hijau. **Fase 2 (Group A+B) resmi selesai.**
 
-Berikutnya: Fase 3 -- Master Data Foundation. Checkpoint kerja §20 untuk Fase 3 belum dipecah -- perlu direncanakan bersama pemilik proyek dulu (CLAUDE.md §Cara Kerja langkah 1), bukan dimulai langsung dari sini.
+Berikutnya: Fase 3 -- Master Data Foundation. Checkpoint kerja Fase 3 dipecah 24 September 2026 bersama pemilik proyek -- lihat §20A.
+
+Checkpoint 3.0 ditutup 24 September 2026 -- persiapan Fase 3, tanpa kode aplikasi. `migrate:fresh --seed` terhadap MySQL sungguhan di Windows menghasilkan 3 tenant / 7 role / 57 permission / 180 `role_permissions`, sama dengan angka di CLAUDE.md; utang periksa Fase 2 lunas. Tiga keputusan dicatat ke dokumen asalnya sebelum ada kode yang bergantung padanya: K-4 (kata sandi sementara) ke PRD-10 baris 8 dan UI Blueprint SCR-M02, K-3 (`master_work_types` tanpa layar) sebagai konflik tertutup C14, dan K-8 (`shared_master_audit_logs`) sebagai keputusan D-05 di `database-schema.md` §9. Migration untuk kolom penanda wajib-ganti kata sandi baru ditulis di 3.8.
 
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
@@ -1598,7 +1640,9 @@ Phase Gate (2.14)                    ✓  24 September 2026
           ↓
 === FASE 2 SELESAI ===
           ↓
-Fase 3 — Master Data Foundation ← BERIKUTNYA (checkpoint kerja belum dipecah)
+Fase 3 — Master Data Foundation ← CURRENT
+  11 checkpoint (3.0-3.10) direncanakan 24 September 2026 -- lihat §20A
+  Persiapan (3.0)                      ✓  24 September 2026
 ```
 
 Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.

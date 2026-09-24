@@ -27,8 +27,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C11 | Minor    | **Closed**                    | `CLAUDE.md` §Status Proyek & §Konvensi Coding dipisah eksplisit: arsitektur inti frozen (ADR), gaya kode masih fleksibel                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | C12 | Minor    | **Closed**                    | Typo pointer file `docs/claude.md` → `CLAUDE.md` diperbaiki di `docs/prd/README.md`; catatan versi UIB v1.0 vs v1_1 ditambahkan di `docs/INDEX.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | C13 | Minor    | **Closed**                    | Catatan reminder ditambahkan di `CLAUDE.md`: abaikan lampiran Claude Project v9.1, baseline adalah repo v9.5                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| C14 | Minor    | **Closed — 24 September 2026** | Keputusan K-3 pemilik proyek (`docs/ROADMAP.md` §20A): tabel `master_work_types` dan seed dibuat di checkpoint 3.4 tanpa layar; layar kelola menyusul di fase Pemeliharaan (Grup G) |
 
-**Seluruh C1–C13 Closed.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C14 Closed.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -82,6 +83,7 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 | C11 | Minor        | Konvensi kerja: "masih fleksibel" vs "frozen"                                                            | Ambigu saat mulai coding                                     |
 | C12 | Minor        | Label versi UI Blueprint tidak konsisten; pointer file salah nama                                        | Kebingungan rujukan                                          |
 | C13 | Minor        | Dokumen di Claude Project masih v9.1, baseline repo v9.5                                                 | Risiko membaca requirement usang                             |
+| C14 | Minor        | Master Jenis Pekerjaan Pemeliharaan disebut requirement dan skema, tetapi UI Blueprint tidak punya layar kelolanya | Tabel harus ada di Fase 3, layarnya tidak |
 
 ---
 
@@ -300,6 +302,22 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 | Claude Project docs       | `Master_Requirement_…v9.1.md`, `Change_Set_v9.1_Progress.md`                      |
 | Baseline repositori       | **v9.5**                                                                          |
 | MRD v9.5, kalimat pembuka | "Dokumen ini MENGGANTIKAN seluruh dokumen requirement sebelumnya (v1.0 s/d v9.4)" |
+
+---
+
+## C14 — Master Jenis Pekerjaan Pemeliharaan Tanpa Layar
+
+**Tingkat:** Minor · **Ditemukan:** 24 September 2026, perencanaan Fase 3 · **Status:** Closed
+
+| Sumber                                          | Pernyataan                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `docs/prd/01-master-data-kategori-lokasi.md` BR-06 | Jenis Pekerjaan Pemeliharaan wajib dropdown master                                            |
+| `docs/architecture/database-schema.md`          | Tabel `master_work_types`, bertenant (`tenant_id`, `name`), dirujuk `asset_maintenances`          |
+| `docs/ROADMAP.md` §8                            | Daftar Master Referensi Lain memuat "Jenis Pekerjaan"                                            |
+| `docs/prd/12-migrasi-data-lama.md`              | Langkah migrasi memuat seed Jenis Pekerjaan Pemeliharaan                                         |
+| `docs/design/UI_BLUEPRINT.md` Grup L            | Tidak ada layar untuk mengelola master ini; SCR-G02 hanya memakainya sebagai isian               |
+
+**Keputusan (K-3, pemilik proyek, 24 September 2026):** tabel dan seed dibuat di checkpoint 3.4 tanpa layar kelola. Layar kelola menyusul di fase Pemeliharaan (Grup G). Isian jenis pekerjaan pada layar pemeliharaan tetap membaca dari tabel ini, jadi BR-06 terpenuhi tanpa menambah layar di Fase 3.
 
 ---
 
