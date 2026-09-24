@@ -53,15 +53,22 @@ return [
     'stock_opname_progress' => [
         'rooms_audited' => 18,
         'rooms_total' => 24,
+        'rooms_not_started' => [
+            ['id' => 'rm-sy-2', 'name' => 'Gudang Belakang'],
+            ['id' => 'rm-sy-3', 'name' => 'Ruang Katekese'],
+        ],
     ],
     'open_audit_findings' => [
         ['id' => 'aud-sy-1', 'label' => 'Kursi lipat aula tidak ditemukan', 'due_at' => null],
+    ],
+    'suspended_audit_session' => [
+        ['id' => 'ses-sy-1', 'label' => 'Sesi audit Ruang Koor — tertunda', 'due_at' => null],
     ],
     'active_loans' => [
         'items' => [
             ['id' => 'ln-sy-1', 'label' => 'Proyektor portabel — dipinjam OMK', 'due_at' => '2026-09-27'],
         ],
-        'overdue_count' => 0,
+        'overdue' => [],
     ],
     'asset_statistics' => [
         'by_category' => ['Elektronik' => 210, 'Furnitur' => 480, 'Kendaraan' => 6],
@@ -75,8 +82,8 @@ return [
         ['id' => 'trf-sy-1', 'label' => 'Hibah kursi lipat ke Kapel JP', 'direction' => 'outgoing', 'counterpart_tenant_code' => 'JP'],
     ],
     'pending_signatures' => [
-        ['id' => 'sig-sy-1', 'label' => 'PO renovasi atap — TTD Romo', 'due_at' => '2026-09-29'],
-        ['id' => 'sig-sy-2', 'label' => 'BA Rekap Audit Q3 2026', 'due_at' => null],
+        ['id' => 'sig-sy-1', 'label' => 'PO renovasi atap — TTD Romo', 'due_at' => '2026-09-29', 'document_type' => 'po_physical'],
+        ['id' => 'sig-sy-2', 'label' => 'BA Rekap Audit Q3 2026', 'due_at' => null, 'document_type' => 'audit_recap'],
     ],
     'recent_notifications' => [
         ['id' => 'ntf-sy-1', 'message' => 'PO-2026-014 sudah terbit', 'created_at' => '2026-09-22T09:15:00+07:00'],

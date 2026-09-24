@@ -1349,7 +1349,7 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.8 Profile / Password / Error Pages | `[x]`  | Selesai 23 September 2026 — commit `d0bc982`, `3c1127a`. RequirePassword dicopot dari rute ganti sandi, perubahan nama/email tercatat di `user_identity_events`, `PasswordPolicy` jadi satu sumber kebijakan sandi (validasi + tampilan UI), halaman 403/404 kustom (ST-P8) lewat `bootstrap/app.php` + `ErrorPageContext` |
 | 2.9 Application Shell                | `[x]`  | Selesai 23 September 2026 — commit `e8b6e38`, `6bc3d66`. `MenuBuilder` (ADR-0003) menyaring menu lewat kapabilitas + `Route::has()` (N-06). Desktop shell dari Figma frame 34:12, mobile shell (baru, dikerjakan sekarang bukan ditunda) dari frame 34:74 — header mobile tanpa profil (Figma), jadi Profil/Ubah Kata Sandi/Keluar dipindah ke drawer "Menu Lainnya". Pencarian global dan lonceng notifikasi disembunyikan (target Grup C/N belum boleh dikerjakan) |
 | 2.10 Dashboard Provider              | `[x]`  | Selesai 23 September 2026 -- commit `0889149`. Interface 19 method (FR-18 + 7 blok tambahan), `FixtureDashboardProvider` dari `database/fixtures/dashboard/{SY,JP,AG}.php` (angka beda sengaja per tenant), resolver fail closed baca `DASHBOARD_DATA_SOURCE`. `TaskProvider` ditunda ke 2.12 (keputusan user) |
-| 2.11 Dashboard UI                    | `[ ]`  | Komposisi 7/7 role sudah Ratified                                                                                                                     |
+| 2.11 Dashboard UI                    | `[x]`  | Selesai 24 September 2026. SCR-B01, komposisi 7/7 role lewat `DashboardComposer`: antrian gabungan (Inventaris/Admin), antrian tunggal cap 3 tanpa link (Romo), antrian PO fisik terfilter (Sarpras), blok nilai (Bendahara), notifikasi (Sekretariat), single_row (Auditor). Level 2/3 tiap blok = grup `Inertia::defer()` sendiri-sendiri (ST-P1: blok cepat tidak menunggu lambat). Link detail graceful-degrade lewat `Route::has()` (N-06) |
 | 2.12 Tugas Saya                      | `[ ]`  |                                                                                                                                                       |
 | 2.13 Group A+B Integration Test      | `[ ]`  |                                                                                                                                                       |
 | 2.14 Phase Gate                      | `[ ]`  |                                                                                                                                                       |
@@ -1359,7 +1359,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.11 Dashboard UI`.
+**Current next action:** `2.12 Tugas Saya`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1473,7 +1473,9 @@ mengatasi ADR-0004 yang aslinya menyatukan Dashboard+Task provider). Test
 guard produksi->domain ditulis tapi di-skip berdokumen (pola sama N-02),
 karena domain provider memang belum ada sampai Group C.
 
-Berikutnya: checkpoint 2.11 Dashboard UI.
+Checkpoint 2.11 ditutup 24 September 2026 -- SCR-B01 lewat `DashboardComposer` (bukan controller gemuk): tiga-plus bentuk Level 1 per peran (queue/value/notifications/single_row/empty). Level 2/3 dikirim `Inertia::defer()` satu grup per kunci blok, bukan satu grup default bersama seperti draf awal -- grup bersama membuat blok cepat menunggu blok lambat, kebalikan ST-P1. Link "lihat semua" tiap blok graceful-degrade ke `null` lewat `Route::has()` sampai layarnya benar-benar terdaftar (N-06), bukan 404. Flag `dashboard.usingFixtureData` dari 2.10 direkomputasi di kontroler sendiri karena prop Inertia merge dangkal di level teratas -- tanpa itu, prop halaman `dashboard` menimpa kosong prop bersama dari `HandleInertiaRequests`. Romo sengaja tidak dapat link "lihat semua" (satu antrian, cap 3, bukan daftar panjang).
+
+Berikutnya: checkpoint 2.12 Tugas Saya.
 
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
@@ -1546,7 +1548,10 @@ Application Shell (2.9)              ✓  23 September 2026
 Dashboard Provider (2.10)            ✓  23 September 2026
   19 method (ADR-0004) · fixture SY/JP/AG · TaskProvider ditunda ke 2.12
           ↓
-Dashboard UI (2.11) ← CURRENT
+Dashboard UI (2.11)                  ✓  24 September 2026
+  SCR-B01 · 7/7 role · grup deferred per blok (ST-P1) · Route::has() graceful-degrade
+          ↓
+Tugas Saya (2.12) ← CURRENT
           ↓
 Group A+B
 ```

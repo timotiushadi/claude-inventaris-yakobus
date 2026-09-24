@@ -116,6 +116,78 @@ return [
         'menu_drawer_title' => 'Menu Lainnya',
     ],
 
+    // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)
+    'dashboard' => [
+        'title' => 'Dashboard',
+        'banners' => [
+            'audit_period' => 'Periode Stock Opname sedang berjalan — :audited dari :total ruangan sudah diaudit.',
+            'pending_transfers' => 'Ada :count perpindahan antar tenant berstatus Tertahan yang menyangkut tenant ini.',
+            'see_detail' => 'Lihat detail',
+        ],
+        'level1' => [
+            'title' => 'Perlu Perhatian',
+            'empty' => 'Tidak ada pekerjaan yang perlu ditindaklanjuti saat ini.',
+            'see_all' => 'Lihat semua :total pekerjaan',
+            'value_acquisition_label' => 'Nilai Perolehan',
+            'value_book_label' => 'Nilai Buku',
+            'notifications_empty' => 'Belum ada notifikasi terbaru.',
+            'suspended_audit_empty' => 'Tidak ada sesi audit yang tertunda.',
+        ],
+        'blocks' => [
+            'loading' => 'Memuat…',
+            'see_all' => 'Lihat semua',
+            'value' => [
+                'title' => 'Nilai Aset',
+            ],
+            'depreciation' => [
+                'title' => 'Penyusutan Tahunan',
+                'book_label' => 'Jalur Pembukuan',
+                'tax_label' => 'Jalur Pajak',
+            ],
+            'maintenance_expense' => [
+                'title' => 'Pengeluaran Pemeliharaan',
+            ],
+            'report_shortcuts' => [
+                'title' => 'Pintasan Laporan',
+            ],
+            'procurement_status' => [
+                'title' => 'PO Aktif per Status',
+                'empty' => 'Tidak ada PO aktif.',
+            ],
+            'stock_opname_progress' => [
+                'title' => 'Progres Stock Opname',
+                'rooms_not_started_label' => 'Belum dimulai',
+            ],
+            'child_item_due_dates' => [
+                'title' => 'Tenggat Item Anak Tipe A',
+                'empty' => 'Tidak ada tenggat yang mendekati atau lewat.',
+            ],
+            'active_loans' => [
+                'title' => 'Peminjaman Aktif',
+                'empty' => 'Tidak ada aset yang sedang dipinjamkan.',
+            ],
+            'asset_statistics' => [
+                'title' => 'Statistik Aset',
+                'zero_book_value_label' => 'Nilai buku 0',
+                'new_this_month_label' => 'Baru bulan ini',
+            ],
+            'asset_counts' => [
+                'title' => 'Jumlah Aset',
+                'sets_label' => 'Set',
+                'units_label' => 'Biji',
+            ],
+            'room_characteristics' => [
+                'title' => 'Karakteristik Ruangan Perlu Perhatian',
+                'empty' => 'Tidak ada ruangan yang perlu perhatian.',
+            ],
+            'maintenance_queue' => [
+                'title' => 'Antrian Pemeliharaan',
+                'empty' => 'Tidak ada aset yang perlu dipelihara.',
+            ],
+        ],
+        'fixture_notice' => 'Data pada dashboard ini masih berupa data contoh (fixture) — belum tersambung ke data sesungguhnya.',
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',

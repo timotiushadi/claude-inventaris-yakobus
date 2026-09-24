@@ -45,11 +45,19 @@ return [
     'stock_opname_progress' => [
         'rooms_audited' => 6,
         'rooms_total' => 10,
+        'rooms_not_started' => [
+            ['id' => 'rm-jp-1', 'name' => 'Ruang Doa Belakang'],
+        ],
     ],
     'open_audit_findings' => [],
+    'suspended_audit_session' => [],
     'active_loans' => [
-        'items' => [],
-        'overdue_count' => 0,
+        'items' => [
+            ['id' => 'ln-jp-1', 'label' => 'Sound portable — dipinjam OMK Kapel', 'due_at' => '2026-09-12'],
+        ],
+        'overdue' => [
+            ['id' => 'ln-jp-1', 'label' => 'Sound portable — dipinjam OMK Kapel', 'due_at' => '2026-09-12'],
+        ],
     ],
     'asset_statistics' => [
         'by_category' => ['Elektronik' => 55, 'Furnitur' => 260, 'Kendaraan' => 1],
@@ -63,7 +71,7 @@ return [
         ['id' => 'trf-jp-1', 'label' => 'Hibah kursi lipat dari Paroki SY', 'direction' => 'incoming', 'counterpart_tenant_code' => 'SY'],
     ],
     'pending_signatures' => [
-        ['id' => 'sig-jp-1', 'label' => 'BA Hibah Antar Tenant kursi lipat', 'due_at' => '2026-09-26'],
+        ['id' => 'sig-jp-1', 'label' => 'BA Hibah Antar Tenant kursi lipat', 'due_at' => '2026-09-26', 'document_type' => 'inter_tenant_grant'],
     ],
     'recent_notifications' => [
         ['id' => 'ntf-jp-1', 'message' => 'Hibah kursi lipat menunggu konfirmasi', 'created_at' => '2026-09-20T11:05:00+07:00'],

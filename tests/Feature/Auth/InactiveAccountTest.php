@@ -77,7 +77,9 @@ class InactiveAccountTest extends TestCase
      */
     public function test_users_deactivated_mid_session_are_logged_out_on_the_next_request(): void
     {
-        $tenant = Tenant::factory()->create();
+        // Kode fixture sungguhan (checkpoint 2.10/2.11) -- lihat catatan sama
+        // di DashboardTest.
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
         $role = Role::factory()->create();
         $user = User::factory()->create();
 

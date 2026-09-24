@@ -61,7 +61,9 @@ class TenantSwitcherTest extends TestCase
 
     public function test_active_user_with_one_tenant_sees_no_other_switchable_tenant(): void
     {
-        $tenant = Tenant::factory()->create();
+        // Kode fixture sungguhan (checkpoint 2.10/2.11) -- dashboard sekarang
+        // benar-benar menyusun blok, bukan placeholder.
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
         $user = $this->userWithRole($tenant, $this->roleWith('admin', []));
 
         $this->actingAs($user)->post(route('tenant.selection.store'), ['tenant_id' => $tenant->id]);

@@ -36,11 +36,13 @@ return [
     'stock_opname_progress' => [
         'rooms_audited' => 3,
         'rooms_total' => 3,
+        'rooms_not_started' => [],
     ],
     'open_audit_findings' => [],
+    'suspended_audit_session' => [],
     'active_loans' => [
         'items' => [],
-        'overdue_count' => 0,
+        'overdue' => [],
     ],
     'asset_statistics' => [
         'by_category' => ['Elektronik' => 10, 'Furnitur' => 48],
