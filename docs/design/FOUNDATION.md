@@ -11,7 +11,7 @@
 
 Berkas `.dc.html` dapat dibuka langsung di browser dari folder itu — rujukan `_ds/…/styles.css` dan `support.js` bersifat relatif dan sudah lengkap.
 
-> **Aturan pertama.** `styles.css` adalah sumber kebenaran. Jangan menulis hex baru di luar tabel di bawah. Mekanisme boleh berubah (Tailwind v3 config → v4 `@theme`); tampilannya tidak.
+> **Aturan pertama.** `styles.css` adalah sumber kebenaran. Jangan menulis hex baru di luar tabel di bawah. Mekanisme boleh berubah (Tailwind v3 config → v4 `@theme`); tampilannya tidak. _Pengecualian tercatat: ramp peringatan (amber) ditambah 24 September 2026, checkpoint 3.3c, keputusan pemilik proyek — lihat §1._
 
 ---
 
@@ -60,7 +60,29 @@ Aksen dipakai untuk **aksi utama dan penekanan kecil saja**. Untuk teks seukuran
 | 400  | `#ff9784` |     | 900  | `#471d16` |
 | 500  | `#ef6853` |     |      |           |
 
-Ketiga ramp dibangkitkan di OKLCH pada **satu skala lightness bersama**, sehingga step yang sama pada peran berbeda punya nilai visual yang sepadan.
+Keempat ramp dibangkitkan di OKLCH pada **satu skala lightness bersama**, sehingga step yang sama pada peran berbeda punya nilai visual yang sepadan.
+
+### Ramp peringatan (amber) _(ditambah 24 September 2026, checkpoint 3.3c, keputusan pemilik proyek)_
+
+Alasan: warning dan error memakai pasangan warna yang sama (`bg-accent-100` + `text-accent-800`), sehingga warning tampil seperti error dan melanggar S-03 (§8). Ramp ini khusus **warning yang tidak memblokir**. Error tetap memakai ramp aksen; tombol utama dan indikator tenant tidak berubah.
+
+Diturunkan dari ramp aksen: lightness OKLCH tiap step sama dengan step aksen yang bernomor sama, hue dipindah ke 78° (amber; aksen ada di sekitar 30°), chroma dibatasi agar tetap di dalam gamut sRGB. Skala mutlak, sama di kedua tema.
+
+| Step | Nilai     |     | Step | Nilai     |
+| ---- | --------- | --- | ---- | --------- |
+| 100  | `#fbf4eb` |     | 600  | `#a17007` |
+| 200  | `#f5e6ce` |     | 700  | `#7c5503` |
+| 300  | `#eecfa1` |     | 800  | `#593c02` |
+| 400  | `#e5ac4d` |     | 900  | `#3c2701` |
+| 500  | `#c78b03` |     |      |           |
+
+| Peran            | Tema terang              | Tema gelap               | Kontras yang diukur                       |
+| ---------------- | ------------------------ | ------------------------ | ----------------------------------------- |
+| Latar            | `warning-200`            | `warning-900`            | —                                         |
+| Teks dan ikon    | `warning-800`            | `warning-200`            | 8,25:1 (terang) · 11,53:1 (gelap)         |
+| Garis atas-bawah | `warning-600`            | `warning-500`            | 3,89:1 (terang) · 5,63:1 (gelap) terhadap ground |
+
+Warna **bukan satu-satunya penanda**: warning selalu membawa ikon segitiga dan garis tebal atas-bawah, sedangkan error memakai kotak bergaris `border-2` aksen. Ramp ini hanya untuk warning; jangan dipakai sebagai warna sukses (fondasi tetap tidak punya warna sukses).
 
 ### Warna tenant (K-03)
 
@@ -172,6 +194,8 @@ theme: {
                  600:'var(--color-accent-600)', 700:'var(--color-accent-700)', 800:'var(--color-accent-800)' },
       neutral: { 100:'var(--color-neutral-100)', 300:'var(--color-neutral-300)', 500:'var(--color-neutral-500)',
                  600:'var(--color-neutral-600)', 800:'var(--color-neutral-800)', 900:'var(--color-neutral-900)' },
+      warning: { 100:'var(--color-warning-100)', 200:'var(--color-warning-200)', 500:'var(--color-warning-500)',
+                 600:'var(--color-warning-600)', 800:'var(--color-warning-800)', 900:'var(--color-warning-900)' },
       tenant:  { sy:'var(--color-accent)', jp:'oklch(0.60 0.148 252)', ag:'oklch(0.60 0.128 152)' },
     },
     borderRadius: { none:'0', sm:'0', DEFAULT:'0', md:'0', lg:'0', xl:'0', full:'0' },
@@ -204,7 +228,8 @@ theme: {
 | Sel tabel                | `px-2 py-2 text-sm border-b border-[var(--color-divider)] group-hover:bg-ink/[0.04]`                                                                                                     |
 | Bar aksi massal          | `flex items-center gap-3.5 bg-surface text-foreground px-3.5 py-2.5`, tombol tindakannya tombol utama biasa _(diubah 24 September 2026, keputusan pemilik proyek: semula `border-t-2 border-ink bg-neutral-900 text-ground`, ramp tetap yang tidak mengikuti tema, membuat teks tak terbaca dan garis atas putih di tema gelap. Kini seluruhnya token tema tanpa garis atas; tombol Hapus tidak memakai varian `destructive` supaya warnanya sama dengan tombol lain)_ |
 | Error (memblokir)        | `flex gap-2 border-2 border-accent bg-accent-100 px-3 py-2.5 text-[13px] text-accent-800`                                                                                                |
-| Warning (lunak)          | `flex gap-2 border-y-2 border-ink py-2.5 text-[13px]`                                                                                                                                    |
+| Warning (lunak) _(diubah 24 September 2026, 3.3c)_ | `flex gap-2 border-y-2 border-warning-600 bg-warning-200 px-3 py-2.5 text-[13px] text-warning-800`, diawali ikon `TriangleAlert` 16px. Tema gelap: `dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200` |
+| Pita warning (selebar halaman) _(baris ditambah 24 September 2026, 3.3c)_ | `flex w-full items-center gap-2.5 border-y-2 border-warning-600 bg-warning-200 px-4 py-3 text-sm text-warning-800`, diawali ikon `TriangleAlert`; pakai `WarningBanner`. Tidak pernah memakai `bg-accent-100` (itu milik Error) |
 | Panel penegas            | `flex gap-2 bg-surface px-3 py-2.5 text-[13px]`                                                                                                                                          |
 | Fokus (global)           | `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`                                                                              |
 | Penunjuk & hover (global) _(baris ditambah 24 September 2026)_ | Semua yang bisa diklik memakai penunjuk tangan (`cursor: pointer`, aturan dasar di `app.css`); yang dinonaktifkan `cursor: not-allowed`. Setiap elemen yang bisa diklik wajib punya sorotan saat kursor di atasnya: tombol/baris menu tanpa isian `hover:bg-ink/[0.07]` (sama dengan tombol sekunder), tautan teks `hover:underline`, logo/avatar/tombol Scan `hover:opacity-80`, tombol utama memakai sorotan bawaannya (`hover:bg-primary/90`). Keputusan pemilik proyek 24 September 2026 |
@@ -248,7 +273,7 @@ Tabel di ponsel menjadi **kartu vertikal**, tidak pernah tabel yang di-scroll me
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **S-01** | Terkunci karena **aturan bisnis** → ditampilkan nonaktif **beserta alasannya**. Terkunci karena **wewenang** → tidak dirender sama sekali |
 | **S-02** | Setiap empty state menyebut langkah berikutnya. Tidak pernah hanya "Tidak ada data"                                                       |
-| **S-03** | Warning tidak pernah memblokir; error selalu memblokir. Bentuk visualnya wajib berbeda                                                    |
+| **S-03** | Warning tidak pernah memblokir; error selalu memblokir. Bentuk visualnya wajib berbeda _(diperjelas 24 September 2026, 3.3c)_: warning = amber + ikon segitiga + garis tebal atas-bawah; error = kotak `border-2` aksen. Warning tidak pernah memakai ramp aksen |
 | **S-04** | Screen append-only (C14, E06, F01, K02) tidak punya tombol ubah maupun hapus dalam keadaan apa pun                                        |
 | **S-05** | Loading tidak pernah menyembunyikan indikator tenant aktif                                                                                |
 
@@ -277,7 +302,7 @@ Diperiksa **saat komponen dibuat**, bukan setelah screen selesai.
 | Hal                              | Ketentuan                                                                                                                                                                                 |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kontras teks                     | Teks seukuran paragraf berwarna aksen memakai `--color-accent-700` (≥4.5:1 di atas ground). Aksen murni hanya untuk isian tombol, ikon, dan teks besar                                    |
-| Warna bukan satu-satunya penanda | Badge status membawa teks; chip kondisi membawa ikon; indikator tenant membawa kode dua huruf. Sistem tetap terbaca saat dicetak hitam putih dan bagi pengguna buta warna                 |
+| Warna bukan satu-satunya penanda | Badge status membawa teks; chip kondisi membawa ikon; indikator tenant membawa kode dua huruf; warning membawa ikon segitiga dan garis tebal atas-bawah. Sistem tetap terbaca saat dicetak hitam putih dan bagi pengguna buta warna                 |
 | Fokus keyboard                   | `:focus-visible` 2px aksen dengan offset 2px, **tidak pernah dihapus**. Wizard memindahkan fokus ke judul langkah baru; dialog mengunci fokus dan mengembalikannya ke pemicu saat ditutup |
 | Target sentuh                    | Minimum 44×44px pada seluruh aksi di ponsel, termasuk kotak centang SCR-I09 dan tombol scan berulang SCR-I05                                                                              |
 | Pesan galat                      | Field bermasalah memakai `aria-invalid` dan `aria-describedby`. Ringkasan galat di atas form berupa daftar tautan ke masing-masing field                                                  |
@@ -301,7 +326,7 @@ Perbaikan yang benar ada di design system, sekali untuk semua. Sampai itu terjad
 | Aksen `#ec3013`          | `--primary` (**bukan** `--accent`)                                                                          |
 | Radius 0                 | seluruh `--radius*` dipaksa `0px`                                                                           |
 | Archivo                  | `--font-sans`, dimuat lewat `bunny('Archivo', { weights: [400, 600, 800] })` di `vite.config.ts`             |
-| Tiga ramp                | `--color-neutral-*`, `--color-accent-*`, `--color-accent2-*` (100–900)                                      |
+| Empat ramp _(diubah 24 September 2026, 3.3c)_ | `--color-neutral-*`, `--color-accent-*`, `--color-accent2-*`, `--color-warning-*` (100–900) |
 | Warna tenant             | `--color-tenant-sy` · `-jp` · `-ag`                                                                         |
 | Skala tipografi          | `--text-h1` … `--text-kicker`                                                                               |
 | Elevasi                  | `--shadow-sm` · `-md` · `-lg`                                                                               |
@@ -314,6 +339,8 @@ Perbaikan yang benar ada di design system, sekali untuk semua. Sampai itu terjad
 `.text-muted` pada fondasi asli bernilai ink 55% (≈3.6:1). Di `app.css`, `--muted-foreground` memakai `neutral-700` (`#605d5d`, ≈5.3:1) pada tema terang dan `neutral-400` (`#bab6b6`, ≈7.4:1) pada tema gelap. Keduanya memenuhi AA untuk label 11–12px.
 
 ### Tema gelap
+
+> **Warning di tema gelap** _(ditambah 24 September 2026, 3.3c)_: latar `warning-900`, teks dan ikon `warning-200` (11,53:1), garis `warning-500` (5,63:1 terhadap ground gelap). Ramp peringatan mutlak, jadi hanya step yang berpindah — sama dengan aturan ramp mutlak di ADR-0009. Ikut menunggu peninjauan di layar bersama ADR-0009.
 
 Fondasi asli **tidak** memuat palet gelap, dan UI Blueprint tidak menyebutnya sama sekali. Blok `.dark` di `app.css` adalah **turunan** dari palet terang menurut lima aturan tetap — lihat [ADR-0009](../adr/0009-palet-tema-gelap-turunan.md), berstatus _Proposed_, menunggu ditinjau di layar.
 
