@@ -115,6 +115,22 @@
     --color-accent2-800: #71261b;
     --color-accent2-900: #471d16;
 
+    /* — Ramp peringatan (amber) — skala mutlak ————————————————————————
+       Ditambah 24 September 2026 (checkpoint 3.3c, keputusan pemilik proyek)
+       khusus warning yang tidak memblokir; error tetap memakai ramp aksen.
+       Lightness OKLCH tiap step sama dengan step aksen bernomor sama, hue 78°.
+       Tema terang: latar 200, teks/ikon 800, garis 600. Tema gelap: latar 900,
+       teks/ikon 200, garis 500. Lihat FOUNDATION.md §1. */
+    --color-warning-100: #fbf4eb;
+    --color-warning-200: #f5e6ce;
+    --color-warning-300: #eecfa1;
+    --color-warning-400: #e5ac4d;
+    --color-warning-500: #c78b03;
+    --color-warning-600: #a17007;
+    --color-warning-700: #7c5503;
+    --color-warning-800: #593c02;
+    --color-warning-900: #3c2701;
+
     /* — Warna tenant (K-03) ————————————————————————————————————————
        HANYA untuk indikator tenant aktif, pita tenant pada dokumen cetak, dan
        kartu pada SCR-A02. TIDAK PERNAH untuk tombol, badge status, atau chip

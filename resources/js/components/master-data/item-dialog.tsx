@@ -174,7 +174,7 @@ export function ItemDialog({
                     {confirming && warnings && (
                         <div
                             role="alert"
-                            className="border-ink text-foreground flex gap-2 border-y-2 py-2.5 text-[13px]"
+                            className="border-warning-600 bg-warning-200 text-warning-800 dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200 flex gap-2 border-y-2 px-3 py-2.5 text-[13px]"
                         >
                             <input
                                 type="hidden"
