@@ -1480,6 +1480,16 @@ Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (
 | 3.3b-C | Custom Field yang sudah dipakai aset | **Tidak dapat dibuang dan tipe datanya terkunci.** Nama, urutan, dan wajib/opsional tetap boleh diubah |
 | 3.3b-D | Seed Custom Field | Contoh PRD-01 di-seed sebagai **usulan yang perlu konfirmasi lapangan** (K-7): CCTV (Alamat IP, Arah Sorot), Kendaraan (Plat Nomor, Nomor Rangka), Jubah Liturgi (Warna, Bahan). Jenis Barang tetap **kosong** saat seed |
 
+**Keputusan 3.4 -- pemilik proyek, 24 September 2026** (hal yang dokumen tidak jawab, ditanyakan sebelum kode dan disetujui):
+
+| No | Pertanyaan | Keputusan |
+| -- | ---------- | --------- |
+| 3.4-A | Set Divisi Pengelola Paroki (SY) dan Stasi (AG): BR-62 hanya menyebut "set lengkap sama", daftarnya belum ditetapkan (PRD-12 butir 5) | Seed **Liturgi dan Admin** di ketiga tenant; Admin menambah sisanya lewat layar. **Usulan yang perlu konfirmasi lapangan** (K-7). Kapel JP memang hanya dua divisi (BR-62); layar tidak membatasi jumlahnya, hanya memberi keterangan |
+| 3.4-B | Daftar awal Jenis Pekerjaan Pemeliharaan tidak ada di dokumen mana pun (PRD-12 butir 7) | Seed usulan: **Servis Rutin, Perbaikan, Penggantian Suku Cadang, Pembersihan, Kalibrasi, Lainnya**, di ketiga tenant, ditandai perlu konfirmasi lapangan. Tabel dan seed saja, tanpa layar (K-3) |
+| 3.4-C | Entri Peminjam "Internal -- Tenant [Kode]" (BR-155): telepon dan alamat wajib (BR-148) padahal itu tenant sendiri | Seed satu entri untuk **tiap tenant lain** di setiap tenant (SY memuat JP dan AG, dan seterusnya): nama "Internal -- Tenant [Kode]", instansi/paroki asal = nama tenant, telepon dan alamat diisi "-". Admin dapat mengubahnya. Usulan yang perlu konfirmasi lapangan |
+| 3.4-D | Nama kembar pada ketiga master | **Ditolak**, bukan peringatan: sama setelah huruf kecil dan semua spasi dibuang, dalam satu tenant. Berlaku untuk Divisi, Alasan Pemindahan, dan nama Peminjam (usulan, bukan dari dokumen; polanya mengikuti 3.3b-B) |
+| 3.4-E | Hak mengelola | Divisi dan Alasan Pemindahan: Admin saja (`master.other.manage`). Peminjam: Admin mengelola (`master.other.manage`), Inventaris dan Sarpras melihat (`master.borrower.view`), sesuai matriks UI Blueprint. Tanpa permission baru; matriks tetap 57 / 180. Alasan Pemindahan di-seed 10 isi dari PRD-05 di ketiga tenant |
+
 **Current next action Fase 3:** `3.4 Divisi, Alasan Pemindahan, Peminjam, Jenis Pekerjaan`.
 
 ---
