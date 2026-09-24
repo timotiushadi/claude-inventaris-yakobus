@@ -445,6 +445,36 @@ Inventaris), Sie Sarpras (action-first disaring wewenang). Menutup C7 dan C8.
 - desktop/mobile shell stabil
 - test backend/frontend hijau
 
+> **Sign-off checkpoint 2.14 -- 24 September 2026.** Keenam butir di atas dikutip ke bukti
+> sungguhan, bukan klaim tanpa rujukan:
+>
+> - **Seluruh Group A+B berfungsi** -- `tests/Feature/Integration/GroupABIntegrationTest.php`
+>   (checkpoint 2.13) menempuh alur penuh login -> SCR-A02 -> dashboard -> Tugas Saya ->
+>   tenant switch dalam satu test, bukan komponen lepas-lepas.
+> - **Tenant isolation tervalidasi** -- `TenantScopeTest` (query tidak pernah menyeberang tenant,
+>   checkpoint 2.3) + `GroupABIntegrationTest::test_inventaris_end_to_end_...` (dashboard dan
+>   Tugas Saya SY vs JP terbukti beda datanya dalam satu sesi login yang sama, bukan dua test
+>   terpisah).
+> - **Direct unauthorized URL menghasilkan 403** -- `AbilityPerRequestTest` (checkpoint 2.4),
+>   `TasksControllerTest::test_roles_without_task_view_are_forbidden_direct_url_access`
+>   (checkpoint 2.12), dan `GroupABIntegrationTest::test_bendahara_end_to_end_never_reaches_tugas_saya`
+>   (bendahara ditolak 403 di `/tasks` walau sudah login dan pilih tenant sungguhan).
+> - **Role/menu behavior sesuai matrix** -- `PermissionMatrixSeedTest` (57 permission / 180
+>   pemetaan sesuai PRD-10, checkpoint 2.4) + `MenuBuilderTest` (checkpoint 2.9) +
+>   `GroupABIntegrationTest` yang memakai `RolePermissionSeeder` SUNGGUHAN, bukan role sintetis --
+>   pertama kalinya matriks produksi diuji ujung ke ujung lewat HTTP.
+> - **Desktop/mobile shell stabil** -- `desktop-sidebar.test.tsx` + `mobile-bottom-nav.test.tsx`
+>   (checkpoint 2.13, smoke test pertama untuk App Shell 2.9): kedua sisi tidak jatuh untuk menu
+>   penuh maupun menu tersaring habis, slot keempat mobile (AC-09) terbukti kosong dengan aman.
+> - **Test backend/frontend hijau** -- dijalankan ulang di `main` gabungan (bukan cuma branch
+>   sebelum merge): `vendor/bin/pint`, `vendor/bin/phpstan analyse` (0 error), `php artisan test`
+>   (148 lolos, 2 skip berdokumen sejak checkpoint 2.2), `npm run test` (vitest, 10 lolos),
+>   `npm run build`, `npm run check` -- seluruhnya hijau. `php artisan migrate:fresh --seed`
+>   terhadap MySQL sungguhan TIDAK terverifikasi ulang di sini (server MySQL tidak tersedia di
+>   container agent saat checkpoint 2.13/2.14 dikerjakan) -- tidak ada migrasi baru sejak 2.12,
+>   risikonya rendah, tapi tetap dicatat sebagai utang periksa di mesin Windows sebelum Fase 3
+>   menyentuh schema baru.
+
 ---
 
 # 8. Fase 3 — Master Data Foundation
@@ -1351,15 +1381,15 @@ Pengembangan Group A+B dipecah menjadi:
 | 2.10 Dashboard Provider              | `[x]`  | Selesai 23 September 2026 -- commit `0889149`. Interface 19 method (FR-18 + 7 blok tambahan), `FixtureDashboardProvider` dari `database/fixtures/dashboard/{SY,JP,AG}.php` (angka beda sengaja per tenant), resolver fail closed baca `DASHBOARD_DATA_SOURCE`. `TaskProvider` ditunda ke 2.12 (keputusan user) |
 | 2.11 Dashboard UI                    | `[x]`  | Selesai 24 September 2026. SCR-B01, komposisi 7/7 role lewat `DashboardComposer`: antrian gabungan (Inventaris/Admin), antrian tunggal cap 3 tanpa link (Romo), antrian PO fisik terfilter (Sarpras), blok nilai (Bendahara), notifikasi (Sekretariat), single_row (Auditor). Level 2/3 tiap blok = grup `Inertia::defer()` sendiri-sendiri (ST-P1: blok cepat tidak menunggu lambat). Link detail graceful-degrade lewat `Route::has()` (N-06) |
 | 2.12 Tugas Saya                      | `[x]`  | Selesai 24 September 2026 -- commit `914b871`, `6db73d9`. SCR-B02: `TaskProvider`/`FixtureTaskProvider` 5 method, fixture `database/fixtures/tasks/{SY,JP,AG}.php`, resolver fail closed `TASK_DATA_SOURCE` (pola ADR-0004). `TaskComposer` menyaring kategori per peran lewat `ROLE_CATEGORIES` statis (bukan kapabilitas per item -- keputusan user), daftar penuh tanpa potong 3 (beda dari Dashboard). Rute `tasks.index` digerbangi `can:task.view`, 403 sungguhan bagi role tanpa kapabilitas (AC-09/N-01). `MenuBuilder`/`MobileBottomNav` tanpa perubahan kode |
-| 2.13 Group A+B Integration Test      | `[ ]`  |                                                                                                                                                       |
-| 2.14 Phase Gate                      | `[ ]`  |                                                                                                                                                       |
+| 2.13 Group A+B Integration Test      | `[x]`  | Selesai 24 September 2026 -- commit `de71f44` (PR #67). Audit §7 2.11: sembilan dari sepuluh butir sudah tertutup test isolasi checkpoint masing-masing (auth, tenant selection/switch/isolation, one-role-per-tenant, RBAC, unauthorized menu omission, dashboard+task provider) -- tidak diduplikasi. Dua kesenjangan sungguhan ditutup: `GroupABIntegrationTest` (alur HTTP nyata login -> SCR-A02 -> dashboard -> Tugas Saya -> tenant switch, memakai matriks SEEDED sungguhan bukan role sintetis `BuildsTenantRoles`), dan smoke test frontend pertama untuk App Shell (`desktop-sidebar.test.tsx`, `mobile-bottom-nav.test.tsx`) |
+| 2.14 Phase Gate                      | `[x]`  | Selesai 24 September 2026 (issue #68). Audit sign-off enam butir Gate Fase 2 -- rincian kutipan bukti di bawah tabel §7 "Gate Fase 2". Rantai pemeriksaan penuh dijalankan ulang di `main` gabungan: `pint`, `phpstan` (0 error), `php artisan test` (148 lolos / 2 skip berdokumen sejak 2.2), `npm run test` (10 lolos), `npm run build`, `npm run check` -- seluruhnya hijau. **Fase 2 (Group A+B) resmi ditutup.** |
 
 > **Catatan penomoran.** §7 memakai penomoran isi (2.1 = Infrastructure Schema, 2.2 = Authentication, dst.),
 > sedangkan tabel di atas memakai penomoran checkpoint kerja (2.1 = Framework Scaffold, 2.2 = Infrastructure
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** `2.13 Group A+B Integration Test`.
+**Current next action:** Fase 2 (Group A+B) selesai. Fase 3 -- Master Data Foundation belum dipecah checkpoint kerja (§20) -- rencanakan bersama pemilik proyek sebelum mulai (CLAUDE.md: jangan mengerjakan modul di luar fase berjalan).
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1477,7 +1507,11 @@ Checkpoint 2.11 ditutup 24 September 2026 -- SCR-B01 lewat `DashboardComposer` (
 
 Checkpoint 2.12 ditutup 24 September 2026 -- SCR-B02 Tugas Saya lewat `TaskComposer` (bukan controller gemuk, mengikuti pola `DashboardComposer` 2.11): `TaskProvider`/`FixtureTaskProvider` 5 method, fixture `database/fixtures/tasks/{SY,JP,AG}.php`, resolver fail closed `TASK_DATA_SOURCE`. Kategori per peran (`ROLE_CATEGORIES`) statis di kode, bukan kapabilitas per item (modul terkait belum ada) -- keputusan user checkpoint ini. Berbeda dari Dashboard: daftar item di sini penuh, tidak dipotong 3, karena Tugas Saya sendiri adalah layar daftar lengkap. Rute `tasks.index` digerbangi `can:task.view` sehingga Bendahara/Sekretariat/Romo benar-benar ditolak 403 (AC-09/N-01), bukan cuma hilang dari menu -- dan `MenuBuilder`/`MobileBottomNav` sudah benar sejak sebelumnya, tanpa perubahan kode.
 
-Berikutnya: checkpoint 2.13 Group A+B Integration Test.
+Checkpoint 2.13 ditutup 24 September 2026 -- bukan modul baru, audit test lintas komponen Group A+B (checkpoint 2.1-2.12). Sembilan dari sepuluh butir §7 2.11 sudah tertutup test isolasi tiap checkpoint (role sintetis `BuildsTenantRoles`); dua kesenjangan sungguhan ditutup di sini: `tests/Feature/Integration/GroupABIntegrationTest.php` menempuh satu alur HTTP nyata (login sungguhan, bukan `actingAs()`) memakai matriks kewenangan yang benar-benar di-seed (`RolePermissionSeeder`) -- login -> SCR-A02 -> dashboard -> Tugas Saya -> tenant switch ke tenant lain -> isolasi data terbukti beda, dan bendahara yang tidak pegang `task.view` terbukti hilang dari menu SEKALIGUS ditolak 403 langsung di url, bukan cuma salah satu. Kesenjangan kedua: `desktop-sidebar.test.tsx`/`mobile-bottom-nav.test.tsx` -- App Shell (2.9) belum punya satu test frontend pun sampai titik ini.
+
+Checkpoint 2.14 ditutup 24 September 2026 -- Gate Fase 2, audit sign-off (bukan kode baru). Keenam butir §7 "Gate Fase 2" dikutip ke test/commit sungguhan (lihat blok kutipan di bawah tabel §7), dan rantai pemeriksaan penuh (`pint`/`phpstan`/`php artisan test`/`npm run test`/`npm run build`/`npm run check`) dijalankan ulang di `main` gabungan -- seluruhnya hijau. **Fase 2 (Group A+B) resmi selesai.**
+
+Berikutnya: Fase 3 -- Master Data Foundation. Checkpoint kerja §20 untuk Fase 3 belum dipecah -- perlu direncanakan bersama pemilik proyek dulu (CLAUDE.md §Cara Kerja langkah 1), bukan dimulai langsung dari sini.
 
 Checkpoint 2.7 ditutup 23 September 2026 — SCR-A03 dari Figma frame 36:48, panel
 switch tenant lewat AlertDialog dengan teks peringatan N-02, memakai ulang endpoint
@@ -1556,7 +1590,15 @@ Dashboard UI (2.11)                  ✓  24 September 2026
 Tugas Saya (2.12)                    ✓  24 September 2026
   SCR-B02 · TaskComposer role→kategori statis · can:task.view (AC-09/N-01)
           ↓
-Group A+B ← CURRENT
+Group A+B Integration Test (2.13)    ✓  24 September 2026
+  GroupABIntegrationTest (login sungguhan + matriks seeded) · smoke test App Shell
+          ↓
+Phase Gate (2.14)                    ✓  24 September 2026
+  6/6 butir Gate Fase 2 terkutip ke bukti · rantai pemeriksaan hijau di main
+          ↓
+=== FASE 2 SELESAI ===
+          ↓
+Fase 3 — Master Data Foundation ← BERIKUTNYA (checkpoint kerja belum dipecah)
 ```
 
 Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.
