@@ -4,6 +4,8 @@ use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
+use App\Http\Controllers\MasterData\CustomFieldController;
+use App\Http\Controllers\MasterData\ItemController;
 use App\Http\Controllers\MasterData\StatusController;
 use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\UnitController;
@@ -60,7 +62,21 @@ Route::middleware(['auth'])->group(function () {
             Route::post('categories/{category}/subcategories', [CategoryController::class, 'storeSubcategory'])->name('categories.subcategories.store');
             Route::put('subcategories/{subcategory}', [CategoryController::class, 'updateSubcategory'])->name('subcategories.update');
             Route::delete('categories', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+            // SCR-L05 Custom Field per Kategori (3.3b) -- Admin saja.
+            Route::get('categories/{category}/custom-fields', [CustomFieldController::class, 'index'])->name('categories.custom-fields.index');
+            Route::post('categories/{category}/custom-fields', [CustomFieldController::class, 'store'])->name('categories.custom-fields.store');
+            Route::put('custom-fields/{customField}', [CustomFieldController::class, 'update'])->name('custom-fields.update');
+            Route::delete('custom-fields', [CustomFieldController::class, 'destroy'])->name('custom-fields.destroy');
         });
+
+        // SCR-L04 Jenis Barang (3.3b) -- tambah dan ganti nama: Admin dan
+        // Inventaris (master.item-type.create); nonaktif dan hapus: Admin.
+        Route::middleware('can:master.item-type.create')->group(function () {
+            Route::post('subcategories/{subcategory}/items', [ItemController::class, 'store'])->name('subcategories.items.store');
+            Route::put('items/{item}', [ItemController::class, 'update'])->name('items.update');
+        });
+        Route::delete('items', [ItemController::class, 'destroy'])->name('items.destroy')->middleware('can:master.other.manage');
 
         // SCR-L12 Referensi Kelompok Pajak (3.3a) -- lihat:
         // master.reference.view, penanda review: Admin.

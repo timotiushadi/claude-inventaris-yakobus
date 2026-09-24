@@ -1,11 +1,13 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Pencil, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import CategoryController from '@/actions/App/Http/Controllers/MasterData/CategoryController';
+import CustomFieldController from '@/actions/App/Http/Controllers/MasterData/CustomFieldController';
 import { WarningBanner } from '@/components/dashboard/warning-banner';
 import type {
     CategoryRow,
+    ItemRow,
     ParentCategory,
     TaxGroupOption,
     Unit,
@@ -14,6 +16,7 @@ import {
     ParentCategoryDialog,
     SubcategoryDialog,
 } from '@/components/master-data/category-dialogs';
+import { ItemDialog } from '@/components/master-data/item-dialog';
 import { ScopeNotice } from '@/components/master-data/scope-notice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,12 +36,20 @@ type Props = {
     units: Unit[];
     taxGroups: TaxGroupOption[];
     canManage: boolean;
+    /** Admin dan Inventaris: tambah dan ganti nama Jenis Barang (3.3b-A). */
+    canEditItems: boolean;
     usingFixtureData: boolean;
 };
 
 type Editing =
     | { kind: 'parent'; category: ParentCategory | null }
-    | { kind: 'sub'; parent: ParentCategory; subcategory: CategoryRow | null };
+    | { kind: 'sub'; parent: ParentCategory; subcategory: CategoryRow | null }
+    | {
+          kind: 'item';
+          parent: ParentCategory;
+          subcategory: CategoryRow;
+          item: ItemRow | null;
+      };
 
 const COLUMNS = [
     'name',
@@ -72,6 +83,7 @@ export default function Categories({
     units,
     taxGroups,
     canManage,
+    canEditItems,
     usingFixtureData,
 }: Props) {
     const t = useTranslation();
@@ -86,24 +98,41 @@ export default function Categories({
             categories
                 .map((parent) => {
                     if (needle === '') {
-                        return { parent, children: parent.children };
+                        return {
+                            parent,
+                            children: parent.children.map((child) => ({
+                                child,
+                                items: child.items ?? [],
+                            })),
+                        };
                     }
 
                     const parentMatches = matches(
                         `${parent.code} ${parent.name}`,
                         needle,
                     );
-                    const children = parentMatches
-                        ? parent.children
-                        : parent.children.filter((child) =>
-                              matches(child.name, needle),
-                          );
+                    const children = parent.children
+                        .map((child) => {
+                            const all = child.items ?? [];
+                            const childMatches =
+                                parentMatches || matches(child.name, needle);
+                            const items = childMatches
+                                ? all
+                                : all.filter((item) =>
+                                      matches(item.name, needle),
+                                  );
+
+                            return childMatches || items.length > 0
+                                ? { child, items }
+                                : null;
+                        })
+                        .filter((entry) => entry !== null);
 
                     return parentMatches || children.length > 0
                         ? { parent, children }
                         : null;
                 })
-                .filter((item) => item !== null),
+                .filter((entry) => entry !== null),
         [categories, needle],
     );
 
@@ -159,9 +188,14 @@ export default function Categories({
         row.usage,
     ];
 
-    const nameCell = (label: string, row: CategoryRow, onEdit: () => void) => (
+    const nameCell = (
+        label: string,
+        row: { is_active: boolean },
+        onEdit: () => void,
+        editable: boolean = canManage,
+    ) => (
         <span className="inline-flex items-center gap-1.5">
-            {canManage ? (
+            {editable ? (
                 <button
                     type="button"
                     onClick={onEdit}
@@ -184,6 +218,64 @@ export default function Categories({
             )}
         </span>
     );
+
+    /** Tombol buka/tutup; ruang kosong bila tidak ada anak. */
+    const chevron = (
+        hasChildren: boolean,
+        isOpen: boolean,
+        id: string,
+        name: string,
+    ) =>
+        hasChildren ? (
+            <button
+                type="button"
+                onClick={() => toggle(id)}
+                aria-expanded={isOpen}
+                aria-label={t('master_data.categories.expand', { name })}
+                className="hover:bg-ink/[0.07] inline-flex size-5 shrink-0 items-center justify-center"
+            >
+                {isOpen ? (
+                    <ChevronDown className="size-4" />
+                ) : (
+                    <ChevronRight className="size-4" />
+                )}
+            </button>
+        ) : (
+            <span className="size-5 shrink-0" />
+        );
+
+    /**
+     * Jenis Barang tidak menyimpan nilai sendiri: yang tampil nilai
+     * Sub-kategori (atau Induknya), selalu samar. Penanda review pajak
+     * hanya milik kategori.
+     */
+    const itemCells = (sub: CategoryRow, item: ItemRow) => {
+        const [unit, photo, life, taxGroup, , maintenance] = cells({
+            ...sub,
+            inherited: {
+                master_unit_id: true,
+                requires_photo: true,
+                default_useful_life_years: true,
+                default_tax_group: true,
+                needs_maintenance_schedule: true,
+            },
+        });
+
+        return [unit, photo, life, taxGroup, '-', maintenance, item.usage];
+    };
+
+    const customFieldsLink = (id: string, name: string) =>
+        canManage && (
+            <Link
+                href={CustomFieldController.index(id)}
+                aria-label={t('master_data.categories.custom_fields_label', {
+                    name,
+                })}
+                className="hover:bg-ink/[0.07] -mx-1 px-1 text-xs font-normal"
+            >
+                {t('master_data.categories.custom_fields')}
+            </Link>
+        );
 
     return (
         <>
@@ -256,31 +348,13 @@ export default function Categories({
                                         key={parent.id}
                                         className="border-divider font-bold"
                                     >
-                                        <TableCell className="min-w-56 px-3 py-2.5 whitespace-normal">
+                                        <TableCell className="min-w-60 px-3 py-2.5 whitespace-normal">
                                             <span className="flex items-start gap-2">
-                                                {parent.children.length > 0 ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            toggle(parent.id)
-                                                        }
-                                                        aria-expanded={open}
-                                                        aria-label={t(
-                                                            'master_data.categories.expand',
-                                                            {
-                                                                name: parent.name,
-                                                            },
-                                                        )}
-                                                        className="hover:bg-ink/[0.07] inline-flex size-5 shrink-0 items-center justify-center"
-                                                    >
-                                                        {open ? (
-                                                            <ChevronDown className="size-4" />
-                                                        ) : (
-                                                            <ChevronRight className="size-4" />
-                                                        )}
-                                                    </button>
-                                                ) : (
-                                                    <span className="size-5 shrink-0" />
+                                                {chevron(
+                                                    parent.children.length > 0,
+                                                    open,
+                                                    parent.id,
+                                                    parent.name,
                                                 )}
                                                 <span className="flex flex-col items-start gap-1">
                                                     {nameCell(
@@ -294,29 +368,35 @@ export default function Categories({
                                                             }),
                                                     )}
                                                     {canManage && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setEditing({
-                                                                    kind: 'sub',
-                                                                    parent,
-                                                                    subcategory:
-                                                                        null,
-                                                                })
-                                                            }
-                                                            aria-label={t(
-                                                                'master_data.categories.add_sub_label',
-                                                                {
-                                                                    name: parent.name,
-                                                                },
+                                                        <span className="flex flex-wrap items-center gap-3">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setEditing({
+                                                                        kind: 'sub',
+                                                                        parent,
+                                                                        subcategory:
+                                                                            null,
+                                                                    })
+                                                                }
+                                                                aria-label={t(
+                                                                    'master_data.categories.add_sub_label',
+                                                                    {
+                                                                        name: parent.name,
+                                                                    },
+                                                                )}
+                                                                className="hover:bg-ink/[0.07] -mx-1 inline-flex items-center gap-1 px-1 text-xs font-normal"
+                                                            >
+                                                                <Plus className="size-3.5" />
+                                                                {t(
+                                                                    'master_data.categories.add_sub',
+                                                                )}
+                                                            </button>
+                                                            {customFieldsLink(
+                                                                parent.id,
+                                                                parent.name,
                                                             )}
-                                                            className="hover:bg-ink/[0.07] -mx-1 inline-flex items-center gap-1 px-1 text-xs font-normal"
-                                                        >
-                                                            <Plus className="size-3.5" />
-                                                            {t(
-                                                                'master_data.categories.add_sub',
-                                                            )}
-                                                        </button>
+                                                        </span>
                                                     )}
                                                 </span>
                                             </span>
@@ -330,33 +410,149 @@ export default function Categories({
                                             </TableCell>
                                         ))}
                                     </TableRow>,
-                                    ...(open ? children : []).map((child) => (
-                                        <TableRow
-                                            key={child.id}
-                                            className="border-divider"
-                                        >
-                                            <TableCell className="min-w-56 py-2.5 pr-3 pl-10 whitespace-normal">
-                                                {nameCell(
-                                                    child.name,
-                                                    child,
-                                                    () =>
-                                                        setEditing({
-                                                            kind: 'sub',
-                                                            parent,
-                                                            subcategory: child,
-                                                        }),
-                                                )}
-                                            </TableCell>
-                                            {cells(child).map((cell, index) => (
-                                                <TableCell
-                                                    key={COLUMNS[index + 1]}
-                                                    className="px-3 py-2.5 whitespace-nowrap"
+                                    ...(open ? children : []).flatMap(
+                                        ({ child, items }) => {
+                                            const subOpen =
+                                                needle !== '' ||
+                                                expanded.has(child.id);
+
+                                            return [
+                                                <TableRow
+                                                    key={child.id}
+                                                    className="border-divider"
                                                 >
-                                                    {cell}
-                                                </TableCell>
-                                            ))}
-                                        </TableRow>
-                                    )),
+                                                    <TableCell className="min-w-60 py-2.5 pr-3 pl-8 whitespace-normal">
+                                                        <span className="flex items-start gap-2">
+                                                            {chevron(
+                                                                (
+                                                                    child.items ??
+                                                                    []
+                                                                ).length > 0,
+                                                                subOpen,
+                                                                child.id,
+                                                                child.name,
+                                                            )}
+                                                            <span className="flex flex-col items-start gap-1">
+                                                                {nameCell(
+                                                                    child.name,
+                                                                    child,
+                                                                    () =>
+                                                                        setEditing(
+                                                                            {
+                                                                                kind: 'sub',
+                                                                                parent,
+                                                                                subcategory:
+                                                                                    child,
+                                                                            },
+                                                                        ),
+                                                                )}
+                                                                {(canEditItems ||
+                                                                    canManage) && (
+                                                                    <span className="flex flex-wrap items-center gap-3">
+                                                                        {canEditItems &&
+                                                                            child.is_active && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    onClick={() =>
+                                                                                        setEditing(
+                                                                                            {
+                                                                                                kind: 'item',
+                                                                                                parent,
+                                                                                                subcategory:
+                                                                                                    child,
+                                                                                                item: null,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                    aria-label={t(
+                                                                                        'master_data.categories.add_item_label',
+                                                                                        {
+                                                                                            name: child.name,
+                                                                                        },
+                                                                                    )}
+                                                                                    className="hover:bg-ink/[0.07] -mx-1 inline-flex items-center gap-1 px-1 text-xs font-bold"
+                                                                                >
+                                                                                    <Plus className="size-3.5" />
+                                                                                    {t(
+                                                                                        'master_data.categories.add_item',
+                                                                                    )}
+                                                                                </button>
+                                                                            )}
+                                                                        {customFieldsLink(
+                                                                            child.id,
+                                                                            child.name,
+                                                                        )}
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                        </span>
+                                                    </TableCell>
+                                                    {cells(child).map(
+                                                        (cell, index) => (
+                                                            <TableCell
+                                                                key={
+                                                                    COLUMNS[
+                                                                        index +
+                                                                            1
+                                                                    ]
+                                                                }
+                                                                className="px-3 py-2.5 whitespace-nowrap"
+                                                            >
+                                                                {cell}
+                                                            </TableCell>
+                                                        ),
+                                                    )}
+                                                </TableRow>,
+                                                ...(subOpen ? items : []).map(
+                                                    (item) => (
+                                                        <TableRow
+                                                            key={item.id}
+                                                            className="border-divider"
+                                                        >
+                                                            <TableCell className="min-w-60 py-2.5 pr-3 pl-16 whitespace-normal">
+                                                                {nameCell(
+                                                                    item.name,
+                                                                    item,
+                                                                    () =>
+                                                                        setEditing(
+                                                                            {
+                                                                                kind: 'item',
+                                                                                parent,
+                                                                                subcategory:
+                                                                                    child,
+                                                                                item,
+                                                                            },
+                                                                        ),
+                                                                    canEditItems,
+                                                                )}
+                                                            </TableCell>
+                                                            {itemCells(
+                                                                child,
+                                                                item,
+                                                            ).map(
+                                                                (
+                                                                    cell,
+                                                                    index,
+                                                                ) => (
+                                                                    <TableCell
+                                                                        key={
+                                                                            COLUMNS[
+                                                                                index +
+                                                                                    1
+                                                                            ]
+                                                                        }
+                                                                        className="px-3 py-2.5 whitespace-nowrap"
+                                                                    >
+                                                                        {cell}
+                                                                    </TableCell>
+                                                                ),
+                                                            )}
+                                                        </TableRow>
+                                                    ),
+                                                ),
+                                            ];
+                                        },
+                                    ),
                                 ];
                             })}
                             {visible.length === 0 && (
@@ -388,6 +584,18 @@ export default function Categories({
                     category={editing.category}
                     units={units}
                     taxGroups={taxGroups}
+                />
+            )}
+
+            {canEditItems && editing?.kind === 'item' && (
+                <ItemDialog
+                    key={editing.item?.id ?? `new-${editing.subcategory.id}`}
+                    open
+                    onOpenChange={(open) => !open && setEditing(null)}
+                    parent={editing.parent}
+                    subcategory={editing.subcategory}
+                    item={editing.item}
+                    canManage={canManage}
                 />
             )}
 
