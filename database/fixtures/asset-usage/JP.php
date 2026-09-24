@@ -26,4 +26,17 @@ return [
         '010/Kursi' => 22, '010/Meja' => 6, '030/Audio & Sound System' => 4, '030/Pendingin & Sirkulasi' => 3,
         '070/Perlengkapan Altar & Ibadat' => 14, '070/Jubah & Kain Liturgi' => 2, '100/Alat Kesehatan' => 1,
     ],
+
+    // Checkpoint 3.3b -- SCR-L04 Jenis Barang. Kunci = "{kode induk}/{nama
+    // Sub-kategori}/{nama}". Jenis Barang di-seed kosong (K-7); baris ini
+    // hanya angka contoh untuk Jenis Barang yang dibuat pengguna.
+    'master_items' => [
+        '070/Perlengkapan Altar & Ibadat/Monstrans' => 1, '070/Perlengkapan Altar & Ibadat/Piala Misa' => 4, '030/Audio & Sound System/Speaker Aktif' => 5, '010/Kursi/Kursi Lipat' => 34,
+    ],
+
+    // Checkpoint 3.3b -- SCR-L05 Custom Field. Kunci = "{kunci kategori}/{nama
+    // field}"; kunci kategori = kode (Induk) atau "{kode induk}/{nama Sub}".
+    'category_custom_fields' => [
+        '040/CCTV & Jaringan/Alamat IP' => 4, '070/Jubah & Kain Liturgi/Warna' => 3,
+    ],
 ];

@@ -1,23 +1,12 @@
-import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import CategoryController from '@/actions/App/Http/Controllers/MasterData/CategoryController';
 import InputError from '@/components/input-error';
 import { BooleanField } from '@/components/master-data/boolean-field';
 import type { ChoiceOption } from '@/components/master-data/choice-field';
 import { ChoiceField, INHERIT } from '@/components/master-data/choice-field';
+import { DiscardRowButton } from '@/components/master-data/discard-row-button';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
 import { ScopeNotice } from '@/components/master-data/scope-notice';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/translations';
@@ -29,6 +18,14 @@ export type InheritedValues = {
     default_useful_life_years: number | null;
     default_tax_group: string | null;
     needs_maintenance_schedule: boolean | null;
+};
+
+/** Jenis Barang di pohon (level 3, milik tenant aktif). */
+export type ItemRow = {
+    id: string;
+    name: string;
+    is_active: boolean;
+    usage: number;
 };
 
 export type CategoryRow = {
@@ -48,6 +45,8 @@ export type CategoryRow = {
     };
     inherited: Record<keyof InheritedValues, boolean>;
     usage: number;
+    /** Hanya Sub-kategori yang punya Jenis Barang. */
+    items?: ItemRow[];
 };
 
 export type ParentCategory = CategoryRow & {
@@ -85,66 +84,6 @@ function useTaxGroupOptions(taxGroups: TaxGroupOption[]): ChoiceOption[] {
             years: group.years,
         }),
     }));
-}
-
-/**
- * Tombol Hapus di kiri bawah form kategori, dengan konfirmasi. Server yang
- * menolak kategori yang masih dipakai atau masih punya Sub-kategori (BR-09)
- * dan melaporkannya lewat pesan.
- */
-function DiscardCategoryButton({
-    id,
-    name,
-    onDone,
-}: {
-    id: string;
-    name: string;
-    onDone: () => void;
-}) {
-    const t = useTranslation();
-    const [confirming, setConfirming] = useState(false);
-
-    const discard = () =>
-        router.delete(CategoryController.destroy().url, {
-            data: { ids: [id] },
-            preserveScroll: true,
-            onSuccess: onDone,
-        });
-
-    return (
-        <>
-            <Button
-                type="button"
-                variant="outline"
-                onClick={() => setConfirming(true)}
-            >
-                {t('master_data.categories.form.discard')}
-            </Button>
-            <AlertDialog open={confirming} onOpenChange={setConfirming}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            {t(
-                                'master_data.categories.form.discard_confirm_title',
-                                { name },
-                            )}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t('master_data.table.discard_confirm_body')}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>
-                            {t('master_data.table.cancel')}
-                        </AlertDialogCancel>
-                        <AlertDialogAction onClick={discard}>
-                            {t('master_data.table.discard')}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </>
-    );
 }
 
 /**
@@ -188,7 +127,8 @@ export function ParentCategoryDialog({
             }
             extraAction={
                 category && (
-                    <DiscardCategoryButton
+                    <DiscardRowButton
+                        url={CategoryController.destroy().url}
                         id={category.id}
                         name={category.name}
                         onDone={() => onOpenChange(false)}
@@ -443,7 +383,8 @@ export function SubcategoryDialog({
             }
             extraAction={
                 subcategory && (
-                    <DiscardCategoryButton
+                    <DiscardRowButton
+                        url={CategoryController.destroy().url}
                         id={subcategory.id}
                         name={subcategory.name}
                         onDone={() => onOpenChange(false)}

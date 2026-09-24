@@ -41,6 +41,16 @@ return [
     'uuid' => ':attribute tidak dikenal.',
 
     'custom' => [
+        'item_name' => [
+            'duplicate' => 'Sudah ada Jenis Barang dengan nama yang sama di Sub-kategori ini (huruf besar/kecil dan spasi diabaikan).',
+            'inactive_category' => 'Sub-kategori ini nonaktif, jadi belum dapat diberi Jenis Barang baru.',
+        ],
+        'custom_field' => [
+            'duplicate' => 'Sudah ada Custom Field dengan nama yang sama di kategori ini.',
+            'type_locked' => 'Tipe data tidak dapat diubah karena field ini sudah dipakai aset.',
+            'options_distinct' => 'Pilihan tidak boleh kembar (huruf besar/kecil diabaikan).',
+            'options_required' => 'Isi 2 sampai 20 pilihan, satu per baris.',
+        ],
         'category_code' => [
             'format' => 'Kode kategori harus tiga digit kelipatan sepuluh, 010 sampai 990.',
             'locked' => 'Kode kategori sudah dipakai pada nomor aset dan tidak dapat diubah.',
@@ -56,6 +66,11 @@ return [
         'ids' => 'Pilihan',
         'ids.*' => 'Pilihan',
         'is_active' => 'Status aktif',
+        'data_type' => 'Tipe data',
+        'is_required' => 'Penanda wajib',
+        'options' => 'Pilihan',
+        'options.*' => 'Pilihan',
+        'sort_order' => 'Urutan',
         'keyword' => 'Kata kunci',
         'master_unit_id' => 'Satuan Hitung',
         'mengunci_transaksi' => 'Penanda mengunci transaksi',

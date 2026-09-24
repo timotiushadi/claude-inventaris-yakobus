@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -34,6 +35,15 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // Binding model rute (SubstituteBindings) berjalan sebelum middleware
+        // yang ditambahkan lewat web(append:), padahal model bertenant --
+        // Jenis Barang sejak 3.3b -- hanya dapat di-resolve bila tenant aktif
+        // sudah terpasang. Kedua middleware itu didahulukan dari
+        // SubstituteBindings, tetap sesudah Authenticate; jadi Jenis Barang
+        // milik tenant lain menghasilkan 404, bukan galat konteks.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: EnsureAccountIsActive::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: ResolveTenantContext::class);
 
         // Alias, bukan bagian grup web: route yang sah tanpa tenant aktif
         // (pemilihan tenant, profil, halaman galat) tidak boleh ikut dipaksa.

@@ -1,3 +1,4 @@
+import type { Page } from '@inertiajs/core';
 import { Form } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,14 @@ type Props = {
     extraAction?: ReactNode;
     /** Lebar tambahan untuk form yang lebih panjang. */
     wide?: boolean;
+    /** Teks tombol simpan; bawaan "Simpan". */
+    submitLabel?: string;
+    /**
+     * Dipanggil begitu server menerima. Mengembalikan `false` menahan dialog
+     * tetap terbuka -- dipakai form Jenis Barang untuk menampilkan
+     * peringatan lunak sebelum "Tetap simpan".
+     */
+    onSaved?: (page: Page) => boolean | void;
     children: (state: {
         errors: Record<string, string>;
         processing: boolean;
@@ -31,7 +40,7 @@ type Props = {
  * Dialog tambah/ubah master sederhana (keputusan 3.2-F; Figma halaman 3
  * "Dialog · Tambah/Ubah ..."). Isian dirender pemanggil; dialog hanya
  * membungkus `Form` Inertia, tombol Batal/Simpan, dan menutup diri begitu
- * server menerima.
+ * server menerima (kecuali `onSaved` mengembalikan `false`).
  */
 export function MasterEditDialog({
     open,
@@ -40,6 +49,8 @@ export function MasterEditDialog({
     form,
     extraAction,
     wide = false,
+    submitLabel,
+    onSaved,
     children,
 }: Props) {
     const t = useTranslation();
@@ -59,7 +70,11 @@ export function MasterEditDialog({
                 <Form
                     {...form}
                     options={{ preserveScroll: true }}
-                    onSuccess={() => onOpenChange(false)}
+                    onSuccess={(page) => {
+                        if (onSaved?.(page) !== false) {
+                            onOpenChange(false);
+                        }
+                    }}
                     className="flex flex-col gap-4"
                 >
                     {({ errors, processing }) => (
@@ -77,7 +92,7 @@ export function MasterEditDialog({
                                     </Button>
                                 </DialogClose>
                                 <Button type="submit" disabled={processing}>
-                                    {t('master_data.form.save')}
+                                    {submitLabel ?? t('master_data.form.save')}
                                 </Button>
                             </DialogFooter>
                         </>

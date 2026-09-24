@@ -8,6 +8,7 @@ use App\Enums\TaxGroup;
 use App\Exceptions\CategoryStructureException;
 use App\Models\Concerns\IsMasterData;
 use App\Models\Concerns\RecordsSharedMasterWrites;
+use App\Models\Scopes\TenantScope;
 use Database\Factories\MasterCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -20,7 +21,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Master Kategori dua level pertama (FR-01, PRD-01), SCR-L01-L03,
- * checkpoint 3.3a. Jenis Barang (L3) dan Custom Field menyusul di 3.3b.
+ * checkpoint 3.3a. Jenis Barang (L3, {@see MasterItem}) dan Custom Field
+ * ({@see CategoryCustomField}) ditambahkan di 3.3b.
  *
  * - Kategori Induk (level 1): kode tiga digit kelipatan sepuluh (BR-03,
  *   BR-162, 3.3-A1), mengisi seluruh kolom yang diwariskan.
@@ -56,6 +58,8 @@ use Illuminate\Support\Collection;
  * @property-read MasterCategory|null $parent
  * @property-read Collection<int, MasterCategory> $children
  * @property-read MasterUnit|null $unit
+ * @property-read Collection<int, MasterItem> $items
+ * @property-read Collection<int, CategoryCustomField> $customFields
  */
 #[Fillable([
     'parent_id', 'code', 'name', 'master_unit_id', 'requires_photo', 'default_useful_life_years',
@@ -155,6 +159,26 @@ class MasterCategory extends Model implements MasterRecord
         return $this->belongsTo(MasterUnit::class, 'master_unit_id')->withTrashed();
     }
 
+    /**
+     * Jenis Barang di Sub-kategori ini -- hanya milik tenant aktif (BR-10).
+     *
+     * @return HasMany<MasterItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(MasterItem::class, 'master_category_id');
+    }
+
+    /**
+     * Custom Field yang didefinisikan tepat di kategori ini, urut tampil.
+     *
+     * @return HasMany<CategoryCustomField, $this>
+     */
+    public function customFields(): HasMany
+    {
+        return $this->hasMany(CategoryCustomField::class, 'master_category_id')->orderBy('sort_order')->orderBy('name');
+    }
+
     public function isParent(): bool
     {
         return $this->level === self::LEVEL_PARENT;
@@ -203,6 +227,42 @@ class MasterCategory extends Model implements MasterRecord
     }
 
     /**
+     * Custom Field yang berlaku di form aset kategori ini (FR-02, 3.3-C1):
+     * field Kategori Induk lebih dulu dalam urutannya, lalu field
+     * Sub-kategori. Field Sub-kategori yang namanya sama (huruf besar/kecil
+     * diabaikan) menggantikan definisi Induk di posisi yang sama. Field
+     * nonaktif tidak ikut -- tidak ditawarkan untuk data baru.
+     *
+     * @return Collection<int, array{field: CategoryCustomField, source: string}>
+     */
+    public function effectiveCustomFields(): Collection
+    {
+        $active = fn (MasterCategory $category): Collection => $category->customFields()->where('is_active', true)->get();
+
+        if ($this->isParent()) {
+            return $this->tagged($active($this), 'parent');
+        }
+
+        $merged = $this->parent === null
+            ? collect()
+            : $this->tagged($active($this->parent), 'parent');
+
+        foreach ($active($this) as $own) {
+            $position = $merged->search(
+                fn (array $entry): bool => mb_strtolower($entry['field']->name) === mb_strtolower($own->name),
+            );
+
+            if ($position === false) {
+                $merged->push(['field' => $own, 'source' => 'sub']);
+            } else {
+                $merged->put($position, ['field' => $own, 'source' => 'sub']);
+            }
+        }
+
+        return $merged->values();
+    }
+
+    /**
      * Aset hanya menempel pada Sub-kategori; Kategori Induk dipakai aset
      * bila salah satu anaknya dipakai.
      */
@@ -216,12 +276,32 @@ class MasterCategory extends Model implements MasterRecord
     }
 
     /**
-     * Kategori Induk yang masih punya Sub-kategori tidak dapat dibuang
-     * (BR-09). Pemakaian Sub-kategori oleh Jenis Barang dan Custom Field
-     * ditambahkan di checkpoint 3.3b.
+     * @param  Collection<int, CategoryCustomField>  $fields
+     * @param  string  $source  'parent' atau 'sub'
+     * @return Collection<int, array{field: CategoryCustomField, source: string}>
+     */
+    private function tagged(Collection $fields, string $source): Collection
+    {
+        return $fields->map(fn (CategoryCustomField $field): array => ['field' => $field, 'source' => $source])->values();
+    }
+
+    /**
+     * Tidak dapat dibuang selama masih dirujuk master lain (BR-09): Kategori
+     * Induk yang punya Sub-kategori, kategori yang punya Custom Field, dan
+     * Sub-kategori yang punya Jenis Barang di tenant mana pun -- Sub-kategori
+     * bersama seluruh tenant, jadi Jenis Barang tenant lain ikut dihitung.
      */
     protected function isUsedByOtherMasters(): bool
     {
-        return $this->isParent() && $this->children()->exists();
+        if ($this->isParent() && $this->children()->exists()) {
+            return true;
+        }
+
+        if ($this->customFields()->exists()) {
+            return true;
+        }
+
+        return ! $this->isParent()
+            && MasterItem::query()->withoutGlobalScope(TenantScope::class)->where('master_category_id', $this->id)->exists();
     }
 }

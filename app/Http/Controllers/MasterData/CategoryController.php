@@ -10,6 +10,7 @@ use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveParentCategoryRequest;
 use App\Http\Requests\MasterData\SaveSubcategoryRequest;
 use App\Models\MasterCategory;
+use App\Models\MasterItem;
 use App\Models\MasterUnit;
 use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
@@ -19,16 +20,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * SCR-L01 pohon Master Kategori (dua level pertama), SCR-L02 form Kategori
- * Induk, SCR-L03 form Sub-kategori -- FR-01, checkpoint 3.3a. Jenis Barang
- * menyusul di 3.3b.
+ * SCR-L01 pohon Master Kategori tiga level, SCR-L02 form Kategori Induk,
+ * SCR-L03 form Sub-kategori -- FR-01, checkpoint 3.3a; Jenis Barang (level
+ * 3, milik tenant aktif) ditambahkan di 3.3b dan ditulis lewat
+ * {@see ItemController}.
  *
- * Lihat: `master.category.view` (seluruh role, PRD-10); kelola:
- * `master.other.manage` (Admin saja, UI Blueprint §7). Pemegang
- * kapabilitas lihat saja menerima `canManage = false`.
+ * Lihat: `master.category.view` (seluruh role, PRD-10); kelola kategori:
+ * `master.other.manage` (Admin saja, UI Blueprint §7). Pemegang kapabilitas
+ * lihat saja menerima `canManage = false`. Menambah dan mengganti nama Jenis
+ * Barang mengikuti `master.item-type.create` (`canEditItems`, 3.3b-A).
  *
  * Jumlah aset = tenant aktif (UI Blueprint §0.1). Aset hanya menempel pada
- * Sub-kategori; angka Kategori Induk = jumlah anak-anaknya.
+ * Sub-kategori; angka Kategori Induk = jumlah anak-anaknya. Angka Jenis
+ * Barang dibaca dari bagian `master_items` fixture.
  */
 class CategoryController extends Controller
 {
@@ -41,6 +45,8 @@ class CategoryController extends Controller
     public function index(Request $request): Response
     {
         $counts = $this->usage->countsInActiveTenant('master_categories');
+        $itemCounts = $this->usage->countsInActiveTenant('master_items');
+        $items = MasterItem::query()->orderBy('name')->get()->groupBy('master_category_id');
 
         $parents = MasterCategory::query()
             ->whereNull('parent_id')
@@ -49,11 +55,21 @@ class CategoryController extends Controller
             ->get();
 
         return Inertia::render('master-data/categories', [
-            'categories' => $parents->map(function (MasterCategory $parent) use ($counts): array {
-                $children = $parent->children->map(fn (MasterCategory $child): array => [
-                    ...$this->row($child->setRelation('parent', $parent)),
-                    'usage' => $counts[$child->assetUsageKey()] ?? 0,
-                ]);
+            'categories' => $parents->map(function (MasterCategory $parent) use ($counts, $itemCounts, $items): array {
+                $children = $parent->children->map(function (MasterCategory $child) use ($parent, $counts, $itemCounts, $items): array {
+                    $child->setRelation('parent', $parent);
+
+                    return [
+                        ...$this->row($child),
+                        'usage' => $counts[$child->assetUsageKey()] ?? 0,
+                        'items' => ($items->get($child->id) ?? collect())->map(fn (MasterItem $item): array => [
+                            'id' => $item->id,
+                            'name' => $item->name,
+                            'is_active' => $item->is_active,
+                            'usage' => $itemCounts[$item->setRelation('category', $child)->assetUsageKey()] ?? 0,
+                        ])->values()->all(),
+                    ];
+                });
 
                 return [
                     ...$this->row($parent),
@@ -70,6 +86,7 @@ class CategoryController extends Controller
             ])->all(),
             'taxGroups' => TaxGroup::options(),
             'canManage' => Gate::forUser($request->user())->allows('master.other.manage'),
+            'canEditItems' => Gate::forUser($request->user())->allows('master.item-type.create'),
             'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
