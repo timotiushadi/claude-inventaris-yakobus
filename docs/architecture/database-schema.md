@@ -492,7 +492,7 @@ Tanpa `tenant_id`: akun tidak bertenant, dan perubahan identitas berlaku di selu
 
 > **Status 6 September 2026.** Lima dari delapan isu sudah diputuskan dan diratifikasi di
 > [ADR-0007](../adr/0007-konvensi-skema-mysql.md): **D-01, D-02, D-06, D-07, D-08**.
-> Tiga sisanya — **D-03, D-04, D-05** — sengaja ditunda sampai group masing-masing dikerjakan.
+> Dua sisanya — **D-03, D-04** — sengaja ditunda sampai group masing-masing dikerjakan. **D-05** diputuskan 24 September 2026 (lihat §9).
 > Analisis di bawah dipertahankan apa adanya sebagai jejak pertimbangan; keputusan final ada di ADR-0007.
 
 Delapan hal di bawah ini akan menggigit kalau diputuskan asal. Enam di antaranya lahir langsung dari perpindahan PostgreSQL → MySQL dan multi-DB → single-DB.
@@ -636,6 +636,7 @@ Dengan ini kewajiban pengujian isolasi ADR-0001 terpenuhi.
 | D-06 | `tenant_id` pada tabel counter | **Wajib.** Dicatat sebagai koreksi asumsi yang sudah tidak berlaku, bukan pilihan desain                                   |
 | D-07 | Perilaku FK ke master          | **RESTRICT** ke seluruh master; CASCADE hanya untuk tabel anak sejati; tidak pernah CASCADE dari `tenants` atau `users`    |
 | D-08 | Collation                      | **`utf8mb4_0900_ai_ci`** sebagai default; `utf8mb4_bin` untuk kolom token, hash, dan tanda tangan kriptografis             |
+| D-05 | Jejak penulisan master bersama | **Satu tabel `shared_master_audit_logs`** (ganti nama dari `central_write_logs`), berisi pelaku, tenant asal, waktu, dan tabel sasaran (BR-180). Riwayat isi tabel (BR-181, append-only) tetap kebutuhan terpisah dan bukan bagian tabel ini. Diputuskan pemilik proyek 24 September 2026 (K-8, `docs/ROADMAP.md` §20A), bukan lewat ADR-0007; tabel dibuat di checkpoint 3.1 |
 
 Migration Phase 2 **tidak lagi terhalang**. Ketujuh tabel di §6 boleh ditulis.
 
@@ -645,9 +646,8 @@ Migration Phase 2 **tidak lagi terhalang**. Ketujuh tabel di §6 boleh ditulis.
 | ---- | ------------------------------ | ------------------------------------------------- | ------------- |
 | D-03 | Unique baris penyusutan        | Generated column + unique index                   | Group K       |
 | D-04 | Buku Perpindahan Antar Tenant  | Pertahankan, ganti teks jadi FK, tulis ADR pendek | Group F       |
-| D-05 | Jejak penulisan master bersama | Ganti nama jadi `shared_master_audit_logs`        | Group L       |
 
-Ketiganya sudah dianalisis penuh di §7 — saat groupnya dikerjakan, tinggal diputuskan.
+Keduanya sudah dianalisis penuh di §7 — saat groupnya dikerjakan, tinggal diputuskan.
 
 ---
 
