@@ -83,4 +83,53 @@ class MenuBuilderTest extends TestCase
 
         $this->assertSame(route('dashboard', absolute: false), $menu[0]['href']);
     }
+
+    public function test_master_data_stays_hidden_while_no_master_screen_is_built(): void
+    {
+        // master-data.index sudah terdaftar sejak 3.1, tapi belum ada satu
+        // layar master pun -- grup berkatalog tidak boleh muncul kosong.
+        $tenant = Tenant::factory()->create();
+        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['dashboard.view', 'master.other.manage', 'master.category.view']));
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $menu = app(MenuBuilder::class)->build($user);
+
+        $this->assertNotContains('master_data', array_column($menu, 'key'));
+    }
+
+    public function test_master_data_carries_only_children_that_are_built_and_permitted(): void
+    {
+        Route::name('master-data.units.index')->get('/master-data/units', fn () => 'ok');
+        Route::name('master-data.statuses.index')->get('/master-data/statuses', fn () => 'ok');
+
+        $tenant = Tenant::factory()->create();
+        // Memegang kapabilitas Satuan Hitung, tidak memegang master.status.view.
+        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['dashboard.view', 'master.other.manage']));
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $menu = app(MenuBuilder::class)->build($user);
+        $group = collect($menu)->firstWhere('key', 'master_data');
+
+        $this->assertNotNull($group);
+        $this->assertSame(route('master-data.index', absolute: false), $group['href']);
+        $this->assertSame([[
+            'key' => 'units',
+            'href' => '/master-data/units',
+            'label_key' => 'master_data.entries.units',
+        ]], $group['children']);
+    }
+
+    public function test_master_data_stays_hidden_when_every_built_child_is_forbidden(): void
+    {
+        Route::name('master-data.units.index')->get('/master-data/units', fn () => 'ok');
+
+        $tenant = Tenant::factory()->create();
+        // Bendahara: tidak memegang master.other.manage (Blueprint §7, L06 Admin saja).
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.category.view', 'master.reference.view']));
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $menu = app(MenuBuilder::class)->build($user);
+
+        $this->assertNotContains('master_data', array_column($menu, 'key'));
+    }
 }

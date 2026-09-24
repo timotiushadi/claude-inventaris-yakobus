@@ -4,6 +4,7 @@ namespace App\Support\Menu;
 
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\MasterData\MasterDataCatalog;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -29,6 +30,14 @@ use Illuminate\Support\Facades\Route;
  *
  * Label diterjemahkan di sisi klien lewat `useTranslation()` (ADR-0010) --
  * kelas ini hanya mengirim `key` dan `href`.
+ *
+ * Anak menu (checkpoint 3.1, keputusan navigasi pemilik proyek): grup yang
+ * punya katalog anak -- sementara ini hanya Master Data -- ikut membawa
+ * `children`. Grup semacam itu muncul hanya bila minimal satu anak lolos
+ * kedua saringan di atas; kapabilitas grupnya sendiri tidak ada, karena
+ * turunan dari anak-anaknya. `href` grup menuju halaman pintu masuknya
+ * (dirender menu samping desktop saat tulisan grup diklik, dan satu-satunya
+ * tujuan di drawer ponsel yang sengaja tetap datar).
  */
 class MenuBuilder
 {
@@ -36,7 +45,10 @@ class MenuBuilder
      * Urutan dan isi persis mengikuti tiga belas grup UI Blueprint §3, plus
      * Dashboard dan Tugas Saya yang di sana berdiri di luar penomoran grup.
      *
-     * @var list<array{key: string, route: string, capability: string|null}>
+     * `catalog` menandai grup yang anak menunya datang dari katalog layar
+     * ({@see MasterDataCatalog}); grup itu tidak memakai `capability`.
+     *
+     * @var list<array{key: string, route: string, capability: string|null, catalog?: bool}>
      */
     private const GROUPS = [
         ['key' => 'dashboard', 'route' => 'dashboard', 'capability' => 'dashboard.view'],
@@ -50,22 +62,33 @@ class MenuBuilder
         ['key' => 'disposal', 'route' => 'disposals.index', 'capability' => 'disposal.view'],
         ['key' => 'depreciation', 'route' => 'depreciation.index', 'capability' => 'depreciation.view'],
         ['key' => 'report', 'route' => 'reports.index', 'capability' => 'report.export'],
-        ['key' => 'master_data', 'route' => 'master-data.index', 'capability' => 'master.category.view'],
+        ['key' => 'master_data', 'route' => 'master-data.index', 'capability' => null, 'catalog' => true],
         ['key' => 'user_access', 'route' => 'users.index', 'capability' => 'user-role.manage'],
     ];
 
     public function __construct(
         protected AbilityResolver $abilityResolver,
+        protected MasterDataCatalog $masterDataCatalog,
     ) {}
 
     /**
-     * @return list<array{key: string, href: string}>
+     * @return list<array{key: string, href: string, children?: list<array{key: string, href: string, label_key: string}>}>
      */
     public function build(User $user): array
     {
         $items = [];
 
         foreach (self::GROUPS as $group) {
+            if ($group['catalog'] ?? false) {
+                $item = $this->catalogGroup($user, $group['key'], $group['route']);
+
+                if ($item !== null) {
+                    $items[] = $item;
+                }
+
+                continue;
+            }
+
             if (! Route::has($group['route'])) {
                 continue;
             }
@@ -81,5 +104,29 @@ class MenuBuilder
         }
 
         return $items;
+    }
+
+    /**
+     * Grup berkatalog: tersembunyi bila tidak satu anak pun terlihat.
+     *
+     * @return array{key: string, href: string, children: list<array{key: string, href: string, label_key: string}>}|null
+     */
+    private function catalogGroup(User $user, string $key, string $route): ?array
+    {
+        $children = array_map(fn (array $entry): array => [
+            'key' => $entry['key'],
+            'href' => $entry['href'],
+            'label_key' => "master_data.entries.{$entry['key']}",
+        ], $this->masterDataCatalog->visibleFor($user));
+
+        if ($children === []) {
+            return null;
+        }
+
+        return [
+            'key' => $key,
+            'href' => Route::has($route) ? route($route, absolute: false) : $children[0]['href'],
+            'children' => $children,
+        ];
     }
 }

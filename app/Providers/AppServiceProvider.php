@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Contracts\Dashboard\DashboardDataProvider;
+use App\Contracts\MasterData\AssetUsageProvider;
 use App\Contracts\Task\TaskProvider;
+use App\Exceptions\AssetUsageDataSourceException;
 use App\Exceptions\DashboardDataSourceException;
 use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
+use App\Support\MasterData\FixtureAssetUsageProvider;
 use App\Support\PasswordPolicy;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
@@ -51,6 +54,32 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TaskProvider::class, function (Application $app) {
             return $this->resolveTaskDataProvider($app);
         });
+
+        // scoped, alasan sama -- FixtureAssetUsageProvider memoisasi berkas
+        // fixture per tenant (keputusan K-2 Fase 3).
+        $this->app->scoped(AssetUsageProvider::class, function (Application $app) {
+            return $this->resolveAssetUsageProvider($app);
+        });
+    }
+
+    /**
+     * Bentuk binding AssetUsageProvider dari ASSET_USAGE_DATA_SOURCE
+     * (keputusan K-2 Fase 3, pola ADR-0004) -- fail closed persis
+     * {@see self::resolveDashboardDataProvider()}.
+     */
+    protected function resolveAssetUsageProvider(Application $app): AssetUsageProvider
+    {
+        $source = config('master_data.asset_usage_data_source');
+
+        if ($source === null || $source === '') {
+            throw AssetUsageDataSourceException::forMissingValue();
+        }
+
+        return match ($source) {
+            'fixture' => $app->make(FixtureAssetUsageProvider::class),
+            'domain' => throw AssetUsageDataSourceException::forUnimplementedDomainProvider(),
+            default => throw AssetUsageDataSourceException::forUnknownValue($source),
+        };
     }
 
     /**

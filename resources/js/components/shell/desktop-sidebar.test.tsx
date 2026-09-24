@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { DesktopSidebar } from '@/components/shell/desktop-sidebar';
 import type { Shell } from '@/types/ui';
@@ -74,5 +74,70 @@ describe('DesktopSidebar', () => {
         const links = screen.getAllByRole('link');
         expect(links[0].className).not.toContain('bg-accent');
         expect(links[1].className).toContain('bg-accent');
+    });
+
+    describe('grup beranak (checkpoint 3.1)', () => {
+        const menu: Shell = {
+            menu: [
+                { key: 'dashboard', href: '/dashboard' },
+                {
+                    key: 'master_data',
+                    href: '/master-data',
+                    children: [
+                        {
+                            key: 'units',
+                            href: '/master-data/units',
+                            label_key: 'master_data.entries.units',
+                        },
+                        {
+                            key: 'statuses',
+                            href: '/master-data/statuses',
+                            label_key: 'master_data.entries.statuses',
+                        },
+                    ],
+                },
+            ],
+        };
+
+        it('tertutup di luar grup; tulisan grup menuju halaman pintu masuk, panah membuka anak menu', () => {
+            setPage('/dashboard', menu);
+
+            render(<DesktopSidebar />);
+
+            expect(screen.queryByText('master_data.entries.units')).toBeNull();
+            expect(
+                screen.getByText('shell.menu.master_data').closest('a'),
+            ).toHaveAttribute('href', '/master-data');
+
+            const toggle = screen.getByRole('button', {
+                name: 'shell.submenu_toggle',
+            });
+            expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+            fireEvent.click(toggle);
+
+            expect(toggle).toHaveAttribute('aria-expanded', 'true');
+            expect(
+                screen.getByText('master_data.entries.units').closest('a'),
+            ).toHaveAttribute('href', '/master-data/units');
+            expect(
+                screen.getByText('master_data.entries.statuses'),
+            ).toBeInTheDocument();
+        });
+
+        it('terbuka sendiri dan menyorot anak yang sedang dibuka', () => {
+            setPage('/master-data/units', menu);
+
+            render(<DesktopSidebar />);
+
+            const child = screen
+                .getByText('master_data.entries.units')
+                .closest('a');
+            expect(child?.className).toContain('bg-accent');
+            expect(
+                screen.getByText('master_data.entries.statuses').closest('a')
+                    ?.className,
+            ).not.toContain('bg-accent');
+        });
     });
 });

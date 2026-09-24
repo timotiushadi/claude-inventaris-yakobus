@@ -114,6 +114,46 @@ return [
             'more' => 'Lainnya',
         ],
         'menu_drawer_title' => 'Menu Lainnya',
+        'submenu_toggle' => 'Buka atau tutup :label',
+    ],
+
+    // Master Data -- pola dasar checkpoint 3.1: halaman pintu masuk, anak
+    // menu, panel penegas jangkauan, dan tabel master baku (pola Figma Grup L).
+    // Nama simpul dipakai bersama menu samping dan halaman pintu masuk.
+    'master_data' => [
+        'title' => 'Master Data',
+        'subtitle' => 'Pilih data induk yang ingin dikelola. Yang tampil hanya data induk yang boleh Anda lihat.',
+        'fixture_notice' => 'Jumlah pemakaian aset di layar ini masih berupa data contoh (fixture) — belum tersambung ke data aset sesungguhnya.',
+        'entries' => [
+            'categories' => 'Kategori & Custom Field',
+            'units' => 'Satuan Hitung',
+            'statuses' => 'Status Aset',
+            'transfer_reasons' => 'Alasan Pemindahan',
+            'partners' => 'Mitra',
+            'donors' => 'Donatur',
+            'borrowers' => 'Peminjam',
+            'tax_groups' => 'Kelompok Pajak',
+            'consumable_keywords' => 'Kata Kunci Barang Habis Pakai',
+            'divisions' => 'Divisi Pengelola',
+            'main_locations' => 'Lokasi Utama',
+        ],
+        'scope' => [
+            'shared' => 'Berlaku bagi seluruh tenant.',
+            'tenant' => 'Hanya tenant aktif.',
+            'mixed' => 'Kategori Induk dan Sub-kategori berlaku bagi seluruh tenant; Jenis Barang hanya tenant aktif.',
+        ],
+        'table' => [
+            'select_all' => 'Pilih semua baris',
+            'select_row' => 'Pilih :label',
+            'sort_by' => 'Urutkan menurut :column',
+            'selected' => ':count dipilih',
+            'discard' => 'Hapus',
+            'discard_confirm_title' => 'Hapus :count data?',
+            'discard_confirm_body' => 'Data yang dihapus hilang dari daftar, tetapi catatan lama yang memakainya tetap terbaca. Data yang masih dipakai tidak ikut dihapus — nonaktifkan saja bila tidak ingin dipakai lagi.',
+            'cancel' => 'Batal',
+            'empty' => 'Belum ada data.',
+            'no_results' => 'Tidak ada data yang cocok dengan pencarian.',
+        ],
     ],
 
     // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)

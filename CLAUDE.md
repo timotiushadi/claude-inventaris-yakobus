@@ -58,6 +58,9 @@ Yang **sudah disepakati** dan berlaku sekarang:
 - **Fondasi desain tidak punya warna sukses.** Pesan netral memakai pola "Panel penegas" `FOUNDATION.md` §5 (`bg-surface`), bukan hijau. Jangan menambahkan warna di luar tiga ramp fondasi.
 - **Teks yang dilihat pengguna ditulis bahasa Indonesia, sumbernya `lang/id/`** ([ADR-0010](docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md)). Jangan menulis teks Indonesia langsung di komponen React. Komponen membacanya lewat `useTranslation()` di `resources/js/lib/translations.ts`; grup `ui` dikirim sebagai prop bersama dari `HandleInertiaRequests`. `lang/id/validation.php` sengaja tidak lengkap — tambahkan terjemahan saat aturannya mulai dipakai.
 - **Judul dan deskripsi layar auth diberikan sebagai kunci teks, bukan teks jadi.** Objek `Page.layout` statis dievaluasi saat modul dimuat dan tidak dapat memanggil hook; `AuthLayout` yang menerjemahkan.
+- **Setiap model master memakai trait `IsMasterData` dan memasang interface `MasterRecord`** (checkpoint 3.1). Kolom wajib `is_active` + `deleted_at`. "Hapus" di layar master = `discard()` (isi `deleted_at`); hapus permanen dan buang baris yang masih dipakai ditolak di event model (BR-08, BR-09). Pemakaian oleh aset dibaca lewat `AssetUsageProvider` dengan kunci alami `assetUsageKey()`; pemakaian antar-master ditulis di `isUsedByOtherMasters()`.
+- **Master bersama (tanpa `tenant_id`) juga memakai `RecordsSharedMasterWrites`** — jejak `shared_master_audit_logs` terisi otomatis (BR-180, K-8). Master bertenant memakai `BelongsToTenant` sebagai gantinya.
+- **Layar master baru didaftarkan di `MasterDataCatalog`** (nama rute `master-data.{jamak}.index`); anak menu desktop dan halaman pintu masuk Master Data muncul sendiri. Tabelnya memakai `MasterTable` + `ScopeNotice` (`resources/js/components/master-data/`), dan bagian pemakaiannya ditambahkan ke ketiga berkas `database/fixtures/asset-usage/{SY,JP,AG}.php`.
 
 ## Cara Kerja (Workflow)
 
