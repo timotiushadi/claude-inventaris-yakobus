@@ -4,7 +4,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
 import { useTranslation } from '@/lib/translations';
 import { logout } from '@/routes';
-import { selection } from '@/routes/tenant';
+import { store } from '@/routes/tenant/selection';
 import type { TenantOption, User } from '@/types';
 
 type Props = {
@@ -76,7 +76,7 @@ export default function TenantSelect({ tenants, auth }: Props) {
                                 </p>
                             </div>
                         </div>
-                        <Form {...selection.store.form()}>
+                        <Form {...store.form()}>
                             {({ processing }) => (
                                 <>
                                     <input
