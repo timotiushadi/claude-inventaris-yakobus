@@ -6,21 +6,28 @@ use App\Contracts\MasterData\AssetUsageProvider;
 use App\Http\Controllers\MasterData\Concerns\DiscardsMasterRows;
 use App\Http\Requests\MasterData\SaveRoomRequest;
 use App\Models\Location;
+use App\Models\LocationCharacteristic;
+use App\Models\LocationCharacteristicHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * SCR-E02 Daftar Ruangan (`room_list`) + SCR-E04 Form Ruangan (`room_form`),
- * checkpoint 3.6. Melihat: seluruh 7 role (`can:location.view`). Menambah:
- * Admin saja (`can:master.other.manage`, UI Blueprint §7 baris SCR-E04).
+ * SCR-E02 Daftar Ruangan (`room_list`), SCR-E04 Form Ruangan (`room_form`,
+ * checkpoint 3.6), dan SCR-E03 Detail Ruangan (`room_detail`, checkpoint
+ * 3.7 -- tab Karakteristik, Daftar Aset, QR Ruangan, Riwayat Perubahan
+ * dirender satu halaman, ditukar di klien tanpa navigasi terpisah).
  *
- * Detail Ruangan (SCR-E03), Karakteristik (SCR-E05), dan QR (SCR-E06/E07)
- * adalah checkpoint 3.7 -- belum ada di sini, termasuk hapus/nonaktifkan
- * Ruangan (belum ada layar yang menjangkaunya).
+ * Melihat: seluruh 7 role (`can:location.view`). Menambah/mengubah data
+ * Ruangan: Admin saja (`can:master.other.manage`). Kelola Karakteristik
+ * (SCR-E05) ada kapabilitas sendiri, lihat
+ * {@see LocationCharacteristicController}.
+ *
+ * Hapus/nonaktifkan Ruangan belum ada layar yang menjangkaunya.
  */
 class RoomController extends Controller
 {
@@ -90,9 +97,65 @@ class RoomController extends Controller
             $data['photo_path'] = $request->file('photo')?->store('locations/rooms', 'public');
         }
 
+        $oldName = $room->name;
         $room->update($data);
+
+        if ($room->wasChanged('name')) {
+            LocationCharacteristicHistory::query()->create([
+                'tenant_id' => $room->tenant_id,
+                'location_id' => $room->id,
+                'before_json' => ['name' => $oldName],
+                'after_json' => ['name' => $room->name],
+                'changed_by' => Auth::id(),
+            ]);
+        }
+
         $this->flashSaved();
 
         return to_route('locations.rooms.index');
+    }
+
+    /**
+     * SCR-E03 Detail Ruangan -- karakteristik, riwayat, dan tautan QR
+     * Ruangan sungguhan. Tab Daftar Aset & tombol Mulai Audit lewat provider
+     * fixture / graceful-degrade: modul aset dan periode audit belum ada
+     * (Fase 5/6), jadi keduanya tampil sebagai "belum tersedia" tanpa
+     * melempar galat.
+     */
+    public function show(Request $request, Location $room): Response
+    {
+        abort_if(! $room->isRoom(), 404);
+
+        $room->loadMissing(['parent', 'characteristics' => fn ($query) => $query->orderBy('created_at'), 'characteristicHistories.changedBy']);
+
+        return Inertia::render('locations/rooms/show', [
+            'room' => [
+                'id' => $room->id,
+                'code' => $room->code,
+                'room_number' => $room->room_number,
+                'name' => $room->name,
+                'main_location_id' => $room->parent_id,
+                'main_location_name' => $room->parent?->name,
+                'is_active' => $room->is_active,
+                'photo_url' => $room->photo_path !== null ? Storage::disk('public')->url($room->photo_path) : null,
+                'usage' => $this->usage->countsInActiveTenant('locations')[$room->assetUsageKey()] ?? 0,
+            ],
+            'characteristics' => $room->characteristics->map(fn (LocationCharacteristic $row): array => [
+                'id' => $row->id,
+                'name' => $row->name,
+                'quantity' => (string) $row->quantity,
+                'unit' => $row->unit,
+                'notes' => $row->notes,
+            ])->all(),
+            'history' => $room->characteristicHistories->map(fn (LocationCharacteristicHistory $entry): array => [
+                'id' => $entry->id,
+                'changes' => $entry->describeChanges(),
+                'actor' => $entry->changedBy->name,
+                'created_at' => $entry->created_at->translatedFormat('d M Y'),
+            ])->all(),
+            'qrUrl' => $room->qr_url,
+            'canManageRoom' => Gate::forUser($request->user())->allows('master.other.manage'),
+            'canManageCharacteristics' => Gate::forUser($request->user())->allows('master.room-characteristic.manage'),
+        ]);
     }
 }

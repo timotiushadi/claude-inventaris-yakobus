@@ -79,12 +79,17 @@ export function TenantSwitcherPanel({
                 </div>
 
                 {others.length === 0 ? (
-                    <p
+                    <div
                         className="text-foreground/65 text-xs"
                         data-test="tenant-switcher-empty"
                     >
-                        {t('tenant_switcher.empty_message')}
-                    </p>
+                        <p className="text-foreground text-sm font-semibold">
+                            {t('tenant_switcher.empty_title')}
+                        </p>
+                        <p className="mt-1">
+                            {t('tenant_switcher.empty_message')}
+                        </p>
+                    </div>
                 ) : (
                     others.map((tenant) => (
                         <button

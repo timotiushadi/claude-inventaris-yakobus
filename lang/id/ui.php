@@ -485,6 +485,7 @@ return [
         'unknown_placeholder' => 'Tidak Diketahui',
         'empty' => 'Belum ada Lokasi Utama. Hubungi Admin untuk menambahkannya di Master Data.',
         'go_to_master' => 'Buka Master Lokasi Utama',
+        'view_rooms' => 'Lihat Daftar Ruangan',
     ],
 
     // SCR-E02 Daftar Ruangan (`room_list`) + SCR-E04 Form Ruangan
@@ -510,6 +511,53 @@ return [
         'usage' => 'Jml. Aset',
         'unknown_placeholder_note' => 'Ruangan "Tidak Diketahui" adalah placeholder migrasi data lama (BR-159) yang masih berisi aset perlu diverifikasi.',
         'deactivate_warning' => 'Ruangan nonaktif tidak akan muncul sebagai tujuan pemindahan aset.',
+
+        // SCR-E03 Detail Ruangan (checkpoint 3.7)
+        'detail_title' => 'Detail Ruangan',
+        'tab_characteristics' => 'Karakteristik',
+        'tab_assets' => 'Daftar Aset',
+        'tab_qr' => 'QR Ruangan',
+        'tab_history' => 'Riwayat Perubahan',
+        'manage_characteristics' => 'Kelola Karakteristik',
+        'download_qr' => 'Unduh QR',
+        'start_audit' => 'Mulai Audit',
+        'start_audit_disabled_note' => 'Tombol ini sengaja belum aktif — modul Audit/Stock Opname belum dibangun. Audit tidak pernah dimulai otomatis, termasuk lewat scan QR (BR-58).',
+        'assets_placeholder' => 'Daftar Aset di ruangan ini belum tersedia — modul Aset dibangun di fase berikutnya.',
+    ],
+
+    // SCR-E05 Kelola Karakteristik Ruangan (checkpoint 3.7)
+    'room_characteristics' => [
+        'title' => 'Kelola Karakteristik Ruangan',
+        'empty' => 'Belum ada karakteristik dicatat untuk ruangan ini.',
+        'add_row' => 'Tambah Baris',
+        'name' => 'Nama',
+        'quantity' => 'Jumlah',
+        'unit' => 'Satuan',
+        'notes' => 'Keterangan',
+        'save' => 'Simpan',
+    ],
+
+    // SCR-E06 Riwayat Perubahan Ruangan (checkpoint 3.7, BR-22)
+    'room_history' => [
+        'empty' => 'Belum ada riwayat perubahan.',
+        'actor' => 'Diubah oleh',
+    ],
+
+    // SCR-E07 QR Ruangan -- tab di Detail Ruangan (checkpoint 3.7)
+    'room_qr' => [
+        'note' => 'QR ini berisi tautan ke halaman ruangan, bukan nomor polos — jangan dicetak terpisah dari halaman tujuannya.',
+        'preview_alt' => 'Pratinjau kode QR Ruangan',
+        'link_label' => 'Tautan',
+        'generate_error' => 'QR gagal dibuat.',
+        'retry' => 'Coba Lagi',
+    ],
+
+    // SCR-D02 Halaman QR Ruangan -- placeholder tujuan tautan QR (checkpoint
+    // 3.7, keputusan K-5). Layar lapangan sungguhan menyusul Grup D.
+    'qr_room_placeholder' => [
+        'title' => 'Halaman QR Ruangan',
+        'coming_soon' => 'Fitur ini akan tersedia setelah Halaman QR Ruangan (layar lapangan) dibuat.',
+        'room_label' => 'Ruangan',
     ],
 
     // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)

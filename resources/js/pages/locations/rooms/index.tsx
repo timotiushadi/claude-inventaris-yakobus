@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import RoomController from '@/actions/App/Http/Controllers/RoomController';
 import { index as locationsIndex } from '@/routes/locations';
@@ -206,7 +206,14 @@ export default function RoomsIndex({ rooms, mainLocations, canManage }: Props) {
                         )}
                         {filtered.map((room) => (
                             <TableRow key={room.id}>
-                                <TableCell>{room.room_number}</TableCell>
+                                <TableCell>
+                                    <Link
+                                        href={RoomController.show(room.id).url}
+                                        className="underline underline-offset-4"
+                                    >
+                                        {room.room_number}
+                                    </Link>
+                                </TableCell>
                                 <TableCell>
                                     {room.name}
                                     {room.is_unknown_placeholder && (

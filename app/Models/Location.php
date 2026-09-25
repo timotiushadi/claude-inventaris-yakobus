@@ -56,6 +56,8 @@ use Illuminate\Support\Collection;
  * @property Carbon|null $deleted_at
  * @property-read Location|null $parent
  * @property-read Collection<int, Location> $rooms
+ * @property-read Collection<int, LocationCharacteristic> $characteristics
+ * @property-read Collection<int, LocationCharacteristicHistory> $characteristicHistories
  */
 #[Fillable(['parent_id', 'code', 'name', 'photo_path', 'is_active'])]
 class Location extends Model implements MasterRecord
@@ -92,6 +94,12 @@ class Location extends Model implements MasterRecord
                 }
 
                 $location->room_number = self::formatRoomNumber($location->tenant_id, $parent->code, (string) $location->code);
+
+                // `qr_url` diisi sekali di sini (checkpoint 3.7, id UUID sudah
+                // tersedia sebelum event `creating` -- lihat Model::performInsert())
+                // memakai rute tetap `qr.rooms.show`, sama pola dengan `room_number`:
+                // tidak berubah lagi walau data Ruangan lain diedit.
+                $location->qr_url = route('qr.rooms.show', $location);
             }
         });
 
@@ -132,6 +140,28 @@ class Location extends Model implements MasterRecord
     public function rooms(): HasMany
     {
         return $this->hasMany(Location::class, 'parent_id');
+    }
+
+    /**
+     * Karakteristik Ruangan (SCR-E03/E05, checkpoint 3.7) -- hanya berarti
+     * untuk baris level Ruangan (FR-03: Utama "tanpa karakteristik").
+     *
+     * @return HasMany<LocationCharacteristic, $this>
+     */
+    public function characteristics(): HasMany
+    {
+        return $this->hasMany(LocationCharacteristic::class, 'location_id');
+    }
+
+    /**
+     * Riwayat perubahan Ruangan (SCR-E06, BR-22, checkpoint 3.7): karakteristik
+     * dan penamaan, terurut terbaru dulu.
+     *
+     * @return HasMany<LocationCharacteristicHistory, $this>
+     */
+    public function characteristicHistories(): HasMany
+    {
+        return $this->hasMany(LocationCharacteristicHistory::class, 'location_id')->latest('created_at');
     }
 
     public function isMainLocation(): bool

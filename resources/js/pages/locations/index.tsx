@@ -1,6 +1,8 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import LocationController from '@/actions/App/Http/Controllers/LocationController';
+import RoomController from '@/actions/App/Http/Controllers/RoomController';
 import { useTranslation } from '@/lib/translations';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -29,6 +31,11 @@ type Props = {
  * disaring ke tenant aktif saja; kolom tenant pemilik sengaja tidak
  * dikirim server (v2.0 -- H-27, U-35). Lokasi Utama sengaja tanpa
  * karakteristik/foto/QR (FR-03) -- penegas itu ditulis di bawah tabel.
+ *
+ * Tombol "Lihat Daftar Ruangan" (checkpoint 3.7 -- tambal celah navigasi
+ * 3.6: sebelum ini tidak ada jalan dari layar ini ke SCR-E02, cuma bisa
+ * lewat URL langsung). Sama kapabilitas (`location.view`), jadi selalu
+ * tampil bagi siapa pun yang bisa membuka layar ini.
  */
 export default function LocationsIndex({ mainLocations }: Props) {
     const t = useTranslation();
@@ -38,13 +45,20 @@ export default function LocationsIndex({ mainLocations }: Props) {
             <Head title={t('locations.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-h5 text-foreground font-extrabold">
-                        {t('locations.title')}
-                    </h1>
-                    <p className="text-foreground text-[13px]">
-                        {t('locations.subtitle')}
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex flex-col gap-1">
+                        <h1 className="text-h5 text-foreground font-extrabold">
+                            {t('locations.title')}
+                        </h1>
+                        <p className="text-foreground text-[13px]">
+                            {t('locations.subtitle')}
+                        </p>
+                    </div>
+                    <Button asChild variant="outline">
+                        <Link href={RoomController.index().url}>
+                            {t('locations.view_rooms')}
+                        </Link>
+                    </Button>
                 </div>
 
                 {mainLocations.length === 0 ? (
