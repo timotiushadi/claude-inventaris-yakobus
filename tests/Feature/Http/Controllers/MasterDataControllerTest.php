@@ -5,7 +5,6 @@ namespace Tests\Feature\Http\Controllers;
 use App\Models\Tenant;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
@@ -30,24 +29,25 @@ class MasterDataControllerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_an_entitled_user_gets_not_found_while_no_master_screen_exists(): void
+    public function test_a_view_only_borrower_user_sees_just_the_borrower_screen(): void
     {
         $tenant = Tenant::factory()->create();
-        // Peminjam baru dibangun di 3.4.
+        // Peminjam dibangun di 3.4; Inventaris hanya memegang kapabilitas lihatnya.
         $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['master.borrower.view']));
 
         $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
             ->get(route('master-data.index'))
-            ->assertNotFound();
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('entries', [
+                    ['key' => 'borrowers', 'href' => '/master-data/borrowers', 'scope' => 'tenant'],
+                ])
+            );
     }
 
     public function test_the_page_lists_only_built_and_permitted_masters_with_their_scope(): void
     {
-        Route::name('master-data.units.index')->get('/master-data/units', fn () => 'ok');
-        Route::name('master-data.borrowers.index')->get('/master-data/borrowers', fn () => 'ok');
-        Route::name('master-data.statuses.index')->get('/master-data/statuses', fn () => 'ok');
-
         $tenant = Tenant::factory()->create();
         // Tidak memegang master.status.view -- Status Aset harus tidak tampil.
         $user = $this->userWithRole($tenant, $this->roleWith('admin', ['master.other.manage', 'master.borrower.view']));
@@ -60,8 +60,10 @@ class MasterDataControllerTest extends TestCase
                 ->component('master-data/index')
                 ->where('entries', [
                     ['key' => 'units', 'href' => '/master-data/units', 'scope' => 'shared'],
+                    ['key' => 'transfer_reasons', 'href' => '/master-data/transfer-reasons', 'scope' => 'tenant'],
                     ['key' => 'borrowers', 'href' => '/master-data/borrowers', 'scope' => 'tenant'],
                     ['key' => 'consumable_keywords', 'href' => '/master-data/consumable-keywords', 'scope' => null],
+                    ['key' => 'divisions', 'href' => '/master-data/divisions', 'scope' => 'tenant'],
                 ])
             );
     }

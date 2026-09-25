@@ -86,11 +86,11 @@ class MenuBuilderTest extends TestCase
 
     public function test_master_data_stays_hidden_while_no_permitted_master_screen_is_built(): void
     {
-        // Peminjam belum dibangun; kapabilitasnya dipegang, tapi grup
-        // berkatalog tidak boleh muncul kosong. (master.reference.view tidak
-        // lagi dipakai di sini: Kelompok Pajak sudah dibangun sejak 3.3a.)
+        // Tanpa kapabilitas master apa pun, grup berkatalog tidak boleh muncul
+        // kosong. (Sejak 3.4 tidak ada lagi kapabilitas master yang layarnya
+        // belum dibangun, jadi penahannya kini kapabilitas itu sendiri.)
         $tenant = Tenant::factory()->create();
-        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.borrower.view']));
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view']));
         app(TenantContext::class)->set($tenant, remember: false);
 
         $menu = app(MenuBuilder::class)->build($user);
@@ -113,10 +113,10 @@ class MenuBuilderTest extends TestCase
 
         $this->assertNotNull($group);
         $this->assertSame(route('master-data.index', absolute: false), $group['href']);
-        // Satuan Hitung dan Kata Kunci (master.other.manage) sudah dibangun
-        // sejak 3.2; Status Aset tertahan karena master.status.view tidak
-        // dipegang.
-        $this->assertSame(['units', 'consumable_keywords'], array_column($group['children'], 'key'));
+        // Satuan Hitung, Kata Kunci (3.2), Alasan Pemindahan dan Divisi (3.4)
+        // -- semuanya master.other.manage; Status Aset tertahan karena
+        // master.status.view tidak dipegang.
+        $this->assertSame(['units', 'transfer_reasons', 'consumable_keywords', 'divisions'], array_column($group['children'], 'key'));
         $this->assertSame('/master-data/units', $group['children'][0]['href']);
         $this->assertSame('master_data.entries.units', $group['children'][0]['label_key']);
     }
@@ -126,11 +126,10 @@ class MenuBuilderTest extends TestCase
         Route::name('master-data.units.index')->get('/master-data/units', fn () => 'ok');
 
         $tenant = Tenant::factory()->create();
-        // Hanya memegang kapabilitas Peminjam (belum dibangun); Satuan Hitung
-        // yang sudah dibangun butuh master.other.manage (Blueprint §7, L06
-        // Admin saja). Kategori dan Kelompok Pajak sudah dibangun sejak 3.3a,
-        // jadi kapabilitas lihatnya tidak dipakai di sini.
-        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'master.borrower.view']));
+        // Tanpa kapabilitas master apa pun: Satuan Hitung yang sudah dibangun
+        // butuh master.other.manage (Blueprint §7, L06 Admin saja), dan
+        // seluruh layar lain sudah dibangun sampai 3.4.
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view']));
         app(TenantContext::class)->set($tenant, remember: false);
 
         $menu = app(MenuBuilder::class)->build($user);
