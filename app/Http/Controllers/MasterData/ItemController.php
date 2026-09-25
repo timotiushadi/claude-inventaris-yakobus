@@ -29,6 +29,11 @@ use Inertia\Inertia;
  * berisi nama yang sama sebagai tanda "Tetap simpan". Mengubah nama sesudah
  * peringatan membatalkan konfirmasi. Nama persis sama ditolak di
  * {@see SaveItemRequest}, tanpa jalan pintas.
+ *
+ * Tombol Tambah Jenis Barang di wizard Catat Aset (SCR-C04, H-34, checkpoint
+ * 4.2a) memakai aturan yang sama lewat {@see storeFromWizard()}; bedanya
+ * hanya tujuan kembali -- wizard, bukan pohon kategori -- dan id Jenis Barang
+ * baru di-flash sebagai `created_item` supaya langsung terpilih.
  */
 class ItemController extends Controller
 {
@@ -40,22 +45,25 @@ class ItemController extends Controller
 
     public function store(SaveItemRequest $request, MasterCategory $subcategory): RedirectResponse
     {
-        abort_if($subcategory->isParent(), 404);
-
-        if (! $subcategory->is_active) {
-            throw ValidationException::withMessages(['name' => __('validation.custom.item_name.inactive_category')]);
-        }
-
-        $name = (string) $request->validated('name');
-
-        if ($this->warned($request, $name, null)) {
-            return to_route('master-data.categories.index');
-        }
-
-        MasterItem::query()->create(['master_category_id' => $subcategory->id, 'name' => $name, 'is_active' => true]);
-        $this->flashSaved();
+        $this->create($request, $subcategory);
 
         return to_route('master-data.categories.index');
+    }
+
+    /**
+     * Tambah Jenis Barang dari wizard Catat Aset (SCR-C04, H-34). Aturan sama
+     * dengan {@see store()}; kembali ke wizard dan mem-flash `created_item`
+     * supaya Jenis Barang baru langsung terpilih.
+     */
+    public function storeFromWizard(SaveItemRequest $request, MasterCategory $subcategory): RedirectResponse
+    {
+        $item = $this->create($request, $subcategory);
+
+        if ($item !== null) {
+            Inertia::flash('created_item', ['id' => $item->id, 'subcategory_id' => $subcategory->id]);
+        }
+
+        return back();
     }
 
     public function update(SaveItemRequest $request, MasterItem $item): RedirectResponse
@@ -80,6 +88,30 @@ class ItemController extends Controller
         $this->discardAndFlash(MasterItem::class, $request->ids(), 'name');
 
         return to_route('master-data.categories.index');
+    }
+
+    /**
+     * Simpan Jenis Barang baru, atau null bila peringatan lunak sudah di-flash
+     * dan menunggu konfirmasi "Tetap simpan".
+     */
+    private function create(SaveItemRequest $request, MasterCategory $subcategory): ?MasterItem
+    {
+        abort_if($subcategory->isParent(), 404);
+
+        if (! $subcategory->is_active) {
+            throw ValidationException::withMessages(['name' => __('validation.custom.item_name.inactive_category')]);
+        }
+
+        $name = (string) $request->validated('name');
+
+        if ($this->warned($request, $name, null)) {
+            return null;
+        }
+
+        $item = MasterItem::query()->create(['master_category_id' => $subcategory->id, 'name' => $name, 'is_active' => true]);
+        $this->flashSaved();
+
+        return $item;
     }
 
     /**

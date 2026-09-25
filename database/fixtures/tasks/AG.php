@@ -6,7 +6,6 @@
  * sebagian besar kategori supaya ST-P1 empty-positive state teruji.
  */
 return [
-    'pending_asset_drafts' => [],
     'suspended_audit_session' => [],
     'open_audit_findings' => [],
     'unhandled_follow_ups' => [],

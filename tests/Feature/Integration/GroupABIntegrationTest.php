@@ -72,8 +72,8 @@ class GroupABIntegrationTest extends TestCase
 
         // 4. Dashboard: role dari matriks SEEDED sungguhan, `shell.menu`
         // berisi Dashboard+Tugas Saya (task.view dipegang inventaris di
-        // RolePermissionSeeder) -- Aset TIDAK tampil karena rutenya belum
-        // terdaftar (N-06), bukan karena kapabilitas.
+        // RolePermissionSeeder). Aset tampil sejak 4.2a lewat anak menu Draft
+        // Aset dan Catat Aset Baru; Daftar Aset sendiri menyusul di 4.4.
         $dashboardSy = $this->get(route('dashboard'));
         $dashboardSy->assertInertia(fn (Assert $page) => $page
             ->where('dashboard.role', 'inventaris')
@@ -82,7 +82,7 @@ class GroupABIntegrationTest extends TestCase
         $menuKeysSy = array_column($dashboardSy->viewData('page')['props']['shell']['menu'], 'key');
         // Master Data ikut sejak 3.2: Inventaris memegang master.status.view
         // dan layar Status Aset sudah terdaftar (N-06).
-        $this->assertSame(['dashboard', 'task', 'location', 'master_data'], $menuKeysSy);
+        $this->assertSame(['dashboard', 'task', 'asset', 'location', 'master_data'], $menuKeysSy);
 
         $level1ItemsSy = array_column(
             $dashboardSy->viewData('page')['props']['dashboard']['level1']['items'],

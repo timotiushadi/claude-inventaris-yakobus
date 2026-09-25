@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Assets\AssetDraftController;
+use App\Http\Controllers\Assets\AssetFinalizationController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocationCharacteristicController;
@@ -153,6 +155,35 @@ Route::middleware(['auth'])->group(function () {
             Route::put('main-locations/{main_location}', [MainLocationController::class, 'update'])->name('main-locations.update');
             Route::delete('main-locations', [MainLocationController::class, 'destroy'])->name('main-locations.destroy');
         });
+    });
+
+    // Grup C Aset -- checkpoint 4.2a: SCR-C04 wizard Catat Aset, SCR-C02
+    // Daftar Draft, SCR-C09 Finalisasi. Wizard: asset.manage; draft juga
+    // asset.bulk-draft ("Input massal / draft aset", PRD-10). SCR-C01 Daftar
+    // Aset (assets.index) menyusul di checkpoint 4.4.
+    Route::prefix('assets')->name('assets.')->middleware(['tenant', 'can:asset.manage'])->group(function () {
+        Route::middleware('can:asset.bulk-draft')->group(function () {
+            Route::get('create', [AssetDraftController::class, 'create'])->name('create');
+
+            Route::prefix('drafts')->name('drafts.')->group(function () {
+                Route::get('/', [AssetDraftController::class, 'index'])->name('index');
+                Route::post('/', [AssetDraftController::class, 'store'])->name('store');
+                Route::get('{draft}/edit', [AssetDraftController::class, 'edit'])->name('edit');
+                // POST, bukan PUT: form berisi unggahan foto (multipart).
+                Route::post('{draft}', [AssetDraftController::class, 'update'])->name('update');
+                Route::delete('{draft}', [AssetDraftController::class, 'destroy'])->name('destroy');
+                Route::get('{draft}/finalize', [AssetFinalizationController::class, 'show'])->name('finalize.show');
+                Route::post('{draft}/finalize', [AssetFinalizationController::class, 'store'])->name('finalize.store');
+            });
+        });
+
+        Route::get('{asset}/finalized', [AssetFinalizationController::class, 'finalized'])->name('finalized');
+
+        // Tombol Tambah Jenis Barang di wizard (H-34) -- aturan dan pemeriksaan
+        // sama dengan SCR-L04, hanya kembali ke wizard.
+        Route::post('wizard/subcategories/{subcategory}/items', [ItemController::class, 'storeFromWizard'])
+            ->name('wizard-items.store')
+            ->middleware('can:master.item-type.create');
     });
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:

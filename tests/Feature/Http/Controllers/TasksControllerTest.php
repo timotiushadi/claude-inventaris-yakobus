@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Models\AssetDraft;
 use App\Models\Tenant;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
@@ -24,10 +25,18 @@ class TasksControllerTest extends TestCase
 {
     use BuildsTenantRoles, RefreshDatabase;
 
-    public function test_inventaris_sees_the_merged_task_list_from_sy_fixture_data(): void
+    public function test_inventaris_sees_stale_real_drafts_merged_with_sy_fixture_data(): void
     {
         $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $other = Tenant::factory()->create(['code' => 'JP']);
         $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['task.view']));
+
+        // Sejak 4.2a butir draft membaca draft sungguhan (BR-123): hanya yang
+        // dibuat lebih dari sebulan lalu, hanya tenant aktif.
+        $older = AssetDraft::factory()->create(['tenant_id' => $tenant->id, 'created_at' => now()->subMonths(3)]);
+        $old = AssetDraft::factory()->create(['tenant_id' => $tenant->id, 'created_at' => now()->subMonths(2)]);
+        AssetDraft::factory()->create(['tenant_id' => $tenant->id, 'created_at' => now()->subDays(10)]);
+        AssetDraft::factory()->create(['tenant_id' => $other->id, 'created_at' => now()->subMonths(3)]);
 
         $response = $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
@@ -36,23 +45,22 @@ class TasksControllerTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->where('task.role', 'inventaris')
             ->where('task.usingFixtureData', true)
-            // 2 draft aset + 2 temuan audit + 1 tindak lanjut, SY.
+            // 2 draft menggantung + 2 temuan audit + 1 tindak lanjut, SY.
             ->where('task.total', 5)
         );
 
-        // Dalam kategori asset_draft: drf-sy-2 (due_at 2026-08-15) lebih dulu
-        // dari drf-sy-1 (due_at null -> akhir) -- due_at menang atas urutan
-        // penulisan fixture. Sama untuk audit_finding: aud-sy-2 sebelum
-        // aud-sy-1.
+        // Draft (due_at null) urut paling lama dulu; temuan audit tetap
+        // mengikuti due_at fixture: aud-sy-2 sebelum aud-sy-1.
         $items = $response->viewData('page')['props']['task']['items'];
         $this->assertSame(
-            ['drf-sy-2', 'drf-sy-1', 'aud-sy-2', 'aud-sy-1', 'tl-sy-1'],
+            [$older->id, $old->id, 'aud-sy-2', 'aud-sy-1', 'tl-sy-1'],
             array_column($items, 'id'),
         );
         $this->assertSame(
             ['asset_draft', 'asset_draft', 'audit_finding', 'audit_finding', 'follow_up'],
             array_column($items, 'category'),
         );
+        $this->assertSame(route('assets.drafts.index', absolute: false), $items[0]['href']);
     }
 
     public function test_sarpras_only_sees_po_signatures_from_sy_fixture(): void

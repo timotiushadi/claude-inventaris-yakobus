@@ -7,10 +7,12 @@ use App\Exceptions\AssetNumberException;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\AssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -69,6 +71,8 @@ use Illuminate\Support\Carbon;
  * @property-read Location $location
  * @property-read Division $division
  * @property-read MasterStatus $status
+ * @property-read Collection<int, AssetPhoto> $photos
+ * @property-read Collection<int, AssetCustomFieldValue> $customFieldValues
  */
 #[Fillable([
     'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'serial_number', 'location_id', 'division_id',
@@ -168,5 +172,21 @@ class Asset extends Model
     public function status(): BelongsTo
     {
         return $this->belongsTo(MasterStatus::class, 'master_status_id')->withTrashed();
+    }
+
+    /**
+     * @return HasMany<AssetPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(AssetPhoto::class);
+    }
+
+    /**
+     * @return HasMany<AssetCustomFieldValue, $this>
+     */
+    public function customFieldValues(): HasMany
+    {
+        return $this->hasMany(AssetCustomFieldValue::class);
     }
 }

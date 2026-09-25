@@ -3,6 +3,7 @@
 namespace App\Support\Task;
 
 use App\Contracts\Task\TaskProvider;
+use App\Models\AssetDraft;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Tenancy\TenantContext;
 use RuntimeException;
@@ -31,9 +32,27 @@ class FixtureTaskProvider implements TaskProvider
         protected TenantContext $tenantContext,
     ) {}
 
+    /**
+     * Sejak checkpoint 4.2a butir ini membaca draft sungguhan, bukan fixture
+     * (keputusan pemilik proyek 25 September 2026): draft yang dibuat lebih
+     * dari sebulan lalu (BR-123), tenant aktif saja lewat `TenantScope`.
+     * Empat butir lain tetap fixture sampai modulnya lahir.
+     */
     public function pendingAssetDrafts(): array
     {
-        return $this->data()['pending_asset_drafts'];
+        return array_values(AssetDraft::query()
+            ->with('item')
+            ->where('created_at', '<', now()->subMonthsNoOverflow(AssetDraft::STALE_AFTER_MONTHS))
+            ->oldest()
+            ->get()
+            ->map(fn (AssetDraft $draft): array => [
+                'id' => $draft->id,
+                'label' => (string) __('ui.tasks.asset_draft_label', [
+                    'name' => $draft->item->name ?? $draft->payload['name_note'] ?? __('ui.asset_drafts.unnamed'),
+                ]),
+                'due_at' => null,
+            ])
+            ->all());
     }
 
     public function suspendedAuditSession(): array

@@ -6,10 +6,6 @@
  * Bentuk mengikuti App\Contracts\Task\TaskProvider.
  */
 return [
-    'pending_asset_drafts' => [
-        ['id' => 'drf-sy-1', 'label' => 'Draft 3 kursi kayu — belum bernomor', 'due_at' => null],
-        ['id' => 'drf-sy-2', 'label' => 'Draft proyektor sumbangan OMK', 'due_at' => '2026-08-15'],
-    ],
     'suspended_audit_session' => [
         ['id' => 'ses-sy-1', 'label' => 'Sesi audit Ruang Koor — tertunda', 'due_at' => null],
     ],

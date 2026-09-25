@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Http\Controllers\Assets;
+
+use App\Enums\TaxGroup;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Assets\SaveAssetDraftRequest;
+use App\Models\AssetDraft;
+use App\Models\MasterItem;
+use App\Support\Assets\AssetDraftRules;
+use App\Support\Assets\AssetWizardOptions;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * SCR-C02 Daftar Draft Aset (`asset_drafts`) dan SCR-C04 Catat Aset — Input
+ * Tunggal (`asset_create`), checkpoint 4.2a. Wizard dan draft satu kontroler:
+ * setiap isian wizard tersimpan sebagai draft dulu (DD-25), finalisasi ada di
+ * {@see AssetFinalizationController}.
+ *
+ * Wewenang: `asset.manage` untuk wizard, ditambah `asset.bulk-draft` untuk
+ * draft ("Input massal / draft aset", PRD-10). Pemegang keduanya sama (Admin,
+ * Inventaris, Sie Sarpras). Draft terlihat bagi seluruh pemegang wewenang di
+ * tenant yang sama -- SCR-C02 menampilkan kolom "dibuat oleh". Draft tenant
+ * lain tidak ditemukan (404) karena binding rute lewat `TenantScope`.
+ *
+ * Foto draft disimpan di disk `public` di bawah `asset-drafts/{id}`; saat
+ * finalisasi dipindah ke folder aset. Membuang draft menghapus fotonya.
+ */
+class AssetDraftController extends Controller
+{
+    public function __construct(protected AssetWizardOptions $options) {}
+
+    public function index(): Response
+    {
+        $drafts = AssetDraft::query()->with(['item.category.parent', 'creator'])->latest()->get();
+        $staleBefore = now()->subMonthsNoOverflow(AssetDraft::STALE_AFTER_MONTHS);
+
+        return Inertia::render('assets/drafts/index', [
+            'drafts' => $drafts->map(fn (AssetDraft $draft): array => [
+                'id' => $draft->id,
+                'item_name' => $draft->item?->name,
+                'name_note' => $draft->payload['name_note'] ?? null,
+                'category' => $draft->item === null ? null : $this->categoryPath($draft->item),
+                'created_by' => $draft->creator?->name,
+                'created_at' => $draft->created_at?->toDateString(),
+                'age_days' => (int) $draft->created_at?->startOfDay()->diffInDays(now()->startOfDay()),
+                'is_stale' => $draft->created_at !== null && $draft->created_at->lt($staleBefore),
+            ])->all(),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        return $this->wizard($request, null);
+    }
+
+    public function edit(Request $request, AssetDraft $draft): Response
+    {
+        return $this->wizard($request, $draft);
+    }
+
+    public function store(SaveAssetDraftRequest $request): RedirectResponse
+    {
+        $draft = new AssetDraft(['payload' => [], 'created_by' => Auth::id()]);
+        $draft->save();
+
+        return $this->saveAndRedirect($request, $draft);
+    }
+
+    public function update(SaveAssetDraftRequest $request, AssetDraft $draft): RedirectResponse
+    {
+        return $this->saveAndRedirect($request, $draft);
+    }
+
+    public function destroy(AssetDraft $draft): RedirectResponse
+    {
+        Storage::disk('public')->deleteDirectory('asset-drafts/'.$draft->id);
+        $draft->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.asset_drafts.flash.discarded')]);
+
+        return to_route('assets.drafts.index');
+    }
+
+    protected function wizard(Request $request, ?AssetDraft $draft): Response
+    {
+        $disk = Storage::disk('public');
+        $payload = $draft === null ? null : $draft->payload;
+
+        if ($payload !== null) {
+            $payload['photos'] = array_map(fn (array $photo): array => [
+                ...$photo,
+                'url' => $disk->url($photo['path']),
+            ], $payload['photos'] ?? []);
+        }
+
+        return Inertia::render('assets/create', [
+            ...$this->options->toArray(),
+            'draft' => $draft === null ? null : ['id' => $draft->id, 'payload' => $payload],
+            'today' => now()->toDateString(),
+            'canAddItemType' => Gate::forUser($request->user())->allows('master.item-type.create'),
+            'maxPhotos' => AssetDraftRules::MAX_PHOTOS,
+            'taxGroups' => array_map(fn (TaxGroup $group): string => $group->value, TaxGroup::cases()),
+        ]);
+    }
+
+    protected function saveAndRedirect(SaveAssetDraftRequest $request, AssetDraft $draft): RedirectResponse
+    {
+        $payload = $request->safe()->except(['photos', 'remove_photos', 'primary_photo', 'intent']);
+        $payload['custom_fields'] = array_filter(
+            (array) ($payload['custom_fields'] ?? []),
+            fn (mixed $value): bool => $value !== null && $value !== '',
+        );
+        $payload['photos'] = $this->photos($request, $draft);
+
+        $draft->payload = $payload;
+        $draft->master_item_id = MasterItem::query()->whereKey($payload['master_item_id'] ?? null)->value('id');
+        $draft->save();
+
+        if ($request->wantsToFinalize()) {
+            return to_route('assets.drafts.finalize.show', $draft);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.asset_drafts.flash.saved')]);
+
+        return to_route('assets.drafts.index');
+    }
+
+    /**
+     * Foto lama dikurangi yang dibuang, ditambah unggahan baru. Tepat satu foto
+     * menjadi utama: pilihan petugas bila masih ada, selain itu foto pertama.
+     *
+     * @return list<array{path: string, is_primary: bool}>
+     */
+    protected function photos(SaveAssetDraftRequest $request, AssetDraft $draft): array
+    {
+        $disk = Storage::disk('public');
+        $removed = (array) $request->validated('remove_photos', []);
+        $paths = [];
+        $primary = null;
+
+        foreach ($draft->payload['photos'] ?? [] as $photo) {
+            if (in_array($photo['path'], $removed, true)) {
+                $disk->delete($photo['path']);
+
+                continue;
+            }
+
+            $paths[] = $photo['path'];
+        }
+
+        /** @var array<int, UploadedFile> $uploads */
+        $uploads = (array) $request->file('photos', []);
+
+        foreach ($uploads as $index => $file) {
+            $stored = $file->store('asset-drafts/'.$draft->id, 'public');
+
+            if ($stored === false) {
+                continue;
+            }
+
+            if ($request->validated('primary_photo') === 'new:'.$index) {
+                $primary = $stored;
+            }
+
+            $paths[] = $stored;
+        }
+
+        // Lebih dari batas: sisanya dibuang dari disk juga, supaya tidak ada
+        // berkas yatim yang tidak dirujuk draft mana pun.
+        $disk->delete(array_slice($paths, AssetDraftRules::MAX_PHOTOS));
+        $paths = array_slice($paths, 0, AssetDraftRules::MAX_PHOTOS);
+        $primary ??= $request->validated('primary_photo');
+
+        if (! in_array($primary, $paths, true)) {
+            $primary = $paths[0] ?? null;
+        }
+
+        return array_map(fn (string $path): array => ['path' => $path, 'is_primary' => $path === $primary], $paths);
+    }
+
+    protected function categoryPath(MasterItem $item): string
+    {
+        $category = $item->category;
+
+        return $category->parent?->code.' · '.$category->parent?->name.' › '.$category->name;
+    }
+}

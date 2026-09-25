@@ -1563,7 +1563,10 @@ sengaja belum termasuk, keputusan Gemini): `docs/handoff/2026-09-25-fase-4-kicko
 | Checkpoint | Status | Isi | Layar (UI Blueprint Grup C) |
 | --- | --- | --- | --- |
 | 4.1 Fondasi Aset & Penomoran | `[x]` | Tabel inti `assets` (satu unit fisik = satu baris = satu nomor aset = satu QR); status Draft (belum bernomor, tidak masuk statistik/audit); penomoran aset aman dari tabrakan walau dua orang input bersamaan (row lock per tenant+kategori, ADR-0007 D-06); nomor yang sudah terbit lalu batal jadi kosong permanen, tidak dipakai ulang. Belum ada layar -- murni skema + service + test konkurensi | -- |
-| 4.2 Draft & Input Tunggal | `[ ]` | Wizard catat satu aset: unggah invoice opsional -> baca otomatis pakai Gemini AI -> data barang, nilai perolehan, foto, tinjau -> simpan draft atau finalisasi -> nomor & QR terbit -> cetak stiker. Termasuk daftar draft (lanjutkan/finalkan/buang), unggah invoice & hasil baca Gemini, layar pemilahan item invoice jadi baris aset. Prasyarat §9 4.11 (revisi NFR-09, revisi AD-10, ADR baru) selesai 25 September 2026 -- fitur Gemini mengikuti [ADR-0011](adr/0011-pembacaan-invoice-gemini.md) | SCR-C02, C04, C07, C08, C09, C10 |
+| 4.2 Draft & Input Tunggal | `[~]` | Dipecah tiga (G-6): 4.2a, 4.2b, 4.2c di bawah. Wizard catat satu aset: unggah invoice opsional -> baca otomatis pakai Gemini AI -> data barang, nilai perolehan, foto, tinjau -> simpan draft atau finalisasi -> nomor & QR terbit -> cetak stiker. Termasuk daftar draft (lanjutkan/finalkan/buang), unggah invoice & hasil baca Gemini, layar pemilahan item invoice jadi baris aset. Prasyarat §9 4.11 (revisi NFR-09, revisi AD-10, ADR baru) selesai 25 September 2026 -- fitur Gemini mengikuti [ADR-0011](adr/0011-pembacaan-invoice-gemini.md) | SCR-C02, C04, C07, C08, C09, C10 |
+| 4.2a Wizard, Draft & Finalisasi | `[~]` | Bagian pertama 4.2 (G-6). Wizard Data barang → Nilai → Foto → Tinjau, simpan draft di setiap langkah; Daftar Draft (lanjutkan/finalkan/buang, penanda menggantung >1 bulan); Finalisasi: nomor terbit, status awal Baik, nilai buku = nilai perolehan. Tabel `asset_photos` dan `asset_custom_field_values`. Menu Aset beranak (G-8), draft menggantung di Tugas Saya (G-9). Issue #109 | SCR-C02, C04, C09 |
+| 4.2b Invoice & Gemini | `[ ]` | Bagian kedua 4.2 (G-6). Langkah unggah invoice + baca Gemini ([ADR-0011](adr/0011-pembacaan-invoice-gemini.md)), pemilahan item invoice; kolom `assets.invoice_path` (G-7) | SCR-C07, C08 |
+| 4.2c Cetak Stiker QR | `[ ]` | Bagian ketiga 4.2 (G-6). Halaman cetak stiker ±2×2 cm, QR berisi nomor aset polos | SCR-C10 |
 | 4.3 Input Massal & Impor Excel | `[ ]` | Catat banyak unit sejenis sekaligus (maks 100/submit, BR-157); impor Excel (Admin saja, validasi penuh kecuali dua pelonggaran: foto dan tanggal boleh tahun saja). Pakai data contoh/uji saja -- migrasi ±1.635 aset lama terpisah, sesudah Fase 4 (bukan syarat checkpoint ini) | SCR-C05, C06 |
 | 4.4 Detail, Edit & Riwayat Status | `[ ]` | Daftar Aset (cari/filter); Detail Aset (9 tab, 3 di antaranya kosong berketerangan sampai fase pemiliknya lahir); Edit Aset; riwayat status (hanya tambah, tidak bisa diubah/dihapus); ubah status manual di luar audit | SCR-C01, C03, C11, C14, C16 |
 | 4.5 Item Anak Tipe A & Tipe B | `[ ]` | Tipe A = kewajiban berjadwal (STNK, pajak, ganti oli -- ada tenggat & interval, penanda mendekati/lewat tenggat di layar); Tipe B = komponen fisik (ban serep, kursi -- ada jumlah & status sendiri, tidak bisa dipisah dari induk) | SCR-C12, C13 |
@@ -1598,10 +1601,15 @@ Test) mewarisi batas yang sama untuk ujian "dua permintaan bersamaan".
 | G-3 | Draft aset: status pada tabel `assets`, atau tabel terpisah? (25 Sep 2026, checkpoint 4.1) | **Tabel terpisah `asset_drafts`**, sesuai DD-25. Draft tidak punya kolom nomor, jadi tidak mungkin ikut statistik/audit |
 | G-4 | "Kategori" di penghitung nomor aset: Kategori Induk atau Sub-kategori? (25 Sep 2026, checkpoint 4.1; dokumen tidak menyebut level) | **Kategori Induk (level 1).** Hanya Kategori Induk yang berkode 3 digit (BR-03); penghitung per Sub-kategori akan menghasilkan nomor kembar. `assets.master_category_id` juga menyimpan Kategori Induk |
 | G-5 | Merek, nomor seri, dan Divisi Pengelola di tabel `assets`? (25 Sep 2026, checkpoint 4.1; tertinggal dari daftar kolom database-schema.md §4.1) | **Tambah `brand` dan `serial_number`** (teks, boleh kosong -- isian tetap wizard PRD-03/SCR-C04, bukan custom field). **`division_id` wajib** |
+| G-6 | Checkpoint 4.2 terlalu besar untuk satu PR? (25 Sep 2026) | **Dipecah tiga**: 4.2a Wizard, Draft & Finalisasi; 4.2b Invoice & Gemini; 4.2c Cetak Stiker QR. Masing-masing issue, branch, dan PR sendiri |
+| G-7 | Tempat file invoice (BR-116 "disalin ke tiap aset"; tidak ada kolomnya di database-schema.md §4.1) | **Kolom `invoice_path` di `assets`**, pola sama `purchase_orders.invoice_path`. Dikerjakan di 4.2b |
+| G-8 | Menu Aset sebelum Daftar Aset (4.4) ada | **Menu Aset beranak** sesuai UI Blueprint §3: Draft Aset dan Catat Aset Baru muncul sejak 4.2a, Daftar Aset ikut muncul otomatis di 4.4 |
+| G-9 | Draft di Tugas Saya: tetap data contoh atau data sungguhan? | **Data sungguhan sejak 4.2a** -- draft yang dibuat lebih dari sebulan lalu (BR-123). Empat butir Tugas Saya lainnya dan blok draft di Dashboard tetap data contoh |
+| G-10 | Data pembelian (nomor nota, tanggal pembelian, Mitra Supplier): wajib atau boleh kosong? (PRD-03 tidak menyebut) | **Wajib ketiganya** saat finalisasi bila sumber perolehan Pembelian. Donatur tetap boleh kosong (donasi anonim) |
 
-**Current next action Fase 4:** checkpoint 4.1 (Fondasi Aset & Penomoran) sedang
-selesai -- PR #106 (issue #105). Berikutnya checkpoint 4.2 (Draft & Input Tunggal); fitur
-Gemini di dalamnya menunggu prasyarat §9 4.11.
+**Current next action Fase 4:** checkpoint 4.1 selesai (PR #106). Checkpoint 4.2a
+(Wizard, Draft & Finalisasi) sedang dikerjakan -- issue #109, branch
+`feat/4.2a-wizard-draft-finalisasi`. Berikutnya 4.2b (Invoice & Gemini), lalu 4.2c.
 
 ---
 

@@ -113,16 +113,30 @@ class ItemNameChecker
     }
 
     /**
-     * Kata kunci aktif yang muncul sebagai kata utuh (berurutan) di nama.
+     * Kata kunci habis pakai yang aktif (BR-178), urut abjad. Dipakai
+     * pemanggil yang memeriksa banyak nama sekaligus, supaya daftar dibaca
+     * sekali saja.
      *
      * @return list<string>
      */
-    private function matchedKeywords(string $name): array
+    public function activeKeywords(): array
+    {
+        return array_values(MasterConsumableKeyword::query()->where('is_active', true)->orderBy('keyword')->pluck('keyword')
+            ->map(fn (mixed $keyword): string => (string) $keyword)->all());
+    }
+
+    /**
+     * Kata kunci aktif yang muncul sebagai kata utuh (berurutan) di nama.
+     *
+     * @param  list<string>|null  $keywords  daftar dari {@see activeKeywords()}; null = baca sekarang
+     * @return list<string>
+     */
+    public function matchedKeywords(string $name, ?array $keywords = null): array
     {
         $nameTokens = $this->tokens($name);
         $matched = [];
 
-        foreach (MasterConsumableKeyword::query()->where('is_active', true)->orderBy('keyword')->pluck('keyword') as $keyword) {
+        foreach ($keywords ?? $this->activeKeywords() as $keyword) {
             $keywordTokens = $this->tokens((string) $keyword);
 
             if ($keywordTokens !== [] && $this->containsSequence($nameTokens, $keywordTokens)) {
