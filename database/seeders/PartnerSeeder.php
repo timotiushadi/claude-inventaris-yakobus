@@ -1,0 +1,47 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Partner;
+use Illuminate\Database\Seeder;
+
+/**
+ * Seed usulan Master Mitra (BR-152, FR-11), keputusan K-7 checkpoint 3.5.
+ * **Perlu konfirmasi lapangan**: dokumen requirement tidak menyebut mitra
+ * sungguhan Paroki St. Yakobus -- kedua baris ini usulan pemilik proyek untuk
+ * mengisi layar dengan contoh yang masuk akal (satu Vendor, satu Supplier).
+ *
+ * Tidak menimpa baris yang sudah ada (termasuk yang dibuang), supaya
+ * perubahan oleh Admin tidak dikembalikan saat seed diulang.
+ */
+class PartnerSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $partners = [
+            [
+                'name' => 'CV Berkah Teknik',
+                'role' => Partner::ROLE_VENDOR,
+                'work_category' => 'Renovasi, AC, Elektrikal',
+                'bank_account' => 'BCA 123-456-7890',
+                'contact_pic' => 'Pak Joko Santoso',
+                'address' => 'Jl. Industri No. 8',
+            ],
+            [
+                'name' => 'Toko Sumber Rejeki',
+                'role' => Partner::ROLE_SUPPLIER,
+                'work_category' => null,
+                'bank_account' => 'Mandiri 987-654-3210',
+                'contact_pic' => 'Bu Ratna Dewi',
+                'address' => 'Jl. Pasar Baru No. 2',
+            ],
+        ];
+
+        foreach ($partners as $partner) {
+            Partner::withTrashed()->firstOrCreate(
+                ['name' => $partner['name']],
+                [...$partner, 'is_active' => true]
+            );
+        }
+    }
+}

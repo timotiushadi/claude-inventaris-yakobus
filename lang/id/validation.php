@@ -54,6 +54,12 @@ return [
         'borrower_name' => [
             'duplicate' => 'Sudah ada Peminjam dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
         ],
+        'partner_name' => [
+            'duplicate' => 'Sudah ada Mitra dengan nama perusahaan yang sama (huruf besar/kecil dan spasi diabaikan).',
+        ],
+        'donor_name' => [
+            'duplicate' => 'Sudah ada Donatur dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
+        ],
         'custom_field' => [
             'duplicate' => 'Sudah ada Custom Field dengan nama yang sama di kategori ini.',
             'type_locked' => 'Tipe data tidak dapat diubah karena field ini sudah dipakai aset.',

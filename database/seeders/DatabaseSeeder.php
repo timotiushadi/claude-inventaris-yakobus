@@ -25,6 +25,8 @@ class DatabaseSeeder extends Seeder
             MasterCategorySeeder::class,
             CategoryCustomFieldSeeder::class,
             TenantMasterSeeder::class,
+            PartnerSeeder::class,
+            DonorSeeder::class,
         ]);
     }
 }

@@ -414,6 +414,45 @@ return [
             'internal_note' => 'Entri "Internal — Tenant [Kode]" dipakai untuk pinjam antar tenant. Seluruh isian wajib diisi.',
             'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin.',
         ],
+
+        // SCR-L09 Master Mitra (BR-152, checkpoint 3.5)
+        'partners' => [
+            'title' => 'Master Mitra',
+            'subtitle' => 'Daftar Supplier dan Vendor yang bekerja sama dengan gereja.',
+            'search' => 'Cari mitra...',
+            'add' => 'Tambah Mitra',
+            'add_title' => 'Tambah Mitra',
+            'edit_title' => 'Ubah Mitra',
+            'name' => 'Nama Perusahaan',
+            'role' => 'Peran',
+            'role_supplier' => 'Supplier',
+            'role_vendor' => 'Vendor',
+            'role_both' => 'Keduanya',
+            'work_category' => 'Kategori Pekerjaan',
+            'work_category_hint' => 'Wajib diisi bila peran Vendor atau Keduanya.',
+            'bank_account' => 'Nomor Rekening',
+            'contact_pic' => 'Kontak PIC',
+            'address' => 'Alamat',
+            'status' => 'Status',
+            'sy_only_note' => 'Hanya Admin tenant SY yang dapat mengelola Master Mitra (BR-152).',
+            'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin tenant SY.',
+        ],
+
+        // SCR-L10 Master Donatur (BR-151, checkpoint 3.5)
+        'donors' => [
+            'title' => 'Master Donatur',
+            'subtitle' => 'Daftar donatur aset. SY melihat seluruh donatur; Stasi/Kapel hanya donatur yang pernah menyumbang ke tenant itu (BR-151).',
+            'search' => 'Cari donatur...',
+            'add' => 'Tambah Donatur',
+            'add_title' => 'Tambah Donatur',
+            'edit_title' => 'Ubah Donatur',
+            'name' => 'Nama',
+            'phone' => 'Nomor telepon',
+            'address' => 'Alamat',
+            'status' => 'Status',
+            'anonymous_note' => 'Nama wajib; telepon dan alamat boleh dikosongkan (donasi anonim, BR-151).',
+            'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin.',
+        ],
     ],
 
     // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)

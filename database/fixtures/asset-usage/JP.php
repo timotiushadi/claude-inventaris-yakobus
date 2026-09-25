@@ -50,6 +50,11 @@ return [
     // SCR-L11 Peminjam.
     'borrowers' => ['Internal — Tenant SY' => 4, 'Internal — Tenant AG' => 1],
 
+    // Checkpoint 3.5 -- SCR-L09 Mitra, SCR-L10 Donatur (lihat catatan di
+    // fixture SY).
+    'partners' => ['CV Berkah Teknik' => 1, 'Toko Sumber Rejeki' => 0],
+    'donors' => ['Keluarga Santoso' => 3, 'Bapak Hartono' => 0],
+
     // Jenis Pekerjaan (tanpa layar, K-3): bagian tetap ada supaya pembacaan
     // fixture tidak melempar.
     'master_work_types' => ['Servis Rutin' => 4, 'Perbaikan' => 3],
