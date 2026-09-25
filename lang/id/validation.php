@@ -82,6 +82,9 @@ return [
         'room_main_location' => [
             'invalid' => 'Lokasi Utama yang dipilih tidak tersedia.',
         ],
+        'location_characteristic' => [
+            'invalid' => 'Baris karakteristik ini bukan milik Ruangan ini.',
+        ],
     ],
 
     'attributes' => [

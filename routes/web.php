@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LocationCharacteristicController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MasterData\BorrowerController;
 use App\Http\Controllers\MasterData\CategoryController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
+use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TasksController;
 use App\Models\Partner;
@@ -154,16 +156,28 @@ Route::middleware(['auth'])->group(function () {
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
     // SCR-E01/E02/E04 dilihat seluruh role (can:location.view), menambah
     // Ruangan Admin saja (can:master.other.manage). SCR-E03/E05/E06/E07
-    // (Detail Ruangan, Karakteristik, QR) menyusul checkpoint 3.7.
+    // (Detail Ruangan, Karakteristik, QR) checkpoint 3.7.
     Route::prefix('locations')->name('locations.')->middleware('tenant')->group(function () {
         Route::get('/', [LocationController::class, 'index'])->name('index')->middleware('can:location.view');
 
         Route::get('rooms', [RoomController::class, 'index'])->name('rooms.index')->middleware('can:location.view');
+        Route::get('rooms/{room}', [RoomController::class, 'show'])->name('rooms.show')->middleware('can:location.view');
         Route::middleware('can:master.other.manage')->group(function () {
             Route::post('rooms', [RoomController::class, 'store'])->name('rooms.store');
             Route::put('rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
         });
+        Route::put('rooms/{room}/characteristics', [LocationCharacteristicController::class, 'update'])
+            ->name('rooms.characteristics.update')
+            ->middleware('can:master.room-characteristic.manage');
     });
+
+    // Tautan tetap QR Ruangan (keputusan K-5): rute berbasis id Ruangan, tidak
+    // pernah berubah. Isinya sementara "segera hadir" -- diganti saat Halaman
+    // QR Ruangan sungguhan (Grup D) lahir, tanpa mengubah rute/QR yang sudah
+    // dicetak.
+    Route::get('qr/ruangan/{room}', [QrRoomController::class, 'show'])
+        ->name('qr.rooms.show')
+        ->middleware(['tenant', 'can:location.view']);
 });
 
 require __DIR__.'/settings.php';

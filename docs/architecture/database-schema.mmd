@@ -224,8 +224,9 @@ erDiagram
 
     location_characteristic_histories {
         char36 id PK
-        char36 location_characteristic_id FK
-        json before_json "sebelum - BR-22"
+        char36 tenant_id FK
+        char36 location_id FK "nempel ke Ruangan, bukan ke satu baris karakteristik -- koreksi 3.7"
+        json before_json "sebelum - seluruh karakteristik + nama - BR-22"
         json after_json "sesudah - termasuk perubahan nama"
         char36 changed_by FK
         timestamp created_at "append-only"
@@ -654,7 +655,7 @@ erDiagram
     tenants                  ||--o{ locations                  : "memiliki"
     locations                ||--o{ locations                  : "Lokasi Utama menaungi Ruangan"
     locations                ||--o{ location_characteristics   : "Ruangan memiliki"
-    location_characteristics ||--o{ location_characteristic_histories : "dicatat perubahannya di"
+    locations                ||--o{ location_characteristic_histories : "dicatat perubahannya di"
     users                    ||--o{ location_characteristic_histories : "mengubah karakteristik pada"
     tenants                  ||--o{ divisions                  : "memiliki"
     tenants                  ||--o{ borrowers                  : "memiliki"
