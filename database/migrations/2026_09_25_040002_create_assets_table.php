@@ -24,11 +24,12 @@ return new class extends Migration
      * Tanggal perolehan tiga kolom (DD-23, BR-119): hari dan bulan boleh
      * kosong karena impor dan migrasi boleh hanya bertahun.
      *
-     * Keputusan yang tidak tertulis di dokumen skema (checkpoint 4.1):
-     * `division_id` NULL-able karena tidak ada aturan yang mewajibkannya di
-     * tingkat data -- kewajiban di layar diatur validasi checkpoint 4.2, dan
-     * mengencangkan kolom nanti tidak menghilangkan data. Semua kunci asing
-     * memakai RESTRICT, tidak pernah CASCADE (ADR-0007 D-07).
+     * Keputusan pemilik proyek 25 September 2026 (checkpoint 4.1), belum
+     * tertulis di daftar kolom database-schema.md §4.1 sebelumnya:
+     * `division_id` wajib diisi; `brand` (merek) dan `serial_number` (nomor
+     * seri) adalah isian tetap wizard (PRD-03 langkah 5, SCR-C04), bukan
+     * custom field, dan keduanya boleh kosong (BR-113 untuk nomor seri).
+     * Semua kunci asing memakai RESTRICT, tidak pernah CASCADE (ADR-0007 D-07).
      *
      * Kolom `fiscal_year` untuk riwayat status (ADR-0007 D-02) milik tabel
      * `asset_status_histories` di checkpoint 4.4, bukan tabel ini.
@@ -43,9 +44,11 @@ return new class extends Migration
             $table->foreignUuid('master_item_id')->constrained('master_items')->restrictOnDelete();
             $table->foreignUuid('master_category_id')->constrained('master_categories')->restrictOnDelete();
             $table->string('name_note')->nullable();
+            $table->string('brand', 100)->nullable();
+            $table->string('serial_number', 100)->nullable();
 
             $table->foreignUuid('location_id')->constrained('locations')->restrictOnDelete();
-            $table->foreignUuid('division_id')->nullable()->constrained('divisions')->restrictOnDelete();
+            $table->foreignUuid('division_id')->constrained('divisions')->restrictOnDelete();
 
             $table->foreignUuid('master_status_id')->constrained('master_statuses')->restrictOnDelete();
             $table->boolean('is_on_loan')->default(false);

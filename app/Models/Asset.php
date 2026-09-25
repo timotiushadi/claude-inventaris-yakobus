@@ -32,8 +32,10 @@ use Illuminate\Support\Carbon;
  * @property string $master_item_id
  * @property string $master_category_id
  * @property string|null $name_note
+ * @property string|null $brand merek; teks bebas, boleh kosong
+ * @property string|null $serial_number boleh kosong (BR-113)
  * @property string $location_id
- * @property string|null $division_id
+ * @property string $division_id
  * @property string $master_status_id
  * @property bool $is_on_loan
  * @property string $unit_type benda_sendiri|wadah_set
@@ -65,11 +67,11 @@ use Illuminate\Support\Carbon;
  * @property-read MasterItem $item
  * @property-read MasterCategory $category
  * @property-read Location $location
- * @property-read Division|null $division
+ * @property-read Division $division
  * @property-read MasterStatus $status
  */
 #[Fillable([
-    'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'location_id', 'division_id',
+    'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'serial_number', 'location_id', 'division_id',
     'master_status_id', 'is_on_loan', 'unit_type', 'acquired_day', 'acquired_month', 'acquired_year',
     'purchase_price', 'other_costs', 'acquisition_value', 'book_value_accounting', 'book_value_tax',
     'useful_life_years', 'tax_group', 'useful_life_source', 'tax_group_source', 'acquisition_source',

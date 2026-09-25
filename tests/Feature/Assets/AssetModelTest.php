@@ -41,6 +41,7 @@ class AssetModelTest extends TestCase
         $this->assertStringStartsWith('SY-', $asset->asset_number);
         $this->assertSame($this->tenant->id, $asset->location->tenant_id);
         $this->assertSame($this->tenant->id, $asset->item->tenant_id);
+        $this->assertSame($this->tenant->id, $asset->division->tenant_id);
         $this->assertSame('1000000.00', $asset->acquisition_value);
         $this->assertFalse($asset->is_on_loan);
     }
@@ -103,6 +104,25 @@ class AssetModelTest extends TestCase
 
         $this->assertNull($asset->fresh()->acquired_month);
         $this->assertSame(2019, $asset->fresh()->acquired_year);
+    }
+
+    public function test_a_division_is_required(): void
+    {
+        $this->expectException(QueryException::class);
+
+        Asset::factory()->create(['tenant_id' => $this->tenant->id, 'division_id' => null]);
+    }
+
+    public function test_brand_and_serial_number_may_be_empty(): void
+    {
+        $asset = Asset::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'brand' => null,
+            'serial_number' => null,
+        ])->fresh();
+
+        $this->assertNull($asset->brand);
+        $this->assertNull($asset->serial_number);
     }
 
     public function test_a_draft_has_no_asset_number_and_stays_out_of_the_assets_table(): void

@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\TaxGroup;
 use App\Models\Asset;
+use App\Models\Division;
 use App\Models\Location;
 use App\Models\MasterCategory;
 use App\Models\MasterItem;
@@ -13,8 +14,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Bawaan: aset final di tenant baru, lengkap dengan Kategori Induk, Sub-kategori,
- * Jenis Barang, Ruangan, dan status. Beri `tenant_id` sendiri untuk memakai
- * tenant tertentu; Jenis Barang dan Ruangan ikut tenant itu.
+ * Jenis Barang, Ruangan, Divisi, dan status. Beri `tenant_id` sendiri untuk
+ * memakai tenant tertentu; Jenis Barang, Ruangan, dan Divisi ikut tenant itu.
  *
  * Nomor aset dibuat unik langsung, tanpa lewat penghitung. Test yang
  * menguji penomoran memakai `AssetNumberIssuer`, bukan pabrik ini.
@@ -47,6 +48,11 @@ class AssetFactory extends Factory
             'location_id' => fn (array $attributes): string => Location::factory()->room(
                 Location::factory()->create(['tenant_id' => $attributes['tenant_id']])
             )->create()->id,
+            'division_id' => fn (array $attributes): string => Division::factory()->create([
+                'tenant_id' => $attributes['tenant_id'],
+            ])->id,
+            'brand' => fake()->company(),
+            'serial_number' => fake()->bothify('SN-####-????'),
             'master_status_id' => fn (): string => MasterStatus::factory()->create()->id,
             'is_on_loan' => false,
             'unit_type' => Asset::UNIT_BENDA_SENDIRI,
