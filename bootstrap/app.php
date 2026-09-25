@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireTenantContext;
@@ -27,10 +28,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // EnsureAccountIsActive dipasang sebelum ResolveTenantContext supaya
         // konteks tenant tidak pernah dihitung untuk akun yang sudah mati, dan
         // ResolveTenantContext sebelum HandleInertiaRequests supaya tenant aktif
-        // sudah pasti saat props Inertia disusun.
+        // sudah pasti saat props Inertia disusun. EnsurePasswordChanged
+        // (checkpoint 3.8, K-4) menyusul EnsureAccountIsActive dan mendahului
+        // ResolveTenantContext -- akun yang wajib ganti kata sandi tidak perlu
+        // tenant aktif dihitung sama sekali sebelum itu selesai.
         $middleware->web(append: [
             HandleAppearance::class,
             EnsureAccountIsActive::class,
+            EnsurePasswordChanged::class,
             ResolveTenantContext::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

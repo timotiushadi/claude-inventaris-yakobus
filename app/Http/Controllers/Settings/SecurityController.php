@@ -32,11 +32,17 @@ class SecurityController extends Controller
 
     /**
      * Update the user's password.
+     *
+     * `must_change_password` dihapus di sini begitu penggantian berhasil --
+     * satu-satunya jalan penanda K-4 (checkpoint 3.8) bisa hilang, sesuai
+     * bunyi keputusan "penanda wajib-ganti dihapus begitu kata sandi berhasil
+     * diganti" (docs/ROADMAP.md §20A).
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->password,
+            'must_change_password' => false,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);

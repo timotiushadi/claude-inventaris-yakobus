@@ -21,6 +21,8 @@ use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TasksController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserRoleController;
 use App\Models\Partner;
 use Illuminate\Support\Facades\Route;
 
@@ -178,6 +180,28 @@ Route::middleware(['auth'])->group(function () {
     Route::get('qr/ruangan/{room}', [QrRoomController::class, 'show'])
         ->name('qr.rooms.show')
         ->middleware(['tenant', 'can:location.view']);
+
+    // SCR-M01-M05 Pengguna & Akses (checkpoint 3.8, FR-21) -- Admin saja
+    // (can:user-role.manage). Layar-layar ini sendiri tidak menyasar tenant
+    // tertentu (akun tidak bertenant), jadi tanpa prefix('master-data'); yang
+    // menyasar tenant sasaran (beri/ganti/cabut role, nonaktifkan) diperiksa
+    // ulang di kontroler lewat AdminReach/UserAccessPolicy (PRD-10 §
+    // Jangkauan Admin -- diperiksa terhadap tenant sasaran, bukan aktif).
+    Route::prefix('users')->name('users.')->middleware(['tenant', 'can:user-role.manage'])->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::get('create', [UserController::class, 'create'])->name('create');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::get('{user}', [UserController::class, 'show'])->name('show');
+        Route::get('{user}/edit', [UserController::class, 'edit'])->name('edit');
+        Route::put('{user}', [UserController::class, 'update'])->name('update');
+        Route::put('{user}/deactivate', [UserController::class, 'deactivate'])->name('deactivate');
+        Route::put('{user}/reactivate', [UserController::class, 'reactivate'])->name('reactivate');
+
+        Route::get('{user}/roles/create', [UserRoleController::class, 'create'])->name('roles.create');
+        Route::post('{user}/roles', [UserRoleController::class, 'store'])->name('roles.store');
+        Route::put('{user}/roles/{tenant}', [UserRoleController::class, 'update'])->name('roles.update');
+        Route::delete('{user}/roles/{tenant}', [UserRoleController::class, 'destroy'])->name('roles.destroy');
+    });
 });
 
 require __DIR__.'/settings.php';
