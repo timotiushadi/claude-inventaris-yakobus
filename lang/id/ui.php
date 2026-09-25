@@ -453,6 +453,63 @@ return [
             'anonymous_note' => 'Nama wajib; telepon dan alamat boleh dikosongkan (donasi anonim, BR-151).',
             'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin.',
         ],
+
+        // SCR-L15 Master Lokasi Utama (FR-03, BR-162, checkpoint 3.6)
+        'main_locations' => [
+            'title' => 'Master Lokasi Utama',
+            'subtitle' => 'Mengelola pengelompokan lokasi tenant ini. Lokasi Utama tidak memiliki karakteristik, foto, maupun QR — data itu ada di tingkat Ruangan.',
+            'search' => 'Cari lokasi utama...',
+            'add' => 'Tambah',
+            'add_title' => 'Tambah Lokasi Utama',
+            'edit_title' => 'Ubah Lokasi Utama',
+            'code' => 'Kode',
+            'code_hint' => 'Dua digit kelipatan sepuluh (10, 20, ... 90). Kode bersifat global lintas tenant — kode yang sudah dipakai tenant lain akan ditolak.',
+            'name' => 'Nama',
+            'status' => 'Status',
+            'room_count' => 'Jml. Ruangan',
+            'usage' => 'Jml. Aset',
+            'unknown_placeholder_note' => 'Kode 99 "Tidak Diketahui" adalah placeholder migrasi data lama (BR-159) dan tidak dapat ditambah lagi lewat layar ini.',
+        ],
+    ],
+
+    // SCR-E01 Daftar Lokasi Utama (`location_list`), checkpoint 3.6. Dilihat
+    // seluruh role (can:location.view) -- pengelolaan kode ada di menu
+    // Master Data (SCR-L15, kunci `master_data.main_locations` di atas).
+    'locations' => [
+        'title' => 'Lokasi Utama',
+        'subtitle' => 'Daftar pengelompokan lokasi tenant ini. Lokasi Utama tidak memiliki karakteristik, foto, maupun QR — lihat Ruangan untuk detailnya.',
+        'code' => 'Kode',
+        'name' => 'Nama',
+        'room_count' => 'Jml. Ruangan',
+        'asset_count' => 'Jml. Aset',
+        'unknown_placeholder' => 'Tidak Diketahui',
+        'empty' => 'Belum ada Lokasi Utama. Hubungi Admin untuk menambahkannya di Master Data.',
+        'go_to_master' => 'Buka Master Lokasi Utama',
+    ],
+
+    // SCR-E02 Daftar Ruangan (`room_list`) + SCR-E04 Form Ruangan
+    // (`room_form`), checkpoint 3.6. Melihat seluruh role, menambah Admin
+    // saja (can:master.other.manage). SCR-E03/E05/E06/E07 menyusul 3.7.
+    'rooms' => [
+        'title' => 'Daftar Ruangan',
+        'subtitle' => 'Menelusuri ruangan tenant ini beserta jumlah aset di dalamnya.',
+        'search' => 'Cari ruangan...',
+        'filter_main_location' => 'Lokasi Utama',
+        'filter_status' => 'Status',
+        'filter_all' => 'Semua',
+        'add' => 'Tambah Ruangan',
+        'add_title' => 'Tambah Ruangan',
+        'edit_title' => 'Ubah Ruangan',
+        'room_number' => 'Nomor Ruangan',
+        'name' => 'Nama Ruangan',
+        'main_location' => 'Lokasi Utama',
+        'code' => 'Kode Sub-lokasi',
+        'code_hint' => 'Dibangkitkan sistem, kelipatan sepuluh — boleh diubah.',
+        'photo' => 'Foto',
+        'status' => 'Status',
+        'usage' => 'Jml. Aset',
+        'unknown_placeholder_note' => 'Ruangan "Tidak Diketahui" adalah placeholder migrasi data lama (BR-159) yang masih berisi aset perlu diverifikasi.',
+        'deactivate_warning' => 'Ruangan nonaktif tidak akan muncul sebagai tujuan pemindahan aset.',
     ],
 
     // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)

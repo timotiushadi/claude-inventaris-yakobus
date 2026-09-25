@@ -65,6 +65,14 @@ return [
     'partners' => ['CV Berkah Teknik' => 6, 'Toko Sumber Rejeki' => 3],
     'donors' => ['Keluarga Santoso' => 9, 'Bapak Hartono' => 2],
 
+    // Checkpoint 3.6 -- SCR-L15/E01/E02 Lokasi Utama & Ruangan. Kunci Ruangan
+    // = "{kode Lokasi Utama}-{kode sub-lokasi}"; Lokasi Utama sendiri tidak
+    // pernah ditempeli aset (dibaca dari agregat Ruangan-nya, bukan kunci
+    // langsung). Hanya Ruangan placeholder "99-99" yang di-seed sampai Admin
+    // menambah Ruangan sungguhan lewat SCR-E04 -- angka ini mewakili aset
+    // migrasi lama yang lokasinya belum dapat diverifikasi (BR-159).
+    'locations' => ['99-99' => 14],
+
     // Jenis Pekerjaan (tanpa layar, K-3): bagian tetap ada supaya pembacaan
     // fixture tidak melempar.
     'master_work_types' => ['Servis Rutin' => 18, 'Perbaikan' => 11, 'Pembersihan' => 7],

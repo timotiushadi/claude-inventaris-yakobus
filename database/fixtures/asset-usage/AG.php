@@ -55,6 +55,9 @@ return [
     'partners' => ['CV Berkah Teknik' => 0, 'Toko Sumber Rejeki' => 1],
     'donors' => ['Keluarga Santoso' => 0, 'Bapak Hartono' => 1],
 
+    // Checkpoint 3.6 -- Lokasi Utama & Ruangan (lihat catatan di fixture SY).
+    'locations' => ['99-99' => 2],
+
     // Jenis Pekerjaan (tanpa layar, K-3): bagian tetap ada supaya pembacaan
     // fixture tidak melempar.
     'master_work_types' => ['Servis Rutin' => 2, 'Pembersihan' => 1],

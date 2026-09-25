@@ -70,6 +70,18 @@ return [
             'format' => 'Kode kategori harus tiga digit kelipatan sepuluh, 010 sampai 990.',
             'locked' => 'Kode kategori sudah dipakai pada nomor aset dan tidak dapat diubah.',
         ],
+        'main_location_code' => [
+            'format' => 'Kode Lokasi Utama harus dua digit kelipatan sepuluh, 10 sampai 90.',
+            'reserved' => 'Kode 99 dicadangkan untuk placeholder "Tidak Diketahui" (BR-159).',
+            'duplicate' => 'Kode ini sudah dipakai tenant lain — deret kode Lokasi Utama bersifat global.',
+        ],
+        'room_code' => [
+            'format' => 'Kode sub-lokasi harus dua digit.',
+            'duplicate' => 'Kode sub-lokasi ini sudah dipakai di Lokasi Utama yang sama.',
+        ],
+        'room_main_location' => [
+            'invalid' => 'Lokasi Utama yang dipilih tidak tersedia.',
+        ],
     ],
 
     'attributes' => [
@@ -85,6 +97,8 @@ return [
         'is_required' => 'Penanda wajib',
         'options' => 'Pilihan',
         'options.*' => 'Pilihan',
+        'photo' => 'Foto',
+        'main_location_id' => 'Lokasi Utama induk',
         'sort_order' => 'Urutan',
         'keyword' => 'Kata kunci',
         'master_unit_id' => 'Satuan Hitung',

@@ -116,7 +116,7 @@ class MenuBuilderTest extends TestCase
         // Satuan Hitung, Kata Kunci (3.2), Alasan Pemindahan dan Divisi (3.4)
         // -- semuanya master.other.manage; Status Aset tertahan karena
         // master.status.view tidak dipegang.
-        $this->assertSame(['units', 'transfer_reasons', 'consumable_keywords', 'divisions'], array_column($group['children'], 'key'));
+        $this->assertSame(['units', 'transfer_reasons', 'consumable_keywords', 'divisions', 'main_locations'], array_column($group['children'], 'key'));
         $this->assertSame('/master-data/units', $group['children'][0]['href']);
         $this->assertSame('master_data.entries.units', $group['children'][0]['label_key']);
     }
