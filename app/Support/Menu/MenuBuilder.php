@@ -38,6 +38,13 @@ use Illuminate\Support\Facades\Route;
  * turunan dari anak-anaknya. `href` grup menuju halaman pintu masuknya
  * (dirender menu samping desktop saat tulisan grup diklik, dan satu-satunya
  * tujuan di drawer ponsel yang sengaja tetap datar).
+ *
+ * Grup Aset (checkpoint 4.2a) juga membawa `children`, tetapi dari daftar
+ * tetap {@see self::ASSET_CHILDREN} mengikuti susunan UI Blueprint §3 (3.1
+ * Daftar Aset, 3.2 Draft Aset, 3.4 Catat Aset Baru). Setiap anak lewat dua
+ * saringan yang sama; grup muncul bila minimal satu anak lolos, dan `href`
+ * grup menuju anak pertama yang lolos. Daftar Aset baru terbuka sendiri
+ * begitu rute `assets.index` terdaftar di checkpoint 4.4.
  */
 class MenuBuilder
 {
@@ -48,12 +55,12 @@ class MenuBuilder
      * `catalog` menandai grup yang anak menunya datang dari katalog layar
      * ({@see MasterDataCatalog}); grup itu tidak memakai `capability`.
      *
-     * @var list<array{key: string, route: string, capability: string|null, catalog?: bool}>
+     * @var list<array{key: string, route: string, capability: string|null, catalog?: bool, children?: bool}>
      */
     private const GROUPS = [
         ['key' => 'dashboard', 'route' => 'dashboard', 'capability' => 'dashboard.view'],
         ['key' => 'task', 'route' => 'tasks.index', 'capability' => 'task.view'],
-        ['key' => 'asset', 'route' => 'assets.index', 'capability' => 'asset.view'],
+        ['key' => 'asset', 'route' => 'assets.index', 'capability' => 'asset.view', 'children' => true],
         ['key' => 'scan', 'route' => 'scan.index', 'capability' => null],
         ['key' => 'location', 'route' => 'locations.index', 'capability' => 'location.view'],
         ['key' => 'movement', 'route' => 'movements.index', 'capability' => 'movement.view'],
@@ -64,6 +71,17 @@ class MenuBuilder
         ['key' => 'report', 'route' => 'reports.index', 'capability' => 'report.export'],
         ['key' => 'master_data', 'route' => 'master-data.index', 'capability' => null, 'catalog' => true],
         ['key' => 'user_access', 'route' => 'users.index', 'capability' => 'user-role.manage'],
+    ];
+
+    /**
+     * Anak menu grup Aset, urut UI Blueprint §3.
+     *
+     * @var list<array{key: string, route: string, capability: string}>
+     */
+    private const ASSET_CHILDREN = [
+        ['key' => 'list', 'route' => 'assets.index', 'capability' => 'asset.view'],
+        ['key' => 'drafts', 'route' => 'assets.drafts.index', 'capability' => 'asset.bulk-draft'],
+        ['key' => 'create', 'route' => 'assets.create', 'capability' => 'asset.manage'],
     ];
 
     public function __construct(
@@ -81,6 +99,16 @@ class MenuBuilder
         foreach (self::GROUPS as $group) {
             if ($group['catalog'] ?? false) {
                 $item = $this->catalogGroup($user, $group['key'], $group['route']);
+
+                if ($item !== null) {
+                    $items[] = $item;
+                }
+
+                continue;
+            }
+
+            if ($group['children'] ?? false) {
+                $item = $this->assetGroup($user, $group['key']);
 
                 if ($item !== null) {
                     $items[] = $item;
@@ -128,5 +156,33 @@ class MenuBuilder
             'href' => Route::has($route) ? route($route, absolute: false) : $children[0]['href'],
             'children' => $children,
         ];
+    }
+
+    /**
+     * Grup Aset: tersembunyi bila tidak satu anak pun lolos saringan.
+     *
+     * @return array{key: string, href: string, children: list<array{key: string, href: string, label_key: string}>}|null
+     */
+    private function assetGroup(User $user, string $key): ?array
+    {
+        $children = [];
+
+        foreach (self::ASSET_CHILDREN as $child) {
+            if (! Route::has($child['route']) || ! $this->abilityResolver->has($user, $child['capability'])) {
+                continue;
+            }
+
+            $children[] = [
+                'key' => $child['key'],
+                'href' => route($child['route'], absolute: false),
+                'label_key' => "shell.asset_menu.{$child['key']}",
+            ];
+        }
+
+        if ($children === []) {
+            return null;
+        }
+
+        return ['key' => $key, 'href' => $children[0]['href'], 'children' => $children];
     }
 }

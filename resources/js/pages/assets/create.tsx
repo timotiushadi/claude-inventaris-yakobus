@@ -1,0 +1,1354 @@
+import type { Page } from '@inertiajs/core';
+import { Form, Head, useForm } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
+import ItemController from '@/actions/App/Http/Controllers/MasterData/ItemController';
+import { DraftBanner } from '@/components/assets/draft-banner';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { compressImage } from '@/lib/compress-image';
+import { formatRupiah } from '@/lib/format';
+import { useTranslation } from '@/lib/translations';
+
+type Option = { id: string; label: string };
+
+type CustomField = {
+    id: string;
+    name: string;
+    data_type: 'text' | 'number' | 'date' | 'boolean' | 'choice';
+    options: string[];
+    is_required: boolean;
+};
+
+type ItemOption = { id: string; name: string; consumable_keywords: string[] };
+
+type Subcategory = {
+    id: string;
+    name: string;
+    requires_photo: boolean;
+    default_useful_life_years: number | null;
+    default_tax_group: string | null;
+    custom_fields: CustomField[];
+    items: ItemOption[];
+};
+
+type Category = {
+    id: string;
+    code: string;
+    name: string;
+    subcategories: Subcategory[];
+};
+
+type DraftPhoto = { path: string; url: string; is_primary: boolean };
+
+type Payload = Partial<Record<string, string | null>> & {
+    custom_fields?: Record<string, string>;
+    photos?: DraftPhoto[];
+};
+
+type Props = {
+    categories: Category[];
+    rooms: Option[];
+    divisions: Option[];
+    suppliers: Option[];
+    donors: Option[];
+    taxGroups: string[];
+    draft: { id: string; payload: Payload } | null;
+    today: string;
+    canAddItemType: boolean;
+    maxPhotos: number;
+};
+
+type NewPhoto = { file: File; preview: string };
+
+const STEPS = ['item', 'value', 'photo', 'review'] as const;
+
+/** Nilai isian teks; kosong dikirim sebagai string kosong. */
+function text(value: string | number | null | undefined): string {
+    return value === null || value === undefined ? '' : String(value);
+}
+
+/** Uang dalam sen, supaya penjumlahan tidak memakai pecahan biner. */
+function toCents(value: string): number | null {
+    if (value.trim() === '' || !/^\d+(\.\d{1,2})?$/.test(value.trim())) {
+        return null;
+    }
+
+    const [whole, fraction = ''] = value.trim().split('.');
+
+    return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+}
+
+/**
+ * SCR-C04 Catat Aset — Input Tunggal (`asset_create`), checkpoint 4.2a.
+ * Pola ST-P2 wizard: Data barang → Nilai → Foto → Tinjau. Langkah unggah
+ * invoice (SCR-C07) menyusul di 4.2b. Seluruh isian tersimpan sebagai draft
+ * dulu; Finalkan menyimpan draft lalu membuka SCR-C09, tempat kelengkapan
+ * diperiksa penuh dan nomor aset terbit.
+ */
+export default function AssetCreate({
+    categories,
+    rooms,
+    divisions,
+    suppliers,
+    donors,
+    taxGroups,
+    draft,
+    today,
+    canAddItemType,
+    maxPhotos,
+}: Props) {
+    const t = useTranslation();
+    const payload: Payload = draft?.payload ?? {};
+
+    // Posisi awal pilihan kategori saat melanjutkan draft; pilihan berikutnya
+    // dipegang state.
+    const [located] = useState(() => {
+        for (const category of categories) {
+            for (const sub of category.subcategories) {
+                if (
+                    sub.items.some((item) => item.id === payload.master_item_id)
+                ) {
+                    return { categoryId: category.id, subcategoryId: sub.id };
+                }
+            }
+        }
+
+        return { categoryId: '', subcategoryId: '' };
+    });
+
+    const [step, setStep] = useState(0);
+    const [categoryId, setCategoryId] = useState(located.categoryId);
+    const [subcategoryId, setSubcategoryId] = useState(located.subcategoryId);
+    const [existingPhotos, setExistingPhotos] = useState<DraftPhoto[]>(
+        payload.photos ?? [],
+    );
+    const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
+    const [addingItem, setAddingItem] = useState(false);
+
+    const form = useForm({
+        master_item_id: text(payload.master_item_id),
+        name_note: text(payload.name_note),
+        brand: text(payload.brand),
+        serial_number: text(payload.serial_number),
+        acquired_day: text(payload.acquired_day),
+        acquired_month: text(payload.acquired_month),
+        acquired_year: text(payload.acquired_year),
+        location_id: text(payload.location_id),
+        division_id: text(payload.division_id),
+        unit_type: text(payload.unit_type) || 'benda_sendiri',
+        custom_fields: (payload.custom_fields ?? {}) as Record<string, string>,
+        purchase_price: text(payload.purchase_price),
+        other_costs: text(payload.other_costs),
+        useful_life_years: text(payload.useful_life_years),
+        tax_group: text(payload.tax_group),
+        acquisition_source: text(payload.acquisition_source),
+        invoice_number: text(payload.invoice_number),
+        purchase_date: text(payload.purchase_date),
+        mitra_id: text(payload.mitra_id),
+        donor_id: text(payload.donor_id),
+        photos: [] as File[],
+        remove_photos: [] as string[],
+        primary_photo: text(
+            (payload.photos ?? []).find((photo) => photo.is_primary)?.path,
+        ),
+        intent: 'draft',
+    });
+    const { data, setData, errors, processing } = form;
+
+    const category = categories.find((row) => row.id === categoryId);
+    const subcategory = category?.subcategories.find(
+        (row) => row.id === subcategoryId,
+    );
+    const item = subcategory?.items.find(
+        (row) => row.id === data.master_item_id,
+    );
+    const photoCount = existingPhotos.length + newPhotos.length;
+
+    const chooseSubcategory = (id: string) => {
+        const sub = category?.subcategories.find((row) => row.id === id);
+        setSubcategoryId(id);
+        setData((current) => ({
+            ...current,
+            master_item_id: '',
+            custom_fields: {},
+            useful_life_years: text(sub?.default_useful_life_years),
+            tax_group: text(sub?.default_tax_group),
+        }));
+    };
+
+    const addFiles = async (files: FileList | null) => {
+        if (!files) {
+            return;
+        }
+
+        const room = Math.max(0, maxPhotos - photoCount);
+        const picked = await Promise.all(
+            Array.from(files).slice(0, room).map(compressImage),
+        );
+        const added = picked.map((file) => ({
+            file,
+            preview: URL.createObjectURL(file),
+        }));
+        const next = [...newPhotos, ...added];
+        setNewPhotos(next);
+        setData(
+            'photos',
+            next.map((photo) => photo.file),
+        );
+    };
+
+    const removeExisting = (path: string) => {
+        setExistingPhotos((current) =>
+            current.filter((photo) => photo.path !== path),
+        );
+        setData('remove_photos', [...data.remove_photos, path]);
+    };
+
+    const removeNew = (index: number) => {
+        const next = newPhotos.filter((_, position) => position !== index);
+        setNewPhotos(next);
+        setData((current) => ({
+            ...current,
+            photos: next.map((photo) => photo.file),
+            primary_photo: current.primary_photo.startsWith('new:')
+                ? ''
+                : current.primary_photo,
+        }));
+    };
+
+    const submit = (intent: 'draft' | 'finalize') => {
+        form.transform((current) => ({ ...current, intent }));
+
+        const options = {
+            forceFormData: true,
+            preserveState: true,
+            preserveScroll: true,
+        };
+
+        if (draft) {
+            form.post(AssetDraftController.update(draft.id).url, options);
+        } else {
+            form.post(AssetDraftController.store().url, options);
+        }
+    };
+
+    const priceCents = toCents(data.purchase_price);
+    const otherCents = toCents(data.other_costs) ?? 0;
+    const total = priceCents === null ? null : (priceCents + otherCents) / 100;
+    const errorList = Object.values(errors);
+    const labelOf = (options: Option[], id: string) =>
+        options.find((option) => option.id === id)?.label ?? '—';
+
+    return (
+        <>
+            <Head
+                title={
+                    draft
+                        ? t('asset_create.edit_title')
+                        : t('asset_create.title')
+                }
+            />
+
+            <div className="flex h-full flex-1 flex-col gap-4 p-4">
+                <div className="flex flex-col gap-1">
+                    <h1 className="text-h5 text-foreground font-extrabold">
+                        {draft
+                            ? t('asset_create.edit_title')
+                            : t('asset_create.title')}
+                    </h1>
+                    <p className="text-foreground/70 text-sm">
+                        {t('asset_create.step', {
+                            current: step + 1,
+                            total: STEPS.length,
+                        })}{' '}
+                        · {t(`asset_create.steps.${STEPS[step]}`)}
+                    </p>
+                </div>
+
+                <DraftBanner />
+
+                <ol className="flex flex-wrap gap-2 text-xs">
+                    {STEPS.map((key, index) => (
+                        <li key={key}>
+                            <button
+                                type="button"
+                                onClick={() => setStep(index)}
+                                aria-current={
+                                    index === step ? 'step' : undefined
+                                }
+                                className={
+                                    index === step
+                                        ? 'bg-foreground text-background min-h-[44px] px-3 font-bold'
+                                        : 'border-divider text-foreground min-h-[44px] border px-3'
+                                }
+                            >
+                                {index + 1}. {t(`asset_create.steps.${key}`)}
+                            </button>
+                        </li>
+                    ))}
+                </ol>
+
+                {errorList.length > 0 && (
+                    <div
+                        role="alert"
+                        className="border-destructive text-destructive border-y-2 px-3 py-2.5 text-[13px]"
+                    >
+                        <p className="font-extrabold">
+                            {t('asset_create.error_summary')}
+                        </p>
+                        <ul className="list-disc pl-5">
+                            {errorList.map((message) => (
+                                <li key={message}>{message}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                <div className="flex max-w-2xl flex-col gap-4">
+                    {step === 0 && (
+                        <>
+                            <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
+                                {t('asset_create.invoice_pending')}
+                            </p>
+
+                            <SelectField
+                                id="asset-category"
+                                label={t('asset_create.fields.category')}
+                                value={categoryId}
+                                placeholder={t(
+                                    'asset_create.placeholders.choose',
+                                )}
+                                options={categories.map((row) => ({
+                                    id: row.id,
+                                    label: `${row.code} · ${row.name}`,
+                                }))}
+                                onChange={(id) => {
+                                    setCategoryId(id);
+                                    setSubcategoryId('');
+                                    setData((current) => ({
+                                        ...current,
+                                        master_item_id: '',
+                                        custom_fields: {},
+                                    }));
+                                }}
+                            />
+
+                            <SelectField
+                                id="asset-subcategory"
+                                label={t('asset_create.fields.subcategory')}
+                                value={subcategoryId}
+                                disabled={!category}
+                                placeholder={
+                                    category
+                                        ? t('asset_create.placeholders.choose')
+                                        : t(
+                                              'asset_create.placeholders.choose_category_first',
+                                          )
+                                }
+                                options={(category?.subcategories ?? []).map(
+                                    (row) => ({
+                                        id: row.id,
+                                        label: row.name,
+                                    }),
+                                )}
+                                onChange={chooseSubcategory}
+                            />
+
+                            <div className="flex flex-col gap-2">
+                                <SelectField
+                                    id="asset-item"
+                                    label={t('asset_create.fields.item')}
+                                    value={data.master_item_id}
+                                    disabled={!subcategory}
+                                    placeholder={
+                                        subcategory
+                                            ? t(
+                                                  'asset_create.placeholders.choose',
+                                              )
+                                            : t(
+                                                  'asset_create.placeholders.choose_subcategory_first',
+                                              )
+                                    }
+                                    options={(subcategory?.items ?? []).map(
+                                        (row) => ({
+                                            id: row.id,
+                                            label: row.name,
+                                        }),
+                                    )}
+                                    onChange={(id) =>
+                                        setData('master_item_id', id)
+                                    }
+                                    error={errors.master_item_id}
+                                />
+                                {canAddItemType && subcategory && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="self-start"
+                                        onClick={() => setAddingItem(true)}
+                                    >
+                                        {t('asset_create.add_item_type')}
+                                    </Button>
+                                )}
+                            </div>
+
+                            {item && item.consumable_keywords.length > 0 && (
+                                <div
+                                    role="alert"
+                                    className="border-warning-600 bg-warning-200 text-warning-800 dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200 flex gap-2 border-y-2 px-3 py-2.5 text-[13px]"
+                                >
+                                    <TriangleAlert
+                                        className="mt-0.5 size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <p>
+                                        {t('asset_create.consumable_warning', {
+                                            keywords:
+                                                item.consumable_keywords.join(
+                                                    ', ',
+                                                ),
+                                        })}
+                                    </p>
+                                </div>
+                            )}
+
+                            <TextField
+                                id="asset-name-note"
+                                label={t('asset_create.fields.name_note')}
+                                hint={t('asset_create.fields.name_note_hint')}
+                                value={data.name_note}
+                                maxLength={255}
+                                onChange={(value) =>
+                                    setData('name_note', value)
+                                }
+                                error={errors.name_note}
+                            />
+                            <TextField
+                                id="asset-brand"
+                                label={t('asset_create.fields.brand')}
+                                value={data.brand}
+                                maxLength={100}
+                                onChange={(value) => setData('brand', value)}
+                                error={errors.brand}
+                            />
+                            <TextField
+                                id="asset-serial"
+                                label={t('asset_create.fields.serial_number')}
+                                hint={t(
+                                    'asset_create.fields.serial_number_hint',
+                                )}
+                                value={data.serial_number}
+                                maxLength={100}
+                                onChange={(value) =>
+                                    setData('serial_number', value)
+                                }
+                                error={errors.serial_number}
+                            />
+
+                            <fieldset className="grid gap-2">
+                                <legend className="text-sm font-medium">
+                                    {t('asset_create.fields.acquired_date')}
+                                </legend>
+                                <div className="flex gap-2">
+                                    <Input
+                                        aria-label={t(
+                                            'asset_create.placeholders.day',
+                                        )}
+                                        placeholder={t(
+                                            'asset_create.placeholders.day',
+                                        )}
+                                        inputMode="numeric"
+                                        className="w-20"
+                                        value={data.acquired_day}
+                                        onChange={(event) =>
+                                            setData(
+                                                'acquired_day',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <Input
+                                        aria-label={t(
+                                            'asset_create.placeholders.month',
+                                        )}
+                                        placeholder={t(
+                                            'asset_create.placeholders.month',
+                                        )}
+                                        inputMode="numeric"
+                                        className="w-20"
+                                        value={data.acquired_month}
+                                        onChange={(event) =>
+                                            setData(
+                                                'acquired_month',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                    <Input
+                                        aria-label={t(
+                                            'asset_create.placeholders.year',
+                                        )}
+                                        placeholder={t(
+                                            'asset_create.placeholders.year',
+                                        )}
+                                        inputMode="numeric"
+                                        className="w-28"
+                                        value={data.acquired_year}
+                                        onChange={(event) =>
+                                            setData(
+                                                'acquired_year',
+                                                event.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <p className="text-foreground/70 text-xs">
+                                    {t(
+                                        'asset_create.fields.acquired_date_hint',
+                                    )}
+                                </p>
+                                <InputError
+                                    message={
+                                        errors.acquired_day ??
+                                        errors.acquired_month ??
+                                        errors.acquired_year
+                                    }
+                                />
+                            </fieldset>
+
+                            <SelectField
+                                id="asset-room"
+                                label={t('asset_create.fields.room')}
+                                value={data.location_id}
+                                placeholder={t(
+                                    'asset_create.placeholders.choose',
+                                )}
+                                options={rooms}
+                                onChange={(id) => setData('location_id', id)}
+                                error={errors.location_id}
+                            />
+                            <SelectField
+                                id="asset-division"
+                                label={t('asset_create.fields.division')}
+                                value={data.division_id}
+                                placeholder={t(
+                                    'asset_create.placeholders.choose',
+                                )}
+                                options={divisions}
+                                onChange={(id) => setData('division_id', id)}
+                                error={errors.division_id}
+                            />
+                            <SelectField
+                                id="asset-unit-type"
+                                label={t('asset_create.fields.unit_type')}
+                                value={data.unit_type}
+                                options={['benda_sendiri', 'wadah_set'].map(
+                                    (value) => ({
+                                        id: value,
+                                        label: t(
+                                            `asset_create.fields.unit_types.${value}`,
+                                        ),
+                                    }),
+                                )}
+                                onChange={(value) =>
+                                    setData('unit_type', value)
+                                }
+                                error={errors.unit_type}
+                            />
+
+                            {subcategory &&
+                                subcategory.custom_fields.length > 0 && (
+                                    <fieldset className="flex flex-col gap-4">
+                                        <legend className="text-sm font-bold">
+                                            {t(
+                                                'asset_create.fields.custom_fields',
+                                            )}
+                                        </legend>
+                                        {subcategory.custom_fields.map(
+                                            (field) => (
+                                                <CustomFieldInput
+                                                    key={field.id}
+                                                    field={field}
+                                                    value={
+                                                        data.custom_fields[
+                                                            field.id
+                                                        ] ?? ''
+                                                    }
+                                                    error={
+                                                        errors[
+                                                            `custom_fields.${field.id}` as keyof typeof errors
+                                                        ]
+                                                    }
+                                                    onChange={(value) =>
+                                                        setData(
+                                                            'custom_fields',
+                                                            {
+                                                                ...data.custom_fields,
+                                                                [field.id]:
+                                                                    value,
+                                                            },
+                                                        )
+                                                    }
+                                                />
+                                            ),
+                                        )}
+                                    </fieldset>
+                                )}
+                        </>
+                    )}
+
+                    {step === 1 && (
+                        <>
+                            <TextField
+                                id="asset-price"
+                                label={t('asset_create.fields.purchase_price')}
+                                value={data.purchase_price}
+                                inputMode="decimal"
+                                onChange={(value) =>
+                                    setData('purchase_price', value)
+                                }
+                                error={errors.purchase_price}
+                            />
+                            <TextField
+                                id="asset-other-costs"
+                                label={t('asset_create.fields.other_costs')}
+                                hint={t('asset_create.fields.other_costs_hint')}
+                                value={data.other_costs}
+                                inputMode="decimal"
+                                onChange={(value) =>
+                                    setData('other_costs', value)
+                                }
+                                error={errors.other_costs}
+                            />
+                            <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
+                                {t('asset_create.fields.total')}:{' '}
+                                <span className="font-bold">
+                                    {total === null ? '—' : formatRupiah(total)}
+                                </span>
+                            </p>
+
+                            <SelectField
+                                id="asset-source"
+                                label={t(
+                                    'asset_create.fields.acquisition_source',
+                                )}
+                                value={data.acquisition_source}
+                                placeholder={t(
+                                    'asset_create.placeholders.choose',
+                                )}
+                                options={['pembelian', 'donasi'].map(
+                                    (value) => ({
+                                        id: value,
+                                        label: t(
+                                            `asset_create.fields.sources.${value}`,
+                                        ),
+                                    }),
+                                )}
+                                onChange={(value) =>
+                                    setData('acquisition_source', value)
+                                }
+                                error={errors.acquisition_source}
+                            />
+
+                            {data.acquisition_source === 'pembelian' && (
+                                <>
+                                    <TextField
+                                        id="asset-invoice-number"
+                                        label={t(
+                                            'asset_create.fields.invoice_number',
+                                        )}
+                                        value={data.invoice_number}
+                                        maxLength={100}
+                                        onChange={(value) =>
+                                            setData('invoice_number', value)
+                                        }
+                                        error={errors.invoice_number}
+                                    />
+                                    <TextField
+                                        id="asset-purchase-date"
+                                        label={t(
+                                            'asset_create.fields.purchase_date',
+                                        )}
+                                        type="date"
+                                        max={today}
+                                        value={data.purchase_date}
+                                        onChange={(value) =>
+                                            setData('purchase_date', value)
+                                        }
+                                        error={errors.purchase_date}
+                                    />
+                                    <SelectField
+                                        id="asset-supplier"
+                                        label={t(
+                                            'asset_create.fields.supplier',
+                                        )}
+                                        value={data.mitra_id}
+                                        placeholder={t(
+                                            'asset_create.placeholders.choose',
+                                        )}
+                                        options={suppliers}
+                                        onChange={(id) =>
+                                            setData('mitra_id', id)
+                                        }
+                                        error={errors.mitra_id}
+                                    />
+                                </>
+                            )}
+
+                            {data.acquisition_source === 'donasi' && (
+                                <SelectField
+                                    id="asset-donor"
+                                    label={t('asset_create.fields.donor')}
+                                    hint={t('asset_create.fields.donor_hint')}
+                                    value={data.donor_id}
+                                    placeholder={t(
+                                        'asset_create.placeholders.choose',
+                                    )}
+                                    options={donors}
+                                    onChange={(id) => setData('donor_id', id)}
+                                    error={errors.donor_id}
+                                />
+                            )}
+
+                            <TextField
+                                id="asset-useful-life"
+                                label={t('asset_create.fields.useful_life')}
+                                hint={t('asset_create.fields.from_category')}
+                                value={data.useful_life_years}
+                                inputMode="numeric"
+                                onChange={(value) =>
+                                    setData('useful_life_years', value)
+                                }
+                                error={errors.useful_life_years}
+                            />
+                            <SelectField
+                                id="asset-tax-group"
+                                label={t('asset_create.fields.tax_group')}
+                                hint={t('asset_create.fields.from_category')}
+                                value={data.tax_group}
+                                placeholder={t(
+                                    'asset_create.placeholders.choose',
+                                )}
+                                options={taxGroups.map((value) => ({
+                                    id: value,
+                                    label: value,
+                                }))}
+                                onChange={(value) =>
+                                    setData('tax_group', value)
+                                }
+                                error={errors.tax_group}
+                            />
+                        </>
+                    )}
+
+                    {step === 2 && (
+                        <>
+                            <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
+                                {subcategory?.requires_photo
+                                    ? t('asset_create.fields.photos_required')
+                                    : t(
+                                          'asset_create.fields.photos_optional',
+                                      )}{' '}
+                                {t('asset_create.fields.photos_hint', {
+                                    max: maxPhotos,
+                                })}
+                            </p>
+
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                {existingPhotos.map((photo) => (
+                                    <PhotoTile
+                                        key={photo.path}
+                                        url={photo.url}
+                                        primary={
+                                            data.primary_photo === photo.path
+                                        }
+                                        onPrimary={() =>
+                                            setData('primary_photo', photo.path)
+                                        }
+                                        onRemove={() =>
+                                            removeExisting(photo.path)
+                                        }
+                                    />
+                                ))}
+                                {newPhotos.map((photo, index) => (
+                                    <PhotoTile
+                                        key={photo.preview}
+                                        url={photo.preview}
+                                        primary={
+                                            data.primary_photo ===
+                                            `new:${index}`
+                                        }
+                                        onPrimary={() =>
+                                            setData(
+                                                'primary_photo',
+                                                `new:${index}`,
+                                            )
+                                        }
+                                        onRemove={() => removeNew(index)}
+                                    />
+                                ))}
+                            </div>
+
+                            {photoCount < maxPhotos && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="asset-photos">
+                                        {t('asset_create.fields.add_photo')}
+                                    </Label>
+                                    <Input
+                                        id="asset-photos"
+                                        type="file"
+                                        accept="image/*"
+                                        multiple
+                                        onChange={(event) => {
+                                            void addFiles(event.target.files);
+                                            event.target.value = '';
+                                        }}
+                                    />
+                                </div>
+                            )}
+                            <InputError message={errors.photos} />
+                        </>
+                    )}
+
+                    {step === 3 && (
+                        <div className="flex flex-col gap-3">
+                            <h2 className="text-foreground font-extrabold">
+                                {t('asset_create.review.title')}
+                            </h2>
+                            <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[12rem_1fr]">
+                                <ReviewRow
+                                    label={t('asset_create.fields.item')}
+                                    value={
+                                        item
+                                            ? `${category?.code} · ${subcategory?.name} › ${item.name}`
+                                            : ''
+                                    }
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.name_note')}
+                                    value={data.name_note}
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.brand')}
+                                    value={data.brand}
+                                />
+                                <ReviewRow
+                                    label={t(
+                                        'asset_create.fields.serial_number',
+                                    )}
+                                    value={data.serial_number}
+                                />
+                                <ReviewRow
+                                    label={t(
+                                        'asset_create.fields.acquired_date',
+                                    )}
+                                    value={[
+                                        data.acquired_day,
+                                        data.acquired_month,
+                                        data.acquired_year,
+                                    ]
+                                        .filter(Boolean)
+                                        .join('/')}
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.room')}
+                                    value={
+                                        data.location_id
+                                            ? labelOf(rooms, data.location_id)
+                                            : ''
+                                    }
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.division')}
+                                    value={
+                                        data.division_id
+                                            ? labelOf(
+                                                  divisions,
+                                                  data.division_id,
+                                              )
+                                            : ''
+                                    }
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.unit_type')}
+                                    value={t(
+                                        `asset_create.fields.unit_types.${data.unit_type}`,
+                                    )}
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.total')}
+                                    value={
+                                        total === null
+                                            ? ''
+                                            : formatRupiah(total)
+                                    }
+                                />
+                                <ReviewRow
+                                    label={t(
+                                        'asset_create.fields.acquisition_source',
+                                    )}
+                                    value={
+                                        data.acquisition_source
+                                            ? t(
+                                                  `asset_create.fields.sources.${data.acquisition_source}`,
+                                              )
+                                            : ''
+                                    }
+                                />
+                                <ReviewRow
+                                    label={t('asset_create.fields.photos')}
+                                    value={String(photoCount)}
+                                />
+                            </dl>
+                            <p className="text-foreground/70 text-xs">
+                                {t('draft.qr_pending')}
+                            </p>
+                        </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                        {step > 0 && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setStep(step - 1)}
+                            >
+                                {t('asset_create.actions.back')}
+                            </Button>
+                        )}
+                        {step < STEPS.length - 1 && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setStep(step + 1)}
+                            >
+                                {t('asset_create.actions.next')}
+                            </Button>
+                        )}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={processing}
+                            onClick={() => submit('draft')}
+                        >
+                            {t('asset_create.actions.save_draft')}
+                        </Button>
+                        {step === STEPS.length - 1 && (
+                            <Button
+                                type="button"
+                                disabled={processing}
+                                onClick={() => submit('finalize')}
+                            >
+                                {t('asset_create.actions.finalize')}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {subcategory && canAddItemType && (
+                <AddItemTypeDialog
+                    open={addingItem}
+                    onOpenChange={setAddingItem}
+                    subcategory={subcategory}
+                    categoryLabel={
+                        category
+                            ? `${category.code} · ${category.name} › ${subcategory.name}`
+                            : subcategory.name
+                    }
+                    onCreated={(id) => setData('master_item_id', id)}
+                />
+            )}
+        </>
+    );
+}
+
+AssetCreate.layout = {
+    breadcrumbs: [
+        { title: 'Aset', href: AssetDraftController.index() },
+        { title: 'Catat Aset Baru', href: AssetDraftController.create() },
+    ],
+};
+
+function SelectField({
+    id,
+    label,
+    value,
+    options,
+    onChange,
+    placeholder,
+    disabled,
+    error,
+    hint,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    options: Option[];
+    onChange: (value: string) => void;
+    placeholder?: string;
+    disabled?: boolean;
+    error?: string;
+    hint?: string;
+}) {
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor={id}>{label}</Label>
+            <Select
+                value={value || undefined}
+                onValueChange={onChange}
+                disabled={disabled}
+            >
+                <SelectTrigger id={id} className="w-full">
+                    <SelectValue placeholder={placeholder} />
+                </SelectTrigger>
+                <SelectContent>
+                    {options.map((option) => (
+                        <SelectItem key={option.id} value={option.id}>
+                            {option.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function TextField({
+    id,
+    label,
+    value,
+    onChange,
+    hint,
+    error,
+    type = 'text',
+    ...rest
+}: {
+    id: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    hint?: string;
+    error?: string;
+    type?: string;
+    maxLength?: number;
+    max?: string;
+    inputMode?: 'text' | 'numeric' | 'decimal';
+}) {
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+                id={id}
+                type={type}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+                {...rest}
+            />
+            {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function CustomFieldInput({
+    field,
+    value,
+    onChange,
+    error,
+}: {
+    field: CustomField;
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+}) {
+    const t = useTranslation();
+    const id = `custom-field-${field.id}`;
+    const label = field.is_required ? `${field.name} *` : field.name;
+
+    if (field.data_type === 'boolean') {
+        return (
+            <SelectField
+                id={id}
+                label={label}
+                value={value}
+                placeholder={t('asset_create.placeholders.choose')}
+                options={[
+                    { id: '1', label: t('asset_create.fields.yes') },
+                    { id: '0', label: t('asset_create.fields.no') },
+                ]}
+                onChange={onChange}
+                error={error}
+            />
+        );
+    }
+
+    if (field.data_type === 'choice') {
+        return (
+            <SelectField
+                id={id}
+                label={label}
+                value={value}
+                placeholder={t('asset_create.placeholders.choose')}
+                options={field.options.map((option) => ({
+                    id: option,
+                    label: option,
+                }))}
+                onChange={onChange}
+                error={error}
+            />
+        );
+    }
+
+    return (
+        <TextField
+            id={id}
+            label={label}
+            value={value}
+            type={field.data_type === 'date' ? 'date' : 'text'}
+            inputMode={field.data_type === 'number' ? 'decimal' : 'text'}
+            maxLength={255}
+            onChange={onChange}
+            error={error}
+        />
+    );
+}
+
+function PhotoTile({
+    url,
+    primary,
+    onPrimary,
+    onRemove,
+}: {
+    url: string;
+    primary: boolean;
+    onPrimary: () => void;
+    onRemove: () => void;
+}) {
+    const t = useTranslation();
+
+    return (
+        <div className="border-divider flex flex-col gap-2 border p-2">
+            <img
+                src={url}
+                alt=""
+                className="aspect-square w-full object-cover"
+            />
+            {primary ? (
+                <p className="text-foreground text-xs font-bold">
+                    {t('asset_create.fields.primary_photo')}
+                </p>
+            ) : (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={onPrimary}
+                >
+                    {t('asset_create.fields.make_primary')}
+                </Button>
+            )}
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={onRemove}
+            >
+                {t('asset_create.fields.remove_photo')}
+            </Button>
+        </div>
+    );
+}
+
+function ReviewRow({ label, value }: { label: string; value: string }) {
+    const t = useTranslation();
+
+    return (
+        <>
+            <dt className="text-foreground/70">{label}</dt>
+            <dd className="text-foreground font-bold">
+                {value || t('asset_create.review.empty_value')}
+            </dd>
+        </>
+    );
+}
+
+/**
+ * Tambah Jenis Barang langsung dari wizard (H-34). Aturannya sama dengan
+ * SCR-L04: nama persis sama ditolak, nama mirip atau cocok kata kunci habis
+ * pakai memunculkan peringatan dulu lalu tombol berubah jadi "Tetap simpan".
+ * State wizard dipertahankan; Jenis Barang baru langsung terpilih.
+ */
+function AddItemTypeDialog({
+    open,
+    onOpenChange,
+    subcategory,
+    categoryLabel,
+    onCreated,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    subcategory: Subcategory;
+    categoryLabel: string;
+    onCreated: (id: string) => void;
+}) {
+    const t = useTranslation();
+    const [name, setName] = useState('');
+    const [warnedName, setWarnedName] = useState<string | null>(null);
+    const [warnings, setWarnings] = useState<string[]>([]);
+    const tidy = (value: string) => value.trim().replace(/\s+/g, ' ');
+    const confirming = warnedName !== null && warnedName === tidy(name);
+
+    const onSuccess = (page: Page) => {
+        const flash = page.flash as {
+            item_warnings?: {
+                name: string;
+                similar: { name: string; path: string }[];
+                keywords: string[];
+            };
+            created_item?: { id: string };
+        };
+
+        if (flash.item_warnings) {
+            setWarnedName(flash.item_warnings.name);
+            setWarnings([
+                ...flash.item_warnings.similar.map((other) =>
+                    t('master_data.items.warning_similar', {
+                        name: other.name,
+                        path: other.path,
+                    }),
+                ),
+                ...flash.item_warnings.keywords.map((keyword) =>
+                    t('master_data.items.warning_keyword', { keyword }),
+                ),
+            ]);
+
+            return;
+        }
+
+        if (flash.created_item) {
+            onCreated(flash.created_item.id);
+        }
+
+        setName('');
+        setWarnedName(null);
+        onOpenChange(false);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>
+                        {t('asset_create.add_item_type_title')}
+                    </DialogTitle>
+                </DialogHeader>
+                <Form
+                    {...ItemController.storeFromWizard.form(subcategory.id)}
+                    options={{ preserveState: true, preserveScroll: true }}
+                    onSuccess={onSuccess}
+                    className="flex flex-col gap-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="wizard-item-category">
+                                    {t('master_data.items.category')}
+                                </Label>
+                                <Input
+                                    id="wizard-item-category"
+                                    value={categoryLabel}
+                                    disabled
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="wizard-item-name">
+                                    {t('master_data.items.name')}
+                                </Label>
+                                <Input
+                                    id="wizard-item-name"
+                                    name="name"
+                                    value={name}
+                                    onChange={(event) =>
+                                        setName(event.target.value)
+                                    }
+                                    maxLength={100}
+                                    required
+                                    autoFocus
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+                            {confirming && (
+                                <div
+                                    role="alert"
+                                    className="border-warning-600 bg-warning-200 text-warning-800 dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200 flex gap-2 border-y-2 px-3 py-2.5 text-[13px]"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="confirm_name"
+                                        value={warnedName ?? ''}
+                                    />
+                                    <TriangleAlert
+                                        className="mt-0.5 size-4 shrink-0"
+                                        aria-hidden="true"
+                                    />
+                                    <div className="flex flex-col gap-1">
+                                        <p className="font-extrabold">
+                                            {t(
+                                                'master_data.items.warning_title',
+                                            )}
+                                        </p>
+                                        {warnings.map((line) => (
+                                            <p key={line}>{line}</p>
+                                        ))}
+                                        <p>
+                                            {t(
+                                                'master_data.items.warning_note',
+                                            )}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+                            <p className="text-foreground text-xs">
+                                {t('master_data.items.name_hint')}
+                            </p>
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        {t('master_data.form.cancel')}
+                                    </Button>
+                                </DialogClose>
+                                <Button type="submit" disabled={processing}>
+                                    {confirming
+                                        ? t('master_data.items.save_anyway')
+                                        : t('master_data.form.save')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}

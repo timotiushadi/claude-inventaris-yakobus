@@ -136,4 +136,32 @@ class MenuBuilderTest extends TestCase
 
         $this->assertNotContains('master_data', array_column($menu, 'key'));
     }
+
+    public function test_the_asset_group_shows_drafts_and_create_before_the_asset_list_exists(): void
+    {
+        $tenant = Tenant::factory()->create();
+        // Checkpoint 4.2a: anak Draft Aset dan Catat Aset Baru terdaftar,
+        // Daftar Aset (assets.index) belum -- grup tetap muncul lewat anaknya.
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['dashboard.view', 'asset.view', 'asset.manage', 'asset.bulk-draft']));
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $menu = app(MenuBuilder::class)->build($user);
+        $asset = collect($menu)->firstWhere('key', 'asset');
+
+        $this->assertNotNull($asset);
+        $this->assertSame(['drafts', 'create'], array_column($asset['children'], 'key'));
+        $this->assertSame(route('assets.drafts.index', absolute: false), $asset['href']);
+        $this->assertSame('shell.asset_menu.drafts', $asset['children'][0]['label_key']);
+    }
+
+    public function test_the_asset_group_stays_hidden_for_a_viewer_until_the_asset_list_exists(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'asset.view']));
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $menu = app(MenuBuilder::class)->build($user);
+
+        $this->assertNotContains('asset', array_column($menu, 'key'));
+    }
 }
