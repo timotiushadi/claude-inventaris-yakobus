@@ -1392,7 +1392,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.4 selesai, lanjut `3.5 Mitra & Donatur`.
+**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.5 selesai, lanjut `3.6 Lokasi & Ruangan`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1418,7 +1418,7 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 | 3.3b Jenis Barang & Custom Field | `[x]` | SCR-L04 Jenis Barang per tenant (cek nama persis/mirip 3.3-D1 + peringatan lunak BR-178), SCR-L05 custom field (tipe data 3.3-B, gabungan Induk + Sub 3.3-C1), simpul Jenis Barang di pohon SCR-L01. Jenis Barang dibiarkan kosong (K-7) |
 | 3.3c Warna Peringatan (fondasi desain) | `[x]` | Perubahan fondasi, diputuskan pemilik proyek 24 September 2026 dan dikerjakan **sebelum 3.4**, terpisah dari 3.3b: tambah ramp warna peringatan (amber, bukan oranye kemerahan agar tidak mirip aksen `#ec3013`) untuk mode terang dan gelap dengan kontras 4.5:1; ubah `docs/design/FOUNDATION.md` (aturan tiga ramp, pola Warning lunak S-03) dan `CLAUDE.md` dengan catatan tanggal; seluruh warning yang sudah ada (termasuk kotak peringatan lunak SCR-L04) memakai token baru; Figma diberi variabel baru lalu layar ber-warning disesuaikan. Bentuk (garis tebal + ikon) tetap dipertahankan sebagai pembeda selain warna. Perlu rencana, persetujuan, issue, dan branch sendiri |
 | 3.4 Master Bertenant Sederhana | `[x]` | SCR-L14 Divisi, SCR-L08 Alasan Pemindahan, SCR-L11 Peminjam; tabel + seed `master_work_types` tanpa layar (keputusan K-3). Nama kembar ditolak per tenant (3.4-D). Divisi dan Alasan: Admin saja; Peminjam: Admin kelola, Inventaris/Sarpras lihat (3.4-E). Seed usulan per tenant: 10 Alasan Pemindahan (PRD-05), Divisi Liturgi+Admin (3.4-A), 6 Jenis Pekerjaan (3.4-B), entri Peminjam internal antar tenant BR-155 (3.4-C) **Ditutup 25 September 2026** -- commit `4c3fc7b`, issue #84 |
-| 3.5 Mitra & Donatur | `[ ]` | SCR-L09 (hanya Admin tenant SY, BR-152 -- Policy), SCR-L10 (saringan donatur Kapel/Stasi BR-151 lewat provider fixture sampai data donasi aset ada) |
+| 3.5 Mitra & Donatur | `[x]` | SCR-L09 (hanya Admin tenant SY, BR-152 -- Policy), SCR-L10 (saringan donatur Kapel/Stasi BR-151 lewat provider fixture sampai data donasi aset ada) **Ditutup 25 September 2026** -- commit `49dbeea`, PR #87, issue #86 |
 | 3.6 Lokasi & Ruangan | `[ ]` | SCR-L15, SCR-E01, SCR-E02, SCR-E04: kode Lokasi Utama global 2 digit kelipatan 10, nomor ruangan `[TENANT]-[LOKASI]-[SUB]`, placeholder 99 + satu ruangan "Tidak Diketahui" per tenant (BR-159), foto ruangan |
 | 3.7 Detail Ruangan & QR | `[ ]` | SCR-E03, SCR-E05, SCR-E06, SCR-E07: karakteristik + riwayat hanya-tambah (BR-22), QR ruangan (keputusan K-5). Tab Daftar Aset & tombol Mulai Audit lewat provider fixture / graceful-degrade |
 | 3.8 Pengguna & Akses | `[ ]` | SCR-M01-M05 (jangkauan Admin PRD-10), kata sandi sementara + wajib ganti saat masuk pertama (keputusan K-4) |
@@ -1490,7 +1490,7 @@ Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (
 | 3.4-D | Nama kembar pada ketiga master | **Ditolak**, bukan peringatan: sama setelah huruf kecil dan semua spasi dibuang, dalam satu tenant. Berlaku untuk Divisi, Alasan Pemindahan, dan nama Peminjam (usulan, bukan dari dokumen; polanya mengikuti 3.3b-B) |
 | 3.4-E | Hak mengelola | Divisi dan Alasan Pemindahan: Admin saja (`master.other.manage`). Peminjam: Admin mengelola (`master.other.manage`), Inventaris dan Sarpras melihat (`master.borrower.view`), sesuai matriks UI Blueprint. Tanpa permission baru; matriks tetap 57 / 180. Alasan Pemindahan di-seed 10 isi dari PRD-05 di ketiga tenant |
 
-**Current next action Fase 3:** `3.5 Mitra & Donatur`.
+**Current next action Fase 3:** `3.6 Lokasi & Ruangan`.
 
 ---
 
