@@ -82,7 +82,7 @@ class GroupABIntegrationTest extends TestCase
         $menuKeysSy = array_column($dashboardSy->viewData('page')['props']['shell']['menu'], 'key');
         // Master Data ikut sejak 3.2: Inventaris memegang master.status.view
         // dan layar Status Aset sudah terdaftar (N-06).
-        $this->assertSame(['dashboard', 'task', 'master_data'], $menuKeysSy);
+        $this->assertSame(['dashboard', 'task', 'location', 'master_data'], $menuKeysSy);
 
         $level1ItemsSy = array_column(
             $dashboardSy->viewData('page')['props']['dashboard']['level1']['items'],

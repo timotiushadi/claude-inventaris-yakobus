@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             TenantMasterSeeder::class,
             PartnerSeeder::class,
             DonorSeeder::class,
+            LocationSeeder::class,
         ]);
     }
 }

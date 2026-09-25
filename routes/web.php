@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MasterData\BorrowerController;
 use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
@@ -9,12 +10,14 @@ use App\Http\Controllers\MasterData\CustomFieldController;
 use App\Http\Controllers\MasterData\DivisionController;
 use App\Http\Controllers\MasterData\DonorController;
 use App\Http\Controllers\MasterData\ItemController;
+use App\Http\Controllers\MasterData\MainLocationController;
 use App\Http\Controllers\MasterData\PartnerController;
 use App\Http\Controllers\MasterData\StatusController;
 use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
+use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TasksController;
 use App\Models\Partner;
 use Illuminate\Support\Facades\Route;
@@ -136,6 +139,29 @@ Route::middleware(['auth'])->group(function () {
             Route::post('donors', [DonorController::class, 'store'])->name('donors.store');
             Route::put('donors/{donor}', [DonorController::class, 'update'])->name('donors.update');
             Route::delete('donors', [DonorController::class, 'destroy'])->name('donors.destroy');
+        });
+
+        // SCR-L15 Lokasi Utama (3.6, FR-03, BR-162) -- Admin saja, sama pola
+        // dengan Divisi/Alasan Pemindahan (can:master.other.manage).
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::get('main-locations', [MainLocationController::class, 'index'])->name('main-locations.index');
+            Route::post('main-locations', [MainLocationController::class, 'store'])->name('main-locations.store');
+            Route::put('main-locations/{main_location}', [MainLocationController::class, 'update'])->name('main-locations.update');
+            Route::delete('main-locations', [MainLocationController::class, 'destroy'])->name('main-locations.destroy');
+        });
+    });
+
+    // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
+    // SCR-E01/E02/E04 dilihat seluruh role (can:location.view), menambah
+    // Ruangan Admin saja (can:master.other.manage). SCR-E03/E05/E06/E07
+    // (Detail Ruangan, Karakteristik, QR) menyusul checkpoint 3.7.
+    Route::prefix('locations')->name('locations.')->middleware('tenant')->group(function () {
+        Route::get('/', [LocationController::class, 'index'])->name('index')->middleware('can:location.view');
+
+        Route::get('rooms', [RoomController::class, 'index'])->name('rooms.index')->middleware('can:location.view');
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::post('rooms', [RoomController::class, 'store'])->name('rooms.store');
+            Route::put('rooms/{room}', [RoomController::class, 'update'])->name('rooms.update');
         });
     });
 });
