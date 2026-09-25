@@ -223,8 +223,8 @@ erDiagram
 
 | Kelompok              | Kolom                                                                                                                               | Dasar                     |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Identitas             | `id`, `tenant_id`, `asset_number` (`SY-070-000015-2026`), `master_item_id`, `master_category_id`, `name_note` (teks bebas terpisah) | BR-01, BR-11, FR-04       |
-| Penempatan            | `location_id` (ruangan), `division_id`                                                                                              | BR-19, BR-140             |
+| Identitas             | `id`, `tenant_id`, `asset_number` (`SY-070-000015-2026`), `master_item_id`, `master_category_id`, `name_note` (teks bebas terpisah), `brand` (merek), `serial_number` (boleh kosong) | BR-01, BR-11, FR-04, BR-113 |
+| Penempatan            | `location_id` (ruangan), `division_id` (wajib)                                                                                      | BR-19, BR-140             |
 | Kondisi               | `master_status_id`, `is_on_loan` (penanda terpisah dari status)                                                                     | DD-33, BR-132             |
 | Bentuk                | `unit_type` (benda_sendiri \| wadah_set)                                                                                            | BR-73, DD-12              |
 | Tanggal perolehan     | **`acquired_day`, `acquired_month`, `acquired_year`** — tiga kolom, bukan satu DATE                                                 | **DD-23**, BR-119         |
@@ -244,6 +244,8 @@ INDEX  (tenant_id, location_id)
 INDEX  (tenant_id, master_category_id)
 INDEX  (tenant_id, is_on_loan)
 ```
+
+> **`brand`, `serial_number`, dan `division_id` wajib (checkpoint 4.1).** Merek dan nomor seri adalah isian tetap wizard (PRD-03 langkah 5, SCR-C04), bukan custom field; dulu tertinggal dari daftar kolom ini. Divisi Pengelola wajib diisi. Keduanya diputuskan pemilik proyek 25 September 2026. `master_category_id` menunjuk Kategori Induk (level 1), keputusan G-4 di ROADMAP §20B.
 
 > **`master_category_id` sengaja disalin ke `assets`** meski bisa diturunkan lewat `master_item_id → master_categories`. Alasannya nomor aset memuat kode kategori dan bersifat permanen (BR-12/BR-130) — kategori aset **tidak boleh** ikut berubah bila Jenis Barang dipetakan ulang di kemudian hari.
 
