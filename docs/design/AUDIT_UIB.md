@@ -134,7 +134,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-29 | Minor | `Nanti` | SCR-C05 tidak menyebut batas 100 unit per submit (BR-157) maupun galat pemblokirnya | §5 Grup C · §9.2 | 3 | — | `Ditutup` | Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
 | U-30 | Minor | `Nanti` | §5 SCR-C14 hanya menulis "tanpa tombol hapus"; §9.2, S-04, dan `FOUNDATION.md` mewajibkan tanpa ubah dan tanpa hapus | §5 Grup C | 3 | — | `Ditutup` | Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
 | U-31 | Minor | `Nanti` | SCR-C10 tidak punya baris §9.2 dan tidak menyebut BR-130 (stiker sekali seumur hidup, tidak dicetak ulang saat pindah) | §5 Grup C · §9.2 | 3 | — | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-25), lihat §8 · Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
-| U-32 | Minor | `Nanti` | Dasar OCR SCR-C07/C08 (NFR-09) sedang digantung keputusan tertunda ROADMAP §9 4.11, termasuk privasi data invoice yang belum punya aturan | §5 Grup C | 3 | — | `Terbuka` | — |
+| U-32 | Minor | `Nanti` | Dasar OCR SCR-C07/C08 (NFR-09) sedang digantung keputusan tertunda ROADMAP §9 4.11, termasuk privasi data invoice yang belum punya aturan | §5 Grup C | 3 | — | `Ditutup` | Diputuskan 25 September 2026: Gemini API tier gratis, [ADR-0011](../adr/0011-pembacaan-invoice-gemini.md); NFR-09 dan AD-10 direvisi, SCR-C07/C08 diperbarui (issue #107) |
 | U-33 | Minor | `Nanti` | §4.2 menugaskan tombol SCAN memilah pola nomor aset atau pola URL, tetapi §5 menulis SCR-D01 seolah hanya melayani nomor aset | §5 Grup D · §4.2 | 3 | — | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-26), lihat §8 · Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
 | U-34 | Minor | `Nanti` | Elemen SCR-D02 hanya menyebut pemeriksaan login; pemeriksaan tenant (BR-167) hanya hidup di §9.2 | §5 Grup D | 3 | — | `Ditutup` | Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
 | U-35 | Major | `Nanti` | SCR-E01 memuat kolom "tenant pemilik" tanpa menyatakan daftarnya disaring ke tenant aktif; deret kode Lokasi Utama global lintas tenant (K-01, K-02, N-03, BR-167) | §5 Grup E | 4 | sesi 5 selesai | `Ditutup` | Diputuskan 16 September 2026 sebelum sesi 8 (H-27), lihat §8 · Ditutup 21 September 2026 lewat penulisan ulang Blueprint v2.0 (`docs/design/UI_BLUEPRINT.md`, sesi 8, issue #35) |
@@ -1596,7 +1596,7 @@ Pola state SCR-C10 — usulan ST-P5 — dan apakah penegasan BR-130 masuk ke ele
 
 ### U-32 — Dasar OCR SCR-C07 dan SCR-C08 sedang digantung keputusan yang belum turun
 
-**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Terbuka`
+**Tingkat:** Minor · **Urgensi Fase:** Nanti · **Sesi:** 3 · **Status:** `Ditutup`
 
 **Sumber**
 
@@ -1623,7 +1623,7 @@ Bila Gemini jadi dipakai, empat hal di layar ikut berubah: peringatan bahwa isi 
 
 Jatuh temponya Fase 4 sesuai ROADMAP, bukan sekarang. Yang perlu diketahui sesi 8: bila keputusan belum turun saat Blueprint ditulis ulang, kedua layar ditulis mengikuti NFR-09 yang masih berlaku, disertai penunjuk ke §9 4.11.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Ditutup 25 September 2026. Pemilik proyek memilih Gemini API tier gratis; keempat hal di bagian Akibat terjawab di [ADR-0011](../adr/0011-pembacaan-invoice-gemini.md): pemberitahuan pengiriman data ke Google (termasuk pemakaian data oleh Google di tier gratis), layanan gagal atau kuota habis sama dengan gagal baca, pemilahan SCR-C08 tetap manual, hasil mentah tidak disimpan. NFR-09 dan AD-10 direvisi, SCR-C07/C08 dan §10.3 Blueprint diperbarui (issue #107).
 
 ---
 

@@ -717,7 +717,7 @@ QR Room
 - room scan
 - context-aware destination
 
-## 4.11 Pembacaan Invoice — Diputuskan: Gemini AI, revisi dokumen prasyarat belum dikerjakan `[~]`
+## 4.11 Pembacaan Invoice — Diputuskan: Gemini AI, prasyarat dokumen selesai `[x]`
 
 **Dicatat 8 September 2026, diputuskan 25 September 2026** bersama pemilik proyek, lewat
 sesi perencanaan checkpoint kerja Fase 4 (lihat §20B dan
@@ -738,26 +738,26 @@ bukan pustaka OCR lokal, dan bukan ditunda. Enam pertanyaan di bawah ini (dicata
 
 | # | Yang perlu diputuskan | Jawaban 25 September 2026 |
 | - | --- | --- |
-| 1 | Apakah NFR-09 dilonggarkan? | **Ya** — Gemini API komersial (tier gratis terbatas) dipilih menggantikan syarat "open-source gratis". NFR-09 wajib direvisi tertulis (belum dikerjakan, lihat di bawah) |
-| 2 | Apakah AD-10 diganti? | **Ya** — Tesseract/PaddleOCR digantikan Gemini. AD-10 wajib direvisi tertulis (belum dikerjakan, lihat di bawah) |
+| 1 | Apakah NFR-09 dilonggarkan? | **Ya** — Gemini API komersial (tier gratis terbatas) dipilih menggantikan syarat "open-source gratis". NFR-09 direvisi 25 September 2026 (lihat di bawah) |
+| 2 | Apakah AD-10 diganti? | **Ya** — Tesseract/PaddleOCR digantikan Gemini. AD-10 direvisi 25 September 2026 (lihat di bawah) |
 | 3 | Privasi data invoice (nama pemasok, nominal, nomor nota dikirim ke pihak ketiga) | **Boleh, dengan syarat**: layar unggah invoice menampilkan pemberitahuan jelas ke petugas bahwa data dikirim ke Google, sebelum invoice diunggah |
 | 4 | Pemilahan item (SCR-C08) tetap manual, atau ikut diserahkan ke model? | **Tetap manusia** yang memilih baris invoice mana jadi baris aset. Gemini hanya membantu membaca teks, tidak memutuskan pemilahan |
 | 5 | Apakah BR-117 ("hasil mentah OCR tidak disimpan") tetap berlaku untuk keluaran model | **Tetap berlaku** — hasil mentah bacaan Gemini tidak disimpan, hanya hasil yang sudah dikonfirmasi/disunting petugas |
 | 6 | Perilaku saat layanan tidak dapat dijangkau (jaringan/kuota) | **Tetap sama seperti sekarang**: gagal → form kosong, petugas isi manual. Bukan dianggap error yang menghentikan alur |
 
-### Yang wajib diselesaikan lebih dulu — masih terbuka
+### Yang wajib diselesaikan lebih dulu — selesai 25 September 2026 (issue #107)
 
 Keputusan di atas menabrak dua aturan yang berstatus Accepted/frozen, jadi tetap mengikuti
-§22 Change Control walau arah keputusannya sudah jelas — proses formalnya **belum
-dijalankan**:
+§22 Change Control walau arah keputusannya sudah jelas. Ketiganya sudah dijalankan.
+Tier yang dipilih pemilik proyek: **tier gratis**, dengan pemberitahuan ke petugas yang
+menyebut bahwa isi invoice dapat dipakai Google untuk memperbaiki produknya:
 
-1. **Revisi tertulis NFR-09** (`docs/prd/13-non-functional-requirements.md`) — longgarkan syarat "open-source gratis" untuk modul ini, catat alasan (Gemini dipilih pemilik proyek 25 September 2026).
-2. **Revisi tertulis AD-10** (`docs/architecture/overview.md`) — ganti kandidat Tesseract/PaddleOCR dengan Gemini, catat cakupan (hanya baca teks invoice, bukan pemilah item).
-3. **ADR baru** yang mencatat keputusan ini secara resmi (dasar, alternatif yang ditolak, konsekuensi — termasuk risiko kuota/biaya API komersial dan pemberitahuan privasi ke petugas).
+1. `[x]` **Revisi tertulis NFR-09** (`docs/prd/13-non-functional-requirements.md`) — longgarkan syarat "open-source gratis" untuk modul ini, catat alasan (Gemini dipilih pemilik proyek 25 September 2026).
+2. `[x]` **Revisi tertulis AD-10** (`docs/architecture/overview.md`) — ganti kandidat Tesseract/PaddleOCR dengan Gemini, catat cakupan (hanya baca teks invoice, bukan pemilah item).
+3. `[x]` **ADR baru** — [ADR-0011](adr/0011-pembacaan-invoice-gemini.md) — yang mencatat keputusan ini secara resmi (dasar, alternatif yang ditolak, konsekuensi — termasuk risiko kuota/biaya API komersial dan pemberitahuan privasi ke petugas).
 
-**Checkpoint 4.2 (§20B) tidak boleh mulai coding fitur Gemini sebelum ketiga hal di atas
-selesai.** Kalau checkpoint 4.2 mau dimulai dan ini belum beres, laporkan ke pemilik
-proyek dulu — jangan dilewati atau diputuskan sendiri.
+Dengan ketiganya selesai, fitur Gemini di checkpoint 4.2 (§20B) boleh dikodekan mengikuti
+[ADR-0011](adr/0011-pembacaan-invoice-gemini.md).
 
 ### Catatan
 
@@ -1563,7 +1563,7 @@ sengaja belum termasuk, keputusan Gemini): `docs/handoff/2026-09-25-fase-4-kicko
 | Checkpoint | Status | Isi | Layar (UI Blueprint Grup C) |
 | --- | --- | --- | --- |
 | 4.1 Fondasi Aset & Penomoran | `[x]` | Tabel inti `assets` (satu unit fisik = satu baris = satu nomor aset = satu QR); status Draft (belum bernomor, tidak masuk statistik/audit); penomoran aset aman dari tabrakan walau dua orang input bersamaan (row lock per tenant+kategori, ADR-0007 D-06); nomor yang sudah terbit lalu batal jadi kosong permanen, tidak dipakai ulang. Belum ada layar -- murni skema + service + test konkurensi | -- |
-| 4.2 Draft & Input Tunggal | `[ ]` | Wizard catat satu aset: unggah invoice opsional -> baca otomatis pakai Gemini AI -> data barang, nilai perolehan, foto, tinjau -> simpan draft atau finalisasi -> nomor & QR terbit -> cetak stiker. Termasuk daftar draft (lanjutkan/finalkan/buang), unggah invoice & hasil baca Gemini, layar pemilahan item invoice jadi baris aset. **Fitur Gemini tidak boleh mulai coding sebelum §9 4.11 "yang wajib diselesaikan lebih dulu" selesai** (revisi NFR-09, revisi AD-10, ADR baru) | SCR-C02, C04, C07, C08, C09, C10 |
+| 4.2 Draft & Input Tunggal | `[ ]` | Wizard catat satu aset: unggah invoice opsional -> baca otomatis pakai Gemini AI -> data barang, nilai perolehan, foto, tinjau -> simpan draft atau finalisasi -> nomor & QR terbit -> cetak stiker. Termasuk daftar draft (lanjutkan/finalkan/buang), unggah invoice & hasil baca Gemini, layar pemilahan item invoice jadi baris aset. Prasyarat §9 4.11 (revisi NFR-09, revisi AD-10, ADR baru) selesai 25 September 2026 -- fitur Gemini mengikuti [ADR-0011](adr/0011-pembacaan-invoice-gemini.md) | SCR-C02, C04, C07, C08, C09, C10 |
 | 4.3 Input Massal & Impor Excel | `[ ]` | Catat banyak unit sejenis sekaligus (maks 100/submit, BR-157); impor Excel (Admin saja, validasi penuh kecuali dua pelonggaran: foto dan tanggal boleh tahun saja). Pakai data contoh/uji saja -- migrasi ±1.635 aset lama terpisah, sesudah Fase 4 (bukan syarat checkpoint ini) | SCR-C05, C06 |
 | 4.4 Detail, Edit & Riwayat Status | `[ ]` | Daftar Aset (cari/filter); Detail Aset (9 tab, 3 di antaranya kosong berketerangan sampai fase pemiliknya lahir); Edit Aset; riwayat status (hanya tambah, tidak bisa diubah/dihapus); ubah status manual di luar audit | SCR-C01, C03, C11, C14, C16 |
 | 4.5 Item Anak Tipe A & Tipe B | `[ ]` | Tipe A = kewajiban berjadwal (STNK, pajak, ganti oli -- ada tenggat & interval, penanda mendekati/lewat tenggat di layar); Tipe B = komponen fisik (ban serep, kursi -- ada jumlah & status sendiri, tidak bisa dipisah dari induk) | SCR-C12, C13 |
@@ -1593,7 +1593,7 @@ Test) mewarisi batas yang sama untuk ujian "dua permintaan bersamaan".
 
 | No | Pertanyaan | Keputusan |
 | -- | --- | --- |
-| G-1 | Baca invoice otomatis: OCR lokal, Gemini AI, atau ditunda? | **Gemini AI** -- lihat §9 4.11 untuk enam sub-keputusan (privasi, pemilahan manual, gagal-ke-manual, hasil mentah tak disimpan) dan prasyarat revisi NFR-09/AD-10 + ADR baru yang masih terbuka |
+| G-1 | Baca invoice otomatis: OCR lokal, Gemini AI, atau ditunda? | **Gemini AI** -- lihat §9 4.11 untuk enam sub-keputusan (privasi, pemilahan manual, gagal-ke-manual, hasil mentah tak disimpan) ; prasyarat revisi NFR-09/AD-10 + ADR baru selesai 25 September 2026, lihat [ADR-0011](adr/0011-pembacaan-invoice-gemini.md) (tier gratis) |
 | G-2 | Kapan migrasi ±1.635 aset lama (Excel lama) dipindah ke sistem baru? | **Terpisah, sesudah Fase 4.** Checkpoint 4.3 dibangun dan diuji pakai data contoh/uji saja |
 | G-3 | Draft aset: status pada tabel `assets`, atau tabel terpisah? (25 Sep 2026, checkpoint 4.1) | **Tabel terpisah `asset_drafts`**, sesuai DD-25. Draft tidak punya kolom nomor, jadi tidak mungkin ikut statistik/audit |
 | G-4 | "Kategori" di penghitung nomor aset: Kategori Induk atau Sub-kategori? (25 Sep 2026, checkpoint 4.1; dokumen tidak menyebut level) | **Kategori Induk (level 1).** Hanya Kategori Induk yang berkode 3 digit (BR-03); penghitung per Sub-kategori akan menghasilkan nomor kembar. `assets.master_category_id` juga menyimpan Kategori Induk |
