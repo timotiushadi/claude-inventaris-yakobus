@@ -1449,7 +1449,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 3 (Master Data Foundation) selesai 25 September 2026 (checkpoint 3.0-3.10, lihat §20A). Fase 4 -- Asset Core & Acquisition (§9) checkpoint kerja sudah dipecah 25 September 2026, lihat §20B. Checkpoint 4.1 sedang dikerjakan (issue #105).
+**Current next action:** Fase 3 (Master Data Foundation) selesai 25 September 2026 (checkpoint 3.0-3.10, lihat §20A). Fase 4 -- Asset Core & Acquisition (§9) checkpoint kerja sudah dipecah 25 September 2026, lihat §20B. Checkpoint 4.1 selesai (PR #106); berikutnya 4.2.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1562,7 +1562,7 @@ sengaja belum termasuk, keputusan Gemini): `docs/handoff/2026-09-25-fase-4-kicko
 
 | Checkpoint | Status | Isi | Layar (UI Blueprint Grup C) |
 | --- | --- | --- | --- |
-| 4.1 Fondasi Aset & Penomoran | `[~]` | Tabel inti `assets` (satu unit fisik = satu baris = satu nomor aset = satu QR); status Draft (belum bernomor, tidak masuk statistik/audit); penomoran aset aman dari tabrakan walau dua orang input bersamaan (row lock per tenant+kategori, ADR-0007 D-06); nomor yang sudah terbit lalu batal jadi kosong permanen, tidak dipakai ulang. Belum ada layar -- murni skema + service + test konkurensi | -- |
+| 4.1 Fondasi Aset & Penomoran | `[x]` | Tabel inti `assets` (satu unit fisik = satu baris = satu nomor aset = satu QR); status Draft (belum bernomor, tidak masuk statistik/audit); penomoran aset aman dari tabrakan walau dua orang input bersamaan (row lock per tenant+kategori, ADR-0007 D-06); nomor yang sudah terbit lalu batal jadi kosong permanen, tidak dipakai ulang. Belum ada layar -- murni skema + service + test konkurensi | -- |
 | 4.2 Draft & Input Tunggal | `[ ]` | Wizard catat satu aset: unggah invoice opsional -> baca otomatis pakai Gemini AI -> data barang, nilai perolehan, foto, tinjau -> simpan draft atau finalisasi -> nomor & QR terbit -> cetak stiker. Termasuk daftar draft (lanjutkan/finalkan/buang), unggah invoice & hasil baca Gemini, layar pemilahan item invoice jadi baris aset. **Fitur Gemini tidak boleh mulai coding sebelum §9 4.11 "yang wajib diselesaikan lebih dulu" selesai** (revisi NFR-09, revisi AD-10, ADR baru) | SCR-C02, C04, C07, C08, C09, C10 |
 | 4.3 Input Massal & Impor Excel | `[ ]` | Catat banyak unit sejenis sekaligus (maks 100/submit, BR-157); impor Excel (Admin saja, validasi penuh kecuali dua pelonggaran: foto dan tanggal boleh tahun saja). Pakai data contoh/uji saja -- migrasi ±1.635 aset lama terpisah, sesudah Fase 4 (bukan syarat checkpoint ini) | SCR-C05, C06 |
 | 4.4 Detail, Edit & Riwayat Status | `[ ]` | Daftar Aset (cari/filter); Detail Aset (9 tab, 3 di antaranya kosong berketerangan sampai fase pemiliknya lahir); Edit Aset; riwayat status (hanya tambah, tidak bisa diubah/dihapus); ubah status manual di luar audit | SCR-C01, C03, C11, C14, C16 |
@@ -1597,11 +1597,11 @@ Test) mewarisi batas yang sama untuk ujian "dua permintaan bersamaan".
 | G-2 | Kapan migrasi ±1.635 aset lama (Excel lama) dipindah ke sistem baru? | **Terpisah, sesudah Fase 4.** Checkpoint 4.3 dibangun dan diuji pakai data contoh/uji saja |
 | G-3 | Draft aset: status pada tabel `assets`, atau tabel terpisah? (25 Sep 2026, checkpoint 4.1) | **Tabel terpisah `asset_drafts`**, sesuai DD-25. Draft tidak punya kolom nomor, jadi tidak mungkin ikut statistik/audit |
 | G-4 | "Kategori" di penghitung nomor aset: Kategori Induk atau Sub-kategori? (25 Sep 2026, checkpoint 4.1; dokumen tidak menyebut level) | **Kategori Induk (level 1).** Hanya Kategori Induk yang berkode 3 digit (BR-03); penghitung per Sub-kategori akan menghasilkan nomor kembar. `assets.master_category_id` juga menyimpan Kategori Induk |
+| G-5 | Merek, nomor seri, dan Divisi Pengelola di tabel `assets`? (25 Sep 2026, checkpoint 4.1; tertinggal dari daftar kolom database-schema.md §4.1) | **Tambah `brand` dan `serial_number`** (teks, boleh kosong -- isian tetap wizard PRD-03/SCR-C04, bukan custom field). **`division_id` wajib** |
 
 **Current next action Fase 4:** checkpoint 4.1 (Fondasi Aset & Penomoran) sedang
-dikerjakan -- issue #105, branch `feat/4.1-fondasi-aset-penomoran`. Pertanyaan terbuka
-sebelum merge: kolom merek dan nomor seri (PRD-03 langkah 5, BR-113, SCR-C04) belum ada di
-daftar kolom `assets` database-schema.md §4.1.
+selesai -- PR #106 (issue #105). Berikutnya checkpoint 4.2 (Draft & Input Tunggal); fitur
+Gemini di dalamnya menunggu prasyarat §9 4.11.
 
 ---
 
