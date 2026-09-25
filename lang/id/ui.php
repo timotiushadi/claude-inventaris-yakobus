@@ -661,4 +661,113 @@ return [
         'back_to_dashboard' => 'Kembali ke Dashboard',
     ],
 
+    // SCR-M01-M05 Pengguna & Akses, checkpoint 3.8 (FR-21). Admin saja.
+    // Tabel Daftar Pengguna memakai kunci generik `master_data.table.*`
+    // (empty/no_results/dst.) lewat komponen MasterTable yang sama.
+    'users' => [
+        'index' => [
+            'title' => 'Pengguna & Akses',
+            'subtitle' => 'Seluruh akun sistem. Ringkasan akses di bawah hanya menampilkan tenant tempat Anda sendiri memegang role Admin.',
+            'search' => 'Cari nama atau email...',
+            'add' => 'Tambah Pengguna',
+            'column_name' => 'Nama',
+            'column_email' => 'Email',
+            'column_status' => 'Status',
+            'column_roles' => 'Akses',
+            'status_active' => 'Aktif',
+            'status_inactive' => 'Nonaktif',
+        ],
+
+        'form' => [
+            'create_title' => 'Tambah Pengguna',
+            'edit_title' => 'Ubah Pengguna',
+            'name' => 'Nama',
+            'email' => 'Email',
+            'temporary_password' => 'Kata Sandi Sementara',
+            'temporary_password_confirmation' => 'Ulangi Kata Sandi Sementara',
+            'is_active' => 'Aktif',
+            'no_access_notice' => 'Akun baru belum memiliki akses ke tenant mana pun sampai diberi role.',
+            'must_change_password_notice' => 'Pengguna wajib mengganti kata sandi sementara ini saat masuk pertama kali.',
+            'identity_history_notice' => 'Perubahan nama dan email dicatat riwayatnya.',
+            'save' => 'Simpan',
+            'cancel' => 'Batal',
+        ],
+
+        // SCR-M03 Beri Akses per Gereja
+        'role_grant' => [
+            'title' => 'Beri Akses',
+            'subtitle' => 'Pilih gereja (tenant) dan role untuk :name. Satu baris untuk satu tenant.',
+            'tenant' => 'Gereja (Tenant)',
+            'role' => 'Role',
+            'no_reachable_tenants' => 'Anda tidak memegang role Admin di tenant mana pun, jadi tidak dapat memberi akses.',
+            'no_addable_tenants' => 'Pengguna ini sudah memiliki akses di seluruh tenant yang Anda kelola.',
+            'save' => 'Simpan',
+            'cancel' => 'Batal',
+            'skip_for_now' => 'Lewati dulu',
+            'errors' => [
+                'tenant_out_of_reach' => 'Anda tidak memegang role Admin di tenant ini.',
+                'already_granted' => 'Pengguna sudah punya role di tenant ini. Gunakan Ganti Role di Detail Pengguna untuk mengubahnya.',
+            ],
+        ],
+
+        // SCR-M05 Detail Pengguna, termasuk bagian SCR-M04 Cabut Role /
+        // Nonaktifkan / Aktifkan Kembali (keputusan sesi ini: ditaruh di
+        // layar ini, bukan layar tersendiri).
+        'detail' => [
+            'title' => 'Detail Pengguna',
+            'identity_heading' => 'Identitas',
+            'status_active' => 'Aktif',
+            'status_inactive' => 'Nonaktif',
+            'edit_identity' => 'Ubah Nama/Email',
+            'access_heading' => 'Akses per Gereja',
+            'add_access' => 'Tambah Akses',
+            'no_access' => 'Belum ada akses yang diberikan, atau tidak ada baris dalam jangkauan Anda.',
+            'column_tenant' => 'Gereja (Tenant)',
+            'column_role' => 'Role',
+            'column_granted_at' => 'Sejak',
+            'change_role' => 'Ganti Role',
+            'revoke_role' => 'Cabut Role',
+            'deactivate' => 'Nonaktifkan Akun',
+            'reactivate' => 'Aktifkan Kembali',
+            'deactivate_confirm_title' => 'Nonaktifkan akun :name?',
+            'deactivate_confirm_body' => 'Seluruh akses ke semua tenant hilang sekaligus. Akun tidak dihapus — jejak riwayat tetap terbaca dan dapat diaktifkan kembali kapan saja.',
+            'reactivate_confirm_title' => 'Aktifkan kembali akun :name?',
+            'reactivate_confirm_body' => 'Akses yang pernah diberikan sebelumnya (baris di atas) berlaku kembali.',
+            'revoke_confirm_title' => 'Cabut akses :name di :tenant?',
+            'revoke_confirm_body' => 'Akses ke tenant ini hilang. Akses di tenant lain tidak terpengaruh.',
+            'change_role_title' => 'Ganti Role di :tenant',
+            'change_role_current' => 'Role saat ini',
+            'change_role_new' => 'Role baru',
+            'cancel' => 'Batal',
+            'confirm' => 'Konfirmasi',
+            'no_status_reach_notice' => 'Nonaktifkan/Aktifkan Kembali hanya tersedia bila Anda memegang role Admin di seluruh tenant tempat pengguna ini punya akses.',
+            'role_history_heading' => 'Riwayat Perubahan Akses',
+            'identity_history_heading' => 'Riwayat Perubahan Identitas',
+            'no_history' => 'Belum ada riwayat.',
+            'event_granted' => 'Diberikan',
+            'event_revoked' => 'Dicabut',
+            'event_reactivated' => 'Diaktifkan kembali',
+            'event_role_changed' => 'Diganti',
+            'field_name' => 'Nama',
+            'field_email' => 'Email',
+        ],
+
+        'role_change' => [
+            'errors' => [
+                'not_granted' => 'Pengguna ini tidak memegang role apa pun di tenant ini.',
+                'same_role' => 'Role baru harus berbeda dari role sekarang.',
+            ],
+        ],
+
+        'flash' => [
+            'created' => 'Akun berhasil dibuat.',
+            'updated' => 'Perubahan disimpan.',
+            'role_granted' => 'Akses diberikan.',
+            'role_changed' => 'Role diganti.',
+            'role_revoked' => 'Akses dicabut.',
+            'deactivated' => 'Akun dinonaktifkan.',
+            'reactivated' => 'Akun diaktifkan kembali.',
+        ],
+    ],
+
 ];
