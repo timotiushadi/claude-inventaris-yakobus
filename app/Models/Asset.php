@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TaxGroup;
+use App\Exceptions\AssetNumberException;
+use App\Models\Concerns\BelongsToTenant;
+use Database\Factories\AssetFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Aset final bernomor (BR-01, BR-11, DD-12, FR-04), checkpoint 4.1. Satu unit
+ * fisik = satu baris = satu nomor aset = satu QR.
+ *
+ * Draft bukan baris di sini -- lihat {@see AssetDraft} (DD-25). Nomor aset
+ * permanen begitu terbit (BR-12): mengubahnya ditolak di event model. Kategori
+ * yang tersalin ke `master_category_id` adalah Kategori Induk, sama dengan
+ * kategori penghitung nomor.
+ *
+ * Kolom lokasi, status, dan nilai buku hanya boleh berubah lewat proses
+ * transaksi resmi (BR-19); penjaganya dipasang bersama proses-proses itu di
+ * checkpoint berikutnya, bukan di sini.
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $asset_number
+ * @property string $master_item_id
+ * @property string $master_category_id
+ * @property string|null $name_note
+ * @property string $location_id
+ * @property string|null $division_id
+ * @property string $master_status_id
+ * @property bool $is_on_loan
+ * @property string $unit_type benda_sendiri|wadah_set
+ * @property int|null $acquired_day
+ * @property int|null $acquired_month
+ * @property int|null $acquired_year
+ * @property string|null $purchase_price
+ * @property string|null $other_costs
+ * @property string|null $acquisition_value
+ * @property string|null $book_value_accounting
+ * @property string|null $book_value_tax
+ * @property int|null $useful_life_years
+ * @property TaxGroup|null $tax_group
+ * @property string $useful_life_source default_kategori|override_manual
+ * @property string $tax_group_source default_kategori|override_manual
+ * @property string $acquisition_source pembelian|donasi
+ * @property string|null $invoice_number
+ * @property Carbon|null $purchase_date
+ * @property string|null $mitra_id
+ * @property string|null $donor_id
+ * @property string|null $replaced_by_asset_id
+ * @property string|null $origin_asset_number
+ * @property bool $imported_without_photo
+ * @property bool $location_needs_verification
+ * @property string|null $created_by
+ * @property string|null $updated_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read MasterItem $item
+ * @property-read MasterCategory $category
+ * @property-read Location $location
+ * @property-read Division|null $division
+ * @property-read MasterStatus $status
+ */
+#[Fillable([
+    'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'location_id', 'division_id',
+    'master_status_id', 'is_on_loan', 'unit_type', 'acquired_day', 'acquired_month', 'acquired_year',
+    'purchase_price', 'other_costs', 'acquisition_value', 'book_value_accounting', 'book_value_tax',
+    'useful_life_years', 'tax_group', 'useful_life_source', 'tax_group_source', 'acquisition_source',
+    'invoice_number', 'purchase_date', 'mitra_id', 'donor_id', 'replaced_by_asset_id',
+    'origin_asset_number', 'imported_without_photo', 'location_needs_verification',
+    'created_by', 'updated_by',
+])]
+class Asset extends Model
+{
+    /** @use HasFactory<AssetFactory> */
+    use BelongsToTenant, HasFactory, HasUuids;
+
+    protected $table = 'assets';
+
+    public const UNIT_BENDA_SENDIRI = 'benda_sendiri';
+
+    public const UNIT_WADAH_SET = 'wadah_set';
+
+    public const SOURCE_DEFAULT_KATEGORI = 'default_kategori';
+
+    public const SOURCE_OVERRIDE_MANUAL = 'override_manual';
+
+    public const ACQUISITION_PEMBELIAN = 'pembelian';
+
+    public const ACQUISITION_DONASI = 'donasi';
+
+    protected static function booted(): void
+    {
+        static::updating(function (Asset $asset): void {
+            if ($asset->isDirty('asset_number')) {
+                throw AssetNumberException::immutable((string) $asset->getOriginal('asset_number'));
+            }
+        });
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_on_loan' => 'boolean',
+            'acquired_day' => 'integer',
+            'acquired_month' => 'integer',
+            'acquired_year' => 'integer',
+            'purchase_price' => 'decimal:2',
+            'other_costs' => 'decimal:2',
+            'acquisition_value' => 'decimal:2',
+            'book_value_accounting' => 'decimal:2',
+            'book_value_tax' => 'decimal:2',
+            'useful_life_years' => 'integer',
+            'tax_group' => TaxGroup::class,
+            'purchase_date' => 'date',
+            'imported_without_photo' => 'boolean',
+            'location_needs_verification' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<MasterItem, $this>
+     */
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(MasterItem::class, 'master_item_id')->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<MasterCategory, $this>
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(MasterCategory::class, 'master_category_id')->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<Location, $this>
+     */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<Division, $this>
+     */
+    public function division(): BelongsTo
+    {
+        return $this->belongsTo(Division::class)->withTrashed();
+    }
+
+    /**
+     * @return BelongsTo<MasterStatus, $this>
+     */
+    public function status(): BelongsTo
+    {
+        return $this->belongsTo(MasterStatus::class, 'master_status_id')->withTrashed();
+    }
+}
