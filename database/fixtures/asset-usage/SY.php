@@ -58,6 +58,13 @@ return [
     // SCR-L11 Peminjam.
     'borrowers' => ['Internal — Tenant JP' => 5, 'Internal — Tenant AG' => 3],
 
+    // Checkpoint 3.5 -- SCR-L09 Mitra, SCR-L10 Donatur. Kunci = nama baris.
+    // Kolom pemakaian tidak dirender di layar ini (UI Blueprint tidak
+    // memuatnya); bagian ini hanya menghindari RuntimeException fixture saat
+    // baris dibuang (BR-09, {@see \App\Models\Concerns\IsMasterData}).
+    'partners' => ['CV Berkah Teknik' => 6, 'Toko Sumber Rejeki' => 3],
+    'donors' => ['Keluarga Santoso' => 9, 'Bapak Hartono' => 2],
+
     // Jenis Pekerjaan (tanpa layar, K-3): bagian tetap ada supaya pembacaan
     // fixture tidak melempar.
     'master_work_types' => ['Servis Rutin' => 18, 'Perbaikan' => 11, 'Pembersihan' => 7],

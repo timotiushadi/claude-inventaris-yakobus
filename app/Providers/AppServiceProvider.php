@@ -4,14 +4,17 @@ namespace App\Providers;
 
 use App\Contracts\Dashboard\DashboardDataProvider;
 use App\Contracts\MasterData\AssetUsageProvider;
+use App\Contracts\MasterData\DonorVisibilityProvider;
 use App\Contracts\Task\TaskProvider;
 use App\Exceptions\AssetUsageDataSourceException;
 use App\Exceptions\DashboardDataSourceException;
+use App\Exceptions\DonorVisibilityDataSourceException;
 use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\MasterData\FixtureAssetUsageProvider;
+use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
@@ -60,6 +63,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(AssetUsageProvider::class, function (Application $app) {
             return $this->resolveAssetUsageProvider($app);
         });
+
+        // scoped, alasan sama -- FixtureDonorVisibilityProvider memoisasi
+        // berkas fixture per tenant (BR-151, checkpoint 3.5).
+        $this->app->scoped(DonorVisibilityProvider::class, function (Application $app) {
+            return $this->resolveDonorVisibilityProvider($app);
+        });
     }
 
     /**
@@ -79,6 +88,26 @@ class AppServiceProvider extends ServiceProvider
             'fixture' => $app->make(FixtureAssetUsageProvider::class),
             'domain' => throw AssetUsageDataSourceException::forUnimplementedDomainProvider(),
             default => throw AssetUsageDataSourceException::forUnknownValue($source),
+        };
+    }
+
+    /**
+     * Bentuk binding DonorVisibilityProvider dari DONOR_VISIBILITY_DATA_SOURCE
+     * (BR-151, pola ADR-0004, checkpoint 3.5). Fail closed sama seperti
+     * {@see self::resolveAssetUsageProvider()} -- lihat PHPDoc di sana.
+     */
+    protected function resolveDonorVisibilityProvider(Application $app): DonorVisibilityProvider
+    {
+        $source = config('master_data.donor_visibility_data_source');
+
+        if ($source === null || $source === '') {
+            throw DonorVisibilityDataSourceException::forMissingValue();
+        }
+
+        return match ($source) {
+            'fixture' => $app->make(FixtureDonorVisibilityProvider::class),
+            'domain' => throw DonorVisibilityDataSourceException::forUnimplementedDomainProvider(),
+            default => throw DonorVisibilityDataSourceException::forUnknownValue($source),
         };
     }
 

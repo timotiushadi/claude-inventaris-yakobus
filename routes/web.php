@@ -7,13 +7,16 @@ use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
 use App\Http\Controllers\MasterData\CustomFieldController;
 use App\Http\Controllers\MasterData\DivisionController;
+use App\Http\Controllers\MasterData\DonorController;
 use App\Http\Controllers\MasterData\ItemController;
+use App\Http\Controllers\MasterData\PartnerController;
 use App\Http\Controllers\MasterData\StatusController;
 use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\TasksController;
+use App\Models\Partner;
 use Illuminate\Support\Facades\Route;
 
 // Root diarahkan langsung ke SCR-A01 Login — tidak ada lagi halaman welcome
@@ -114,6 +117,25 @@ Route::middleware(['auth'])->group(function () {
             Route::post('borrowers', [BorrowerController::class, 'store'])->name('borrowers.store');
             Route::put('borrowers/{borrower}', [BorrowerController::class, 'update'])->name('borrowers.update');
             Route::delete('borrowers', [BorrowerController::class, 'destroy'])->name('borrowers.destroy');
+        });
+
+        // SCR-L09 Mitra (3.5, BR-152) -- lihat: master.reference.view, kelola:
+        // Admin tenant SY saja lewat PartnerPolicy (bukan cuma can:
+        // master.partner.manage -- lihat docblock PartnerController).
+        Route::get('partners', [PartnerController::class, 'index'])->name('partners.index')->middleware('can:master.reference.view');
+        Route::middleware('can:manage,'.Partner::class)->group(function () {
+            Route::post('partners', [PartnerController::class, 'store'])->name('partners.store');
+            Route::put('partners/{partner}', [PartnerController::class, 'update'])->name('partners.update');
+            Route::delete('partners', [PartnerController::class, 'destroy'])->name('partners.destroy');
+        });
+
+        // SCR-L10 Donatur (3.5, BR-151) -- lihat: master.reference.view,
+        // kelola: master.donor.manage (tanpa batasan tenant).
+        Route::get('donors', [DonorController::class, 'index'])->name('donors.index')->middleware('can:master.reference.view');
+        Route::middleware('can:master.donor.manage')->group(function () {
+            Route::post('donors', [DonorController::class, 'store'])->name('donors.store');
+            Route::put('donors/{donor}', [DonorController::class, 'update'])->name('donors.update');
+            Route::delete('donors', [DonorController::class, 'destroy'])->name('donors.destroy');
         });
     });
 });

@@ -26,4 +26,26 @@ return [
 
     'asset_usage_fixture_path' => database_path('fixtures/asset-usage'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sumber Visibilitas Donatur (BR-151) pada Layar Master Donatur
+    |--------------------------------------------------------------------------
+    |
+    | Keputusan checkpoint 3.5, pola ADR-0004: env var sendiri
+    | (DONOR_VISIBILITY_DATA_SOURCE), terpisah dari env var provider lain.
+    |
+    | Tanpa nilai bawaan -- kosong/tidak dikenal melempar
+    | {@see \App\Exceptions\DonorVisibilityDataSourceException}.
+    |
+    */
+
+    'donor_visibility_data_source' => env('DONOR_VISIBILITY_DATA_SOURCE'),
+
+    /*
+    | Lokasi berkas fixture per tenant yang dibatasi BR-151 (Stasi/Kapel).
+    | Test mengarahkannya ke tests/Fixtures/donor-visibility.
+    */
+
+    'donor_visibility_fixture_path' => database_path('fixtures/donor-visibility'),
+
 ];
