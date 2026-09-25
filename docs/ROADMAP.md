@@ -569,6 +569,52 @@ Layar kelola pengguna dan role (Daftar Pengguna, Form Pengguna, Pemberian Role, 
 - tidak ada business-critical free-text yang seharusnya menjadi master
 - Asset Core dapat menggunakan foreign key/reference yang stabil
 
+> **Sign-off checkpoint 3.10 -- 25 September 2026.** Keempat butir di atas dikutip ke bukti
+> sungguhan, bukan klaim tanpa rujukan:
+>
+> - **Master inti stabil** -- 14 tabel master/referensi lahir di 3.1-3.8 (Satuan, Status Aset,
+>   Kata Kunci Habis Pakai, Kategori Induk, Sub-kategori, Jenis Barang, Custom Field, Divisi,
+>   Alasan Pemindahan, Peminjam, Jenis Pekerjaan Pemeliharaan, Mitra, Donatur, Lokasi Utama,
+>   Ruangan), seluruhnya di atas pola tunggal `IsMasterData`/`MasterRecord` (soft delete dua
+>   lapis nonaktif+dibuang, BR-08; hapus permanen dan buang baris terpakai ditolak di event
+>   model, bukan controller, BR-09). Jumlah test naik konsisten tiap checkpoint tanpa regresi:
+>   175 (3.1) -> 194 (3.2) -> 207 (3.3a) -> 244 (3.3b) -> ... -> 315 saat ini (313 lolos, 2 skip
+>   berdokumen sejak 2.2).
+> - **Authorization master tervalidasi** -- `PermissionMatrixSeedTest` (57 permission / 180
+>   `role_permissions` sesuai PRD-10, dikunci sejak 2.4) + `PartnerMasterRestrictionTest`
+>   (BR-152, Mitra Admin tenant SY saja) + `Fase3IntegrationTest` (checkpoint 3.9, alur HTTP
+>   sungguhan): Inventaris ditolak 403 langsung dari `master-data.main-locations.index` dan
+>   `users.index`, Admin lintas tenant terbukti terisolasi benar (Lokasi Utama SY vs JP beda
+>   kode, jangkauan Pengguna & Akses PRD-10 tidak berubah walau tenant aktif pindah) --
+>   bukan lagi komponen lepas-lepas seperti sebelum 2.13/3.9.
+> - **Tidak ada business-critical free-text yang seharusnya menjadi master** -- setiap daftar
+>   nilai stabil yang disebut PRD-01/02/07/10 dalam cakupan Fase 3 sudah jadi master/enum
+>   sungguhan (termasuk Kelompok Pajak sebagai enum `TaxGroup`, keputusan 3.3a-G -- nilainya
+>   tetap dari dokumen, bukan diedit Admin). Satu-satunya kolom teks bebas yang tersisa
+>   (`location_characteristics.name`/`unit`/`notes`, `partners.work_category`,
+>   `borrowers.institution`/`address`, `donors.address`) punya alasan tertulis di komentar
+>   migrasi masing-masing kenapa SENGAJA bukan master (mis. karakteristik ruangan BR-15:
+>   "catatan bebas isi tetap Ruangan ... sengaja bukan aset", bukan daftar nilai berulang
+>   lintas baris) -- bukan kelalaian yang belum ditinjau.
+> - **Asset Core dapat menggunakan foreign key/reference yang stabil** -- seluruh master
+>   memakai UUID (`HasUuids`) sebagai primary key; kode Kategori Induk (3 digit 010-990,
+>   BR-03) dan kode Lokasi Utama (2 digit kelipatan 10, global) dibuat sekali lewat
+>   `HasStableCode` dan tidak berubah walau nama diganti (BR-09), sehingga rujukan tidak putus.
+>   `master_items` -> `master_categories`, `category_custom_fields` -> `master_categories`,
+>   `locations` (Ruangan) -> `locations` (Lokasi Utama), `location_characteristics` ->
+>   `locations` sudah memakai foreign key sungguhan, bukan string bebas -- dicatat eksplisit
+>   di penutupan 3.3a: "tabel aset sungguhan memakai `master_category_id`". `AssetUsageProvider`
+>   (ADR-0004) sengaja jadi satu-satunya batas fixture yang Fase 4 ganti dengan hitungan FK
+>   sungguhan, tanpa mengubah skema master itu sendiri.
+>
+> **Rantai pemeriksaan penuh** dijalankan ulang di `main` gabungan (commit `c2ecf67`, sesudah
+> PR #97/#99/#100 merge): `vendor/bin/pint --dirty` (bersih), `vendor/bin/phpstan analyse`
+> (0 error), `php artisan test` (315 test, 313 lolos, 2 skip berdokumen sejak checkpoint 2.2,
+> 1695 assertion), `npm run test` (vitest, 19 lolos), `npm run check` (format + lint bersih),
+> `npm run build` (sukses), `php artisan migrate:fresh --seed` terhadap MySQL 8 sungguhan (3
+> tenant / 7 role / 57 permission / 180 `role_permissions`, cocok CLAUDE.md) -- seluruhnya
+> hijau. **Fase 3 (Master Data Foundation) resmi ditutup.**
+
 ---
 
 # 9. Fase 4 — Asset Core & Acquisition
@@ -1392,7 +1438,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.9 selesai, lanjut `3.10 Phase Gate Fase 3`.
+**Current next action:** Fase 3 (Master Data Foundation) selesai 25 September 2026 (checkpoint 3.0-3.10, lihat §20A). Lanjut Fase 4 -- Asset Core & Acquisition (§9), menunggu pemecahan checkpoint kerja.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1423,7 +1469,7 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 | 3.7 Detail Ruangan & QR | `[x]` | SCR-E03, SCR-E05, SCR-E06, SCR-E07: karakteristik + riwayat hanya-tambah (BR-22), QR ruangan (keputusan K-5). Tab Daftar Aset & tombol Mulai Audit lewat provider fixture / graceful-degrade **Ditutup 25 September 2026** -- commit `72bf357`, PR #94, issue #92. Termasuk tambalan celah navigasi checkpoint 3.6 (SCR-E01 tanpa link ke SCR-E02) dan bug judul kosong Tenant Switcher checkpoint 2.7 -- keduanya dicatat di issue #93 |
 | 3.8 Pengguna & Akses | `[x]` | SCR-M01-M05 (jangkauan Admin PRD-10), kata sandi sementara + wajib ganti saat masuk pertama (keputusan K-4) **Ditutup 25 September 2026** -- commit `a753bda`, PR #97, issue #96 |
 | 3.9 Integration Test Fase 3 | `[x]` | Pola checkpoint 2.13: alur HTTP sungguhan + matriks seeded, isolasi tenant master bertenant, 403 langsung **Ditutup 25 September 2026** -- commit `e1bb8ad`, PR #99, issue #98 |
-| 3.10 Phase Gate Fase 3 | `[ ]` | Pola checkpoint 2.14: kutip tiap butir Gate Fase 3 (§8) ke bukti, rantai pemeriksaan penuh di `main` |
+| 3.10 Phase Gate Fase 3 | `[x]` | Selesai 25 September 2026 (issue #101). Audit sign-off empat butir Gate Fase 3 -- rincian kutipan bukti di bawah tabel §8 "Gate Fase 3". Rantai pemeriksaan penuh dijalankan ulang di `main` gabungan: `pint`, `phpstan` (0 error), `php artisan test` (315 test, 313 lolos, 2 skip berdokumen), `npm run test` (19 lolos), `npm run check`, `npm run build`, `migrate:fresh --seed` MySQL sungguhan -- seluruhnya hijau. **Fase 3 resmi ditutup.** |
 
 **Keputusan perencanaan -- pemilik proyek, 24 September 2026:**
 
@@ -1490,7 +1536,7 @@ Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (
 | 3.4-D | Nama kembar pada ketiga master | **Ditolak**, bukan peringatan: sama setelah huruf kecil dan semua spasi dibuang, dalam satu tenant. Berlaku untuk Divisi, Alasan Pemindahan, dan nama Peminjam (usulan, bukan dari dokumen; polanya mengikuti 3.3b-B) |
 | 3.4-E | Hak mengelola | Divisi dan Alasan Pemindahan: Admin saja (`master.other.manage`). Peminjam: Admin mengelola (`master.other.manage`), Inventaris dan Sarpras melihat (`master.borrower.view`), sesuai matriks UI Blueprint. Tanpa permission baru; matriks tetap 57 / 180. Alasan Pemindahan di-seed 10 isi dari PRD-05 di ketiga tenant |
 
-**Current next action Fase 3:** `3.10 Phase Gate Fase 3`.
+**Current next action Fase 3:** selesai -- Fase 3 (3.0-3.10) resmi ditutup 25 September 2026. Lanjut ke Fase 4 (Asset Core & Acquisition, §9) menunggu perencanaan checkpoint kerja (pola §20A).
 
 ---
 
