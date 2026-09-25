@@ -1392,7 +1392,7 @@ Pengembangan Group A+B dipecah menjadi:
 > Schema, dst.). Keduanya dipertahankan apa adanya; **rujukan "Phase 2.x" dalam percakapan kerja selalu
 > berarti penomoran checkpoint di seksi ini.**
 
-**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.7 selesai, lanjut `3.8 Pengguna & Akses`.
+**Current next action:** Fase 2 (Group A+B) selesai. Lanjut Fase 3 -- lihat §20A; 3.0-3.9 selesai, lanjut `3.10 Phase Gate Fase 3`.
 
 > **Utang test isolasi — lunas 9 September 2026.** `docs/architecture/database-schema.md` §8
 > mendaftar lima test isolasi. No. 2 ditutup di 2.2, no. 1 di 2.3, dan no. 3, 4, 5 di 2.4 RBAC.
@@ -1421,8 +1421,8 @@ Direncanakan 24 September 2026 bersama pemilik proyek, setelah Fase 2 ditutup (�
 | 3.5 Mitra & Donatur | `[x]` | SCR-L09 (hanya Admin tenant SY, BR-152 -- Policy), SCR-L10 (saringan donatur Kapel/Stasi BR-151 lewat provider fixture sampai data donasi aset ada) **Ditutup 25 September 2026** -- commit `49dbeea`, PR #87, issue #86 |
 | 3.6 Lokasi & Ruangan | `[x]` | SCR-L15, SCR-E01, SCR-E02, SCR-E04: kode Lokasi Utama global 2 digit kelipatan 10, nomor ruangan `[TENANT]-[LOKASI]-[SUB]`, placeholder 99 + satu ruangan "Tidak Diketahui" per tenant (BR-159), foto ruangan **Ditutup 25 September 2026** -- commit `1d8572e`, PR #90, issue #89 |
 | 3.7 Detail Ruangan & QR | `[x]` | SCR-E03, SCR-E05, SCR-E06, SCR-E07: karakteristik + riwayat hanya-tambah (BR-22), QR ruangan (keputusan K-5). Tab Daftar Aset & tombol Mulai Audit lewat provider fixture / graceful-degrade **Ditutup 25 September 2026** -- commit `72bf357`, PR #94, issue #92. Termasuk tambalan celah navigasi checkpoint 3.6 (SCR-E01 tanpa link ke SCR-E02) dan bug judul kosong Tenant Switcher checkpoint 2.7 -- keduanya dicatat di issue #93 |
-| 3.8 Pengguna & Akses | `[ ]` | SCR-M01-M05 (jangkauan Admin PRD-10), kata sandi sementara + wajib ganti saat masuk pertama (keputusan K-4) |
-| 3.9 Integration Test Fase 3 | `[ ]` | Pola checkpoint 2.13: alur HTTP sungguhan + matriks seeded, isolasi tenant master bertenant, 403 langsung |
+| 3.8 Pengguna & Akses | `[x]` | SCR-M01-M05 (jangkauan Admin PRD-10), kata sandi sementara + wajib ganti saat masuk pertama (keputusan K-4) **Ditutup 25 September 2026** -- commit `a753bda`, PR #97, issue #96 |
+| 3.9 Integration Test Fase 3 | `[x]` | Pola checkpoint 2.13: alur HTTP sungguhan + matriks seeded, isolasi tenant master bertenant, 403 langsung **Ditutup 25 September 2026** -- commit `e1bb8ad`, PR #99, issue #98 |
 | 3.10 Phase Gate Fase 3 | `[ ]` | Pola checkpoint 2.14: kutip tiap butir Gate Fase 3 (§8) ke bukti, rantai pemeriksaan penuh di `main` |
 
 **Keputusan perencanaan -- pemilik proyek, 24 September 2026:**
@@ -1490,7 +1490,7 @@ Asumsi berlaku tanpa keberatan: tombol "Hapus" pada tabel master = **dibuang** (
 | 3.4-D | Nama kembar pada ketiga master | **Ditolak**, bukan peringatan: sama setelah huruf kecil dan semua spasi dibuang, dalam satu tenant. Berlaku untuk Divisi, Alasan Pemindahan, dan nama Peminjam (usulan, bukan dari dokumen; polanya mengikuti 3.3b-B) |
 | 3.4-E | Hak mengelola | Divisi dan Alasan Pemindahan: Admin saja (`master.other.manage`). Peminjam: Admin mengelola (`master.other.manage`), Inventaris dan Sarpras melihat (`master.borrower.view`), sesuai matriks UI Blueprint. Tanpa permission baru; matriks tetap 57 / 180. Alasan Pemindahan di-seed 10 isi dari PRD-05 di ketiga tenant |
 
-**Current next action Fase 3:** `3.8 Pengguna & Akses`.
+**Current next action Fase 3:** `3.10 Phase Gate Fase 3`.
 
 ---
 
