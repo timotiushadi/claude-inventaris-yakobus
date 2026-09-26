@@ -223,14 +223,14 @@ erDiagram
 
 | Kelompok              | Kolom                                                                                                                               | Dasar                     |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| Identitas             | `id`, `tenant_id`, `asset_number` (`SY-070-000015-2026`), `master_item_id`, `master_category_id`, `name_note` (teks bebas terpisah), `brand` (merek), `serial_number` (boleh kosong) | BR-01, BR-11, FR-04, BR-113 |
+| Identitas             | `id`, `tenant_id`, `asset_number` (`SY-070-000015-2026`), `master_item_id`, `master_category_id`, `name_note` (teks bebas terpisah), `brand` (merek), `model_type` (tipe/model, boleh kosong; G-13, 26 Sep 2026), `serial_number` (boleh kosong) | BR-01, BR-11, FR-04, BR-113 |
 | Penempatan            | `location_id` (ruangan), `division_id` (wajib)                                                                                      | BR-19, BR-140             |
 | Kondisi               | `master_status_id`, `is_on_loan` (penanda terpisah dari status)                                                                     | DD-33, BR-132             |
 | Bentuk                | `unit_type` (benda_sendiri \| wadah_set)                                                                                            | BR-73, DD-12              |
 | Tanggal perolehan     | **`acquired_day`, `acquired_month`, `acquired_year`** — tiga kolom, bukan satu DATE                                                 | **DD-23**, BR-119         |
 | Nilai                 | `purchase_price`, `other_costs`, `acquisition_value` (jumlah), `book_value_accounting`, `book_value_tax`                            | DD-18, DD-24, BR-114/115  |
 | Klasifikasi finansial | `useful_life_years`, `tax_group`, **`useful_life_source`**, **`tax_group_source`** (default_kategori \| override_manual)            | **DD-49**, BR-171, BR-172 |
-| Pembelian             | `acquisition_source` (pembelian \| donasi), `invoice_number`, `purchase_date`, `mitra_id`, `donor_id`                               | DD-21, DD-22              |
+| Pembelian             | `acquisition_source` (pembelian \| donasi), `invoice_number`, `invoice_path`, `purchase_date`, `mitra_id`, `donor_id`                               | DD-21, DD-22              |
 | Penaut                | `replaced_by_asset_id`, `origin_asset_number` (teks, aset asal tenant lain)                                                         | BR-29, **DD-32**, BR-145  |
 | Penanda migrasi       | `imported_without_photo`, `location_needs_verification`                                                                             | DD-26, **DD-44**          |
 | Jejak                 | `created_by`, `updated_by`, `created_at`, `updated_at`                                                                              | —                         |
