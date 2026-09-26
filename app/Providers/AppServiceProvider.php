@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\Dashboard\DashboardDataProvider;
+use App\Contracts\Invoice\InvoiceReader;
 use App\Contracts\MasterData\AssetUsageProvider;
 use App\Contracts\MasterData\DonorVisibilityProvider;
 use App\Contracts\Task\TaskProvider;
@@ -13,16 +14,20 @@ use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
+use App\Support\Invoice\GeminiInvoiceReader;
 use App\Support\MasterData\FixtureAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -33,6 +38,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Pembaca invoice (ADR-0011, checkpoint 4.2b): Gemini. Test mengganti
+        // lewat Http::fake, tidak pernah menyentuh jaringan sungguhan.
+        $this->app->bind(InvoiceReader::class, GeminiInvoiceReader::class);
+
         // scoped, bukan singleton: tenant aktif milik satu request. Pada server
         // yang berumur panjang (Octane, queue worker) singleton akan membawa
         // tenant request sebelumnya ke request berikutnya.
@@ -159,6 +168,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pembacaan invoice lewat Gemini (checkpoint 4.2b): batas per petugas per
+        // menit, supaya kuota tier gratis tidak habis oleh satu orang.
+        RateLimiter::for('invoice-read', fn (Request $request): Limit => Limit::perMinute((int) config('gemini.reads_per_minute', 6))->by((string) $request->user()?->id));
+
         $this->configureDefaults();
         $this->configureAuthorization();
     }

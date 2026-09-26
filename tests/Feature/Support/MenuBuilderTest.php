@@ -149,7 +149,7 @@ class MenuBuilderTest extends TestCase
         $asset = collect($menu)->firstWhere('key', 'asset');
 
         $this->assertNotNull($asset);
-        $this->assertSame(['drafts', 'create'], array_column($asset['children'], 'key'));
+        $this->assertSame(['drafts', 'create', 'invoice'], array_column($asset['children'], 'key'));
         $this->assertSame(route('assets.drafts.index', absolute: false), $asset['href']);
         $this->assertSame('shell.asset_menu.drafts', $asset['children'][0]['label_key']);
     }

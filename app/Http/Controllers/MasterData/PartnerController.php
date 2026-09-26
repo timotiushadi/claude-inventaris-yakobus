@@ -55,6 +55,24 @@ class PartnerController extends Controller
         return to_route('master-data.partners.index');
     }
 
+    /**
+     * Tambah Mitra Supplier dari draft aset (BR-152 tetap berlaku: hanya
+     * Admin tenant SY lewat {@see PartnerPolicy}). Aturan isian sama dengan
+     * {@see store()}; kembali ke wizard dan mem-flash `created_partner` supaya
+     * Mitra baru langsung terpilih.
+     */
+    public function storeFromWizard(SavePartnerRequest $request): RedirectResponse
+    {
+        $partner = Partner::query()->create([
+            ...$request->safe()->except(['is_active', 'role', 'work_category']),
+            'role' => Partner::ROLE_SUPPLIER,
+            'is_active' => true,
+        ]);
+        Inertia::flash('created_partner', ['id' => $partner->id]);
+
+        return back();
+    }
+
     public function update(SavePartnerRequest $request, Partner $partner): RedirectResponse
     {
         $partner->update($request->validated());

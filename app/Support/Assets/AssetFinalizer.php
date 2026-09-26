@@ -9,6 +9,7 @@ use App\Models\AssetDraft;
 use App\Models\AssetPhoto;
 use App\Models\MasterItem;
 use App\Models\MasterStatus;
+use App\Support\Invoice\InvoiceFiles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -35,6 +36,7 @@ class AssetFinalizer
     public function __construct(
         protected AssetDraftRules $rules,
         protected AssetNumberIssuer $issuer,
+        protected InvoiceFiles $invoiceFiles,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ class AssetFinalizer
                 'master_category_id' => $parent->id,
                 'name_note' => $payload['name_note'] ?? null,
                 'brand' => $payload['brand'] ?? null,
+                'model_type' => $payload['model_type'] ?? null,
                 'serial_number' => $payload['serial_number'] ?? null,
                 'location_id' => $payload['location_id'],
                 'division_id' => $payload['division_id'],
@@ -122,6 +125,13 @@ class AssetFinalizer
                 ]);
             }
 
+            $sourceInvoice = $payload['invoice_path'] ?? null;
+
+            if (is_string($sourceInvoice) && $sourceInvoice !== '' && $this->invoiceFiles->existsForTenant($sourceInvoice, $asset->tenant_id)) {
+                $copy = $this->invoiceFiles->copyForAsset($sourceInvoice, $asset->id, $asset->tenant_id);
+                $asset->update(['invoice_path' => $copy]);
+            }
+
             $draft->delete();
 
             return $asset;
@@ -134,6 +144,7 @@ class AssetFinalizer
         }
 
         $disk->deleteDirectory('asset-drafts/'.$draft->id);
+        $this->invoiceFiles->releaseIfUnused($payload['invoice_path'] ?? null);
 
         return $asset;
     }

@@ -7,8 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Assets\SaveAssetDraftRequest;
 use App\Models\AssetDraft;
 use App\Models\MasterItem;
+use App\Models\Partner;
 use App\Support\Assets\AssetDraftRules;
 use App\Support\Assets\AssetWizardOptions;
+use App\Support\Invoice\InvoiceFiles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -35,7 +37,10 @@ use Inertia\Response;
  */
 class AssetDraftController extends Controller
 {
-    public function __construct(protected AssetWizardOptions $options) {}
+    public function __construct(
+        protected AssetWizardOptions $options,
+        protected InvoiceFiles $invoiceFiles,
+    ) {}
 
     public function index(): Response
     {
@@ -83,6 +88,7 @@ class AssetDraftController extends Controller
     {
         Storage::disk('public')->deleteDirectory('asset-drafts/'.$draft->id);
         $draft->delete();
+        $this->invoiceFiles->releaseIfUnused($draft->payload['invoice_path'] ?? null);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.asset_drafts.flash.discarded')]);
 
@@ -106,6 +112,7 @@ class AssetDraftController extends Controller
             'draft' => $draft === null ? null : ['id' => $draft->id, 'payload' => $payload],
             'today' => now()->toDateString(),
             'canAddItemType' => Gate::forUser($request->user())->allows('master.item-type.create'),
+            'canAddPartner' => Gate::forUser($request->user())->allows('manage', Partner::class),
             'maxPhotos' => AssetDraftRules::MAX_PHOTOS,
             'taxGroups' => array_map(fn (TaxGroup $group): string => $group->value, TaxGroup::cases()),
         ]);
@@ -119,6 +126,12 @@ class AssetDraftController extends Controller
             fn (mixed $value): bool => $value !== null && $value !== '',
         );
         $payload['photos'] = $this->photos($request, $draft);
+
+        // Berkas invoice datang dari alur invoice (SCR-C07/C08), bukan dari
+        // isian wizard: tetap terbawa saat draft disunting (BR-116).
+        if (isset($draft->payload['invoice_path'])) {
+            $payload['invoice_path'] = $draft->payload['invoice_path'];
+        }
 
         $draft->payload = $payload;
         $draft->master_item_id = MasterItem::query()->whereKey($payload['master_item_id'] ?? null)->value('id');

@@ -1,9 +1,11 @@
 import type { Page } from '@inertiajs/core';
-import { Form, Head, useForm } from '@inertiajs/react';
+import { Form, Head, Link, useForm } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
+import AssetInvoiceController from '@/actions/App/Http/Controllers/Assets/AssetInvoiceController';
 import ItemController from '@/actions/App/Http/Controllers/MasterData/ItemController';
+import PartnerController from '@/actions/App/Http/Controllers/MasterData/PartnerController';
 import { DraftBanner } from '@/components/assets/draft-banner';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -15,6 +17,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { MoneyInput } from '@/components/money-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -74,6 +77,7 @@ type Props = {
     draft: { id: string; payload: Payload } | null;
     today: string;
     canAddItemType: boolean;
+    canAddPartner: boolean;
     maxPhotos: number;
 };
 
@@ -114,6 +118,7 @@ export default function AssetCreate({
     draft,
     today,
     canAddItemType,
+    canAddPartner,
     maxPhotos,
 }: Props) {
     const t = useTranslation();
@@ -143,11 +148,13 @@ export default function AssetCreate({
     );
     const [newPhotos, setNewPhotos] = useState<NewPhoto[]>([]);
     const [addingItem, setAddingItem] = useState(false);
+    const [addingPartner, setAddingPartner] = useState(false);
 
     const form = useForm({
         master_item_id: text(payload.master_item_id),
         name_note: text(payload.name_note),
         brand: text(payload.brand),
+        model_type: text(payload.model_type),
         serial_number: text(payload.serial_number),
         acquired_day: text(payload.acquired_day),
         acquired_month: text(payload.acquired_month),
@@ -326,9 +333,16 @@ export default function AssetCreate({
                 <div className="flex max-w-2xl flex-col gap-4">
                     {step === 0 && (
                         <>
-                            <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
-                                {t('asset_create.invoice_pending')}
-                            </p>
+                            <div className="bg-surface text-foreground flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13px]">
+                                <p>{t('asset_create.invoice_start')}</p>
+                                <Button size="sm" variant="outline" asChild>
+                                    <Link
+                                        href={AssetInvoiceController.create()}
+                                    >
+                                        {t('asset_create.invoice_link')}
+                                    </Link>
+                                </Button>
+                            </div>
 
                             <SelectField
                                 id="asset-category"
@@ -449,6 +463,16 @@ export default function AssetCreate({
                                 maxLength={100}
                                 onChange={(value) => setData('brand', value)}
                                 error={errors.brand}
+                            />
+                            <TextField
+                                id="asset-model-type"
+                                label={t('asset_create.fields.model_type')}
+                                value={data.model_type}
+                                maxLength={100}
+                                onChange={(value) =>
+                                    setData('model_type', value)
+                                }
+                                error={errors.model_type}
                             />
                             <TextField
                                 id="asset-serial"
@@ -622,7 +646,7 @@ export default function AssetCreate({
                                 id="asset-price"
                                 label={t('asset_create.fields.purchase_price')}
                                 value={data.purchase_price}
-                                inputMode="decimal"
+                                money
                                 onChange={(value) =>
                                     setData('purchase_price', value)
                                 }
@@ -633,7 +657,7 @@ export default function AssetCreate({
                                 label={t('asset_create.fields.other_costs')}
                                 hint={t('asset_create.fields.other_costs_hint')}
                                 value={data.other_costs}
-                                inputMode="decimal"
+                                money
                                 onChange={(value) =>
                                     setData('other_costs', value)
                                 }
@@ -711,6 +735,18 @@ export default function AssetCreate({
                                         }
                                         error={errors.mitra_id}
                                     />
+                                    {canAddPartner && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="self-start"
+                                            onClick={() =>
+                                                setAddingPartner(true)
+                                            }
+                                        >
+                                            {t('asset_create.add_partner')}
+                                        </Button>
+                                    )}
                                 </>
                             )}
 
@@ -852,6 +888,10 @@ export default function AssetCreate({
                                     value={data.brand}
                                 />
                                 <ReviewRow
+                                    label={t('asset_create.fields.model_type')}
+                                    value={data.model_type}
+                                />
+                                <ReviewRow
                                     label={t(
                                         'asset_create.fields.serial_number',
                                     )}
@@ -965,6 +1005,14 @@ export default function AssetCreate({
                 </div>
             </div>
 
+            {canAddPartner && (
+                <AddPartnerDialog
+                    open={addingPartner}
+                    onOpenChange={setAddingPartner}
+                    onCreated={(id) => setData('mitra_id', id)}
+                />
+            )}
+
             {subcategory && canAddItemType && (
                 <AddItemTypeDialog
                     open={addingItem}
@@ -1021,7 +1069,7 @@ function SelectField({
                 <SelectTrigger id={id} className="w-full">
                     <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent avoidCollisions>
                     {options.map((option) => (
                         <SelectItem key={option.id} value={option.id}>
                             {option.label}
@@ -1043,6 +1091,7 @@ function TextField({
     hint,
     error,
     type = 'text',
+    money = false,
     ...rest
 }: {
     id: string;
@@ -1052,6 +1101,7 @@ function TextField({
     hint?: string;
     error?: string;
     type?: string;
+    money?: boolean;
     maxLength?: number;
     max?: string;
     inputMode?: 'text' | 'numeric' | 'decimal';
@@ -1059,13 +1109,17 @@ function TextField({
     return (
         <div className="grid gap-2">
             <Label htmlFor={id}>{label}</Label>
-            <Input
-                id={id}
-                type={type}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                {...rest}
-            />
+            {money ? (
+                <MoneyInput id={id} value={value} onValueChange={onChange} />
+            ) : (
+                <Input
+                    id={id}
+                    type={type}
+                    value={value}
+                    onChange={(event) => onChange(event.target.value)}
+                    {...rest}
+                />
+            )}
             {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
             <InputError message={error} />
         </div>
@@ -1343,6 +1397,93 @@ function AddItemTypeDialog({
                                     {confirming
                                         ? t('master_data.items.save_anyway')
                                         : t('master_data.form.save')}
+                                </Button>
+                            </DialogFooter>
+                        </>
+                    )}
+                </Form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/**
+ * Tambah Mitra Supplier langsung dari draft aset. Isian wajib sama dengan
+ * master Mitra (SavePartnerRequest); peran otomatis Supplier. Hanya dirender
+ * bagi yang berhak mengelola Mitra (BR-152).
+ */
+function AddPartnerDialog({
+    open,
+    onOpenChange,
+    onCreated,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    onCreated: (id: string) => void;
+}) {
+    const t = useTranslation();
+
+    const fields = [
+        ['name', 'name', 150],
+        ['bank_account', 'bank_account', 100],
+        ['contact_pic', 'contact_pic', 150],
+        ['address', 'address', 500],
+    ] as const;
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>
+                        {t('asset_create.add_partner_title')}
+                    </DialogTitle>
+                </DialogHeader>
+                <Form
+                    {...PartnerController.storeFromWizard.form()}
+                    options={{ preserveState: true, preserveScroll: true }}
+                    resetOnSuccess
+                    onSuccess={(page: Page) => {
+                        const flash = page.flash as {
+                            created_partner?: { id: string };
+                        };
+
+                        if (flash.created_partner) {
+                            onCreated(flash.created_partner.id);
+                        }
+
+                        onOpenChange(false);
+                    }}
+                    className="flex flex-col gap-4"
+                >
+                    {({ errors, processing }) => (
+                        <>
+                            <input type="hidden" name="role" value="supplier" />
+                            {fields.map(([name, key, max]) => (
+                                <div key={name} className="grid gap-2">
+                                    <Label htmlFor={`wizard-partner-${name}`}>
+                                        {t(`master_data.partners.${key}`)}
+                                    </Label>
+                                    <Input
+                                        id={`wizard-partner-${name}`}
+                                        name={name}
+                                        maxLength={max}
+                                        required
+                                        autoFocus={name === 'name'}
+                                    />
+                                    <InputError message={errors[name]} />
+                                </div>
+                            ))}
+                            <p className="text-foreground/70 text-xs">
+                                {t('asset_create.add_partner_hint')}
+                            </p>
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">
+                                        {t('master_data.form.cancel')}
+                                    </Button>
+                                </DialogClose>
+                                <Button type="submit" disabled={processing}>
+                                    {t('master_data.form.save')}
                                 </Button>
                             </DialogFooter>
                         </>
