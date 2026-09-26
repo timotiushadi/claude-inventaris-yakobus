@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
+import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/translations';
 
@@ -21,8 +22,8 @@ type Props = {
 /**
  * Hasil SCR-C09 (checkpoint 4.2a): nomor aset terbit, QR tampil, status awal
  * Baik (BR-109). QR aset berisi nomor aset polos (K-05, FR-06), dibuat di
- * peramban -- tidak butuh internet untuk dibaca (NFR-04). Cetak stiker
- * (SCR-C10) menyusul di checkpoint 4.2c.
+ * peramban -- tidak butuh internet untuk dibaca (NFR-04). Tombol Cetak
+ * Stiker QR membuka SCR-C10 (checkpoint 4.2c).
  */
 export default function AssetFinalized({ asset }: Props) {
     const t = useTranslation();
@@ -101,6 +102,13 @@ export default function AssetFinalized({ asset }: Props) {
 
                 <div className="flex flex-wrap gap-2">
                     <Button asChild>
+                        <Link
+                            href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
+                        >
+                            {t('asset_finalize.result.print_sticker')}
+                        </Link>
+                    </Button>
+                    <Button variant="outline" asChild>
                         <Link href={AssetDraftController.create()}>
                             {t('asset_finalize.result.another')}
                         </Link>

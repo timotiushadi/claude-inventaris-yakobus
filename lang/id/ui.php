@@ -791,6 +791,33 @@ return [
 
     // SCR-C07 Unggah Invoice & Hasil Baca dan SCR-C08 Pemilahan Item Invoice
     // (checkpoint 4.2b, ADR-0011).
+    'asset_stickers' => [
+        'title' => 'Cetak Stiker QR',
+        'lead' => 'Stiker dicetak pada kertas A4. QR berisi nomor aset polos sehingga terbaca alat pemindai apa pun tanpa internet.',
+        'notice_once' => 'Stiker cukup ditempel sekali seumur aset dan tidak perlu dicetak ulang saat aset dipindahkan (BR-130). Cetak ulang hanya bila stiker rusak atau hilang; setiap pencetakan dicatat.',
+        'notice_duty' => 'Penempelan stiker menjadi tanggung jawab Inventaris. Sistem tidak menyediakan penanda "sudah ditempel".',
+        'empty' => 'Belum ada aset yang dipilih untuk dicetak. Pilih aset dari Daftar Aset, atau cetak dari layar hasil finalisasi aset.',
+        'settings' => 'Pengaturan cetak',
+        'size' => 'Ukuran stiker',
+        'size_option' => ':size × :size cm',
+        'columns' => 'Stiker per baris',
+        'per_sheet' => ':count stiker per lembar, :sheets lembar untuk :assets aset.',
+        'selected' => 'Aset terpilih',
+        'never_printed' => 'Belum pernah dicetak',
+        'last_printed' => 'Terakhir dicetak :at oleh :by (:count kali)',
+        'preview' => 'Pratinjau lembar cetak',
+        'print' => 'Cetak',
+        'log_failed' => 'Riwayat cetak gagal dicatat, tetapi jendela cetak tetap dibuka. Coba catat ulang dengan menekan Cetak lagi bila perlu.',
+        'qr_failed' => 'QR gagal dibuat.',
+        'retry' => 'Coba Lagi',
+        'label' => [
+            'acquired' => 'Diperoleh',
+            'division' => 'Divisi',
+            'location' => 'Lokasi',
+            'room' => 'Ruangan',
+        ],
+    ],
+
     'asset_invoice' => [
         'title' => 'Catat Aset dari Invoice',
         'step' => 'Langkah :current dari :total',
@@ -902,7 +929,8 @@ return [
             'status' => 'Status awal',
             'qr' => 'QR aset',
             'qr_failed' => 'QR gagal dibuat di peramban ini.',
-            'sticker_pending' => 'Cetak stiker QR menyusul pada tahap berikutnya pengembangan.',
+            'sticker_pending' => 'Tempel stiker QR pada barangnya. Penempelan menjadi tanggung jawab Inventaris.',
+            'print_sticker' => 'Cetak Stiker QR',
             'another' => 'Catat Aset Baru',
             'drafts' => 'Ke Draft Aset',
         ],

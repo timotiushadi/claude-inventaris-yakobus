@@ -213,6 +213,7 @@ erDiagram
     asset_child_items ||--o{ asset_child_item_histories : "riwayat"
     assets ||--o| asset_maintenance_schedules : "jadwal pemeliharaan"
     assets ||--o{ asset_photos : "foto"
+    assets ||--o{ asset_sticker_prints : "riwayat cetak stiker"
 
     asset_number_counters }o--|| master_categories : "counter per kategori"
     asset_drafts }o--|| tenants : "belum bernomor"
@@ -257,6 +258,7 @@ INDEX  (tenant_id, is_on_loan)
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | `asset_custom_field_values`   | `tenant_id`, `asset_id`, `category_custom_field_id`, `value`                                                                                                                                                                     | DD-03                                                 |
 | `asset_photos`                | `tenant_id`, `asset_id`, `path`, `is_primary`                                                                                                                                                                                    | NFR-03, DD-06                                         |
+| `asset_sticker_prints`        | `tenant_id`, `asset_id`, `printed_by`, `size_cm` (3–5), `created_at` (tanpa `updated_at`)                                                                                                                                       | FR-06, BR-130, G-15                                   |
 | `asset_status_histories`      | `asset_id`, `from_status_id`, `to_status_id`, `source_type`+`source_id` (transaksi pemicu), `changed_by`, `created_at`                                                                                              | BR-21, **DD-04** (partisi per tahun — lihat Isu D-02) |
 | `asset_child_items`           | `asset_id`, `type` (A\|B), `name`; **Tipe A**: `interval_type`, `interval_value`, `interval_basis` (tenggat\|tanggal), `due_date`, `paid_date`, `next_due_date`; **Tipe B**: `quantity`, `unit`, `master_status_id` | **DD-07**, BR-31, BR-35, BR-63                        |
 | `asset_child_item_histories`  | `asset_child_item_id`, `type`, riwayat penuntasan (A) / perubahan status (B)                                                                                                                                        | **DD-08**, BR-65                                      |
@@ -264,6 +266,8 @@ INDEX  (tenant_id, is_on_loan)
 | `asset_number_counters`       | `tenant_id`, `master_category_id`, `last_number` — **row lock**                                                                                                                                                     | BR-12/13, **DD-02**, DD-27, NFR-06                    |
 | `asset_drafts`                | Struktur terpisah, tanpa `asset_number`/QR; `payload` + kolom terstruktur, `created_by`, `created_at`                                                                                                               | **DD-25**, BR-122/123                                 |
 | `import_batches`              | `tenant_id`, `filename`, `executed_by`, `rows_ok`, `rows_failed`, `failure_report`                                                                                                                                  | BR-124–126, NFR-15                                    |
+
+> **`asset_sticker_prints` (checkpoint 4.2c, G-15).** Riwayat cetak stiker QR, hanya-tambah (pola S-04): satu baris per aset tiap tombol Cetak di SCR-C10 ditekan, tanpa `updated_at`, tanpa ubah/hapus. Bertenant dan lewat `TenantScope`. FK memakai `RESTRICT` (riwayat tidak ikut terhapus). Ini catatan pencetakan, **bukan** penanda "sudah ditempel" (PRD-03 tetap tidak menyediakannya). Tabel ini belum ada di PRD/MRD v9.5; ditambahkan atas keputusan pemilik proyek 26 September 2026.
 
 > **`tenant_id` di `asset_photos` dan `asset_custom_field_values` (checkpoint 4.2a).** Keduanya tabel anak, tapi tetap membawa `tenant_id` sendiri dan lewat `TenantScope`, pola sama `location_characteristics` (ADR-0001: setiap tabel bertenant wajib punya `tenant_id` eksplisit). Nama unique index `asset_custom_field_values` ditulis pendek (`asset_cf_values_asset_field_unique`): nama bawaan Laravel melewati batas 64 karakter MySQL, sementara SQLite di test tidak menolaknya.
 
