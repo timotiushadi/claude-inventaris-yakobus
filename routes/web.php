@@ -3,6 +3,7 @@
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
+use App\Http\Controllers\Assets\AssetStickerController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocationCharacteristicController;
@@ -188,6 +189,12 @@ Route::middleware(['auth'])->group(function () {
                 Route::post('drafts', [AssetInvoiceController::class, 'drafts'])->name('drafts.store');
             });
         });
+
+        // SCR-C10 Cetak Stiker QR (checkpoint 4.2c, FR-06). Dibuka dengan
+        // `?ids[]=` dari SCR-C09 sekarang, dari Daftar Aset (4.4) dan Input Massal
+        // (4.3) nanti. `record` mencatat riwayat cetak (G-15).
+        Route::get('stickers', [AssetStickerController::class, 'index'])->name('stickers.index');
+        Route::post('stickers/prints', [AssetStickerController::class, 'record'])->name('stickers.record');
 
         Route::get('{asset}/finalized', [AssetFinalizationController::class, 'finalized'])->name('finalized');
 
