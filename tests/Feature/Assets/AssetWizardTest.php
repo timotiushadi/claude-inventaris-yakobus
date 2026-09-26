@@ -87,6 +87,7 @@ class AssetWizardTest extends TestCase
         return [
             'master_item_id' => $this->item->id,
             'brand' => 'Chitose',
+            'model_type' => 'CH-200',
             'serial_number' => '',
             'acquired_day' => '12',
             'acquired_month' => '3',
@@ -236,6 +237,7 @@ class AssetWizardTest extends TestCase
         $this->assertSame('1525000.50', $asset->book_value_tax);
         $this->assertSame(Asset::SOURCE_DEFAULT_KATEGORI, $asset->useful_life_source);
         $this->assertSame(Asset::SOURCE_DEFAULT_KATEGORI, $asset->tax_group_source);
+        $this->assertSame('CH-200', $asset->model_type);
         $this->assertNull($asset->serial_number);
         $this->assertSame('NOTA-001', $asset->invoice_number);
         $this->assertSame($this->inventaris->id, $asset->created_by);
@@ -423,5 +425,73 @@ class AssetWizardTest extends TestCase
         $this->actingAs($sarpras)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
             ->post(route('assets.wizard-items.store', $this->sub->id), ['name' => 'Meja Rapat'])
             ->assertForbidden();
+    }
+
+    // -- Tambah Mitra dari draft aset (BR-152) ----------------------------------
+
+    private function adminIn(Tenant $tenant): User
+    {
+        return $this->userWithRole($tenant, $this->roleWith('admin', ['asset.manage', 'asset.bulk-draft', 'master.partner.manage']));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function partnerInput(array $overrides = []): array
+    {
+        return [
+            'name' => 'Toko Sinar Jaya',
+            'role' => 'supplier',
+            'bank_account' => 'BCA 1234567890',
+            'contact_pic' => 'Bapak Andi',
+            'address' => 'Jl. Merdeka 1',
+            ...$overrides,
+        ];
+    }
+
+    public function test_an_admin_of_sy_can_add_a_supplier_from_the_wizard_and_it_is_flashed_back(): void
+    {
+        $admin = $this->adminIn($this->tenant);
+
+        $response = $this->actingAs($admin)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
+            ->from(route('assets.create'))
+            ->post(route('assets.wizard-partners.store'), $this->partnerInput(['role' => 'vendor', 'work_category' => 'Listrik']));
+
+        $response->assertRedirect(route('assets.create'));
+        $partner = Partner::query()->where('name', 'Toko Sinar Jaya')->sole();
+        // Dari draft aset selalu Supplier, apa pun yang dikirim.
+        $this->assertSame(Partner::ROLE_SUPPLIER, $partner->role);
+        $this->assertTrue($partner->is_active);
+        $response->assertInertiaFlash('created_partner.id', $partner->id);
+    }
+
+    public function test_the_partner_button_is_offered_only_to_those_allowed_to_manage_partners(): void
+    {
+        $this->asInventaris()->get(route('assets.create'))
+            ->assertInertia(fn (Assert $page) => $page->where('canAddPartner', false));
+
+        $this->actingAs($this->adminIn($this->tenant))->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
+            ->get(route('assets.create'))
+            ->assertInertia(fn (Assert $page) => $page->where('canAddPartner', true));
+    }
+
+    public function test_adding_a_partner_from_the_wizard_keeps_br_152(): void
+    {
+        // Petugas tanpa kapabilitas Mitra, dan Admin di tenant selain SY, ditolak.
+        $this->asInventaris()->post(route('assets.wizard-partners.store'), $this->partnerInput())->assertForbidden();
+
+        $this->actingAs($this->adminIn($this->other))->withSession([TenantContext::SESSION_KEY => $this->other->id])
+            ->post(route('assets.wizard-partners.store'), $this->partnerInput())->assertForbidden();
+
+        $this->assertSame(0, Partner::query()->where('name', 'Toko Sinar Jaya')->count());
+    }
+
+    public function test_the_wizard_partner_form_requires_the_same_fields_as_the_master(): void
+    {
+        $admin = $this->adminIn($this->tenant);
+
+        $this->actingAs($admin)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
+            ->post(route('assets.wizard-partners.store'), $this->partnerInput(['bank_account' => '', 'contact_pic' => '', 'address' => '']))
+            ->assertSessionHasErrors(['bank_account', 'contact_pic', 'address']);
     }
 }

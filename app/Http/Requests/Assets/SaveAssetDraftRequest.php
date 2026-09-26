@@ -18,7 +18,7 @@ class SaveAssetDraftRequest extends FormRequest
     {
         $tidied = [];
 
-        foreach (['name_note', 'brand', 'serial_number', 'invoice_number'] as $field) {
+        foreach (['name_note', 'brand', 'model_type', 'serial_number', 'invoice_number'] as $field) {
             if (is_string($this->input($field))) {
                 $value = trim((string) preg_replace('/\s+/u', ' ', $this->input($field)));
                 $tidied[$field] = $value === '' ? null : $value;

@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property string $master_category_id
  * @property string|null $name_note
  * @property string|null $brand merek; teks bebas, boleh kosong
+ * @property string|null $model_type tipe/model barang; teks bebas, boleh kosong (G-13, 26 September 2026)
  * @property string|null $serial_number boleh kosong (BR-113)
  * @property string $location_id
  * @property string $division_id
@@ -55,6 +56,7 @@ use Illuminate\Support\Carbon;
  * @property string $tax_group_source default_kategori|override_manual
  * @property string $acquisition_source pembelian|donasi
  * @property string|null $invoice_number
+ * @property string|null $invoice_path berkas invoice di disk privat (BR-116)
  * @property Carbon|null $purchase_date
  * @property string|null $mitra_id
  * @property string|null $donor_id
@@ -75,11 +77,11 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, AssetCustomFieldValue> $customFieldValues
  */
 #[Fillable([
-    'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'serial_number', 'location_id', 'division_id',
+    'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'model_type', 'serial_number', 'location_id', 'division_id',
     'master_status_id', 'is_on_loan', 'unit_type', 'acquired_day', 'acquired_month', 'acquired_year',
     'purchase_price', 'other_costs', 'acquisition_value', 'book_value_accounting', 'book_value_tax',
     'useful_life_years', 'tax_group', 'useful_life_source', 'tax_group_source', 'acquisition_source',
-    'invoice_number', 'purchase_date', 'mitra_id', 'donor_id', 'replaced_by_asset_id',
+    'invoice_number', 'invoice_path', 'purchase_date', 'mitra_id', 'donor_id', 'replaced_by_asset_id',
     'origin_asset_number', 'imported_without_photo', 'location_needs_verification',
     'created_by', 'updated_by',
 ])]

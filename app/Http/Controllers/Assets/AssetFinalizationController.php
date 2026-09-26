@@ -52,6 +52,7 @@ class AssetFinalizationController extends Controller
                 'category' => $parent === null ? null : "{$parent->code} · {$parent->name} › {$category->name}",
                 'name_note' => $payload['name_note'] ?? null,
                 'brand' => $payload['brand'] ?? null,
+                'model_type' => $payload['model_type'] ?? null,
                 'serial_number' => $payload['serial_number'] ?? null,
                 'acquired_date' => $this->acquiredDate($payload),
                 'room' => $this->label(Location::class, $payload['location_id'] ?? null),

@@ -52,6 +52,7 @@ class AssetFactory extends Factory
                 'tenant_id' => $attributes['tenant_id'],
             ])->id,
             'brand' => fake()->company(),
+            'model_type' => fake()->bothify('Tipe ??-##'),
             'serial_number' => fake()->bothify('SN-####-????'),
             'master_status_id' => fn (): string => MasterStatus::factory()->create()->id,
             'is_on_loan' => false,

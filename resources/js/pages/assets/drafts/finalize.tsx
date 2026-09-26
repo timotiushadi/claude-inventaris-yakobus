@@ -12,6 +12,7 @@ type Summary = {
     category: string | null;
     name_note: string | null;
     brand: string | null;
+    model_type: string | null;
     serial_number: string | null;
     acquired_date: string | null;
     room: string | null;
@@ -47,6 +48,7 @@ export default function AssetFinalize({ draft, problems }: Props) {
         [t('asset_finalize.fields.category'), draft.category],
         [t('asset_finalize.fields.name_note'), draft.name_note],
         [t('asset_finalize.fields.brand'), draft.brand],
+        [t('asset_finalize.fields.model_type'), draft.model_type],
         [t('asset_finalize.fields.serial_number'), draft.serial_number],
         [t('asset_finalize.fields.acquired_date'), draft.acquired_date],
         [t('asset_finalize.fields.room'), draft.room],

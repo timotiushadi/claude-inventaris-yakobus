@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
+use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocationCharacteristicController;
@@ -175,6 +176,17 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('{draft}/finalize', [AssetFinalizationController::class, 'show'])->name('finalize.show');
                 Route::post('{draft}/finalize', [AssetFinalizationController::class, 'store'])->name('finalize.store');
             });
+
+            // SCR-C07 Unggah Invoice & Hasil Baca, SCR-C08 Pemilahan Item
+            // (checkpoint 4.2b, ADR-0011). Unggah dibatasi per petugas
+            // (`invoice-read`) supaya kuota Gemini tier gratis tidak habis.
+            Route::prefix('invoice')->name('invoice.')->group(function () {
+                Route::get('/', [AssetInvoiceController::class, 'create'])->name('create');
+                Route::post('upload', [AssetInvoiceController::class, 'upload'])->name('upload')->middleware('throttle:invoice-read');
+                Route::post('read', [AssetInvoiceController::class, 'read'])->name('read')->middleware('throttle:invoice-read');
+                Route::get('files/{file}', [AssetInvoiceController::class, 'file'])->name('file');
+                Route::post('drafts', [AssetInvoiceController::class, 'drafts'])->name('drafts.store');
+            });
         });
 
         Route::get('{asset}/finalized', [AssetFinalizationController::class, 'finalized'])->name('finalized');
@@ -184,6 +196,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('wizard/subcategories/{subcategory}/items', [ItemController::class, 'storeFromWizard'])
             ->name('wizard-items.store')
             ->middleware('can:master.item-type.create');
+
+        // Tombol Tambah Mitra di draft aset: hanya yang berhak mengelola Mitra
+        // (BR-152, Admin tenant SY), sama dengan layar Mitra.
+        Route::post('wizard/partners', [PartnerController::class, 'storeFromWizard'])
+            ->name('wizard-partners.store')
+            ->middleware('can:manage,'.Partner::class);
     });
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
