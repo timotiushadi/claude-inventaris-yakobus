@@ -166,6 +166,8 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('assets')->name('assets.')->middleware(['tenant', 'can:asset.manage'])->group(function () {
         Route::middleware('can:asset.bulk-draft')->group(function () {
             Route::get('create', [AssetDraftController::class, 'create'])->name('create');
+            // SCR-C05 Input Massal (checkpoint 4.3a): wizard sama, ditambah jumlah unit.
+            Route::get('bulk', [AssetDraftController::class, 'createBulk'])->name('bulk.create');
 
             Route::prefix('drafts')->name('drafts.')->group(function () {
                 Route::get('/', [AssetDraftController::class, 'index'])->name('index');

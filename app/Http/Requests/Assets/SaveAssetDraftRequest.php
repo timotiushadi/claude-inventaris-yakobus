@@ -25,6 +25,23 @@ class SaveAssetDraftRequest extends FormRequest
             }
         }
 
+        // Rincian per unit Input Massal: rapikan nomor seri, kosong menjadi null.
+        if (is_array($this->input('bulk_units'))) {
+            $tidied['bulk_units'] = array_values(array_map(function (mixed $unit): array {
+                $serial = is_array($unit) && is_string($unit['serial_number'] ?? null)
+                    ? trim((string) preg_replace('/\s+/u', ' ', $unit['serial_number']))
+                    : '';
+                $room = is_array($unit) && is_string($unit['location_id'] ?? null) ? $unit['location_id'] : '';
+
+                $custom = array_filter(
+                    is_array($unit) && is_array($unit['custom_fields'] ?? null) ? $unit['custom_fields'] : [],
+                    fn (mixed $value): bool => is_string($value) && $value !== '',
+                );
+
+                return ['serial_number' => $serial === '' ? null : $serial, 'location_id' => $room === '' ? null : $room, 'custom_fields' => $custom];
+            }, $this->input('bulk_units')));
+        }
+
         $this->merge($tidied);
     }
 

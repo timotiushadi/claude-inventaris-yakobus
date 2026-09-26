@@ -28,6 +28,7 @@ type DraftRow = {
     id: string;
     item_name: string | null;
     name_note: string | null;
+    quantity: number | null;
     category: string | null;
     created_by: string | null;
     created_at: string | null;
@@ -127,6 +128,13 @@ export default function AssetDraftsIndex({ drafts }: Props) {
                                 <TableRow key={draft.id}>
                                     <TableCell className="font-bold">
                                         {nameOf(draft)}
+                                        {draft.quantity !== null && (
+                                            <span className="text-foreground/70 ml-2 text-xs font-normal">
+                                                {t('asset_drafts.bulk_units', {
+                                                    count: draft.quantity,
+                                                })}
+                                            </span>
+                                        )}
                                         <span className="text-foreground/70 block text-xs font-normal">
                                             {t('draft.no_number')}
                                         </span>
