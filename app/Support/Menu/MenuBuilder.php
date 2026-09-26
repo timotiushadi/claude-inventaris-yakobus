@@ -82,6 +82,7 @@ class MenuBuilder
         ['key' => 'list', 'route' => 'assets.index', 'capability' => 'asset.view'],
         ['key' => 'drafts', 'route' => 'assets.drafts.index', 'capability' => 'asset.bulk-draft'],
         ['key' => 'create', 'route' => 'assets.create', 'capability' => 'asset.manage'],
+        ['key' => 'bulk', 'route' => 'assets.bulk.create', 'capability' => 'asset.manage'],
         ['key' => 'invoice', 'route' => 'assets.invoice.create', 'capability' => 'asset.manage'],
     ];
 

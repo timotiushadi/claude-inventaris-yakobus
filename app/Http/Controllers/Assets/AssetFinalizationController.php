@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Assets;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetDraft;
+use App\Models\CategoryCustomField;
 use App\Models\Division;
 use App\Models\Donor;
 use App\Models\Location;
@@ -54,6 +55,8 @@ class AssetFinalizationController extends Controller
                 'brand' => $payload['brand'] ?? null,
                 'model_type' => $payload['model_type'] ?? null,
                 'serial_number' => $payload['serial_number'] ?? null,
+                'quantity' => isset($payload['quantity']) ? (int) $payload['quantity'] : null,
+                'units' => $this->unitSummaries($payload, $category === null ? [] : $category->effectiveCustomFields()),
                 'acquired_date' => $this->acquiredDate($payload),
                 'room' => $this->label(Location::class, $payload['location_id'] ?? null),
                 'division' => $this->label(Division::class, $payload['division_id'] ?? null),
@@ -75,11 +78,24 @@ class AssetFinalizationController extends Controller
         ]);
     }
 
+    /**
+     * Input Tunggal: hasil finalisasi satu aset. Input Massal: seluruh aset
+     * baru dibawa ke Cetak Stiker (SCR-C10), sesuai alur UI Blueprint SCR-C05.
+     */
     public function store(AssetDraft $draft): RedirectResponse
     {
-        $asset = $this->finalizer->finalize($draft, (string) Auth::id());
+        $assets = $this->finalizer->finalizeMany($draft, (string) Auth::id());
 
-        return to_route('assets.finalized', $asset);
+        if (count($assets) === 1) {
+            return to_route('assets.finalized', $assets[0]);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('ui.asset_finalize.flash.bulk_done', ['count' => count($assets)]),
+        ]);
+
+        return redirect(route('assets.stickers.index').'?'.http_build_query(['ids' => array_map(fn (Asset $asset): string => $asset->id, $assets)]));
     }
 
     public function finalized(Asset $asset): Response
@@ -99,6 +115,61 @@ class AssetFinalizationController extends Controller
                 'photo_url' => $primary === null ? null : Storage::disk('public')->url($primary->path),
             ],
         ]);
+    }
+
+    /**
+     * Ringkasan per unit Input Massal untuk SCR-C09: nomor seri, ruangan,
+     * pembagian biaya (sen-persis, sisa pembulatan ke unit pertama), dan nilai
+     * Custom Field akhir (nilai unit menimpa nilai umum, G-17).
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  iterable<int, array{field: CategoryCustomField, source: string}>  $fields
+     * @return list<array{serial_number: string|null, room: string|null, price: string|null, other_costs: string|null, custom_fields: list<array{name: string, value: string}>}>
+     */
+    protected function unitSummaries(array $payload, iterable $fields): array
+    {
+        if (! isset($payload['quantity'])) {
+            return [];
+        }
+
+        $units = $this->finalizer->units($payload);
+        $shares = $this->finalizer->shares($this->cents($payload['other_costs'] ?? null), count($units));
+        $rooms = [];
+        $summaries = [];
+
+        foreach ($units as $index => $unit) {
+            $rooms[$unit['location_id']] ??= $this->label(Location::class, $unit['location_id']);
+            $custom = [];
+
+            foreach ($fields as $entry) {
+                $value = $unit['custom_fields'][$entry['field']->id] ?? null;
+
+                if (is_string($value) && $value !== '') {
+                    $custom[] = ['name' => $entry['field']->name, 'value' => $value];
+                }
+            }
+
+            $summaries[] = [
+                'serial_number' => $unit['serial_number'],
+                'room' => $rooms[$unit['location_id']],
+                'price' => $payload['purchase_price'] ?? null,
+                'other_costs' => $shares[$index] === null ? null : intdiv($shares[$index], 100).'.'.str_pad((string) ($shares[$index] % 100), 2, '0', STR_PAD_LEFT),
+                'custom_fields' => $custom,
+            ];
+        }
+
+        return $summaries;
+    }
+
+    protected function cents(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', (string) $value, 2), 2, '');
+
+        return ((int) $whole) * 100 + (int) str_pad(substr($fraction, 0, 2), 2, '0');
     }
 
     /**

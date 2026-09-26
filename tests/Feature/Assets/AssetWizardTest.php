@@ -494,4 +494,201 @@ class AssetWizardTest extends TestCase
             ->post(route('assets.wizard-partners.store'), $this->partnerInput(['bank_account' => '', 'contact_pic' => '', 'address' => '']))
             ->assertSessionHasErrors(['bank_account', 'contact_pic', 'address']);
     }
+
+    // -- Input Massal (SCR-C05, checkpoint 4.3a) --------------------------------
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bulkInput(array $overrides = []): array
+    {
+        $second = Location::factory()->room(Location::factory()->create(['tenant_id' => $this->tenant->id]))->create();
+
+        return $this->completeInput([
+            'quantity' => '3',
+            'purchase_price' => '500000',
+            'other_costs' => '100000',
+            'bulk_units' => [
+                ['serial_number' => 'SN-A', 'location_id' => ''],
+                ['serial_number' => '', 'location_id' => $second->id],
+                ['serial_number' => 'SN-C', 'location_id' => ''],
+            ],
+            ...$overrides,
+        ]);
+    }
+
+    public function test_the_bulk_page_turns_on_bulk_mode_and_the_single_page_does_not(): void
+    {
+        $this->asInventaris()->get(route('assets.bulk.create'))->assertInertia(fn (Assert $page) => $page
+            ->component('assets/create')->where('bulk', true)->where('maxUnits', 100));
+        $this->asInventaris()->get(route('assets.create'))->assertInertia(fn (Assert $page) => $page
+            ->where('bulk', false));
+    }
+
+    public function test_a_bulk_draft_keeps_the_quantity_and_reopens_in_bulk_mode(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput())->assertRedirect(route('assets.drafts.index'));
+
+        $draft = $this->onlyDraft();
+        $this->assertSame(3, $draft->payload['quantity']);
+        $this->assertCount(3, $draft->payload['bulk_units']);
+        $this->assertSame('SN-A', $draft->payload['bulk_units'][0]['serial_number']);
+        $this->assertNull($draft->payload['bulk_units'][1]['serial_number']);
+
+        $this->asInventaris()->get(route('assets.drafts.edit', $draft->id))->assertInertia(fn (Assert $page) => $page
+            ->where('bulk', true)->where('draft.payload.quantity', 3));
+        $this->asInventaris()->get(route('assets.drafts.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('drafts.0.quantity', 3));
+    }
+
+    public function test_more_than_one_hundred_units_are_refused(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput(['quantity' => '101']))
+            ->assertSessionHasErrors('quantity');
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput(['quantity' => '0']))
+            ->assertSessionHasErrors('quantity');
+    }
+
+    public function test_finalizing_a_bulk_draft_issues_consecutive_numbers_and_splits_costs_exactly(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput());
+        $draft = $this->onlyDraft();
+
+        $this->asInventaris()->get(route('assets.drafts.finalize.show', $draft->id))->assertInertia(fn (Assert $page) => $page
+            ->where('problems', [])->where('draft.quantity', 3)->has('draft.units', 3)
+            ->where('draft.units.0.other_costs', '33333.34')
+            ->where('draft.units.1.other_costs', '33333.33'));
+
+        $response = $this->asInventaris()->post(route('assets.drafts.finalize.store', $draft->id));
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        $assets = Asset::query()->orderBy('asset_number')->get();
+
+        $this->assertSame(
+            ['SY-070-000001-2024', 'SY-070-000002-2024', 'SY-070-000003-2024'],
+            $assets->pluck('asset_number')->all(),
+        );
+        $this->assertSame(['SN-A', null, 'SN-C'], $assets->pluck('serial_number')->all());
+        $this->assertSame(['33333.34', '33333.33', '33333.33'], $assets->pluck('other_costs')->all());
+        $this->assertSame(['533333.34', '533333.33', '533333.33'], $assets->pluck('acquisition_value')->all());
+        // Total sama persis dengan harga + biaya lain: 3 x 500.000 + 100.000.
+        $this->assertSame(160000000, (int) round($assets->sum(fn (Asset $a): float => (float) $a->acquisition_value) * 100));
+        // Ruangan kosong mengikuti ruangan utama; unit kedua punya ruangannya sendiri.
+        $this->assertSame($this->room->id, $assets[0]->location_id);
+        $this->assertNotSame($this->room->id, $assets[1]->location_id);
+        $this->assertSame($this->room->id, $assets[2]->location_id);
+        $this->assertSame(0, AssetDraft::query()->count());
+
+        $response->assertRedirect(route('assets.stickers.index').'?'.http_build_query(['ids' => $assets->pluck('id')->all()]));
+    }
+
+    public function test_the_photo_of_a_bulk_draft_is_copied_to_every_unit(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput([
+            'photos' => [UploadedFile::fake()->image('kursi.jpg')],
+        ]));
+        $draft = $this->onlyDraft();
+        $source = $draft->payload['photos'][0]['path'];
+        Storage::disk('public')->assertExists($source);
+
+        $this->asInventaris()->post(route('assets.drafts.finalize.store', $draft->id));
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+
+        foreach (Asset::query()->get() as $asset) {
+            $photo = $asset->photos()->sole();
+            $this->assertSame('assets/'.$asset->id.'/'.basename($source), $photo->path);
+            Storage::disk('public')->assertExists($photo->path);
+        }
+
+        Storage::disk('public')->assertMissing($source);
+    }
+
+    public function test_a_room_of_another_tenant_in_the_unit_table_blocks_finalization(): void
+    {
+        $foreign = Location::factory()->room(Location::factory()->create(['tenant_id' => $this->other->id]))->create();
+
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput([
+            'bulk_units' => [
+                ['serial_number' => 'X', 'location_id' => $foreign->id],
+                ['serial_number' => '', 'location_id' => ''],
+                ['serial_number' => '', 'location_id' => ''],
+            ],
+        ]));
+        $draft = $this->onlyDraft();
+
+        $this->asInventaris()->get(route('assets.drafts.finalize.show', $draft->id))->assertInertia(fn (Assert $page) => $page
+            ->where('problems', fn ($problems) => count($problems) > 0));
+        $this->asInventaris()->post(route('assets.drafts.finalize.store', $draft->id))->assertSessionHasErrors();
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        $this->assertSame(0, Asset::query()->count());
+    }
+
+    public function test_a_unit_can_override_a_shared_custom_field_and_the_rest_follow_it(): void
+    {
+        $ip = CategoryCustomField::factory()->create([
+            'master_category_id' => $this->sub->id, 'name' => 'Alamat IP', 'data_type' => CustomFieldType::Text, 'is_required' => true,
+        ]);
+        $aim = CategoryCustomField::factory()->create([
+            'master_category_id' => $this->sub->id, 'name' => 'Arah Sorot', 'data_type' => CustomFieldType::Text, 'is_required' => false,
+        ]);
+
+        // Arah sorot umum; alamat IP berbeda per unit (tidak ada nilai umum).
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput([
+            'quantity' => '3',
+            'custom_fields' => [$aim->id => 'Pintu masuk'],
+            'bulk_units' => [
+                ['serial_number' => '', 'location_id' => '', 'custom_fields' => [$ip->id => '192.168.1.1']],
+                ['serial_number' => '', 'location_id' => '', 'custom_fields' => [$ip->id => '192.168.1.2', $aim->id => 'Parkiran']],
+                ['serial_number' => '', 'location_id' => '', 'custom_fields' => [$ip->id => '192.168.1.3']],
+            ],
+        ]));
+        $draft = $this->onlyDraft();
+
+        $this->asInventaris()->get(route('assets.drafts.finalize.show', $draft->id))->assertInertia(fn (Assert $page) => $page
+            ->where('problems', [])
+            ->where('draft.units.1.custom_fields', [
+                ['name' => 'Alamat IP', 'value' => '192.168.1.2'],
+                ['name' => 'Arah Sorot', 'value' => 'Parkiran'],
+            ]));
+
+        $this->asInventaris()->post(route('assets.drafts.finalize.store', $draft->id))->assertSessionHasNoErrors();
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        $values = Asset::query()->orderBy('asset_number')->get()->map(fn (Asset $asset): array => $asset->customFieldValues()
+            ->get()->pluck('value', 'category_custom_field_id')->all())->all();
+
+        $this->assertSame([
+            [$ip->id => '192.168.1.1', $aim->id => 'Pintu masuk'],
+            [$ip->id => '192.168.1.2', $aim->id => 'Parkiran'],
+            [$ip->id => '192.168.1.3', $aim->id => 'Pintu masuk'],
+        ], array_map(fn (array $row): array => [$ip->id => $row[$ip->id], $aim->id => $row[$aim->id]], $values));
+    }
+
+    public function test_a_required_custom_field_must_be_known_for_every_unit_and_types_are_checked_per_unit(): void
+    {
+        $capacity = CategoryCustomField::factory()->create([
+            'master_category_id' => $this->sub->id, 'name' => 'Kapasitas', 'data_type' => CustomFieldType::Number, 'is_required' => true,
+        ]);
+
+        // Unit 2 tidak punya nilai dan tidak ada nilai umum -> ditolak; unit 1 bukan angka -> ditolak.
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->bulkInput([
+            'quantity' => '3',
+            'bulk_units' => [
+                ['serial_number' => '', 'location_id' => '', 'custom_fields' => [$capacity->id => 'banyak']],
+                ['serial_number' => '', 'location_id' => '', 'custom_fields' => []],
+                ['serial_number' => '', 'location_id' => '', 'custom_fields' => [$capacity->id => '5']],
+            ],
+        ]));
+        $draft = $this->onlyDraft();
+
+        $this->asInventaris()->post(route('assets.drafts.finalize.store', $draft->id))->assertSessionHasErrors([
+            'bulk_units.0.custom_fields.'.$capacity->id,
+            'bulk_units.1.custom_fields.'.$capacity->id,
+        ]);
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        $this->assertSame(0, Asset::query()->count());
+    }
 }

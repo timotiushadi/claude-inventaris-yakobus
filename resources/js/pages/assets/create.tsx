@@ -65,6 +65,17 @@ type DraftPhoto = { path: string; url: string; is_primary: boolean };
 type Payload = Partial<Record<string, string | null>> & {
     custom_fields?: Record<string, string>;
     photos?: DraftPhoto[];
+    bulk_units?: {
+        serial_number: string | null;
+        location_id: string | null;
+        custom_fields?: Record<string, string>;
+    }[];
+};
+
+type BulkUnit = {
+    serial_number: string;
+    location_id: string;
+    custom_fields: Record<string, string>;
 };
 
 type Props = {
@@ -78,6 +89,8 @@ type Props = {
     today: string;
     canAddItemType: boolean;
     canAddPartner: boolean;
+    bulk: boolean;
+    maxUnits: number;
     maxPhotos: number;
 };
 
@@ -102,7 +115,11 @@ function toCents(value: string): number | null {
 }
 
 /**
- * SCR-C04 Catat Aset — Input Tunggal (`asset_create`), checkpoint 4.2a.
+ * SCR-C04 Catat Aset — Input Tunggal (`asset_create`), checkpoint 4.2a, dan
+ * SCR-C05 Input Massal (`asset_create_bulk`), checkpoint 4.3a: halaman yang
+ * sama dengan `bulk` menyala, ditambah jumlah unit (maks 100, BR-157) dan
+ * rincian per unit. Harga barang di mode massal adalah harga per unit; biaya
+ * lain-lain dibagi rata, sisa pembulatan ke unit pertama (BR-115).
  * Pola ST-P2 wizard: Data barang → Nilai → Foto → Tinjau. Langkah unggah
  * invoice (SCR-C07) menyusul di 4.2b. Seluruh isian tersimpan sebagai draft
  * dulu; Finalkan menyimpan draft lalu membuka SCR-C09, tempat kelengkapan
@@ -119,6 +136,8 @@ export default function AssetCreate({
     today,
     canAddItemType,
     canAddPartner,
+    bulk,
+    maxUnits,
     maxPhotos,
 }: Props) {
     const t = useTranslation();
@@ -156,6 +175,22 @@ export default function AssetCreate({
         brand: text(payload.brand),
         model_type: text(payload.model_type),
         serial_number: text(payload.serial_number),
+        quantity: bulk ? text(payload.quantity) || '2' : '',
+        bulk_units: (bulk
+            ? Array.from(
+                  { length: Number(payload.quantity) || 2 },
+                  (_, index): BulkUnit => ({
+                      serial_number: text(
+                          payload.bulk_units?.[index]?.serial_number,
+                      ),
+                      location_id: text(
+                          payload.bulk_units?.[index]?.location_id,
+                      ),
+                      custom_fields:
+                          payload.bulk_units?.[index]?.custom_fields ?? {},
+                  }),
+              )
+            : []) as BulkUnit[],
         acquired_day: text(payload.acquired_day),
         acquired_month: text(payload.acquired_month),
         acquired_year: text(payload.acquired_year),
@@ -197,6 +232,10 @@ export default function AssetCreate({
             ...current,
             master_item_id: '',
             custom_fields: {},
+            bulk_units: current.bulk_units.map((unit) => ({
+                ...unit,
+                custom_fields: {},
+            })),
             useful_life_years: text(sub?.default_useful_life_years),
             tax_group: text(sub?.default_tax_group),
         }));
@@ -258,9 +297,74 @@ export default function AssetCreate({
         }
     };
 
+    const units = bulk
+        ? Math.min(
+              maxUnits,
+              Math.max(1, Math.trunc(Number(data.quantity)) || 1),
+          )
+        : 1;
+    const quantityInvalid =
+        bulk &&
+        (!/^\d+$/.test(data.quantity) ||
+            Number(data.quantity) < 1 ||
+            Number(data.quantity) > maxUnits);
+
+    const changeQuantity = (value: string) => {
+        const wanted = Math.min(
+            maxUnits,
+            Math.max(0, Math.trunc(Number(value)) || 0),
+        );
+
+        setData((current) => ({
+            ...current,
+            quantity: value,
+            bulk_units: Array.from(
+                { length: wanted },
+                (_, index) =>
+                    current.bulk_units[index] ?? {
+                        serial_number: '',
+                        location_id: '',
+                        custom_fields: {},
+                    },
+            ),
+        }));
+    };
+
+    const setUnitField = (index: number, fieldId: string, value: string) =>
+        setData(
+            'bulk_units',
+            data.bulk_units.map((unit, position) =>
+                position === index
+                    ? {
+                          ...unit,
+                          custom_fields: {
+                              ...unit.custom_fields,
+                              [fieldId]: value,
+                          },
+                      }
+                    : unit,
+            ),
+        );
+
+    const setUnit = (index: number, patch: Partial<BulkUnit>) =>
+        setData(
+            'bulk_units',
+            data.bulk_units.map((unit, position) =>
+                position === index ? { ...unit, ...patch } : unit,
+            ),
+        );
+
     const priceCents = toCents(data.purchase_price);
     const otherCents = toCents(data.other_costs) ?? 0;
-    const total = priceCents === null ? null : (priceCents + otherCents) / 100;
+    // Input Massal: harga per unit x jumlah unit + seluruh biaya lain-lain.
+    const total =
+        priceCents === null ? null : (priceCents * units + otherCents) / 100;
+    const otherShares = Array.from(
+        { length: units },
+        (_, index) =>
+            Math.trunc(otherCents / units) +
+            (index === 0 ? otherCents % units : 0),
+    );
     const errorList = Object.values(errors);
     const labelOf = (options: Option[], id: string) =>
         options.find((option) => option.id === id)?.label ?? '—';
@@ -278,9 +382,11 @@ export default function AssetCreate({
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
-                        {draft
-                            ? t('asset_create.edit_title')
-                            : t('asset_create.title')}
+                        {bulk
+                            ? t('asset_create.bulk_title')
+                            : draft
+                              ? t('asset_create.edit_title')
+                              : t('asset_create.title')}
                     </h1>
                     <p className="text-foreground/70 text-sm">
                         {t('asset_create.step', {
@@ -362,6 +468,12 @@ export default function AssetCreate({
                                         ...current,
                                         master_item_id: '',
                                         custom_fields: {},
+                                        bulk_units: current.bulk_units.map(
+                                            (unit) => ({
+                                                ...unit,
+                                                custom_fields: {},
+                                            }),
+                                        ),
                                     }));
                                 }}
                             />
@@ -474,19 +586,23 @@ export default function AssetCreate({
                                 }
                                 error={errors.model_type}
                             />
-                            <TextField
-                                id="asset-serial"
-                                label={t('asset_create.fields.serial_number')}
-                                hint={t(
-                                    'asset_create.fields.serial_number_hint',
-                                )}
-                                value={data.serial_number}
-                                maxLength={100}
-                                onChange={(value) =>
-                                    setData('serial_number', value)
-                                }
-                                error={errors.serial_number}
-                            />
+                            {!bulk && (
+                                <TextField
+                                    id="asset-serial"
+                                    label={t(
+                                        'asset_create.fields.serial_number',
+                                    )}
+                                    hint={t(
+                                        'asset_create.fields.serial_number_hint',
+                                    )}
+                                    value={data.serial_number}
+                                    maxLength={100}
+                                    onChange={(value) =>
+                                        setData('serial_number', value)
+                                    }
+                                    error={errors.serial_number}
+                                />
+                            )}
 
                             <fieldset className="grid gap-2">
                                 <legend className="text-sm font-medium">
@@ -599,14 +715,240 @@ export default function AssetCreate({
                                 error={errors.unit_type}
                             />
 
+                            {bulk && (
+                                <>
+                                    <div className="grid max-w-xs gap-2">
+                                        <Label htmlFor="asset-quantity">
+                                            {t('asset_create.fields.quantity')}
+                                        </Label>
+                                        <Input
+                                            id="asset-quantity"
+                                            inputMode="numeric"
+                                            value={data.quantity}
+                                            onChange={(event) =>
+                                                changeQuantity(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            aria-invalid={quantityInvalid}
+                                        />
+                                        <p
+                                            className={
+                                                quantityInvalid
+                                                    ? 'text-destructive text-xs'
+                                                    : 'text-foreground/70 text-xs'
+                                            }
+                                        >
+                                            {quantityInvalid
+                                                ? t(
+                                                      'asset_create.bulk.too_many',
+                                                      { max: maxUnits },
+                                                  )
+                                                : t(
+                                                      'asset_create.fields.quantity_hint',
+                                                      { max: maxUnits },
+                                                  )}
+                                        </p>
+                                        <InputError message={errors.quantity} />
+                                    </div>
+
+                                    {!quantityInvalid && (
+                                        <fieldset className="flex flex-col gap-2">
+                                            <legend className="text-sm font-bold">
+                                                {t(
+                                                    'asset_create.bulk.units_title',
+                                                )}
+                                            </legend>
+                                            <p className="text-foreground/70 text-xs">
+                                                {t(
+                                                    'asset_create.bulk.units_hint',
+                                                )}
+                                            </p>
+                                            <div className="max-h-96 overflow-auto">
+                                                <table className="w-full text-sm">
+                                                    <thead className="text-foreground/70 text-left text-xs">
+                                                        <tr>
+                                                            <th className="w-10 py-1">
+                                                                #
+                                                            </th>
+                                                            <th className="py-1">
+                                                                {t(
+                                                                    'asset_create.fields.serial_number',
+                                                                )}
+                                                            </th>
+                                                            <th className="py-1">
+                                                                {t(
+                                                                    'asset_create.fields.room',
+                                                                )}
+                                                            </th>
+                                                            {(
+                                                                subcategory?.custom_fields ??
+                                                                []
+                                                            ).map((field) => (
+                                                                <th
+                                                                    key={
+                                                                        field.id
+                                                                    }
+                                                                    className="py-1 pl-2"
+                                                                >
+                                                                    {field.name}
+                                                                </th>
+                                                            ))}
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {data.bulk_units.map(
+                                                            (unit, index) => (
+                                                                <tr key={index}>
+                                                                    <td className="py-1 pr-2">
+                                                                        {index +
+                                                                            1}
+                                                                    </td>
+                                                                    <td className="py-1 pr-2">
+                                                                        <Input
+                                                                            aria-label={`${t('asset_create.fields.serial_number')} ${index + 1}`}
+                                                                            maxLength={
+                                                                                100
+                                                                            }
+                                                                            value={
+                                                                                unit.serial_number
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setUnit(
+                                                                                    index,
+                                                                                    {
+                                                                                        serial_number:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td className="py-1">
+                                                                        <select
+                                                                            aria-label={`${t('asset_create.fields.room')} ${index + 1}`}
+                                                                            className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
+                                                                            value={
+                                                                                unit.location_id
+                                                                            }
+                                                                            onChange={(
+                                                                                event,
+                                                                            ) =>
+                                                                                setUnit(
+                                                                                    index,
+                                                                                    {
+                                                                                        location_id:
+                                                                                            event
+                                                                                                .target
+                                                                                                .value,
+                                                                                    },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <option value="">
+                                                                                {t(
+                                                                                    'asset_create.bulk.same_room',
+                                                                                )}
+                                                                            </option>
+                                                                            {rooms.map(
+                                                                                (
+                                                                                    room,
+                                                                                ) => (
+                                                                                    <option
+                                                                                        key={
+                                                                                            room.id
+                                                                                        }
+                                                                                        value={
+                                                                                            room.id
+                                                                                        }
+                                                                                    >
+                                                                                        {
+                                                                                            room.label
+                                                                                        }
+                                                                                    </option>
+                                                                                ),
+                                                                            )}
+                                                                        </select>
+                                                                    </td>
+                                                                    {(
+                                                                        subcategory?.custom_fields ??
+                                                                        []
+                                                                    ).map(
+                                                                        (
+                                                                            field,
+                                                                        ) => (
+                                                                            <td
+                                                                                key={
+                                                                                    field.id
+                                                                                }
+                                                                                className="py-1 pl-2"
+                                                                            >
+                                                                                <UnitCustomFieldInput
+                                                                                    field={
+                                                                                        field
+                                                                                    }
+                                                                                    label={`${field.name} ${index + 1}`}
+                                                                                    value={
+                                                                                        unit
+                                                                                            .custom_fields[
+                                                                                            field
+                                                                                                .id
+                                                                                        ] ??
+                                                                                        ''
+                                                                                    }
+                                                                                    shared={
+                                                                                        data
+                                                                                            .custom_fields[
+                                                                                            field
+                                                                                                .id
+                                                                                        ] ??
+                                                                                        ''
+                                                                                    }
+                                                                                    onChange={(
+                                                                                        value,
+                                                                                    ) =>
+                                                                                        setUnitField(
+                                                                                            index,
+                                                                                            field.id,
+                                                                                            value,
+                                                                                        )
+                                                                                    }
+                                                                                />
+                                                                            </td>
+                                                                        ),
+                                                                    )}
+                                                                </tr>
+                                                            ),
+                                                        )}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </fieldset>
+                                    )}
+                                </>
+                            )}
+
                             {subcategory &&
                                 subcategory.custom_fields.length > 0 && (
                                     <fieldset className="flex flex-col gap-4">
                                         <legend className="text-sm font-bold">
                                             {t(
-                                                'asset_create.fields.custom_fields',
+                                                bulk
+                                                    ? 'asset_create.bulk.custom_fields_shared'
+                                                    : 'asset_create.fields.custom_fields',
                                             )}
                                         </legend>
+                                        {bulk && (
+                                            <p className="text-foreground/70 text-xs">
+                                                {t(
+                                                    'asset_create.bulk.custom_fields_hint',
+                                                )}
+                                            </p>
+                                        )}
                                         {subcategory.custom_fields.map(
                                             (field) => (
                                                 <CustomFieldInput
@@ -644,7 +986,15 @@ export default function AssetCreate({
                         <>
                             <TextField
                                 id="asset-price"
-                                label={t('asset_create.fields.purchase_price')}
+                                label={
+                                    bulk
+                                        ? t(
+                                              'asset_create.fields.purchase_price_per_unit',
+                                          )
+                                        : t(
+                                              'asset_create.fields.purchase_price',
+                                          )
+                                }
                                 value={data.purchase_price}
                                 money
                                 onChange={(value) =>
@@ -655,7 +1005,15 @@ export default function AssetCreate({
                             <TextField
                                 id="asset-other-costs"
                                 label={t('asset_create.fields.other_costs')}
-                                hint={t('asset_create.fields.other_costs_hint')}
+                                hint={
+                                    bulk
+                                        ? t(
+                                              'asset_create.fields.other_costs_hint_bulk',
+                                          )
+                                        : t(
+                                              'asset_create.fields.other_costs_hint',
+                                          )
+                                }
                                 value={data.other_costs}
                                 money
                                 onChange={(value) =>
@@ -669,6 +1027,77 @@ export default function AssetCreate({
                                     {total === null ? '—' : formatRupiah(total)}
                                 </span>
                             </p>
+
+                            {bulk &&
+                                priceCents !== null &&
+                                !quantityInvalid && (
+                                    <section className="flex flex-col gap-2">
+                                        <h3 className="text-sm font-bold">
+                                            {t('asset_create.bulk.cost_title')}
+                                        </h3>
+                                        <p className="text-foreground/70 text-xs">
+                                            {t('asset_create.bulk.cost_hint', {
+                                                count: units,
+                                            })}
+                                        </p>
+                                        <div className="max-h-72 overflow-y-auto">
+                                            <table className="w-full text-sm">
+                                                <thead className="text-foreground/70 text-left text-xs">
+                                                    <tr>
+                                                        <th className="py-1">
+                                                            #
+                                                        </th>
+                                                        <th className="py-1 text-right">
+                                                            {t(
+                                                                'asset_create.fields.purchase_price',
+                                                            )}
+                                                        </th>
+                                                        <th className="py-1 text-right">
+                                                            {t(
+                                                                'asset_create.fields.other_costs',
+                                                            )}
+                                                        </th>
+                                                        <th className="py-1 text-right">
+                                                            {t(
+                                                                'asset_create.fields.acquisition_value',
+                                                            )}
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {otherShares.map(
+                                                        (share, index) => (
+                                                            <tr key={index}>
+                                                                <td className="py-1">
+                                                                    {index + 1}
+                                                                </td>
+                                                                <td className="py-1 text-right">
+                                                                    {formatRupiah(
+                                                                        priceCents /
+                                                                            100,
+                                                                    )}
+                                                                </td>
+                                                                <td className="py-1 text-right">
+                                                                    {formatRupiah(
+                                                                        share /
+                                                                            100,
+                                                                    )}
+                                                                </td>
+                                                                <td className="py-1 text-right font-bold">
+                                                                    {formatRupiah(
+                                                                        (priceCents +
+                                                                            share) /
+                                                                            100,
+                                                                    )}
+                                                                </td>
+                                                            </tr>
+                                                        ),
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                )}
 
                             <SelectField
                                 id="asset-source"
@@ -891,12 +1320,35 @@ export default function AssetCreate({
                                     label={t('asset_create.fields.model_type')}
                                     value={data.model_type}
                                 />
-                                <ReviewRow
-                                    label={t(
-                                        'asset_create.fields.serial_number',
-                                    )}
-                                    value={data.serial_number}
-                                />
+                                {bulk ? (
+                                    <>
+                                        <ReviewRow
+                                            label={t(
+                                                'asset_create.fields.quantity',
+                                            )}
+                                            value={String(units)}
+                                        />
+                                        <ReviewRow
+                                            label={t(
+                                                'asset_create.fields.serial_number',
+                                            )}
+                                            value={data.bulk_units
+                                                .map(
+                                                    (unit) =>
+                                                        unit.serial_number,
+                                                )
+                                                .filter(Boolean)
+                                                .join(', ')}
+                                        />
+                                    </>
+                                ) : (
+                                    <ReviewRow
+                                        label={t(
+                                            'asset_create.fields.serial_number',
+                                        )}
+                                        value={data.serial_number}
+                                    />
+                                )}
                                 <ReviewRow
                                     label={t(
                                         'asset_create.fields.acquired_date',
@@ -1185,6 +1637,81 @@ function CustomFieldInput({
             maxLength={255}
             onChange={onChange}
             error={error}
+        />
+    );
+}
+
+/**
+ * Isian Custom Field satu unit di tabel Input Massal. Kosong berarti ikut
+ * nilai umum (ditampilkan sebagai petunjuk), terisi berarti menimpa (G-17).
+ */
+function UnitCustomFieldInput({
+    field,
+    label,
+    value,
+    shared,
+    onChange,
+}: {
+    field: CustomField;
+    label: string;
+    value: string;
+    shared: string;
+    onChange: (value: string) => void;
+}) {
+    const t = useTranslation();
+
+    if (field.data_type === 'boolean' || field.data_type === 'choice') {
+        const options =
+            field.data_type === 'boolean'
+                ? [
+                      { id: '1', label: t('asset_create.fields.yes') },
+                      { id: '0', label: t('asset_create.fields.no') },
+                  ]
+                : field.options.map((option) => ({
+                      id: option,
+                      label: option,
+                  }));
+        const sharedLabel = options.find(
+            (option) => option.id === shared,
+        )?.label;
+
+        return (
+            <select
+                aria-label={label}
+                className="border-input bg-background h-9 w-full min-w-32 rounded-md border px-2 text-sm"
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+            >
+                <option value="">
+                    {sharedLabel
+                        ? t('asset_create.bulk.same_value', {
+                              value: sharedLabel,
+                          })
+                        : t('asset_create.bulk.same_general')}
+                </option>
+                {options.map((option) => (
+                    <option key={option.id} value={option.id}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        );
+    }
+
+    return (
+        <Input
+            aria-label={label}
+            className="min-w-32"
+            type={field.data_type === 'date' ? 'date' : 'text'}
+            inputMode={field.data_type === 'number' ? 'decimal' : 'text'}
+            maxLength={255}
+            placeholder={
+                shared !== ''
+                    ? t('asset_create.bulk.same_value', { value: shared })
+                    : t('asset_create.bulk.same_general')
+            }
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
         />
     );
 }

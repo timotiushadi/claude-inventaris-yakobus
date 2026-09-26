@@ -39,6 +39,9 @@ class AssetDraftRules
 {
     public const MAX_PHOTOS = 10;
 
+    /** Paling banyak unit dalam satu Input Massal (BR-157). */
+    public const MAX_UNITS = 100;
+
     /** Batas satu foto sesudah dikompres di peramban, dalam KB. */
     public const MAX_PHOTO_KB = 5120;
 
@@ -57,6 +60,12 @@ class AssetDraftRules
             'brand' => ['nullable', 'string', 'max:100'],
             'model_type' => ['nullable', 'string', 'max:100'],
             'serial_number' => ['nullable', 'string', 'max:100'],
+            'quantity' => ['nullable', 'integer', 'between:1,'.self::MAX_UNITS],
+            'bulk_units' => ['nullable', 'array', 'max:'.self::MAX_UNITS],
+            'bulk_units.*.serial_number' => ['nullable', 'string', 'max:100'],
+            'bulk_units.*.location_id' => ['nullable', 'string', 'max:36'],
+            'bulk_units.*.custom_fields' => ['nullable', 'array'],
+            'bulk_units.*.custom_fields.*' => ['nullable', 'string', 'max:255'],
             'acquired_day' => ['nullable', 'integer', 'between:1,31'],
             'acquired_month' => ['nullable', 'integer', 'between:1,12'],
             'acquired_year' => ['nullable', 'integer', 'between:1900,2999'],
@@ -105,6 +114,22 @@ class AssetDraftRules
             'brand' => ['nullable', 'string', 'max:100'],
             'model_type' => ['nullable', 'string', 'max:100'],
             'serial_number' => ['nullable', 'string', 'max:100'],
+            'quantity' => ['nullable', 'integer', 'between:1,'.self::MAX_UNITS],
+            'bulk_units' => ['nullable', 'array', 'max:'.self::MAX_UNITS],
+            'bulk_units.*.serial_number' => ['nullable', 'string', 'max:100'],
+            'bulk_units.*.custom_fields' => ['nullable', 'array'],
+            'bulk_units.*.custom_fields.*' => ['nullable', 'string', 'max:255'],
+            'bulk_units.*.location_id' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($value === null || $value === '') {
+                    return;
+                }
+
+                $exists = Location::query()->where('level', Location::LEVEL_RUANGAN)->where('is_active', true)->whereKey($value)->exists();
+
+                if (! $exists) {
+                    $fail('validation.custom.asset.room_unavailable')->translate();
+                }
+            }],
             'acquired_day' => ['required', 'integer', 'between:1,31'],
             'acquired_month' => ['required', 'integer', 'between:1,12'],
             'acquired_year' => ['required', 'integer', function (string $attribute, mixed $value, Closure $fail) use ($payload): void {
@@ -153,14 +178,69 @@ class AssetDraftRules
 
         if ($category !== null) {
             foreach ($category->effectiveCustomFields() as $entry) {
-                $rules['custom_fields.'.$entry['field']->id] = $this->customFieldRules($entry['field']);
+                // Input Massal: nilai umum boleh kosong bila setiap unit
+                // mengisinya sendiri; kewajiban diperiksa per unit di bawah.
+                $rules['custom_fields.'.$entry['field']->id] = $this->customFieldRules($entry['field'], allowEmpty: isset($payload['quantity']));
             }
         }
 
-        return Validator::make($payload, $rules, [
+        $validator = Validator::make($payload, $rules, [
             'photos.required' => __('validation.custom.asset.photo_required'),
             'photos.min' => __('validation.custom.asset.photo_required'),
         ], $this->customFieldAttributes($category === null ? [] : $category->effectiveCustomFields()->all()));
+
+        if ($category !== null && isset($payload['quantity'])) {
+            $validator->after(function (ValidatorContract $validator) use ($payload, $category): void {
+                $this->validateUnitCustomFields($validator, $payload, $category->effectiveCustomFields()->all());
+            });
+        }
+
+        return $validator;
+    }
+
+    /**
+     * Nilai Custom Field akhir tiap unit Input Massal: nilai unit bila terisi,
+     * kalau tidak nilai umum. Kewajiban dan tipe data diperiksa pada nilai
+     * akhir itu (SCR-C05, G-17).
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  array<int, array{field: CategoryCustomField, source: string}>  $entries
+     */
+    protected function validateUnitCustomFields(ValidatorContract $validator, array $payload, array $entries): void
+    {
+        $count = max(1, (int) $payload['quantity']);
+        $units = array_values((array) ($payload['bulk_units'] ?? []));
+
+        for ($i = 0; $i < $count; $i++) {
+            $unit = is_array($units[$i] ?? null) ? $units[$i] : [];
+
+            foreach ($entries as $entry) {
+                $field = $entry['field'];
+                $own = $unit['custom_fields'][$field->id] ?? null;
+                $value = is_string($own) && $own !== '' ? $own : ($payload['custom_fields'][$field->id] ?? null);
+                $attribute = $field->name.' ('.__('ui.asset_create.bulk.unit_label', ['number' => $i + 1]).')';
+                $key = 'bulk_units.'.$i.'.custom_fields.'.$field->id;
+
+                if ($value === null || $value === '') {
+                    if ($field->is_required) {
+                        $validator->errors()->add($key, __('validation.required', ['attribute' => $attribute]));
+                    }
+
+                    continue;
+                }
+
+                if (! is_string($own) || $own === '') {
+                    continue; // nilai umum sudah diperiksa oleh aturan biasa
+                }
+
+                $rules = array_values(array_filter($this->customFieldRules($field, allowEmpty: true), fn (mixed $rule): bool => $rule !== 'nullable'));
+                $check = Validator::make(['value' => $own], ['value' => ['nullable', ...$rules]], [], ['value' => $attribute]);
+
+                foreach ($check->errors()->all() as $message) {
+                    $validator->errors()->add($key, $message);
+                }
+            }
+        }
     }
 
     /**
@@ -213,9 +293,9 @@ class AssetDraftRules
     /**
      * @return list<mixed>
      */
-    protected function customFieldRules(CategoryCustomField $field): array
+    protected function customFieldRules(CategoryCustomField $field, bool $allowEmpty = false): array
     {
-        $rules = [$field->is_required ? 'required' : 'nullable'];
+        $rules = [$field->is_required && ! $allowEmpty ? 'required' : 'nullable'];
 
         return [...$rules, ...match ($field->data_type) {
             CustomFieldType::Text => ['string', 'max:255'],

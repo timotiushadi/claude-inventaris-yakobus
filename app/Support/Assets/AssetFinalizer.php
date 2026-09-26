@@ -40,9 +40,27 @@ class AssetFinalizer
     ) {}
 
     /**
+     * Finalisasi satu draft; untuk draft Input Massal mengembalikan aset
+     * pertama (gunakan {@see finalizeMany()} untuk seluruhnya).
+     *
      * @throws ValidationException bila draft belum lengkap
      */
     public function finalize(AssetDraft $draft, string $userId): Asset
+    {
+        return $this->finalizeMany($draft, $userId)[0];
+    }
+
+    /**
+     * Finalisasi draft menjadi satu aset, atau N aset berurutan bila draft
+     * Input Massal (SCR-C05, BR-110/111). Seluruh nomor terbit dalam SATU
+     * transaksi, jadi berurutan dan tidak ada nomor kosong bila salah satu
+     * langkah gagal (NFR-06).
+     *
+     * @return non-empty-list<Asset>
+     *
+     * @throws ValidationException bila draft belum lengkap
+     */
+    public function finalizeMany(AssetDraft $draft, string $userId): array
     {
         $payload = $draft->payload;
         $this->rules->finalize($payload)->validate();
@@ -53,9 +71,13 @@ class AssetFinalizer
         $parent = $subcategory->parent;
         $effective = $subcategory->effectiveValues();
 
+        $units = $this->units($payload);
+        $count = count($units);
         $price = $this->cents($payload['purchase_price'] ?? null);
-        $otherCosts = $this->cents($payload['other_costs'] ?? null);
-        $acquisitionValue = $price === null ? null : $this->decimal($price + ($otherCosts ?? 0));
+        // Biaya lain-lain dibagi rata ke seluruh unit; sisa pembulatan ke unit
+        // pertama supaya total tetap persis (BR-115, NFR-16).
+        $totalOther = $this->cents($payload['other_costs'] ?? null);
+        $shares = $this->shares($totalOther, $count);
 
         $defaultLife = $effective['default_useful_life_years']['value'];
         $defaultTax = $effective['default_tax_group']['value'];
@@ -63,90 +85,160 @@ class AssetFinalizer
         $tax = TaxGroup::from((string) $payload['tax_group']);
         $isPurchase = $payload['acquisition_source'] === Asset::ACQUISITION_PEMBELIAN;
 
-        $moves = [];
+        $copies = [];
 
-        $asset = DB::transaction(function () use ($draft, $payload, $item, $parent, $price, $otherCosts, $acquisitionValue, $life, $tax, $defaultLife, $defaultTax, $isPurchase, $userId, &$moves): Asset {
-            $asset = Asset::query()->create([
-                'asset_number' => $this->issuer->issue($parent, (int) $payload['acquired_year']),
-                'master_item_id' => $item->id,
-                'master_category_id' => $parent->id,
-                'name_note' => $payload['name_note'] ?? null,
-                'brand' => $payload['brand'] ?? null,
-                'model_type' => $payload['model_type'] ?? null,
-                'serial_number' => $payload['serial_number'] ?? null,
-                'location_id' => $payload['location_id'],
-                'division_id' => $payload['division_id'],
-                'master_status_id' => MasterStatus::query()->where('code', self::INITIAL_STATUS_CODE)->valueOrFail('id'),
-                'is_on_loan' => false,
-                'unit_type' => $payload['unit_type'],
-                'acquired_day' => (int) $payload['acquired_day'],
-                'acquired_month' => (int) $payload['acquired_month'],
-                'acquired_year' => (int) $payload['acquired_year'],
-                'purchase_price' => $price === null ? null : $this->decimal($price),
-                'other_costs' => $otherCosts === null ? null : $this->decimal($otherCosts),
-                'acquisition_value' => $acquisitionValue,
-                'book_value_accounting' => $acquisitionValue,
-                'book_value_tax' => $acquisitionValue,
-                'useful_life_years' => $life,
-                'tax_group' => $tax,
-                'useful_life_source' => $life === $defaultLife ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
-                'tax_group_source' => $tax === $defaultTax ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
-                'acquisition_source' => $payload['acquisition_source'],
-                'invoice_number' => $isPurchase ? $payload['invoice_number'] : null,
-                'purchase_date' => $isPurchase ? $payload['purchase_date'] : null,
-                'mitra_id' => $isPurchase ? $payload['mitra_id'] : null,
-                'donor_id' => $isPurchase ? null : ($payload['donor_id'] ?? null),
-                'created_by' => $userId,
-                'updated_by' => $userId,
-            ]);
+        $assets = DB::transaction(function () use ($draft, $payload, $item, $parent, $units, $price, $shares, $life, $tax, $defaultLife, $defaultTax, $isPurchase, $userId, &$copies): array {
+            $created = [];
 
-            foreach ($item->category->effectiveCustomFields() as $entry) {
-                $value = $payload['custom_fields'][$entry['field']->id] ?? null;
+            foreach ($units as $index => $unit) {
+                $otherCosts = $shares[$index];
+                $acquisitionValue = $price === null ? null : $this->decimal($price + ($otherCosts ?? 0));
 
-                if ($value === null || $value === '') {
-                    continue;
+                $asset = Asset::query()->create([
+                    'asset_number' => $this->issuer->issue($parent, (int) $payload['acquired_year']),
+                    'master_item_id' => $item->id,
+                    'master_category_id' => $parent->id,
+                    'name_note' => $payload['name_note'] ?? null,
+                    'brand' => $payload['brand'] ?? null,
+                    'model_type' => $payload['model_type'] ?? null,
+                    'serial_number' => $unit['serial_number'],
+                    'location_id' => $unit['location_id'],
+                    'division_id' => $payload['division_id'],
+                    'master_status_id' => MasterStatus::query()->where('code', self::INITIAL_STATUS_CODE)->valueOrFail('id'),
+                    'is_on_loan' => false,
+                    'unit_type' => $payload['unit_type'],
+                    'acquired_day' => (int) $payload['acquired_day'],
+                    'acquired_month' => (int) $payload['acquired_month'],
+                    'acquired_year' => (int) $payload['acquired_year'],
+                    'purchase_price' => $price === null ? null : $this->decimal($price),
+                    'other_costs' => $otherCosts === null ? null : $this->decimal($otherCosts),
+                    'acquisition_value' => $acquisitionValue,
+                    'book_value_accounting' => $acquisitionValue,
+                    'book_value_tax' => $acquisitionValue,
+                    'useful_life_years' => $life,
+                    'tax_group' => $tax,
+                    'useful_life_source' => $life === $defaultLife ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
+                    'tax_group_source' => $tax === $defaultTax ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
+                    'acquisition_source' => $payload['acquisition_source'],
+                    'invoice_number' => $isPurchase ? $payload['invoice_number'] : null,
+                    'purchase_date' => $isPurchase ? $payload['purchase_date'] : null,
+                    'mitra_id' => $isPurchase ? $payload['mitra_id'] : null,
+                    'donor_id' => $isPurchase ? null : ($payload['donor_id'] ?? null),
+                    'created_by' => $userId,
+                    'updated_by' => $userId,
+                ]);
+
+                foreach ($item->category->effectiveCustomFields() as $entry) {
+                    $value = $unit['custom_fields'][$entry['field']->id] ?? null;
+
+                    if ($value === null || $value === '') {
+                        continue;
+                    }
+
+                    AssetCustomFieldValue::query()->create([
+                        'asset_id' => $asset->id,
+                        'category_custom_field_id' => $entry['field']->id,
+                        'value' => (string) $value,
+                    ]);
                 }
 
-                AssetCustomFieldValue::query()->create([
-                    'asset_id' => $asset->id,
-                    'category_custom_field_id' => $entry['field']->id,
-                    'value' => (string) $value,
-                ]);
-            }
+                // Foto disalin ke tiap aset (BR-112: satu foto untuk semua unit).
+                foreach ($payload['photos'] ?? [] as $photo) {
+                    $target = 'assets/'.$asset->id.'/'.basename($photo['path']);
+                    $copies[] = [$photo['path'], $target];
 
-            foreach ($payload['photos'] ?? [] as $photo) {
-                $target = 'assets/'.$asset->id.'/'.basename($photo['path']);
-                $moves[$photo['path']] = $target;
+                    AssetPhoto::query()->create([
+                        'asset_id' => $asset->id,
+                        'path' => $target,
+                        'is_primary' => (bool) $photo['is_primary'],
+                    ]);
+                }
 
-                AssetPhoto::query()->create([
-                    'asset_id' => $asset->id,
-                    'path' => $target,
-                    'is_primary' => (bool) $photo['is_primary'],
-                ]);
-            }
+                $sourceInvoice = $payload['invoice_path'] ?? null;
 
-            $sourceInvoice = $payload['invoice_path'] ?? null;
+                if (is_string($sourceInvoice) && $sourceInvoice !== '' && $this->invoiceFiles->existsForTenant($sourceInvoice, $asset->tenant_id)) {
+                    $copy = $this->invoiceFiles->copyForAsset($sourceInvoice, $asset->id, $asset->tenant_id);
+                    $asset->update(['invoice_path' => $copy]);
+                }
 
-            if (is_string($sourceInvoice) && $sourceInvoice !== '' && $this->invoiceFiles->existsForTenant($sourceInvoice, $asset->tenant_id)) {
-                $copy = $this->invoiceFiles->copyForAsset($sourceInvoice, $asset->id, $asset->tenant_id);
-                $asset->update(['invoice_path' => $copy]);
+                $created[] = $asset;
             }
 
             $draft->delete();
 
-            return $asset;
+            return $created;
         });
 
+        // File foto disalin sesudah transaksi commit, supaya kegagalan database
+        // tidak meninggalkan file yang sudah berpindah. Sumbernya dibuang
+        // bersama folder draft.
         $disk = Storage::disk('public');
 
-        foreach ($moves as $from => $to) {
-            $disk->move($from, $to);
+        foreach ($copies as [$from, $to]) {
+            $disk->copy($from, $to);
         }
 
         $disk->deleteDirectory('asset-drafts/'.$draft->id);
         $this->invoiceFiles->releaseIfUnused($payload['invoice_path'] ?? null);
 
-        return $asset;
+        return $assets;
+    }
+
+    /**
+     * Unit yang akan dibuat: satu untuk Input Tunggal, `quantity` untuk Input
+     * Massal. Nomor seri dan ruangan per unit dari rincian; ruangan kosong
+     * mengikuti ruangan utama draft.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return non-empty-list<array{serial_number: string|null, location_id: string, custom_fields: array<string, string>}>
+     */
+    public function units(array $payload): array
+    {
+        if (! isset($payload['quantity'])) {
+            return [['serial_number' => $payload['serial_number'] ?? null, 'location_id' => (string) $payload['location_id'], 'custom_fields' => (array) ($payload['custom_fields'] ?? [])]];
+        }
+
+        $rows = array_values((array) ($payload['bulk_units'] ?? []));
+        $units = [];
+
+        for ($i = 0; $i < max(1, (int) $payload['quantity']); $i++) {
+            $row = is_array($rows[$i] ?? null) ? $rows[$i] : [];
+            $serial = $row['serial_number'] ?? null;
+            $room = $row['location_id'] ?? null;
+
+            $own = array_filter(
+                is_array($row['custom_fields'] ?? null) ? $row['custom_fields'] : [],
+                fn (mixed $value): bool => is_string($value) && $value !== '',
+            );
+
+            $units[] = [
+                'serial_number' => is_string($serial) && $serial !== '' ? $serial : null,
+                'location_id' => is_string($room) && $room !== '' ? $room : (string) $payload['location_id'],
+                // Nilai unit menimpa nilai umum; kosong berarti ikut nilai umum (G-17).
+                'custom_fields' => [...(array) ($payload['custom_fields'] ?? []), ...$own],
+            ];
+        }
+
+        return $units;
+    }
+
+    /**
+     * Pembagian biaya lain-lain (sen) ke `$count` unit: dibagi rata, sisa
+     * pembulatan ke unit pertama. Null bila biaya tidak diisi.
+     *
+     * @return list<int|null>
+     */
+    public function shares(?int $total, int $count): array
+    {
+        if ($total === null) {
+            return array_fill(0, $count, null);
+        }
+
+        $each = intdiv($total, $count);
+        $shares = array_fill(0, $count, $each);
+        $shares[0] += $total % $count;
+
+        return $shares;
     }
 
     /**

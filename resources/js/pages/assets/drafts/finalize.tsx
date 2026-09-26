@@ -25,6 +25,14 @@ type Summary = {
     donor: string | null;
     photo_count: number;
     number_preview: string | null;
+    quantity: number | null;
+    units: {
+        serial_number: string | null;
+        room: string | null;
+        price: string | null;
+        other_costs: string | null;
+        custom_fields: { name: string; value: string }[];
+    }[];
 };
 
 type Props = {
@@ -44,6 +52,11 @@ export default function AssetFinalize({ draft, problems }: Props) {
         value === null || value === '' ? null : formatRupiah(Number(value));
 
     const rows: [string, string | null][] = [
+        ...(draft.quantity === null
+            ? []
+            : ([
+                  [t('asset_finalize.fields.quantity'), String(draft.quantity)],
+              ] as [string, string | null][])),
         [t('asset_finalize.fields.item'), draft.item_name],
         [t('asset_finalize.fields.category'), draft.category],
         [t('asset_finalize.fields.name_note'), draft.name_note],
@@ -127,6 +140,75 @@ export default function AssetFinalize({ draft, problems }: Props) {
                             </div>
                         ))}
                     </dl>
+
+                    {draft.quantity !== null && draft.units.length > 0 && (
+                        <section className="flex flex-col gap-2">
+                            <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
+                                {t('asset_finalize.bulk_notice', {
+                                    count: draft.quantity,
+                                })}
+                            </p>
+                            <div className="max-h-80 overflow-y-auto">
+                                <table className="w-full text-sm">
+                                    <thead className="text-foreground/70 text-left text-xs">
+                                        <tr>
+                                            <th className="py-1">#</th>
+                                            <th className="py-1">
+                                                {t(
+                                                    'asset_finalize.fields.serial_number',
+                                                )}
+                                            </th>
+                                            <th className="py-1">
+                                                {t(
+                                                    'asset_finalize.fields.room',
+                                                )}
+                                            </th>
+                                            <th className="py-1 text-right">
+                                                {t(
+                                                    'asset_finalize.fields.other_costs',
+                                                )}
+                                            </th>
+                                            <th className="py-1 pl-3">
+                                                {t(
+                                                    'asset_finalize.fields.custom_fields',
+                                                )}
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {draft.units.map((unit, index) => (
+                                            <tr key={index}>
+                                                <td className="py-1">
+                                                    {index + 1}
+                                                </td>
+                                                <td className="py-1">
+                                                    {unit.serial_number ?? '—'}
+                                                </td>
+                                                <td className="py-1">
+                                                    {unit.room ?? '—'}
+                                                </td>
+                                                <td className="py-1 text-right">
+                                                    {money(unit.other_costs) ??
+                                                        '—'}
+                                                </td>
+                                                <td className="py-1 pl-3">
+                                                    {unit.custom_fields
+                                                        .length === 0
+                                                        ? '—'
+                                                        : unit.custom_fields
+                                                              .map(
+                                                                  (field) =>
+                                                                      `${field.name}: ${field.value}`,
+                                                              )
+                                                              .join('; ')}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    )}
 
                     {problems.length > 0 && (
                         <div

@@ -52,6 +52,7 @@ class AssetDraftController extends Controller
                 'id' => $draft->id,
                 'item_name' => $draft->item?->name,
                 'name_note' => $draft->payload['name_note'] ?? null,
+                'quantity' => isset($draft->payload['quantity']) ? (int) $draft->payload['quantity'] : null,
                 'category' => $draft->item === null ? null : $this->categoryPath($draft->item),
                 'created_by' => $draft->creator?->name,
                 'created_at' => $draft->created_at?->toDateString(),
@@ -63,12 +64,21 @@ class AssetDraftController extends Controller
 
     public function create(Request $request): Response
     {
-        return $this->wizard($request, null);
+        return $this->wizard($request, null, false);
+    }
+
+    /**
+     * SCR-C05 Input Massal: wizard yang sama dengan Input Tunggal ditambah
+     * jumlah unit dan rincian per unit.
+     */
+    public function createBulk(Request $request): Response
+    {
+        return $this->wizard($request, null, true);
     }
 
     public function edit(Request $request, AssetDraft $draft): Response
     {
-        return $this->wizard($request, $draft);
+        return $this->wizard($request, $draft, isset($draft->payload['quantity']));
     }
 
     public function store(SaveAssetDraftRequest $request): RedirectResponse
@@ -95,7 +105,7 @@ class AssetDraftController extends Controller
         return to_route('assets.drafts.index');
     }
 
-    protected function wizard(Request $request, ?AssetDraft $draft): Response
+    protected function wizard(Request $request, ?AssetDraft $draft, bool $bulk = false): Response
     {
         $disk = Storage::disk('public');
         $payload = $draft === null ? null : $draft->payload;
@@ -113,6 +123,8 @@ class AssetDraftController extends Controller
             'today' => now()->toDateString(),
             'canAddItemType' => Gate::forUser($request->user())->allows('master.item-type.create'),
             'canAddPartner' => Gate::forUser($request->user())->allows('manage', Partner::class),
+            'bulk' => $bulk,
+            'maxUnits' => AssetDraftRules::MAX_UNITS,
             'maxPhotos' => AssetDraftRules::MAX_PHOTOS,
             'taxGroups' => array_map(fn (TaxGroup $group): string => $group->value, TaxGroup::cases()),
         ]);
@@ -126,6 +138,15 @@ class AssetDraftController extends Controller
             fn (mixed $value): bool => $value !== null && $value !== '',
         );
         $payload['photos'] = $this->photos($request, $draft);
+
+        // Input Massal: jumlah unit disimpan sebagai bilangan dan rincian
+        // dipangkas sebesar jumlahnya; Input Tunggal tidak membawa keduanya.
+        if (isset($payload['quantity'])) {
+            $payload['quantity'] = (int) $payload['quantity'];
+            $payload['bulk_units'] = array_slice(array_values((array) ($payload['bulk_units'] ?? [])), 0, $payload['quantity']);
+        } else {
+            unset($payload['quantity'], $payload['bulk_units']);
+        }
 
         // Berkas invoice datang dari alur invoice (SCR-C07/C08), bukan dari
         // isian wizard: tetap terbawa saat draft disunting (BR-116).
