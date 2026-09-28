@@ -84,6 +84,7 @@ class MenuBuilder
         ['key' => 'create', 'route' => 'assets.create', 'capability' => 'asset.manage'],
         ['key' => 'bulk', 'route' => 'assets.bulk.create', 'capability' => 'asset.manage'],
         ['key' => 'invoice', 'route' => 'assets.invoice.create', 'capability' => 'asset.manage'],
+        ['key' => 'import', 'route' => 'assets.import.index', 'capability' => 'asset.import-excel'],
     ];
 
     public function __construct(
