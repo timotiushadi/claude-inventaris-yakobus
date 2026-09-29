@@ -105,7 +105,7 @@ class AssetController extends Controller
                 $viewDepreciation ? 'depreciation_history' : null,
                 'files',
             ])),
-            // Dua prop di bawah dipakai dialog Ubah Status (SCR-C16) yang menunggu Figma:
+            // Dua prop di bawah dipakai dialog Ubah Status (SCR-C16):
             // tombol nonaktif beralasan bila aset dipegang proses resminya (S-01, ST-P4).
             'changeable_statuses' => ! $blocked && $canChangeStatus ? $this->changeableStatuses($asset) : [],
             'change_status_blocked_reason' => $blocked ? __('validation.custom.status_id.owned_by_process_source') : null,

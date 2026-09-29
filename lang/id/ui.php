@@ -1170,9 +1170,27 @@ return [
         'recorded' => 'Aset dicatat pada :date. Linimasa dimulai dari perubahan status pertama.',
     ],
 
-    // SCR-C16 Ubah Status Aset (checkpoint 4.4a). Teks dialog menyusul
-    // setelah rancangan Figma frame C16 selesai dan dicek terhadap MRD v9.5.
+    // SCR-C16 Ubah Status Aset (checkpoint 4.4a, issue #125). Teks mengikuti
+    // rancangan Figma frame C16 yang disetujui pemilik proyek.
     'asset_status_change' => [
+        'trigger' => 'Ubah Status',
+        'title' => 'Ubah Status Aset — :number',
+        'subtitle' => 'Perubahan status di luar sesi audit.',
+        'current_status' => 'Status Saat Ini',
+        'new_status' => 'Status Baru',
+        'status_placeholder' => 'Pilih status baru',
+        'note' => 'Catatan (wajib)',
+        'note_placeholder' => 'Jelaskan alasan perubahan status...',
+        'preview_title' => 'Pratinjau Akibat Status Terpilih',
+        'counts_as_active' => 'Dihitung sebagai Aset Aktif',
+        'must_be_audited' => 'Wajib Diaudit',
+        'locks_transactions' => 'Mengunci Transaksi',
+        'yes' => 'Ya',
+        'no' => 'Tidak',
+        'locking_warning' => 'Status baru mengunci transaksi: aset tidak dapat dipindahkan, dipelihara, maupun diganti selama berstatus ini. Pencatatan penghapusan dan hibah tetap dapat dilakukan.',
+        'cancel' => 'Batal',
+        'save' => 'Simpan',
+        'saving' => 'Menyimpan…',
         'flash' => [
             'saved' => 'Status aset diperbarui dan tercatat di Riwayat Status.',
         ],
