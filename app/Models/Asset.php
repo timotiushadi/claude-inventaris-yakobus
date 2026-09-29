@@ -4,7 +4,10 @@ namespace App\Models;
 
 use App\Enums\TaxGroup;
 use App\Exceptions\AssetNumberException;
+use App\Exceptions\AssetStatusException;
 use App\Models\Concerns\BelongsToTenant;
+use App\Support\Assets\AssetStatusChanger;
+use Closure;
 use Database\Factories\AssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,8 +28,12 @@ use Illuminate\Support\Carbon;
  * kategori penghitung nomor.
  *
  * Kolom lokasi, status, dan nilai buku hanya boleh berubah lewat proses
- * transaksi resmi (BR-19); penjaganya dipasang bersama proses-proses itu di
- * checkpoint berikutnya, bukan di sini.
+ * transaksi resmi (BR-19). Penjaganya dipasang di checkpoint 4.4a: mengubah
+ * kolom di {@see self::GUARDED_COLUMNS} langsung lewat model ditolak di event
+ * `updating`, kecuali di dalam {@see self::unlocking()} yang hanya dipanggil
+ * proses resminya. Status: {@see AssetStatusChanger}.
+ * Lokasi dan nilai buku belum punya proses (Pemindahan, Penyusutan), jadi
+ * untuk sementara tidak ada yang boleh mengubahnya setelah aset terbit.
  *
  * @property string $id
  * @property string $tenant_id
@@ -75,6 +82,7 @@ use Illuminate\Support\Carbon;
  * @property-read MasterStatus $status
  * @property-read Collection<int, AssetPhoto> $photos
  * @property-read Collection<int, AssetCustomFieldValue> $customFieldValues
+ * @property-read Collection<int, AssetStatusHistory> $statusHistories
  */
 #[Fillable([
     'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'model_type', 'serial_number', 'location_id', 'division_id',
@@ -104,13 +112,58 @@ class Asset extends Model
 
     public const ACQUISITION_DONASI = 'donasi';
 
+    /**
+     * Kolom yang hanya boleh berubah lewat proses transaksi resmi (BR-19).
+     *
+     * @var list<string>
+     */
+    public const GUARDED_COLUMNS = ['master_status_id', 'location_id', 'book_value_accounting', 'book_value_tax'];
+
+    /**
+     * Kolom terjaga yang sedang dibuka oleh proses resmi.
+     *
+     * @var list<string>
+     */
+    protected static array $unlockedColumns = [];
+
     protected static function booted(): void
     {
         static::updating(function (Asset $asset): void {
             if ($asset->isDirty('asset_number')) {
                 throw AssetNumberException::immutable((string) $asset->getOriginal('asset_number'));
             }
+
+            foreach (self::GUARDED_COLUMNS as $column) {
+                if ($asset->isDirty($column) && ! in_array($column, self::$unlockedColumns, true)) {
+                    throw AssetStatusException::guardedColumn($column);
+                }
+            }
         });
+    }
+
+    /**
+     * Membuka kunci kolom terjaga selama `$callback` berjalan (BR-19).
+     *
+     * Hanya untuk proses transaksi resmi pemilik kolom itu: perubahan status
+     * oleh `AssetStatusChanger`, pemindahan oleh proses Pemindahan, nilai buku
+     * oleh proses Penyusutan. Kode lain tidak boleh memanggilnya.
+     *
+     * @template TReturn
+     *
+     * @param  list<string>  $columns
+     * @param  Closure(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function unlocking(array $columns, Closure $callback): mixed
+    {
+        $previous = self::$unlockedColumns;
+        self::$unlockedColumns = array_values(array_unique([...$previous, ...$columns]));
+
+        try {
+            return $callback();
+        } finally {
+            self::$unlockedColumns = $previous;
+        }
     }
 
     /**
@@ -190,5 +243,15 @@ class Asset extends Model
     public function customFieldValues(): HasMany
     {
         return $this->hasMany(AssetCustomFieldValue::class);
+    }
+
+    /**
+     * Riwayat status, terbaru di atas (SCR-C14).
+     *
+     * @return HasMany<AssetStatusHistory, $this>
+     */
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(AssetStatusHistory::class)->latest('created_at')->latest('id');
     }
 }

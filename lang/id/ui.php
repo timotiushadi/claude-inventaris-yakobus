@@ -1004,6 +1004,180 @@ return [
         ],
     ],
 
+    // Kanal 1 -- badge status (FOUNDATION.md §4). Kelompok dihitung dari tiga
+    // penanda perilaku, bukan dari nama status (BR-165); teksnya hanya untuk
+    // pembaca layar supaya makna kelompok tidak bergantung pada warna.
+    'status_badge' => [
+        'group' => [
+            'aktif' => 'aktif',
+            'terkunci' => 'terkunci',
+            'keluar' => 'keluar dari pembukuan',
+        ],
+    ],
+
+    // Kanal 2 -- chip kondisi transaksi (PRD-02, daftar tertutup BR-170).
+    'condition_chip' => [
+        'on_loan' => 'Sedang Dipinjamkan',
+        'imported_without_photo' => 'Hasil Impor — Foto Belum Lengkap',
+    ],
+
+    // SCR-C01 Daftar Aset (checkpoint 4.4a).
+    'asset_list' => [
+        'title' => 'Daftar Aset',
+        'create' => 'Catat Aset Baru',
+        'draft_ribbon' => ':count draft aset menunggu difinalkan.',
+        'draft_ribbon_link' => 'Buka Draft Aset',
+        'search' => 'Cari nomor atau nama aset',
+        'search_label' => 'Pencarian',
+        'filters' => [
+            'title' => 'Filter',
+            'category' => 'Kategori Induk',
+            'subcategory' => 'Sub-kategori',
+            'item' => 'Jenis Barang',
+            'room' => 'Ruangan',
+            'division' => 'Divisi',
+            'status' => 'Status',
+            'source' => 'Sumber perolehan',
+            'year_from' => 'Tahun perolehan dari',
+            'year_to' => 'sampai',
+            'unit' => 'Bentuk barang',
+            'condition' => 'Kondisi transaksi',
+            'all' => 'Semua',
+            'apply' => 'Terapkan',
+            'reset' => 'Atur Ulang Filter',
+        ],
+        'source' => [
+            'pembelian' => 'Pembelian',
+            'donasi' => 'Donasi',
+        ],
+        'unit' => [
+            'benda_sendiri' => 'Benda Sendiri',
+            'wadah_set' => 'Wadah/Set',
+        ],
+        'columns' => [
+            'select' => 'Pilih',
+            'photo' => 'Foto',
+            'number' => 'Nomor aset',
+            'name' => 'Jenis Barang',
+            'category' => 'Kategori',
+            'room' => 'Ruangan',
+            'division' => 'Divisi',
+            'status' => 'Status',
+            'value' => 'Nilai buku',
+        ],
+        'sort_by' => 'Urutkan menurut :column',
+        'no_photo' => 'Foto belum ada',
+        'select_row' => 'Pilih aset :number',
+        'select_page' => 'Pilih semua aset di halaman ini',
+        'selected_count' => ':count aset dipilih',
+        'clear_selection' => 'Batalkan Pilihan',
+        'print_sticker' => 'Cetak Stiker',
+        'range' => ':from–:to dari :total aset',
+        'page' => 'Halaman :page dari :last',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'empty' => 'Belum ada aset tercatat. Mulai dengan Catat Aset Baru, atau minta Admin mengimpor aset dari Excel.',
+        'empty_readonly' => 'Belum ada aset tercatat di tenant ini. Aset dicatat oleh Admin, Inventaris, atau Sie Sarpras; hubungi salah satunya bila menurut Anda seharusnya sudah ada.',
+        'no_results' => 'Tidak ada aset yang cocok dengan pencarian atau filter. Ubah kata kunci, atau atur ulang filter.',
+        'value_note' => 'Nilai buku jalur pembukuan; nilai buku pajak ada di Detail Aset.',
+    ],
+
+    // SCR-C03 Detail Aset (checkpoint 4.4a).
+    'asset_detail' => [
+        'title' => 'Detail Aset',
+        'back' => 'Kembali ke Daftar Aset',
+        'print_sticker' => 'Cetak Stiker',
+        'no_photo' => 'Foto belum ada',
+        // Belum dipakai; dipakai dialog Ubah Status (SCR-C16) yang menunggu rancangan Figma.
+        'no_photo_note' => 'Aset ini belum punya foto.',
+        'tabs' => [
+            'summary' => 'Ringkasan & Custom Field',
+            'child_a' => 'Item Anak Tipe A',
+            'child_b' => 'Item Anak Tipe B',
+            'schedule' => 'Jadwal Pemeliharaan',
+            'status_history' => 'Riwayat Status',
+            'movement_history' => 'Riwayat Pemindahan',
+            'maintenance_history' => 'Riwayat Pemeliharaan',
+            'depreciation_history' => 'Riwayat Penyusutan',
+            'files' => 'Foto & Dokumen',
+        ],
+        'placeholder' => [
+            'child_a' => 'Belum ada Item Anak Tipe A (kewajiban berjadwal seperti STNK atau pajak). Bagian ini terisi setelah fitur Item Anak tersedia.',
+            'child_b' => 'Belum ada Item Anak Tipe B (komponen fisik seperti ban serep). Bagian ini terisi setelah fitur Item Anak tersedia.',
+            'schedule' => 'Belum ada jadwal pemeliharaan. Aset tanpa jadwal tidak muncul sebagai rekomendasi pemeliharaan; jadwal dapat diisi setelah fitur Pemeliharaan tersedia.',
+            'movement_history' => 'Belum ada catatan pemindahan. Riwayat terisi setelah fitur Pemindahan tersedia.',
+            'maintenance_history' => 'Belum ada catatan pemeliharaan. Riwayat terisi setelah fitur Pemeliharaan tersedia.',
+            'depreciation_history' => 'Belum ada catatan penyusutan. Riwayat terisi setelah fitur Penyusutan tersedia.',
+        ],
+        'sections' => [
+            'identity' => 'Identitas',
+            'location' => 'Lokasi dan Pengelola',
+            'acquisition' => 'Perolehan',
+            'values' => 'Nilai',
+            'custom_fields' => 'Custom Field',
+        ],
+        'fields' => [
+            'name' => 'Jenis Barang',
+            'name_note' => 'Keterangan',
+            'brand' => 'Merek',
+            'model_type' => 'Tipe',
+            'serial_number' => 'Nomor seri',
+            'category' => 'Kategori',
+            'unit' => 'Bentuk barang',
+            'main_location' => 'Lokasi Utama',
+            'room' => 'Ruangan',
+            'division' => 'Divisi Pengelola',
+            'acquired' => 'Tanggal perolehan',
+            'source' => 'Sumber perolehan',
+            'invoice_number' => 'Nomor nota',
+            'purchase_date' => 'Tanggal pembelian',
+            'recorded_at' => 'Dicatat pada',
+            'purchase_price' => 'Harga barang',
+            'other_costs' => 'Biaya lain-lain',
+            'acquisition_value' => 'Nilai perolehan',
+            'book_value_accounting' => 'Nilai buku pembukuan',
+            'book_value_tax' => 'Nilai buku pajak',
+            'useful_life_years' => 'Umur ekonomis',
+            'tax_group' => 'Kelompok Pajak',
+        ],
+        'years' => ':count tahun',
+        'empty_value' => '—',
+        'no_custom_fields' => 'Kategori aset ini tidak punya Custom Field yang terisi.',
+        'files' => [
+            'photos' => 'Foto',
+            'no_photos' => 'Belum ada foto. Foto dapat ditambahkan lewat Edit Aset setelah fitur itu tersedia.',
+            'invoice' => 'Invoice',
+            'invoice_saved' => 'Berkas invoice tersimpan.',
+            'invoice_none' => 'Tidak ada berkas invoice.',
+        ],
+    ],
+
+    // SCR-C14 Riwayat Status Aset (checkpoint 4.4a). Linimasa hanya-tambah
+    // (S-04): tidak ada teks tombol ubah/hapus di sini, sengaja.
+    'asset_status_history' => [
+        'title' => 'Riwayat Status',
+        'append_only' => 'Riwayat hanya bertambah. Baris yang sudah tercatat tidak dapat diubah atau dihapus.',
+        'empty' => 'Belum ada perubahan status. Status berubah lewat Ubah Status, audit, atau proses penghapusan, hibah, dan penggantian; setiap perubahan tercatat di sini.',
+        'transition' => ':from → :to',
+        'by' => 'oleh :name',
+        'source_label' => 'Sumber',
+        'source' => [
+            'manual' => 'Manual',
+            'audit' => 'Audit',
+            'vendor_proposal' => 'Usulan vendor disetujui',
+        ],
+        'note_label' => 'Catatan',
+        'recorded' => 'Aset dicatat pada :date. Linimasa dimulai dari perubahan status pertama.',
+    ],
+
+    // SCR-C16 Ubah Status Aset (checkpoint 4.4a). Teks dialog menyusul
+    // setelah rancangan Figma frame C16 selesai dan dicek terhadap MRD v9.5.
+    'asset_status_change' => [
+        'flash' => [
+            'saved' => 'Status aset diperbarui dan tercatat di Riwayat Status.',
+        ],
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',

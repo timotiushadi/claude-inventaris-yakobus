@@ -73,6 +73,19 @@ class MasterStatus extends Model implements MasterRecord
     }
 
     /**
+     * Status yang hanya dipasang oleh proses resminya (audit, penghapusan,
+     * hibah, penggantian) dan tidak dapat dipilih maupun dilepas manual di
+     * SCR-C16 (keputusan 4.4a). Ditentukan dari penanda, bukan nama (BR-165):
+     * status bawaan (`is_system`, penandanya dikunci) yang `mengunci_transaksi`
+     * -- Hilang, Dalam Proses Penghapusan, Dihapus, Dihibahkan, Nonaktif.
+     * Status tambahan Admin yang mengunci transaksi tetap dapat dipilih manual.
+     */
+    public function isOwnedByProcess(): bool
+    {
+        return $this->is_system && $this->mengunci_transaksi;
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
