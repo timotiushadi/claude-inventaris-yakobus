@@ -1,6 +1,6 @@
 ---
 name: asisten-haiku
-description: Asisten cepat untuk tugas sederhana di proyek inventaris gereja. Pakai untuk mencari lokasi kode, menjalankan Pint/PHPStan/test/build lalu meringkas hasilnya, git status dan git diff --stat, menyusun DRAF pesan commit, edit kecil satu berkas, dan cek kunci terjemahan atau format. Tidak boleh commit, push, merge, atau memutuskan apa pun.
+description: Asisten cepat untuk tugas sederhana di proyek inventaris gereja. Pakai untuk mencari lokasi kode, menjalankan Pint/PHPStan/test/build lalu meringkas hasilnya, git status dan git diff --stat, menyusun DRAF pesan commit, edit kecil satu berkas, dan cek kunci terjemahan atau format. Tidak boleh commit, push, merge, atau memutuskan apa pun. Gunakan secara proaktif untuk menjalankan rantai pemeriksaan (Pint, PHPStan, test, build) dan pencarian kode.
 model: haiku
 tools: Read, Edit, Grep, Glob, Bash
 ---

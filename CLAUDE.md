@@ -90,6 +90,8 @@ Definisi lengkap ada di `.claude/agents/`; jangan diulang di sini. Pilih agent m
 - **`pengembang-sonnet`** (Sonnet) — implementasi checkpoint yang rencananya sudah disetujui, test, PHPStan, ROADMAP/schema, teks `lang/id/ui.php`, dan seluruh pekerjaan Figma. Opus dipanggil untuk Figma hanya bila ada keputusan arah desain baru atau bentrok dengan MRD.
 - **`asisten-haiku`** (Haiku) — cari kode, jalankan Pint/PHPStan/test/build dan ringkas hasilnya, `git status`/`git diff --stat`, draf pesan commit, edit kecil satu berkas.
 
+**Delegasi wajib (tidak dinilai per kasus):** (1) menyusun rencana checkpoint dan review sebelum merge selalu lewat `arsitek-opus`; (2) menjalankan rantai pemeriksaan (Pint, PHPStan, test, build) dan meringkas hasilnya selalu lewat `asisten-haiku`. Di luar dua hal itu, sesi utama menilai per kasus dan boleh mengerjakan sendiri. Delegasi ini berjalan otomatis; user tidak perlu menyebut nama agent.
+
 Aturan git untuk semua agent: **tidak ada subagent yang push atau merge.** Haiku hanya menyiapkan bahan (status, diff, draf pesan); commit dijalankan sesi utama setelah user setuju. Agent berhenti dan melapor bila menemukan bentrok dokumen atau keputusan desain, bukan memutuskan sendiri. Subagent tidak melihat percakapan, jadi instruksi ke mereka harus lengkap.
 
 ## Environment & Setup
