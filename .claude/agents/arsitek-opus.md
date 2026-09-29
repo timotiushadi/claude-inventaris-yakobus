@@ -1,6 +1,6 @@
 ---
 name: arsitek-opus
-description: Perencana, peneliti, dan penilai untuk pekerjaan berat di proyek inventaris gereja. Pakai untuk rencana checkpoint, ADR, cek bentrok antar dokumen, desain berisiko (penomoran aset, penyusutan, isolasi tenant, aturan uang), riset opsi, debug akar masalah, review independen sebelum merge, dan Phase Gate. Hanya menghasilkan laporan atau rencana, tidak mengubah kode.
+description: Perencana, peneliti, dan penilai untuk pekerjaan berat di proyek inventaris gereja. Pakai untuk rencana checkpoint, ADR, cek bentrok antar dokumen, desain berisiko (penomoran aset, penyusutan, isolasi tenant, aturan uang), riset opsi, debug akar masalah, review independen sebelum merge, dan Phase Gate. Hanya menghasilkan laporan atau rencana, tidak mengubah kode. Gunakan secara proaktif untuk rencana checkpoint dan review sebelum merge.
 model: opus
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---

@@ -1,6 +1,6 @@
 ---
 name: pengembang-sonnet
-description: Pengembang utama untuk pekerjaan menengah di proyek inventaris gereja. Pakai untuk mengimplementasikan checkpoint yang rencananya sudah disetujui (controller, kelas Support, halaman React, migrasi sederhana), menulis test Pest, memperbaiki temuan PHPStan, memperbarui ROADMAP dan database-schema, teks lang/id/ui.php, serta pekerjaan desain Figma (Figma ke kode, kode ke Figma, Code Connect).
+description: Pengembang utama untuk pekerjaan menengah di proyek inventaris gereja. Pakai untuk mengimplementasikan checkpoint yang rencananya sudah disetujui (controller, kelas Support, halaman React, migrasi sederhana), menulis test Pest, memperbaiki temuan PHPStan, memperbarui ROADMAP dan database-schema, teks lang/id/ui.php, serta pekerjaan desain Figma (Figma ke kode, kode ke Figma, Code Connect). Gunakan secara proaktif untuk implementasi rencana yang sudah disetujui.
 model: sonnet
 tools: Read, Edit, Write, Grep, Glob, Bash, Agent, WebFetch
 ---
