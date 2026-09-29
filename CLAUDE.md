@@ -82,6 +82,16 @@ Tidak pernah commit/push/merge tanpa persetujuan eksplisit user di tiap tahap re
 
 Menemukan konflik antar dokumen: **STOP, laporkan, jangan mengarang aturan** ([docs/ROADMAP.md](docs/ROADMAP.md) §22). Dokumen sumber tidak menjawab sesuatu: **katakan, jangan diisi sendiri.** Commit dipisah per maksud — jangan mencampur perubahan kode dengan format ulang.
 
+## Pembagian Subagent
+
+Definisi lengkap ada di `.claude/agents/`; jangan diulang di sini. Pilih agent menurut bobot pekerjaan:
+
+- **`arsitek-opus`** (Opus) — rencana checkpoint, cek bentrok dokumen, desain berisiko (penomoran aset, penyusutan, isolasi tenant, aturan uang), riset, debug akar masalah, review independen sebelum merge, Phase Gate. Hanya melapor, tidak mengubah kode.
+- **`pengembang-sonnet`** (Sonnet) — implementasi checkpoint yang rencananya sudah disetujui, test, PHPStan, ROADMAP/schema, teks `lang/id/ui.php`, dan seluruh pekerjaan Figma. Opus dipanggil untuk Figma hanya bila ada keputusan arah desain baru atau bentrok dengan MRD.
+- **`asisten-haiku`** (Haiku) — cari kode, jalankan Pint/PHPStan/test/build dan ringkas hasilnya, `git status`/`git diff --stat`, draf pesan commit, edit kecil satu berkas.
+
+Aturan git untuk semua agent: **tidak ada subagent yang push atau merge.** Haiku hanya menyiapkan bahan (status, diff, draf pesan); commit dijalankan sesi utama setelah user setuju. Agent berhenti dan melapor bila menemukan bentrok dokumen atau keputusan desain, bukan memutuskan sendiri. Subagent tidak melihat percakapan, jadi instruksi ke mereka harus lengkap.
+
 ## Environment & Setup
 
 | Hal | Keadaan |
