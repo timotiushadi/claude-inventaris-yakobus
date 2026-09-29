@@ -232,6 +232,58 @@ class AssetDetailTest extends TestCase
         );
     }
 
+    public function test_changeable_statuses_carry_the_three_behaviour_flags_and_an_id(): void
+    {
+        MasterStatus::factory()->create([
+            'name' => 'Dipinjam Keluar',
+            'dihitung_aset_aktif' => true,
+            'wajib_diaudit' => false,
+            'mengunci_transaksi' => true,
+        ]);
+        $asset = $this->asset();
+
+        $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
+            ->where('changeable_statuses', function ($statuses): bool {
+                $custom = collect($statuses)->firstWhere('name', 'Dipinjam Keluar');
+                $minor = collect($statuses)->firstWhere('name', 'Rusak Ringan');
+
+                return $custom['id'] === MasterStatus::query()->where('name', 'Dipinjam Keluar')->value('id')
+                    && $custom['dihitung_aset_aktif'] === true
+                    && $custom['wajib_diaudit'] === false
+                    && $custom['mengunci_transaksi'] === true
+                    && $minor['mengunci_transaksi'] === false;
+            })
+        );
+    }
+
+    public function test_a_locking_custom_status_can_be_saved_and_writes_history(): void
+    {
+        $custom = MasterStatus::factory()->create(['name' => 'Dipinjam Keluar', 'mengunci_transaksi' => true]);
+        $asset = $this->asset();
+
+        $this->actingAsRole('inventaris')->post(route('assets.status.store', $asset), [
+            'status_id' => $custom->id,
+            'note' => 'Dipinjamkan ke stasi',
+        ])->assertRedirect(route('assets.show', $asset));
+
+        $this->assertSame($custom->id, $asset->fresh()->master_status_id);
+        $history = AssetStatusHistory::query()->withoutGlobalScopes()->sole();
+        $this->assertSame('Dipinjamkan ke stasi', $history->note);
+        $this->assertSame($custom->id, $history->to_status_id);
+    }
+
+    public function test_a_blank_note_is_refused_with_the_lang_message(): void
+    {
+        $asset = $this->asset();
+
+        $this->actingAsRole('admin')->from(route('assets.show', $asset))->post(route('assets.status.store', $asset), [
+            'status_id' => $this->statusOf('RUSAK_RINGAN')->id,
+            'note' => '   ',
+        ])->assertSessionHasErrors(['note' => __('validation.custom.note.note_required')]);
+
+        $this->assertSame($this->statusOf('BAIK')->id, $asset->fresh()->master_status_id);
+    }
+
     public function test_an_asset_held_by_a_process_status_is_blocked_with_a_reason_but_the_capability_stays(): void
     {
         $asset = $this->asset([], null, 'DIHAPUS');
@@ -298,6 +350,20 @@ class AssetDetailTest extends TestCase
         }
 
         $this->assertSame(0, AssetStatusHistory::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_submitting_the_same_status_twice_writes_one_history_row_and_refuses_the_second(): void
+    {
+        $asset = $this->asset();
+        $payload = ['status_id' => $this->statusOf('RUSAK_RINGAN')->id, 'note' => 'Retak di sisi kiri'];
+        $this->actingAsRole('admin');
+
+        $this->from(route('assets.show', $asset))->post(route('assets.status.store', $asset), $payload)
+            ->assertRedirect(route('assets.show', $asset))->assertSessionHasNoErrors();
+        $this->from(route('assets.show', $asset))->post(route('assets.status.store', $asset), $payload)
+            ->assertSessionHasErrors(['status_id' => __('validation.custom.status_id.same_status')]);
+
+        $this->assertSame(1, AssetStatusHistory::query()->withoutGlobalScopes()->count());
     }
 
     public function test_the_status_form_needs_a_note_and_rejects_a_process_owned_target(): void
