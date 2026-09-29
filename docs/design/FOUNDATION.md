@@ -165,6 +165,8 @@ Satu aset dapat menyandang ketiganya sekaligus. Ketiganya **tidak boleh** terbac
 | Dihibahkan               |           –           |        –        |          ✓           | Keluar                  |
 | Nonaktif (Diganti)       |           –           |        –        |          ✓           | Keluar                  |
 
+> **Catatan 29 September 2026 (C17).** Pembeda "Aktif — perlu perhatian" tidak dapat diturunkan dari ketiga penanda (Baik, Rusak Ringan, Rusak Berat berpenanda identik menurut PRD-02, yang berperingkat di atas dokumen ini). Keputusan pemilik proyek: badge tetap **tiga kelompok** (aktif, terkunci, keluar); baris "perlu perhatian" di tabel ini belum berlaku sampai ada penanda baru dan perubahan PRD-02. Lihat `docs/CONTEXT_VALIDATION_CONFLICTS.md` C17.
+
 Status tambahan buatan Admin mengambil kelompok badge dari kombinasi ketiga penandanya, **bukan** dari daftar nama yang ditulis di kode (DD-46, BR-165).
 
 ### Kanal 2 — aturan bentuk
@@ -212,10 +214,10 @@ theme: {
 
 | Komponen                 | Kelas                                                                                                                                                                                    |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Badge status — aktif     | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-neutral-900 text-ground`                                                                                              |
-| Badge status — perhatian | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-accent-300 text-accent-800`                                                                                           |
-| Badge status — terkunci  | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-accent-800 text-ground`                                                                                               |
-| Badge status — keluar    | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-neutral-300 text-neutral-800`                                                                                         |
+| Badge status — aktif  _(diubah 29 September 2026, disetujui pemilik proyek: kelas mengikuti kode `StatusBadge` — teks terang `text-white` di atas latar gelap/aksen `accent-700`; ukuran `px-2 py-1 text-[13px] font-bold`)_ | `rounded-none border-transparent px-2 py-1 text-[13px] font-bold bg-neutral-800 text-white`, diawali ikon 12px (`CircleDot`)                                                                                              |
+| Badge status — perhatian _(tidak dipakai, 29 September 2026: kelompok keempat tidak dibangun, lihat C17 di `CONTEXT_VALIDATION_CONFLICTS.md`)_ | `inline-flex items-center px-2.5 py-1 text-[11px] font-semibold bg-accent-300 text-accent-800`                                                                                           |
+| Badge status — terkunci _(diubah 29 September 2026, lihat baris aktif)_ | `rounded-none border-transparent px-2 py-1 text-[13px] font-bold bg-accent-700 text-white`, diawali ikon `Lock`                                                                                               |
+| Badge status — keluar _(diubah 29 September 2026, lihat baris aktif)_ | `rounded-none border-transparent px-2 py-1 text-[13px] font-bold bg-neutral-300 text-neutral-900`, diawali ikon `LogOut`                                                                                         |
 | Chip kondisi transaksi   | `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] border-[1.5px] border-ink`                                                                                                     |
 | Chip kondisi — terlambat | `inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] border-[1.5px] border-accent-700 text-accent-700`                                                                              |
 | Chip kondisi — varian (Terlambat Dikembalikan, Tertahan) _(baris ditambah 22 September 2026)_ | Sama seperti "Chip kondisi — terlambat" di atas: `border-accent-700 text-accent-700`, ikon berbeda per varian. Satu kelas melayani kedua varian, karena keduanya bentuk lain dari chip induknya, bukan penanda baru |

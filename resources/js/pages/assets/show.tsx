@@ -1,0 +1,469 @@
+import { Head, Link } from '@inertiajs/react';
+import { ImageOff } from 'lucide-react';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
+import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
+import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
+import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
+import { ConditionChip } from '@/components/assets/condition-chip';
+import { StatusBadge } from '@/components/assets/status-badge';
+import type { AssetStatus } from '@/components/assets/status-badge';
+import { Button } from '@/components/ui/button';
+import { formatRupiah } from '@/lib/format';
+import { useTranslation } from '@/lib/translations';
+
+type Asset = {
+    id: string;
+    asset_number: string;
+    name: string;
+    name_note: string | null;
+    brand: string | null;
+    model_type: string | null;
+    serial_number: string | null;
+    category: string;
+    main_location: string | null;
+    room: string;
+    division: string;
+    unit_type: string;
+    status: AssetStatus;
+    is_on_loan: boolean;
+    imported_without_photo: boolean;
+    photo_url: string | null;
+    photos: { id: string; url: string; is_primary: boolean }[];
+    acquired: string | null;
+    acquisition_source: string;
+    invoice_number: string | null;
+    has_invoice: boolean;
+    purchase_date: string | null;
+    purchase_price: string | null;
+    other_costs: string | null;
+    acquisition_value: string | null;
+    book_value_accounting: string | null;
+    book_value_tax: string | null;
+    useful_life_years: number | null;
+    tax_group: string | null;
+    custom_fields: { name: string; value: string }[];
+    created_at: string | null;
+};
+
+type Props = {
+    asset: Asset;
+    status_history: StatusHistoryEntry[];
+    tabs: string[];
+    can: { change_status: boolean; print_sticker: boolean };
+};
+
+const PLACEHOLDER_TABS = [
+    'child_a',
+    'child_b',
+    'schedule',
+    'movement_history',
+    'maintenance_history',
+    'depreciation_history',
+];
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <div className="grid gap-0.5">
+            <dt className="text-foreground/70 text-xs">{label}</dt>
+            <dd className="text-foreground text-sm">{children}</dd>
+        </div>
+    );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section className="grid gap-3">
+            <h2 className="text-foreground text-sm font-extrabold">{title}</h2>
+            <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {children}
+            </dl>
+        </section>
+    );
+}
+
+/**
+ * SCR-C03 Detail Aset (`asset_detail`) beserta SCR-C14 Riwayat Status,
+ * checkpoint 4.4a. Pola ST-P4. Layar baca: tidak ada sel yang dapat diubah
+ * langsung; nilai buku hanya berubah lewat transaksi resmi (BR-19).
+ *
+ * Tab yang dikirim server mengikuti kapabilitas lihat modulnya; tab fitur
+ * fase lain tampil kosong berketerangan. Tombol yang belum punya fiturnya
+ * (Edit, Pindahkan, Pinjamkan, Ganti, Hapus) tidak dirender. Tombol Ubah
+ * Status menunggu rancangan Figma frame C16 -- `can.change_status` sudah
+ * dikirim server, dialognya belum dikodekan.
+ */
+export default function AssetsShow({
+    asset,
+    status_history: statusHistory,
+    tabs,
+    can,
+}: Props) {
+    const t = useTranslation();
+    const [tab, setTab] = useState(tabs[0] ?? 'summary');
+    const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+    // Pola tab WAI-ARIA: panah kiri/kanan, Home, dan End memindahkan tab aktif.
+    const onTabKeyDown = (event: KeyboardEvent, index: number) => {
+        const last = tabs.length - 1;
+        const target =
+            event.key === 'ArrowRight'
+                ? (index + 1) % tabs.length
+                : event.key === 'ArrowLeft'
+                  ? (index - 1 + tabs.length) % tabs.length
+                  : event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? last
+                      : null;
+
+        if (target === null) {
+            return;
+        }
+
+        event.preventDefault();
+        setTab(tabs[target]);
+        tabRefs.current[tabs[target]]?.focus();
+    };
+
+    const money = (amount: string | null) =>
+        amount === null
+            ? t('asset_detail.empty_value')
+            : formatRupiah(Number(amount));
+
+    const text = (value: string | null) =>
+        value === null || value === '' ? t('asset_detail.empty_value') : value;
+
+    return (
+        <>
+            <Head
+                title={`${asset.asset_number} · ${t('asset_detail.title')}`}
+            />
+
+            <div className="flex h-full flex-1 flex-col gap-4 p-4">
+                <Link
+                    href={AssetController.index()}
+                    className="text-foreground text-[13px] underline-offset-2 hover:underline"
+                >
+                    {t('asset_detail.back')}
+                </Link>
+
+                <div className="flex flex-wrap items-start gap-4">
+                    {asset.photo_url ? (
+                        <img
+                            src={asset.photo_url}
+                            alt=""
+                            className="size-24 shrink-0 object-cover"
+                        />
+                    ) : (
+                        <div className="bg-surface text-foreground/70 flex size-24 shrink-0 flex-col items-center justify-center gap-1 text-center text-[11px]">
+                            <ImageOff aria-hidden="true" className="size-5" />
+                            {t('asset_detail.no_photo')}
+                        </div>
+                    )}
+
+                    <div className="grid min-w-0 flex-1 gap-2">
+                        <p className="font-mono text-xs">
+                            {asset.asset_number}
+                        </p>
+                        <h1 className="text-h5 text-foreground font-extrabold">
+                            {asset.name}
+                        </h1>
+                        <div className="grid justify-items-start gap-1.5">
+                            <StatusBadge status={asset.status} />
+                            {(asset.is_on_loan ||
+                                asset.imported_without_photo) && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {asset.is_on_loan && (
+                                        <ConditionChip kind="on_loan" />
+                                    )}
+                                    {asset.imported_without_photo && (
+                                        <ConditionChip kind="imported_without_photo" />
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {can.print_sticker && (
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
+                            >
+                                {t('asset_detail.print_sticker')}
+                            </Link>
+                        </Button>
+                    )}
+                </div>
+
+                <div
+                    role="tablist"
+                    className="border-divider flex flex-wrap gap-1 border-b"
+                >
+                    {tabs.map((value, index) => (
+                        <button
+                            key={value}
+                            ref={(element) => {
+                                tabRefs.current[value] = element;
+                            }}
+                            id={`asset-tab-${value}`}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === value}
+                            aria-controls="asset-tabpanel"
+                            tabIndex={tab === value ? 0 : -1}
+                            onClick={() => setTab(value)}
+                            onKeyDown={(event) => onTabKeyDown(event, index)}
+                            className={
+                                tab === value
+                                    ? 'text-foreground border-foreground -mb-px border-b-2 px-3 py-2 text-[13px] font-bold'
+                                    : 'text-foreground/70 px-3 py-2 text-[13px]'
+                            }
+                        >
+                            {t(`asset_detail.tabs.${value}`)}
+                        </button>
+                    ))}
+                </div>
+
+                <div
+                    id="asset-tabpanel"
+                    role="tabpanel"
+                    aria-labelledby={`asset-tab-${tab}`}
+                    tabIndex={0}
+                    className="grid gap-4"
+                >
+                    {tab === 'summary' && (
+                        <div className="grid gap-6">
+                            <Section
+                                title={t('asset_detail.sections.identity')}
+                            >
+                                <Field label={t('asset_detail.fields.name')}>
+                                    {asset.name}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.name_note')}
+                                >
+                                    {text(asset.name_note)}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.category')}
+                                >
+                                    {asset.category}
+                                </Field>
+                                <Field label={t('asset_detail.fields.brand')}>
+                                    {text(asset.brand)}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.model_type')}
+                                >
+                                    {text(asset.model_type)}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.serial_number',
+                                    )}
+                                >
+                                    {text(asset.serial_number)}
+                                </Field>
+                                <Field label={t('asset_detail.fields.unit')}>
+                                    {t(`asset_list.unit.${asset.unit_type}`)}
+                                </Field>
+                            </Section>
+
+                            <Section
+                                title={t('asset_detail.sections.location')}
+                            >
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.main_location',
+                                    )}
+                                >
+                                    {text(asset.main_location)}
+                                </Field>
+                                <Field label={t('asset_detail.fields.room')}>
+                                    {asset.room}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.division')}
+                                >
+                                    {asset.division}
+                                </Field>
+                            </Section>
+
+                            <Section
+                                title={t('asset_detail.sections.acquisition')}
+                            >
+                                <Field
+                                    label={t('asset_detail.fields.acquired')}
+                                >
+                                    {text(asset.acquired)}
+                                </Field>
+                                <Field label={t('asset_detail.fields.source')}>
+                                    {t(
+                                        `asset_list.source.${asset.acquisition_source}`,
+                                    )}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.invoice_number',
+                                    )}
+                                >
+                                    {text(asset.invoice_number)}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.purchase_date',
+                                    )}
+                                >
+                                    {text(asset.purchase_date)}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.recorded_at')}
+                                >
+                                    {asset.created_at
+                                        ? new Intl.DateTimeFormat('id-ID', {
+                                              dateStyle: 'long',
+                                              timeZone: 'Asia/Jakarta',
+                                          }).format(new Date(asset.created_at))
+                                        : t('asset_detail.empty_value')}
+                                </Field>
+                            </Section>
+
+                            <Section title={t('asset_detail.sections.values')}>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.purchase_price',
+                                    )}
+                                >
+                                    {money(asset.purchase_price)}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.other_costs')}
+                                >
+                                    {money(asset.other_costs)}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.acquisition_value',
+                                    )}
+                                >
+                                    {money(asset.acquisition_value)}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.book_value_accounting',
+                                    )}
+                                >
+                                    {money(asset.book_value_accounting)}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.book_value_tax',
+                                    )}
+                                >
+                                    {money(asset.book_value_tax)}
+                                </Field>
+                                <Field
+                                    label={t(
+                                        'asset_detail.fields.useful_life_years',
+                                    )}
+                                >
+                                    {asset.useful_life_years === null
+                                        ? t('asset_detail.empty_value')
+                                        : t('asset_detail.years', {
+                                              count: asset.useful_life_years,
+                                          })}
+                                </Field>
+                                <Field
+                                    label={t('asset_detail.fields.tax_group')}
+                                >
+                                    {text(asset.tax_group)}
+                                </Field>
+                            </Section>
+
+                            <section className="grid gap-3">
+                                <h2 className="text-foreground text-sm font-extrabold">
+                                    {t('asset_detail.sections.custom_fields')}
+                                </h2>
+                                {asset.custom_fields.length === 0 ? (
+                                    <p className="text-foreground text-sm">
+                                        {t('asset_detail.no_custom_fields')}
+                                    </p>
+                                ) : (
+                                    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                        {asset.custom_fields.map((field) => (
+                                            <Field
+                                                key={field.name}
+                                                label={field.name}
+                                            >
+                                                {field.value}
+                                            </Field>
+                                        ))}
+                                    </dl>
+                                )}
+                            </section>
+                        </div>
+                    )}
+
+                    {tab === 'status_history' && (
+                        <AssetStatusTimeline
+                            history={statusHistory}
+                            recordedAt={asset.created_at}
+                        />
+                    )}
+
+                    {tab === 'files' && (
+                        <div className="grid gap-6">
+                            <section className="grid gap-3">
+                                <h2 className="text-foreground text-sm font-extrabold">
+                                    {t('asset_detail.files.photos')}
+                                </h2>
+                                {asset.photos.length === 0 ? (
+                                    <p className="text-foreground text-sm">
+                                        {t('asset_detail.files.no_photos')}
+                                    </p>
+                                ) : (
+                                    <ul className="flex flex-wrap gap-3">
+                                        {asset.photos.map((photo) => (
+                                            <li key={photo.id}>
+                                                <img
+                                                    src={photo.url}
+                                                    alt=""
+                                                    className="size-32 object-cover"
+                                                />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+                            <section className="grid gap-2">
+                                <h2 className="text-foreground text-sm font-extrabold">
+                                    {t('asset_detail.files.invoice')}
+                                </h2>
+                                <p className="text-foreground text-sm">
+                                    {asset.has_invoice
+                                        ? t('asset_detail.files.invoice_saved')
+                                        : t('asset_detail.files.invoice_none')}
+                                </p>
+                            </section>
+                        </div>
+                    )}
+
+                    {PLACEHOLDER_TABS.includes(tab) && (
+                        <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
+                            {t(`asset_detail.placeholder.${tab}`)}
+                        </p>
+                    )}
+                </div>
+            </div>
+        </>
+    );
+}
+
+AssetsShow.layout = {
+    breadcrumbs: [
+        { title: 'Aset', href: AssetController.index() },
+        { title: 'Detail Aset', href: AssetController.index() },
+    ],
+};

@@ -98,6 +98,17 @@ return [
         'location_characteristic' => [
             'invalid' => 'Baris karakteristik ini bukan milik Ruangan ini.',
         ],
+        // Ubah Status Aset (SCR-C16, checkpoint 4.4a); dipilih lewat AssetStatusException::reason.
+        'status_id' => [
+            'same_status' => 'Aset sudah berstatus ini. Pilih status yang berbeda.',
+            'target_inactive' => 'Status yang dipilih tidak aktif atau sudah dibuang, tidak dapat dipilih.',
+            'owned_by_process_target' => 'Status ini hanya dipasang oleh proses resminya (audit, penghapusan, hibah, atau penggantian), tidak dapat dipilih manual.',
+            'owned_by_process_source' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi statusnya tidak dapat diubah manual dari sini.',
+            'rejected' => 'Perubahan status ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
+        'note' => [
+            'note_required' => 'Catatan wajib diisi untuk perubahan status manual.',
+        ],
         'invoice' => [
             'file_missing' => 'Berkas invoice tidak ditemukan. Unggah ulang.',
             'no_asset_line' => 'Pilih minimal satu baris untuk dijadikan aset.',
@@ -175,6 +186,11 @@ return [
         'requires_photo' => 'Wajib Foto',
         'tax_group_reviewed' => 'Penanda Review Kelompok Pajak',
         'wajib_diaudit' => 'Penanda wajib diaudit',
+        'status_id' => 'Status baru',
+        'note' => 'Catatan',
+        'q' => 'Kata pencarian',
+        'year_from' => 'Tahun awal',
+        'year_to' => 'Tahun akhir',
     ],
 
 ];

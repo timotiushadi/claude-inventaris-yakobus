@@ -1,0 +1,488 @@
+import { Head, Link, router } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
+import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
+import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
+import { AssetTable } from '@/components/assets/asset-table';
+import type { AssetRow, SortColumn } from '@/components/assets/asset-table';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useTranslation } from '@/lib/translations';
+
+type Option = { id: string; label: string };
+
+type Filters = {
+    q?: string;
+    category?: string;
+    subcategory?: string;
+    item?: string;
+    room?: string;
+    division?: string;
+    status?: string;
+    source?: string;
+    unit?: string;
+    condition?: string;
+    year_from?: string;
+    year_to?: string;
+    sort?: string;
+    dir?: string;
+};
+
+type Props = {
+    assets: {
+        data: AssetRow[];
+        current_page: number;
+        last_page: number;
+        total: number;
+        from: number | null;
+        to: number | null;
+        prev_url: string | null;
+        next_url: string | null;
+    };
+    filters: Filters;
+    options: {
+        categories: {
+            id: string;
+            name: string;
+            subcategories: {
+                id: string;
+                name: string;
+                items: { id: string; name: string }[];
+            }[];
+        }[];
+        rooms: Option[];
+        divisions: Option[];
+        statuses: Option[];
+    };
+    has_any_asset: boolean;
+    draft_count: number | null;
+    can: { create: boolean; print_sticker: boolean };
+};
+
+const selectClass =
+    'border-input bg-background h-9 w-full rounded-md border px-2 text-sm';
+
+function FilterSelect({
+    id,
+    label,
+    value,
+    all,
+    options,
+    onChange,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    all: string;
+    options: Option[];
+    onChange: (value: string) => void;
+}) {
+    return (
+        <div className="grid gap-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            <select
+                id={id}
+                className={selectClass}
+                value={value}
+                onChange={(event) => onChange(event.target.value)}
+            >
+                <option value="">{all}</option>
+                {options.map((option) => (
+                    <option key={option.id} value={option.id}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        </div>
+    );
+}
+
+/**
+ * SCR-C01 Daftar Aset (`asset_list`), checkpoint 4.4a. Pola ST-P1.
+ * Pencarian, filter, urutan, dan paginasi dijalankan di server
+ * (`AssetListQuery`); halaman ini hanya mengirim parameter lewat query
+ * string. Filter tersimpan di URL sehingga dapat dibagikan dan bertahan saat
+ * halaman dimuat ulang. Tombol Pindahkan Massal dan Ekspor menyusul bersama
+ * fitur pemiliknya dan tidak dirender sekarang.
+ */
+export default function AssetsIndex({
+    assets,
+    filters,
+    options,
+    has_any_asset: hasAnyAsset,
+    draft_count: draftCount,
+    can,
+}: Props) {
+    const t = useTranslation();
+    const [search, setSearch] = useState(filters.q ?? '');
+    const [selected, setSelected] = useState<string[]>([]);
+    const [yearFrom, setYearFrom] = useState(filters.year_from ?? '');
+    const [yearTo, setYearTo] = useState(filters.year_to ?? '');
+
+    const sort = filters.sort ?? 'created';
+    const dir: 'asc' | 'desc' = filters.dir === 'asc' ? 'asc' : 'desc';
+    const hasFilter = Object.keys(filters).some(
+        (key) => !['sort', 'dir', 'page'].includes(key),
+    );
+
+    const visit = (next: Filters) => {
+        const params = Object.fromEntries(
+            Object.entries(next).filter(([, value]) => value),
+        );
+
+        setSelected([]);
+        router.get(AssetController.index().url, params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
+    const change = (patch: Filters) => visit({ ...filters, ...patch });
+
+    const submitSearch = (event: FormEvent) => {
+        event.preventDefault();
+        change({ q: search.trim() });
+    };
+
+    const reset = () => {
+        setSearch('');
+        setYearFrom('');
+        setYearTo('');
+        visit({});
+    };
+
+    const onSort = (column: SortColumn) => {
+        change({
+            sort: column,
+            dir: sort === column && dir === 'asc' ? 'desc' : 'asc',
+        });
+    };
+
+    const category = options.categories.find(
+        (item) => item.id === filters.category,
+    );
+    const subcategory = category?.subcategories.find(
+        (item) => item.id === filters.subcategory,
+    );
+
+    const toggle = (id: string) =>
+        setSelected((current) =>
+            current.includes(id)
+                ? current.filter((item) => item !== id)
+                : [...current, id],
+        );
+
+    const togglePage = () => {
+        const ids = assets.data.map((row) => row.id);
+
+        setSelected((current) =>
+            ids.every((id) => current.includes(id))
+                ? current.filter((id) => !ids.includes(id))
+                : [...new Set([...current, ...ids])],
+        );
+    };
+
+    const stickerUrl = `${AssetStickerController.index().url}?${selected
+        .map((id) => `ids[]=${encodeURIComponent(id)}`)
+        .join('&')}`;
+
+    return (
+        <>
+            <Head title={t('asset_list.title')} />
+
+            <div className="flex h-full flex-1 flex-col gap-4 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h1 className="text-h5 text-foreground font-extrabold">
+                        {t('asset_list.title')}
+                    </h1>
+                    {can.create && (
+                        <Button asChild>
+                            <Link href={AssetDraftController.create()}>
+                                {t('asset_list.create')}
+                            </Link>
+                        </Button>
+                    )}
+                </div>
+
+                {draftCount !== null && draftCount > 0 && (
+                    <p
+                        role="status"
+                        className="border-warning-600 bg-warning-200 text-warning-800 dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200 flex flex-wrap items-center gap-2 border-y-2 px-3 py-2.5 text-[13px]"
+                    >
+                        <TriangleAlert aria-hidden="true" className="size-4" />
+                        {t('asset_list.draft_ribbon', { count: draftCount })}
+                        <Link
+                            href={AssetDraftController.index()}
+                            className="font-bold underline"
+                        >
+                            {t('asset_list.draft_ribbon_link')}
+                        </Link>
+                    </p>
+                )}
+
+                <form
+                    onSubmit={submitSearch}
+                    className="flex flex-wrap items-end gap-2"
+                    role="search"
+                >
+                    <div className="grid min-w-56 flex-1 gap-1.5">
+                        <Label htmlFor="asset-search">
+                            {t('asset_list.search_label')}
+                        </Label>
+                        <Input
+                            id="asset-search"
+                            type="search"
+                            value={search}
+                            maxLength={100}
+                            placeholder={t('asset_list.search')}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                    </div>
+                    <Button type="submit">
+                        {t('asset_list.filters.apply')}
+                    </Button>
+                    {hasFilter && (
+                        <Button type="button" variant="outline" onClick={reset}>
+                            {t('asset_list.filters.reset')}
+                        </Button>
+                    )}
+                </form>
+
+                <details className="border-divider border p-3" open={hasFilter}>
+                    <summary className="cursor-pointer text-sm font-bold">
+                        {t('asset_list.filters.title')}
+                    </summary>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        <FilterSelect
+                            id="filter-category"
+                            label={t('asset_list.filters.category')}
+                            value={filters.category ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={options.categories.map((item) => ({
+                                id: item.id,
+                                label: item.name,
+                            }))}
+                            onChange={(value) =>
+                                change({
+                                    category: value,
+                                    subcategory: '',
+                                    item: '',
+                                })
+                            }
+                        />
+                        <FilterSelect
+                            id="filter-subcategory"
+                            label={t('asset_list.filters.subcategory')}
+                            value={filters.subcategory ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={(category?.subcategories ?? []).map(
+                                (item) => ({ id: item.id, label: item.name }),
+                            )}
+                            onChange={(value) =>
+                                change({ subcategory: value, item: '' })
+                            }
+                        />
+                        <FilterSelect
+                            id="filter-item"
+                            label={t('asset_list.filters.item')}
+                            value={filters.item ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={(subcategory?.items ?? []).map((item) => ({
+                                id: item.id,
+                                label: item.name,
+                            }))}
+                            onChange={(value) => change({ item: value })}
+                        />
+                        <FilterSelect
+                            id="filter-room"
+                            label={t('asset_list.filters.room')}
+                            value={filters.room ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={options.rooms}
+                            onChange={(value) => change({ room: value })}
+                        />
+                        <FilterSelect
+                            id="filter-division"
+                            label={t('asset_list.filters.division')}
+                            value={filters.division ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={options.divisions}
+                            onChange={(value) => change({ division: value })}
+                        />
+                        <FilterSelect
+                            id="filter-status"
+                            label={t('asset_list.filters.status')}
+                            value={filters.status ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={options.statuses}
+                            onChange={(value) => change({ status: value })}
+                        />
+                        <FilterSelect
+                            id="filter-source"
+                            label={t('asset_list.filters.source')}
+                            value={filters.source ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={['pembelian', 'donasi'].map((id) => ({
+                                id,
+                                label: t(`asset_list.source.${id}`),
+                            }))}
+                            onChange={(value) => change({ source: value })}
+                        />
+                        <FilterSelect
+                            id="filter-unit"
+                            label={t('asset_list.filters.unit')}
+                            value={filters.unit ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={['benda_sendiri', 'wadah_set'].map(
+                                (id) => ({
+                                    id,
+                                    label: t(`asset_list.unit.${id}`),
+                                }),
+                            )}
+                            onChange={(value) => change({ unit: value })}
+                        />
+                        <FilterSelect
+                            id="filter-condition"
+                            label={t('asset_list.filters.condition')}
+                            value={filters.condition ?? ''}
+                            all={t('asset_list.filters.all')}
+                            options={['on_loan', 'imported_without_photo'].map(
+                                (id) => ({
+                                    id,
+                                    label: t(`condition_chip.${id}`),
+                                }),
+                            )}
+                            onChange={(value) => change({ condition: value })}
+                        />
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="filter-year-from">
+                                {t('asset_list.filters.year_from')}
+                            </Label>
+                            <Input
+                                id="filter-year-from"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={yearFrom}
+                                onChange={(event) =>
+                                    setYearFrom(event.target.value)
+                                }
+                                onBlur={(event) =>
+                                    change({ year_from: event.target.value })
+                                }
+                            />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="filter-year-to">
+                                {t('asset_list.filters.year_to')}
+                            </Label>
+                            <Input
+                                id="filter-year-to"
+                                inputMode="numeric"
+                                maxLength={4}
+                                value={yearTo}
+                                onChange={(event) =>
+                                    setYearTo(event.target.value)
+                                }
+                                onBlur={(event) =>
+                                    change({ year_to: event.target.value })
+                                }
+                            />
+                        </div>
+                    </div>
+                </details>
+
+                {selected.length > 0 && can.print_sticker && (
+                    <div className="bg-surface flex flex-wrap items-center gap-3 px-3 py-2.5">
+                        <span className="text-sm font-bold">
+                            {t('asset_list.selected_count', {
+                                count: selected.length,
+                            })}
+                        </span>
+                        <Button asChild size="sm">
+                            <Link href={stickerUrl}>
+                                {t('asset_list.print_sticker')}
+                            </Link>
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelected([])}
+                        >
+                            {t('asset_list.clear_selection')}
+                        </Button>
+                    </div>
+                )}
+
+                {assets.data.length === 0 ? (
+                    <p className="text-foreground py-8 text-center text-sm">
+                        {hasAnyAsset
+                            ? t('asset_list.no_results')
+                            : can.create
+                              ? t('asset_list.empty')
+                              : t('asset_list.empty_readonly')}
+                    </p>
+                ) : (
+                    <>
+                        <AssetTable
+                            rows={assets.data}
+                            selectable={can.print_sticker}
+                            selectedIds={selected}
+                            onToggle={toggle}
+                            onTogglePage={togglePage}
+                            sort={sort}
+                            dir={dir}
+                            onSort={onSort}
+                        />
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                            <span>
+                                {t('asset_list.range', {
+                                    from: assets.from ?? 0,
+                                    to: assets.to ?? 0,
+                                    total: assets.total,
+                                })}
+                            </span>
+                            <span className="text-foreground/70">
+                                {t('asset_list.value_note')}
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <span>
+                                    {t('asset_list.page', {
+                                        page: assets.current_page,
+                                        last: assets.last_page,
+                                    })}
+                                </span>
+                                {assets.prev_url && (
+                                    <Button asChild size="sm" variant="outline">
+                                        <Link href={assets.prev_url}>
+                                            {t('asset_list.previous')}
+                                        </Link>
+                                    </Button>
+                                )}
+                                {assets.next_url && (
+                                    <Button asChild size="sm" variant="outline">
+                                        <Link href={assets.next_url}>
+                                            {t('asset_list.next')}
+                                        </Link>
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
+        </>
+    );
+}
+
+AssetsIndex.layout = {
+    breadcrumbs: [
+        { title: 'Aset', href: AssetController.index() },
+        { title: 'Daftar Aset', href: AssetController.index() },
+    ],
+};

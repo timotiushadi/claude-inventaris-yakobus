@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
+use App\Http\Controllers\Assets\AssetStatusController;
 use App\Http\Controllers\Assets\AssetStickerController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
@@ -163,7 +165,7 @@ Route::middleware(['auth'])->group(function () {
     // Grup C Aset -- checkpoint 4.2a: SCR-C04 wizard Catat Aset, SCR-C02
     // Daftar Draft, SCR-C09 Finalisasi. Wizard: asset.manage; draft juga
     // asset.bulk-draft ("Input massal / draft aset", PRD-10). SCR-C01 Daftar
-    // Aset (assets.index) menyusul di checkpoint 4.4.
+    // Aset (assets.index) ada di grup `asset.view` di bawahnya (4.4a).
     Route::prefix('assets')->name('assets.')->middleware(['tenant', 'can:asset.manage'])->group(function () {
         Route::middleware('can:asset.bulk-draft')->group(function () {
             Route::get('create', [AssetDraftController::class, 'create'])->name('create');
@@ -225,6 +227,22 @@ Route::middleware(['auth'])->group(function () {
         Route::post('wizard/partners', [PartnerController::class, 'storeFromWizard'])
             ->name('wizard-partners.store')
             ->middleware('can:manage,'.Partner::class);
+    });
+
+    // SCR-C01 Daftar Aset dan SCR-C03 Detail Aset (checkpoint 4.4a) -- dilihat
+    // ketujuh role (`asset.view`), jadi di luar grup `asset.manage` di atas.
+    // `whereUuid` menjaga rute statis (create, bulk, drafts, import, stickers,
+    // wizard) tetap milik grup di atas dan tidak tertelan `{asset}`. Ubah
+    // status (SCR-C16) memakai AssetPolicy::changeStatus, yang memeriksa
+    // kapabilitasnya sendiri lebih dulu (ADR-0003); riwayat status hanya
+    // ditambah lewat rute ini, tanpa rute ubah/hapus (S-04).
+    Route::prefix('assets')->name('assets.')->middleware(['tenant', 'can:asset.view'])->group(function () {
+        Route::get('/', [AssetController::class, 'index'])->name('index');
+        Route::get('{asset}', [AssetController::class, 'show'])->name('show')->whereUuid('asset');
+        Route::post('{asset}/status', [AssetStatusController::class, 'store'])
+            ->name('status.store')
+            ->whereUuid('asset')
+            ->middleware('can:changeStatus,asset');
     });
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:

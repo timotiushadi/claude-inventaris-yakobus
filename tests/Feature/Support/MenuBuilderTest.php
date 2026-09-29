@@ -19,7 +19,7 @@ class MenuBuilderTest extends TestCase
 {
     use BuildsTenantRoles, RefreshDatabase;
 
-    public function test_dashboard_is_the_only_node_when_no_other_route_is_registered_yet(): void
+    public function test_only_nodes_with_a_real_route_appear(): void
     {
         $tenant = Tenant::factory()->create();
         // dashboard.view dipegang role apa pun -- lihat matriks PRD-10.
@@ -28,9 +28,9 @@ class MenuBuilderTest extends TestCase
 
         $menu = app(MenuBuilder::class)->build($user);
 
-        // asset.view dipegang tapi rute assets.index belum ada (N-06) --
-        // hanya dashboard yang punya rute sungguhan di test suite ini.
-        $this->assertSame(['dashboard'], array_column($menu, 'key'));
+        // Sejak 4.4a rute assets.index ada, jadi Aset ikut muncul; kapabilitas
+        // lain (task.view, dst.) tidak dipegang atau rutenya belum ada (N-06).
+        $this->assertSame(['dashboard', 'asset'], array_column($menu, 'key'));
     }
 
     public function test_a_node_appears_once_its_route_exists_and_the_capability_is_held(): void
@@ -137,11 +137,11 @@ class MenuBuilderTest extends TestCase
         $this->assertNotContains('master_data', array_column($menu, 'key'));
     }
 
-    public function test_the_asset_group_shows_drafts_and_create_before_the_asset_list_exists(): void
+    public function test_the_asset_group_lists_the_asset_list_first_then_drafts_and_create(): void
     {
         $tenant = Tenant::factory()->create();
-        // Checkpoint 4.2a: anak Draft Aset dan Catat Aset Baru terdaftar,
-        // Daftar Aset (assets.index) belum -- grup tetap muncul lewat anaknya.
+        // Checkpoint 4.4a: Daftar Aset (assets.index) kini terdaftar dan
+        // menjadi anak pertama, di depan Draft Aset dan Catat Aset Baru.
         $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['dashboard.view', 'asset.view', 'asset.manage', 'asset.bulk-draft']));
         app(TenantContext::class)->set($tenant, remember: false);
 
@@ -149,19 +149,22 @@ class MenuBuilderTest extends TestCase
         $asset = collect($menu)->firstWhere('key', 'asset');
 
         $this->assertNotNull($asset);
-        $this->assertSame(['drafts', 'create', 'bulk', 'invoice'], array_column($asset['children'], 'key'));
-        $this->assertSame(route('assets.drafts.index', absolute: false), $asset['href']);
-        $this->assertSame('shell.asset_menu.drafts', $asset['children'][0]['label_key']);
+        $this->assertSame(['list', 'drafts', 'create', 'bulk', 'invoice'], array_column($asset['children'], 'key'));
+        $this->assertSame(route('assets.index', absolute: false), $asset['href']);
+        $this->assertSame('shell.asset_menu.list', $asset['children'][0]['label_key']);
     }
 
-    public function test_the_asset_group_stays_hidden_for_a_viewer_until_the_asset_list_exists(): void
+    public function test_a_viewer_sees_only_the_asset_list_under_the_asset_group(): void
     {
         $tenant = Tenant::factory()->create();
         $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'asset.view']));
         app(TenantContext::class)->set($tenant, remember: false);
 
         $menu = app(MenuBuilder::class)->build($user);
+        $asset = collect($menu)->firstWhere('key', 'asset');
 
-        $this->assertNotContains('asset', array_column($menu, 'key'));
+        $this->assertNotNull($asset);
+        $this->assertSame(['list'], array_column($asset['children'], 'key'));
+        $this->assertSame(route('assets.index', absolute: false), $asset['href']);
     }
 }
