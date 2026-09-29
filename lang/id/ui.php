@@ -119,6 +119,7 @@ return [
             'create' => 'Catat Aset Baru',
             'bulk' => 'Input Massal',
             'invoice' => 'Dari Invoice',
+            'import' => 'Impor Excel',
         ],
         'menu_drawer_title' => 'Menu Lainnya',
         'submenu_toggle' => 'Buka atau tutup :label',
@@ -908,6 +909,46 @@ return [
         ],
         'flash' => [
             'drafts_created' => ':count draft aset dibuat dari invoice. Lengkapi Jenis Barang, ruangan, dan divisi pada tiap draft.',
+        ],
+    ],
+
+    // SCR-C06 Impor Excel (checkpoint 4.3b, BR-124--126, G-16, G-18).
+    'asset_import' => [
+        'title' => 'Impor Excel',
+        'step' => 'Langkah :current dari :total',
+        'stages' => [
+            'upload' => 'Unggah berkas',
+            'mapping' => 'Pemetaan kolom',
+            'results' => 'Hasil validasi',
+        ],
+        'cancel' => 'Batalkan',
+        'upload' => [
+            'notice' => 'Isi templat sesuai Sub-kategori barangnya, lalu unggah kembali. Maksimal :max baris per sekali impor (gabungan seluruh sheet). Aset tanpa foto akan ditandai "Hasil Impor - Foto Belum Lengkap" dan dapat dilengkapi kemudian.',
+            'download_template' => 'Unduh templat Excel',
+            'label' => 'Berkas Excel (.xlsx) yang sudah diisi',
+            'submit' => 'Unggah',
+            'uploading' => 'Sedang membaca berkas…',
+            'failed' => 'Berkas gagal diunggah. Periksa jenis dan ukurannya, lalu coba lagi.',
+        ],
+        'mapping' => [
+            'exceeds_max' => 'Berkas berisi :total baris, melebihi batas :max baris per sekali impor. Pisahkan jadi beberapa berkas, lalu impor bertahap.',
+            'unknown_category' => 'Sub-kategori sheet ":sheet" tidak dikenali atau sudah tidak aktif',
+            'row_count' => ':count baris data',
+            'column_header' => 'Kolom pada berkas',
+            'mapped_to' => 'Dipetakan ke',
+            'ignore' => '-- Abaikan --',
+            'submit' => 'Validasi',
+        ],
+        'results' => [
+            'summary' => ':passed baris lolos, :failed baris gagal.',
+            'download_failures' => 'Unduh baris gagal (dengan alasan) untuk diperbaiki',
+            'row' => 'Baris',
+            'reasons' => 'Alasan gagal',
+            'confirm' => 'Konfirmasi & Simpan :count Aset',
+        ],
+        'flash' => [
+            'done' => ':count aset dibuat dari impor Excel. Silakan cetak stikernya.',
+            'nothing_to_import' => 'Tidak ada baris yang lolos validasi untuk disimpan.',
         ],
     ],
 

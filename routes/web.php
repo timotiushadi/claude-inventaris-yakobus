@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
+use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Assets\AssetStickerController;
 use App\Http\Controllers\Auth\TenantSelectionController;
@@ -190,6 +191,19 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('files/{file}', [AssetInvoiceController::class, 'file'])->name('file');
                 Route::post('drafts', [AssetInvoiceController::class, 'drafts'])->name('drafts.store');
             });
+        });
+
+        // SCR-C06 Impor Excel (checkpoint 4.3b, BR-124--126, G-16, G-18).
+        // Admin saja -- kapabilitas terpisah dari `asset.bulk-draft`. Baris
+        // lolos langsung jadi aset final, tidak lewat `asset_drafts`.
+        Route::prefix('import')->name('import.')->middleware('can:asset.import-excel')->group(function () {
+            Route::get('/', [AssetImportController::class, 'index'])->name('index');
+            Route::get('template', [AssetImportController::class, 'template'])->name('template');
+            Route::post('upload', [AssetImportController::class, 'upload'])->name('upload');
+            Route::post('{session}/validate', [AssetImportController::class, 'validateImport'])->name('validate');
+            Route::get('{session}/failures', [AssetImportController::class, 'failures'])->name('failures');
+            Route::post('{session}/confirm', [AssetImportController::class, 'confirm'])->name('confirm');
+            Route::delete('{session}', [AssetImportController::class, 'destroy'])->name('destroy');
         });
 
         // SCR-C10 Cetak Stiker QR (checkpoint 4.2c, FR-06). Dibuka dengan
