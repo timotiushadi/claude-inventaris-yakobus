@@ -31,4 +31,15 @@ class ChangeAssetStatusRequest extends FormRequest
             'note' => ['required', 'string', 'max:1000'],
         ];
     }
+
+    /**
+     * Catatan kosong memakai kalimat khusus perubahan status manual, sama
+     * dengan yang ditegakkan {@see AssetStatusChanger} (SCR-C16).
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return ['note.required' => __('validation.custom.note.note_required')];
+    }
 }

@@ -6,6 +6,8 @@ import AssetController from '@/actions/App/Http/Controllers/Assets/AssetControll
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
 import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
+import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
+import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
@@ -51,6 +53,8 @@ type Props = {
     asset: Asset;
     status_history: StatusHistoryEntry[];
     tabs: string[];
+    changeable_statuses: ChangeableStatus[];
+    change_status_blocked_reason: string | null;
     can: { change_status: boolean; print_sticker: boolean };
 };
 
@@ -91,13 +95,15 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Tab yang dikirim server mengikuti kapabilitas lihat modulnya; tab fitur
  * fase lain tampil kosong berketerangan. Tombol yang belum punya fiturnya
  * (Edit, Pindahkan, Pinjamkan, Ganti, Hapus) tidak dirender. Tombol Ubah
- * Status menunggu rancangan Figma frame C16 -- `can.change_status` sudah
- * dikirim server, dialognya belum dikodekan.
+ * Status (SCR-C16, issue #125) membuka `AssetStatusChangeDialog`: tidak ada
+ * tanpa `can.change_status`, nonaktif beralasan bila aset dipegang proses.
  */
 export default function AssetsShow({
     asset,
     status_history: statusHistory,
     tabs,
+    changeable_statuses: changeableStatuses,
+    change_status_blocked_reason: blockedReason,
     can,
 }: Props) {
     const t = useTranslation();
@@ -185,6 +191,13 @@ export default function AssetsShow({
                             )}
                         </div>
                     </div>
+
+                    <AssetStatusChangeTrigger
+                        allowed={can.change_status}
+                        blockedReason={blockedReason}
+                        asset={asset}
+                        statuses={changeableStatuses}
+                    />
 
                     {can.print_sticker && (
                         <Button variant="outline" asChild>
