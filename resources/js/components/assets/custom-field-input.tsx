@@ -71,12 +71,15 @@ export function CustomFieldInput({
  * nilai umum (ditampilkan sebagai petunjuk), terisi berarti menimpa (G-17).
  */
 export function UnitCustomFieldInput({
+    id,
     field,
     label,
     value,
     shared,
     onChange,
 }: {
+    /** Sasaran tautan ringkasan galat wizard. */
+    id?: string;
     field: CustomField;
     label: string;
     value: string;
@@ -102,6 +105,7 @@ export function UnitCustomFieldInput({
 
         return (
             <select
+                id={id}
                 aria-label={label}
                 className="border-input bg-background h-9 w-full min-w-32 rounded-md border px-2 text-sm"
                 value={value}
@@ -125,6 +129,7 @@ export function UnitCustomFieldInput({
 
     return (
         <Input
+            id={id}
             aria-label={label}
             className="min-w-32"
             type={field.data_type === 'date' ? 'date' : 'text'}

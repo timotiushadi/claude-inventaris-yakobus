@@ -11,6 +11,18 @@ import {
 } from '@/components/ui/select';
 import type { Option } from './asset-form-types';
 
+/**
+ * Pesan galat satu field: 12px di bawah kotaknya dan `id` yang dirujuk
+ * `aria-describedby` kotak field (SCR-C11, varian Galat Validasi). Sengaja
+ * tanpa `role="alert"`: pengumuman assertive hanya milik ringkasan galat di
+ * atas form (FOUNDATION §9), supaya pesan tidak dibacakan berulang.
+ */
+export function FieldError({ id, message }: { id: string; message?: string }) {
+    return (
+        <InputError id={`${id}-error`} message={message} className="text-xs" />
+    );
+}
+
 export function SelectField({
     id,
     label,
@@ -40,7 +52,12 @@ export function SelectField({
                 onValueChange={onChange}
                 disabled={disabled}
             >
-                <SelectTrigger id={id} className="w-full">
+                <SelectTrigger
+                    id={id}
+                    className="w-full aria-invalid:border-2"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                >
                     <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent avoidCollisions>
@@ -52,7 +69,7 @@ export function SelectField({
                 </SelectContent>
             </Select>
             {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
-            <InputError message={error} />
+            <FieldError id={id} message={error} />
         </div>
     );
 }
@@ -91,11 +108,14 @@ export function TextField({
                     type={type}
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
+                    className="aria-invalid:border-2"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${id}-error` : undefined}
                     {...rest}
                 />
             )}
             {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
-            <InputError message={error} />
+            <FieldError id={id} message={error} />
         </div>
     );
 }

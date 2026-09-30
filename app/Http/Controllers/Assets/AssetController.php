@@ -8,6 +8,7 @@ use App\Models\AssetDraft;
 use App\Models\AssetStatusHistory;
 use App\Models\MasterStatus;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -216,12 +217,7 @@ class AssetController extends Controller
      */
     protected function statusPayload(MasterStatus $status): array
     {
-        return [
-            'name' => $status->name,
-            'dihitung_aset_aktif' => $status->dihitung_aset_aktif,
-            'wajib_diaudit' => $status->wajib_diaudit,
-            'mengunci_transaksi' => $status->mengunci_transaksi,
-        ];
+        return StatusBadgePayload::for($status);
     }
 
     protected function roomLabel(Asset $asset): string

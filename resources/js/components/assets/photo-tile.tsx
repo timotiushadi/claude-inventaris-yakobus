@@ -6,11 +6,16 @@ export function PhotoTile({
     primary,
     onPrimary,
     onRemove,
+    removeDisabled = false,
+    removeDescribedBy,
 }: {
     url: string;
     primary: boolean;
     onPrimary: () => void;
     onRemove: () => void;
+    /** Hapus dikunci aturan bisnis (S-01): tetap tampil, nonaktif, alasannya di `removeDescribedBy`. */
+    removeDisabled?: boolean;
+    removeDescribedBy?: string;
 }) {
     const t = useTranslation();
 
@@ -39,6 +44,10 @@ export function PhotoTile({
                 type="button"
                 size="sm"
                 variant="outline"
+                disabled={removeDisabled}
+                aria-describedby={
+                    removeDisabled ? removeDescribedBy : undefined
+                }
                 onClick={onRemove}
             >
                 {t('asset_create.fields.remove_photo')}

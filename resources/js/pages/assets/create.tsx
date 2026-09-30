@@ -1,11 +1,18 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetInvoiceController from '@/actions/App/Http/Controllers/Assets/AssetInvoiceController';
 import { AcquisitionDateFields } from '@/components/assets/acquisition-date-fields';
 import { AddItemTypeDialog } from '@/components/assets/add-item-type-dialog';
 import { AddPartnerDialog } from '@/components/assets/add-partner-dialog';
+import {
+    AssetErrorSummary,
+    buildErrorLinks,
+    focusField,
+} from '@/components/assets/asset-error-summary';
+import type { ErrorTarget } from '@/components/assets/asset-error-summary';
 import { SelectField, TextField } from '@/components/assets/asset-form-fields';
 import type { Option, Subcategory } from '@/components/assets/asset-form-types';
 import {
@@ -67,6 +74,77 @@ type NewPhoto = { file: File; preview: string };
 
 const STEPS = ['item', 'value', 'photo', 'review'] as const;
 
+/** Field yang dituju tautan ringkasan galat, beserta langkah wizard tempatnya. */
+const FIELD_TARGETS: Record<string, ErrorTarget> = {
+    master_item_id: { id: 'asset-item', step: 0 },
+    name_note: { id: 'asset-name-note', step: 0 },
+    brand: { id: 'asset-brand', step: 0 },
+    model_type: { id: 'asset-model-type', step: 0 },
+    serial_number: { id: 'asset-serial', step: 0 },
+    acquired_day: { id: 'asset-acquired-day', step: 0 },
+    acquired_month: { id: 'asset-acquired-month', step: 0 },
+    acquired_year: { id: 'asset-acquired-year', step: 0 },
+    location_id: { id: 'asset-room', step: 0 },
+    division_id: { id: 'asset-division', step: 0 },
+    unit_type: { id: 'asset-unit-type', step: 0 },
+    quantity: { id: 'asset-quantity', step: 0 },
+    bulk_units: { id: 'asset-quantity', step: 0 },
+    purchase_price: { id: 'asset-price', step: 1 },
+    other_costs: { id: 'asset-other-costs', step: 1 },
+    acquisition_source: { id: 'asset-source', step: 1 },
+    invoice_number: { id: 'asset-invoice-number', step: 1 },
+    purchase_date: { id: 'asset-purchase-date', step: 1 },
+    mitra_id: { id: 'asset-supplier', step: 1 },
+    donor_id: { id: 'asset-donor', step: 1 },
+    useful_life_years: { id: 'asset-useful-life', step: 1 },
+    tax_group: { id: 'asset-tax-group', step: 1 },
+};
+
+/** Kunci galat server -> field dan langkahnya; kunci tak dikenal tampil sebagai teks biasa. */
+function resolveTarget(key: string): ErrorTarget | null {
+    const unit = /^bulk_units\.(\d+)\.(.+)$/.exec(key);
+
+    if (unit) {
+        const [, index, rest] = unit;
+
+        if (rest === 'serial_number') {
+            return { id: `asset-unit-${index}-serial`, step: 0 };
+        }
+
+        if (rest === 'location_id') {
+            return { id: `asset-unit-${index}-room`, step: 0 };
+        }
+
+        if (rest.startsWith('custom_fields.')) {
+            return {
+                id: `asset-unit-${index}-cf-${rest.slice('custom_fields.'.length)}`,
+                step: 0,
+            };
+        }
+
+        return { id: 'asset-quantity', step: 0 };
+    }
+
+    if (key.startsWith('custom_fields.')) {
+        return {
+            id: `custom-field-${key.slice('custom_fields.'.length)}`,
+            step: 0,
+        };
+    }
+
+    if (
+        key === 'photos' ||
+        key.startsWith('photos.') ||
+        key === 'remove_photos' ||
+        key.startsWith('remove_photos.') ||
+        key === 'primary_photo'
+    ) {
+        return { id: 'asset-photos-area', step: 2 };
+    }
+
+    return FIELD_TARGETS[key] ?? null;
+}
+
 /** Nilai isian teks; kosong dikirim sebagai string kosong. */
 function text(value: string | number | null | undefined): string {
     return value === null || value === undefined ? '' : String(value);
@@ -110,6 +188,7 @@ export default function AssetCreate({
     maxPhotos,
 }: Props) {
     const t = useTranslation();
+    const summaryRef = useRef<HTMLDivElement>(null);
     const payload: Payload = draft?.payload ?? {};
 
     // Posisi awal pilihan kategori saat melanjutkan draft; pilihan berikutnya
@@ -334,7 +413,28 @@ export default function AssetCreate({
             Math.trunc(otherCents / units) +
             (index === 0 ? otherCents % units : 0),
     );
-    const errorList = Object.values(errors);
+    const errorLinks = buildErrorLinks(
+        errors as Record<string, string | undefined>,
+        resolveTarget,
+    );
+    const errorCount = Object.keys(errors).length;
+
+    // Galat baru muncul: fokus ke ringkasan supaya pembaca layar dan papan
+    // ketik langsung sampai pada apa yang perlu diperbaiki (ST-P2).
+    useEffect(() => {
+        if (errorCount > 0) {
+            summaryRef.current?.focus();
+        }
+    }, [errors, errorCount]);
+
+    // Tautan ringkasan: pindah ke langkah field-nya dulu bila perlu, baru fokus.
+    const followError = (target: ErrorTarget) => {
+        if (target.step !== undefined && target.step !== step) {
+            flushSync(() => setStep(target.step as number));
+        }
+
+        focusField(target.id);
+    };
     const labelOf = (options: Option[], id: string) =>
         options.find((option) => option.id === id)?.label ?? '—';
 
@@ -389,20 +489,15 @@ export default function AssetCreate({
                     ))}
                 </ol>
 
-                {errorList.length > 0 && (
-                    <div
-                        role="alert"
-                        className="border-destructive text-destructive border-y-2 px-3 py-2.5 text-[13px]"
-                    >
-                        <p className="font-extrabold">
-                            {t('asset_create.error_summary')}
-                        </p>
-                        <ul className="list-disc pl-5">
-                            {errorList.map((message) => (
-                                <li key={message}>{message}</li>
-                            ))}
-                        </ul>
-                    </div>
+                {errorLinks.length > 0 && (
+                    <AssetErrorSummary
+                        ref={summaryRef}
+                        title={t('asset_create.error_summary', {
+                            count: errorLinks.length,
+                        })}
+                        links={errorLinks}
+                        onFollow={followError}
+                    />
                 )}
 
                 <div className="flex max-w-2xl flex-col gap-4">
@@ -574,6 +669,7 @@ export default function AssetCreate({
                             )}
 
                             <AcquisitionDateFields
+                                id="asset-acquired"
                                 day={data.acquired_day}
                                 month={data.acquired_month}
                                 year={data.acquired_year}
@@ -724,6 +820,7 @@ export default function AssetCreate({
                                                                     </td>
                                                                     <td className="py-1 pr-2">
                                                                         <Input
+                                                                            id={`asset-unit-${index}-serial`}
                                                                             aria-label={`${t('asset_create.fields.serial_number')} ${index + 1}`}
                                                                             maxLength={
                                                                                 100
@@ -748,6 +845,7 @@ export default function AssetCreate({
                                                                     </td>
                                                                     <td className="py-1">
                                                                         <select
+                                                                            id={`asset-unit-${index}-room`}
                                                                             aria-label={`${t('asset_create.fields.room')} ${index + 1}`}
                                                                             className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
                                                                             value={
@@ -806,6 +904,7 @@ export default function AssetCreate({
                                                                                 className="py-1 pl-2"
                                                                             >
                                                                                 <UnitCustomFieldInput
+                                                                                    id={`asset-unit-${index}-cf-${field.id}`}
                                                                                     field={
                                                                                         field
                                                                                     }
@@ -1144,7 +1243,11 @@ export default function AssetCreate({
                     )}
 
                     {step === 2 && (
-                        <>
+                        <div
+                            id="asset-photos-area"
+                            tabIndex={-1}
+                            className="flex flex-col gap-4"
+                        >
                             <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
                                 {subcategory?.requires_photo
                                     ? t('asset_create.fields.photos_required')
@@ -1209,7 +1312,7 @@ export default function AssetCreate({
                                 </div>
                             )}
                             <InputError message={errors.photos} />
-                        </>
+                        </div>
                     )}
 
                     {step === 3 && (

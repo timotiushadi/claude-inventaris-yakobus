@@ -11,6 +11,7 @@ use App\Support\Assets\AssetDraftRules;
 use App\Support\Assets\AssetEditOptions;
 use App\Support\Assets\AssetEditor;
 use App\Support\Assets\AssetEditRules;
+use App\Support\Assets\StatusBadgePayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -82,6 +83,8 @@ class AssetEditController extends Controller
                 'room' => "{$asset->location->room_number} · {$asset->location->name}",
                 'status' => $asset->status->name,
             ],
+            // Badge Kanal 1 dihitung klien dari tiga penanda, bukan dari nama (BR-165).
+            'status_badge' => StatusBadgePayload::for($asset->status),
             'readonly' => [
                 'purchase_price' => $asset->purchase_price,
                 'other_costs' => $asset->other_costs,
