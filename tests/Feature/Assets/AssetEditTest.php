@@ -263,6 +263,7 @@ class AssetEditTest extends TestCase
             ->component('assets/edit')
             ->where('asset.master_item_id', $inactiveItem->id)
             ->where('locked.asset_number', $asset->asset_number)
+            ->has('status_badge', fn (Assert $badge) => $badge->hasAll(['name', 'dihitung_aset_aktif', 'wajib_diaudit', 'mengunci_transaksi']))
             ->where('readonly.purchase_price', '1000000.00')
             ->where('restricted', false)
             ->where('restricted_reason', null)
@@ -278,6 +279,25 @@ class AssetEditTest extends TestCase
             ->where('restricted_fields', fn ($fields): bool => in_array('division_id', $fields->toArray(), true) && ! in_array('brand', $fields->toArray(), true))
             ->where('restricted_reason', fn ($reason): bool => str_contains($reason, 'Dihapus'))
         );
+    }
+
+    public function test_the_status_badge_carries_the_behaviour_flags_of_the_status_like_the_detail_page(): void
+    {
+        $expected = [
+            'BAIK' => ['name' => 'Baik', 'dihitung_aset_aktif' => true, 'wajib_diaudit' => true, 'mengunci_transaksi' => false],
+            'HILANG' => ['name' => 'Hilang', 'dihitung_aset_aktif' => true, 'wajib_diaudit' => true, 'mengunci_transaksi' => true],
+            'DIHAPUS' => ['name' => 'Dihapus', 'dihitung_aset_aktif' => false, 'wajib_diaudit' => false, 'mengunci_transaksi' => true],
+        ];
+
+        foreach ($expected as $code => $badge) {
+            $asset = $this->makeAsset([], $code);
+
+            $this->actingAsRole('admin')->get(route('assets.edit', $asset->id))
+                ->assertInertia(fn (Assert $page) => $page->where('status_badge', $badge));
+            // Detail Aset memakai bentuk yang sama, jadi satu badge di kedua layar.
+            $this->actingAsRole('admin')->get(route('assets.show', $asset->id))
+                ->assertInertia(fn (Assert $page) => $page->where('asset.status', $badge));
+        }
     }
 
     // -- Bagian terkunci dan baca saja -----------------------------------------
