@@ -69,6 +69,22 @@ class AssetPolicyTest extends TestCase
         $this->assertSame($allowed, $user->can('changeStatus', $this->assetWithStatus('BAIK')));
     }
 
+    #[DataProvider('roles')]
+    public function test_update_follows_the_manage_capability_of_each_role(string $roleCode, bool $allowed): void
+    {
+        $user = $this->userWithRole($this->tenant, Role::query()->where('code', $roleCode)->firstOrFail());
+
+        $this->assertSame($allowed, $user->can('update', $this->assetWithStatus('BAIK')));
+    }
+
+    public function test_update_ignores_the_asset_status(): void
+    {
+        $user = $this->userWithRole($this->tenant, Role::query()->where('code', 'admin')->firstOrFail());
+
+        // Pembatasan status milik proses ditegakkan AssetEditor (422), bukan Policy (403).
+        $this->assertTrue($user->can('update', $this->assetWithStatus('DIHAPUS')));
+    }
+
     public function test_the_policy_decides_authority_only_and_ignores_the_asset_status(): void
     {
         $user = $this->userWithRole($this->tenant, Role::query()->where('code', 'admin')->firstOrFail());

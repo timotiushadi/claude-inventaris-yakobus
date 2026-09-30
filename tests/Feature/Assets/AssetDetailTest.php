@@ -397,9 +397,10 @@ class AssetDetailTest extends TestCase
         $asset = $this->asset();
 
         $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
-            ->has('can', 2)
+            ->has('can', 3)
             ->has('can.change_status')
             ->has('can.print_sticker')
+            ->has('can.edit')
         );
     }
 }
