@@ -1275,6 +1275,12 @@ return [
         ],
     ],
 
+    // Teks komponen dasar bersama (dialog, sheet) yang bukan milik satu layar.
+    // Dibacakan pembaca layar, jadi tetap wajib bahasa Indonesia (ADR-0010).
+    'component' => [
+        'close' => 'Tutup',
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',
