@@ -1505,8 +1505,14 @@ export default function AssetCreate({
 
 AssetCreate.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Catat Aset Baru', href: AssetDraftController.create() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.create',
+            href: AssetDraftController.create(),
+        },
     ],
 };
 

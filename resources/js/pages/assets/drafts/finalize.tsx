@@ -267,8 +267,17 @@ export default function AssetFinalize({ draft, problems }: Props) {
 
 AssetFinalize.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Draft Aset', href: AssetDraftController.index() },
-        { title: 'Konfirmasi Finalisasi', href: AssetDraftController.index() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.drafts',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.finalize',
+            href: AssetDraftController.index(),
+        },
     ],
 };

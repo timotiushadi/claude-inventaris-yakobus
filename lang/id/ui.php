@@ -1281,6 +1281,21 @@ return [
         'close' => 'Tutup',
     ],
 
+    // Remah roti halaman Aset (checkpoint 4.4b, utang dilunasi #127). Diberikan
+    // sebagai kunci teks lewat `titleKey`; komponen Breadcrumbs yang menerjemahkan.
+    'asset_breadcrumb' => [
+        'asset' => 'Aset',
+        'list' => 'Daftar Aset',
+        'detail' => 'Detail Aset',
+        'edit' => 'Edit Aset',
+        'create' => 'Catat Aset Baru',
+        'finalized' => 'Aset Terbit',
+        'invoice' => 'Dari Invoice',
+        'stickers' => 'Cetak Stiker QR',
+        'drafts' => 'Draft Aset',
+        'finalize' => 'Konfirmasi Finalisasi',
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',

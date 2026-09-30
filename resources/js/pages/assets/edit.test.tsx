@@ -242,12 +242,12 @@ describe('AssetEdit', () => {
         const layout = (
             AssetEdit as unknown as {
                 layout: (props: { asset: { id: string } }) => {
-                    breadcrumbs: { title: string; href: { url: string } }[];
+                    breadcrumbs: { titleKey: string; href: { url: string } }[];
                 };
             }
         ).layout({ asset: { id: 'a1' } });
 
-        expect(layout.breadcrumbs[1].title).toBe('Edit Aset');
+        expect(layout.breadcrumbs[1].titleKey).toBe('asset_breadcrumb.edit');
         expect(layout.breadcrumbs[1].href.url).toMatch(/\/assets\/a1$/);
     });
 

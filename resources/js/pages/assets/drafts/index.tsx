@@ -233,7 +233,13 @@ export default function AssetDraftsIndex({ drafts }: Props) {
 
 AssetDraftsIndex.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Draft Aset', href: AssetDraftController.index() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.drafts',
+            href: AssetDraftController.index(),
+        },
     ],
 };

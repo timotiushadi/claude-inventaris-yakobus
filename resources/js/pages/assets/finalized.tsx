@@ -126,7 +126,13 @@ export default function AssetFinalized({ asset }: Props) {
 
 AssetFinalized.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Aset Terbit', href: AssetDraftController.index() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.finalized',
+            href: AssetDraftController.index(),
+        },
     ],
 };

@@ -485,7 +485,7 @@ export default function AssetsShow({
 
 AssetsShow.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetController.index() },
-        { title: 'Detail Aset', href: AssetController.index() },
+        { titleKey: 'asset_breadcrumb.asset', href: AssetController.index() },
+        { titleKey: 'asset_breadcrumb.detail', href: AssetController.index() },
     ],
 };

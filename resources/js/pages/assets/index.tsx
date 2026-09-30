@@ -482,7 +482,7 @@ export default function AssetsIndex({
 
 AssetsIndex.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetController.index() },
-        { title: 'Daftar Aset', href: AssetController.index() },
+        { titleKey: 'asset_breadcrumb.asset', href: AssetController.index() },
+        { titleKey: 'asset_breadcrumb.list', href: AssetController.index() },
     ],
 };

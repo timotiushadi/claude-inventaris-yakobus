@@ -1065,7 +1065,10 @@ function explicitPhotoIsValid(
 // yang sedang diedit; Inertia memanggilnya dengan props halaman.
 AssetEdit.layout = (props: { asset: { id: string } }) => ({
     breadcrumbs: [
-        { title: 'Aset', href: AssetController.index() },
-        { title: 'Edit Aset', href: AssetController.show(props.asset.id) },
+        { titleKey: 'asset_breadcrumb.asset', href: AssetController.index() },
+        {
+            titleKey: 'asset_breadcrumb.edit',
+            href: AssetController.show(props.asset.id),
+        },
     ],
 });
