@@ -1196,6 +1196,13 @@ return [
         ],
     ],
 
+    // SCR-C11 Edit Aset (checkpoint 4.4b). Teks layar menyusul di tahap halaman.
+    'asset_edit' => [
+        'flash' => [
+            'saved' => 'Perubahan aset disimpan.',
+        ],
+    ],
+
     // SCR-A06 Tanpa Wewenang (403)
     'forbidden' => [
         'title' => 'Tanpa Wewenang',

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Assets\AssetDraftController;
+use App\Http\Controllers\Assets\AssetEditController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
@@ -243,6 +244,18 @@ Route::middleware(['auth'])->group(function () {
             ->name('status.store')
             ->whereUuid('asset')
             ->middleware('can:changeStatus,asset');
+
+        // SCR-C11 Edit Aset (checkpoint 4.4b): AssetPolicy::update memeriksa
+        // `asset.manage` sendiri. POST, bukan PUT: form berisi unggahan foto
+        // (multipart), sama dengan draft. Tidak ada rute hapus aset.
+        Route::get('{asset}/edit', [AssetEditController::class, 'edit'])
+            ->name('edit')
+            ->whereUuid('asset')
+            ->middleware('can:update,asset');
+        Route::post('{asset}', [AssetEditController::class, 'update'])
+            ->name('update')
+            ->whereUuid('asset')
+            ->middleware('can:update,asset');
     });
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
