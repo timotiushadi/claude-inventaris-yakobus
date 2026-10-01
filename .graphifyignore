@@ -1,0 +1,31 @@
+# Pengecualian pemindaian graphify (issue #129). Sintaks sama dengan .gitignore.
+# Cakupan yang disetujui pemilik proyek 1 Oktober 2026: app, config, database,
+# lang, resources/js, routes, tests, docs, .claude, dan CLAUDE.md.
+
+# Konfigurasi alat lain (salinan, bukan sumber proyek)
+/.cursor/
+/.kiro/
+/.windsurf/
+/.opencode/
+/.clinerules/
+/.github/
+
+# Milik pemilik proyek, belum dilacak git
+/Claude outputs/
+/.tmp-transfer/
+
+# Dokumen sumber biner dan hasil ekspor (PRD turunannya sudah ada di docs/prd/)
+/docs/requirement/
+/docs/export/
+/docs/design/_source/
+
+# Aset publik (ikon, robots.txt) dan register audit desain 66 ribu kata (rujukan
+# berurutan U-xx; ringkasannya ada di UI_BLUEPRINT.md dan ROADMAP.md)
+/public/
+/docs/design/AUDIT_UIB.md
+
+# Data dan berkas kunci yang tidak membawa makna arsitektur
+/database/database.sqlite
+/composer.lock
+/package-lock.json
+/.npmrc

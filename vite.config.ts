@@ -58,6 +58,10 @@ export default defineConfig({
             // tidak untuk kita rapikan.
             'docs/**',
 
+            // Hasil pemetaan graphify dan vault Obsidian (issue #129): dibangkitkan,
+            // di-gitignore, dan tidak untuk dirapikan.
+            'graphify-out/**',
+
             'vendor/**',
             'node_modules/**',
             'public/**',
@@ -88,6 +92,12 @@ export default defineConfig({
             'resources/js/actions/**',
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
+
+            // Hasil pemetaan graphify dan vault Obsidian (issue #129): ±480 berkas
+            // JSON dan HTML bangkitan yang di-gitignore. Formatter tidak membaca
+            // .gitignore, jadi tanpa ini `npm run check` gagal setiap kali
+            // `/graphify` dijalankan.
+            'graphify-out/**',
 
             // Dokumen dan berkas panduan agent dirawat tangan. Formatter pernah
             // merusak notasi wildcard `BR-*` menjadi `BR-_` di DESIGN_HISTORY.md.
