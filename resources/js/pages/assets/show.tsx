@@ -3,6 +3,7 @@ import { ImageOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
+import AssetEditController from '@/actions/App/Http/Controllers/Assets/AssetEditController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
 import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
@@ -55,7 +56,7 @@ type Props = {
     tabs: string[];
     changeable_statuses: ChangeableStatus[];
     change_status_blocked_reason: string | null;
-    can: { change_status: boolean; print_sticker: boolean };
+    can: { change_status: boolean; print_sticker: boolean; edit: boolean };
 };
 
 const PLACEHOLDER_TABS = [
@@ -94,7 +95,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  *
  * Tab yang dikirim server mengikuti kapabilitas lihat modulnya; tab fitur
  * fase lain tampil kosong berketerangan. Tombol yang belum punya fiturnya
- * (Edit, Pindahkan, Pinjamkan, Ganti, Hapus) tidak dirender. Tombol Ubah
+ * (Pindahkan, Pinjamkan, Ganti, Hapus) tidak dirender; Edit (SCR-C11, 4.4b) hanya dirender bila `can.edit`. Tombol Ubah
  * Status (SCR-C16, issue #125) membuka `AssetStatusChangeDialog`: tidak ada
  * tanpa `can.change_status`, nonaktif beralasan bila aset dipegang proses.
  */
@@ -198,6 +199,14 @@ export default function AssetsShow({
                         asset={asset}
                         statuses={changeableStatuses}
                     />
+
+                    {can.edit && (
+                        <Button variant="outline" asChild>
+                            <Link href={AssetEditController.edit(asset.id)}>
+                                {t('asset_detail.edit')}
+                            </Link>
+                        </Button>
+                    )}
 
                     {can.print_sticker && (
                         <Button variant="outline" asChild>
@@ -476,7 +485,7 @@ export default function AssetsShow({
 
 AssetsShow.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetController.index() },
-        { title: 'Detail Aset', href: AssetController.index() },
+        { titleKey: 'asset_breadcrumb.asset', href: AssetController.index() },
+        { titleKey: 'asset_breadcrumb.detail', href: AssetController.index() },
     ],
 };

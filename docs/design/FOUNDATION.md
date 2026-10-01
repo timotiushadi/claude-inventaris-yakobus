@@ -131,7 +131,7 @@ Judul: line-height 1.12, letter-spacing −0.015em.
 | `--space-8`         | 32px                                                       | jarak antar seksi |
 | `--radius-sm/md/lg` | **0px**                                                    | seluruh tingkat   |
 | `--shadow-sm`       | `0 1px 2px color-mix(in srgb, #2d2b2b 14%, transparent)`   | kartu             |
-| `--shadow-md`       | `0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent)`  | popover           |
+| `--shadow-md`       | `0 3px 10px color-mix(in srgb, #2d2b2b 16%, transparent)`  | tidak dipakai popover: popover tanpa bayangan, cukup garis tepi 2px (keputusan pemilik proyek 30 September 2026, review #127) |
 | `--shadow-lg`       | `0 12px 32px color-mix(in srgb, #2d2b2b 22%, transparent)` | dialog            |
 
 Radius **0px di seluruh tingkat**. Pembatas antar seksi selalu **2px**; pembatas antar baris **1px**.
@@ -249,7 +249,7 @@ theme: {
 | Indikator Tenant       | `DropdownMenu` + `Button`      | Tidak dapat diklik bila pengguna hanya punya satu tenant. Pindah tenant selalu lewat `AlertDialog` (N-02)                                  |
 | Tabel daftar           | `Table` + TanStack Table       | Pilih-banyak, urutan kolom, filter tersimpan. **Tanpa ubah nilai langsung di sel** — perubahan hanya lewat transaksi resmi (BR-19)         |
 | Skeleton daftar        | `Skeleton`                     | Sejumlah baris terakhir yang diketahui, bukan jumlah tetap                                                                                 |
-| Filter                 | `Popover` + `Command`          | Kategori tiga level memakai `Command` bertingkat; ruangan memakai pencarian karena jumlahnya besar                                         |
+| Filter                 | `Popover` + `SearchableSelect` | Filter Ruangan: `Popover` + pencarian buatan sendiri `SearchableSelect` (`ui/searchable-select.tsx`), tanpa `Command`/`cmdk`, karena jumlahnya besar. Kategori tiga level dan filter lain: masih `<select>` bawaan sampai dikerjakan (keadaan 30 September 2026) |
 | Form & validasi        | `Form` (react-hook-form + zod) | Skema zod adalah tempat BR-14 (rentang 1950–hari ini) ditegakkan di sisi klien; server tetap menegakkan ulang                              |
 
 ---

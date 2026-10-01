@@ -8,6 +8,7 @@ use App\Models\AssetDraft;
 use App\Models\AssetStatusHistory;
 use App\Models\MasterStatus;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +29,8 @@ use Inertia\Response;
  * `movement.view`, Pemeliharaan dan Jadwal `maintenance.view`, Penyusutan
  * `depreciation.view`. Server mengirim penanda `can.*` dan daftar tab yang
  * boleh dilihat; tombol tindakan fase lain (Pindahkan, Pinjamkan, Ganti,
- * Hapus, Ekspor) belum dikirim sama sekali. Tombol Edit menyusul di 4.4b.
+ * Hapus, Ekspor) belum dikirim sama sekali. Tombol Edit (`can.edit`, 4.4b)
+ * dikirim bila `AssetPolicy::update` mengizinkan dan rute `assets.edit` ada.
  * Ini layar baca: nilai buku tidak pernah dapat diubah dari sini (BR-19).
  */
 class AssetController extends Controller
@@ -112,6 +114,8 @@ class AssetController extends Controller
             'can' => [
                 'change_status' => $canChangeStatus,
                 'print_sticker' => $this->abilities->has($user, 'asset.manage'),
+                // Tombol Edit (SCR-C11, 4.4b): cukup wewenang Policy; rutenya sudah ada.
+                'edit' => $user->can('update', $asset),
             ],
         ]);
     }
@@ -213,12 +217,7 @@ class AssetController extends Controller
      */
     protected function statusPayload(MasterStatus $status): array
     {
-        return [
-            'name' => $status->name,
-            'dihitung_aset_aktif' => $status->dihitung_aset_aktif,
-            'wajib_diaudit' => $status->wajib_diaudit,
-            'mengunci_transaksi' => $status->mengunci_transaksi,
-        ];
+        return StatusBadgePayload::for($status);
     }
 
     protected function roomLabel(Asset $asset): string

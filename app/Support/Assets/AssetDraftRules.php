@@ -144,11 +144,7 @@ class AssetDraftRules
                     $fail('validation.custom.asset.room_unavailable')->translate();
                 }
             }],
-            'division_id' => ['required', function (string $attribute, mixed $value, Closure $fail): void {
-                if (! Division::query()->where('is_active', true)->whereKey($value)->exists()) {
-                    $fail('validation.custom.asset.division_unavailable')->translate();
-                }
-            }],
+            'division_id' => ['required', $this->divisionRule()],
             'unit_type' => ['required', Rule::in([Asset::UNIT_BENDA_SENDIRI, Asset::UNIT_WADAH_SET])],
             'purchase_price' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999', 'decimal:0,2'],
             'other_costs' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999', 'decimal:0,2'],
@@ -157,22 +153,8 @@ class AssetDraftRules
             'acquisition_source' => ['required', Rule::in([Asset::ACQUISITION_PEMBELIAN, Asset::ACQUISITION_DONASI])],
             'invoice_number' => [$isPurchase ? 'required' : 'nullable', 'string', 'max:100'],
             'purchase_date' => [$isPurchase ? 'required' : 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'mitra_id' => [$isPurchase ? 'required' : 'nullable', function (string $attribute, mixed $value, Closure $fail): void {
-                $exists = Partner::query()->active()
-                    ->whereIn('role', [Partner::ROLE_SUPPLIER, Partner::ROLE_BOTH])
-                    ->whereKey($value)->exists();
-
-                if (! $exists) {
-                    $fail('validation.custom.asset.supplier_unavailable')->translate();
-                }
-            }],
-            'donor_id' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
-                $donor = Donor::query()->active()->whereKey($value)->first();
-
-                if ($donor === null || ! $this->donorVisibility->isVisibleInActiveTenant($donor->name)) {
-                    $fail('validation.custom.asset.donor_unavailable')->translate();
-                }
-            }],
+            'mitra_id' => [$isPurchase ? 'required' : 'nullable', $this->supplierRule()],
+            'donor_id' => ['nullable', $this->donorRule()],
             'photos' => [$requiresPhoto ? 'required' : 'nullable', 'array', $requiresPhoto ? 'min:1' : 'min:0'],
         ];
 
@@ -285,15 +267,69 @@ class AssetDraftRules
             return false;
         }
 
-        $date = Carbon::create($year, $month, $day)->startOfDay();
+        // Tahun dalam rentang 1950..tahun ini sudah berarti tanggal tidak
+        // sebelum 1 Januari 1950; sisanya memastikan tanggal tidak di masa depan.
+        return $this->acquisitionYearIsValid($year)
+            && Carbon::create($year, $month, $day)->startOfDay()->lte(now()->startOfDay());
+    }
 
-        return $date->gte(Carbon::create(AssetNumberIssuer::EARLIEST_YEAR, 1, 1)) && $date->lte(now()->startOfDay());
+    /**
+     * Tahun perolehan masuk akal: 1950 sampai tahun berjalan (BR-14, BR-119).
+     * Dipakai bersama finalisasi, Impor Excel, dan Edit Aset supaya batas tahun
+     * hanya didefinisikan di satu tempat.
+     */
+    public function acquisitionYearIsValid(int $year): bool
+    {
+        return $year >= AssetNumberIssuer::EARLIEST_YEAR && $year <= (int) now()->format('Y');
+    }
+
+    /**
+     * Aturan Divisi Pengelola: aktif di tenant aktif (BR-08). Satu field satu
+     * method supaya Edit Aset dapat membungkusnya tanpa menyalin aturan.
+     */
+    public function divisionRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! Division::query()->where('is_active', true)->whereKey($value)->exists()) {
+                $fail('validation.custom.asset.division_unavailable')->translate();
+            }
+        };
+    }
+
+    /**
+     * Aturan Mitra: aktif dan berperan Supplier atau Keduanya (BR-152).
+     */
+    public function supplierRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $exists = Partner::query()->active()
+                ->whereIn('role', [Partner::ROLE_SUPPLIER, Partner::ROLE_BOTH])
+                ->whereKey($value)->exists();
+
+            if (! $exists) {
+                $fail('validation.custom.asset.supplier_unavailable')->translate();
+            }
+        };
+    }
+
+    /**
+     * Aturan Donatur: aktif dan terlihat di tenant aktif (BR-151).
+     */
+    public function donorRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $donor = Donor::query()->active()->whereKey($value)->first();
+
+            if ($donor === null || ! $this->donorVisibility->isVisibleInActiveTenant($donor->name)) {
+                $fail('validation.custom.asset.donor_unavailable')->translate();
+            }
+        };
     }
 
     /**
      * @return list<mixed>
      */
-    protected function customFieldRules(CategoryCustomField $field, bool $allowEmpty = false): array
+    public function customFieldRules(CategoryCustomField $field, bool $allowEmpty = false): array
     {
         $rules = [$field->is_required && ! $allowEmpty ? 'required' : 'nullable'];
 
@@ -312,7 +348,7 @@ class AssetDraftRules
      * @param  array<int, array{field: CategoryCustomField, source: string}>  $entries
      * @return array<string, string>
      */
-    protected function customFieldAttributes(array $entries): array
+    public function customFieldAttributes(array $entries): array
     {
         $attributes = [];
 

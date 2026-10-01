@@ -31,8 +31,10 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C15 | Minor    | **Closed — 24 September 2026** | Keputusan 3.2-A1, 3.2-B1, 3.2-C1 pemilik proyek (`docs/ROADMAP.md` §20A); skema diperbarui di `database-schema.md` §3 |
 | C16 | Minor    | **Closed — 24 September 2026** | Keputusan 3.3-A1 pemilik proyek: kode Kategori Induk wajib kelipatan 10; kalimat slot 011-019 di PRD-01 dicoret |
 | C17 | Minor    | **Closed — 29 September 2026** | Keputusan pemilik proyek (checkpoint 4.4a, G-20): badge status tetap tiga kelompok (aktif, terkunci, keluar); kelompok keempat "Aktif — perlu perhatian" di FOUNDATION §4 tidak dibangun. Jalur sah kelompok keempat: penanda perilaku baru + perubahan PRD-02 |
+| C18 | Major    | **Closed sementara — 30 September 2026** | Keputusan pemilik proyek (checkpoint 4.4b, G-23): nilai uang baca-saja di Edit Aset sampai Fase 8; Fase 8 wajib membuka kembali. Dua butir terbuka dicatat di entri C18 |
+| C19 | Major    | **OPEN** | BR-159 ("via edit manual") lawan BR-19 untuk pelengkapan lokasi "Tidak Diketahui"; Ruangan tetap terkunci di 4.4b; wajib diputuskan sebelum migrasi data |
 
-**Seluruh C1–C17 Closed.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -90,6 +92,8 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 | C15 | Minor        | Layar master Kata Kunci dan Referensi Kelompok Pajak tanpa tabel di skema; status tanpa kunci tetap padahal namanya boleh diubah | Tabel dan kolom harus diputuskan sebelum 3.2 |
 | C16 | Minor        | PRD-01: kode Kategori Induk "kelipatan 10" (BR-162) bertentangan dengan "slot 011-019 dicadangkan" | Validasi kode kategori harus memilih salah satu |
 | C17 | Minor        | FOUNDATION §4 menuntut kelompok badge keempat "Aktif — perlu perhatian" (Rusak Ringan/Berat), padahal kelompok wajib diturunkan dari tiga penanda perilaku dan Baik/Rusak Ringan/Rusak Berat berpenanda identik (PRD-02) | Jumlah kelompok `StatusBadge` |
+| C18 | Major        | SCR-C11 menuntut nilai uang dapat diubah dengan hitung ulang nilai buku seketika, padahal hitung ulang baru ada di Fase 8 dan BR-19/BR-171/BR-172 melarang nilai buku berubah di luar proses resmi | Nilai uang di Edit Aset 4.4b |
+| C19 | Major        | BR-159 MRD v9.5 (lokasi "Tidak Diketahui" dilengkapi via edit manual) lawan BR-19 (lokasi hanya lewat proses resmi; PRD-12 menulis ulang tanpa "via edit") | Siapa yang melengkapi lokasi sebelum migrasi data |
 
 ---
 
@@ -369,6 +373,45 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 Ketiga penanda tidak dapat membedakan Baik dari Rusak Ringan/Berat, jadi kelompok keempat tidak dapat diturunkan dari penanda. Menurut `docs/INDEX.md` §Source of Truth Priority, PRD (peringkat 2) berada di atas FOUNDATION (peringkat 6).
 
 **Keputusan (pemilik proyek, 29 September 2026):** tetap **tiga kelompok** (aktif, terkunci, keluar), seperti `StatusBadge` sekarang. Jalur sah untuk kelompok keempat hanya lewat penanda perilaku baru dan perubahan PRD-02. Rujukan: G-20 di `docs/ROADMAP.md`. Tabel di FOUNDATION §4 dan baris "Badge status — perhatian" di §5 tidak dipakai sampai ada perubahan itu.
+
+---
+
+## C18 — Nilai Baca-Saja di Edit Aset Lawan SCR-C11, ST-P2, NFR-14, dan ROADMAP
+
+**Tingkat:** Major · **Ditemukan:** 30 September 2026, perencanaan dan review checkpoint 4.4b · **Status:** Closed (sementara sampai Fase 8; Fase 8 wajib membuka kembali)
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/design/UI_BLUEPRINT.md` SCR-C11 (baris 438) | Form Edit dapat mengubah nilai perolehan / umur ekonomis / kelompok pajak; peringatan lalu nilai buku dihitung ulang seketika |
+| `docs/design/UI_BLUEPRINT.md` pola ST-P2, kaitan NFR-14 (baris 1367) | Layar form/wizard; SCR-C11 terkait NFR-01, NFR-02, NFR-13, NFR-14 |
+| `docs/ROADMAP.md` §20B baris 4.4b (teks lama) | "peringatan wajib saat nilai perolehan/umur ekonomis/kelompok pajak berubah" |
+| `docs/prd/04-traceability-siklus-hidup.md` BR-19 | Kolom lokasi, status, dan nilai buku hanya berubah lewat proses transaksi resmi |
+| BR-105, BR-171, BR-172 | Nilai buku tidak boleh keliru; perubahan atas aset lama hanya lewat penerapan ulang klasifikasi |
+
+Hitung ulang nilai buku baru ada di Fase 8 (penyusutan). Sebelum itu, mengubah nilai uang di Edit Aset berarti nilai buku tersimpan menjadi tidak sesuai.
+
+**Keputusan (pemilik proyek, 30 September 2026):** harga perolehan, biaya lain-lain, nilai perolehan, umur ekonomis, kelompok pajak, dan kedua nilai buku tampil **baca-saja** dengan keterangan sampai hitung ulang nilai buku ada. PRD tidak dilanggar (BR-19, BR-171/BR-172, BR-105/NFR-14 tetap terpenuhi karena nilai tidak dapat diubah). UI_BLUEPRINT tidak diubah. **Fase 8 wajib membuka kembali field ini.** Rujukan: G-23 di `docs/ROADMAP.md`. Dokumen yang perlu disinkronkan kelak: `docs/design/UI_BLUEPRINT.md` SCR-C11 (baris 438 dan kaitannya) dan bagian 4.4b di `docs/ROADMAP.md`.
+
+**Butir terbuka (dokumen diam, tidak dijawab di sini):**
+
+- (a) Koreksi nilai perolehan / umur ekonomis / kelompok pajak (mis. salah baca OCR, `docs/prd/08*.md` baris 72: "baris penyesuaian baru") nanti dilakukan di layar mana dan pada fase mana. SCR-C11 tidak lagi menampungnya.
+- (b) Apakah koreksi tanggal perolehan (menggeser awal penyusutan pro-rata) perlu baris penyesuaian. Diputuskan pada fase Penyusutan.
+
+---
+
+## C19 — BR-159 ("via edit manual") Lawan BR-19 untuk Pelengkapan Lokasi "Tidak Diketahui"
+
+**Tingkat:** Major · **Ditemukan:** 30 September 2026, perencanaan checkpoint 4.4b · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| MRD v9.5 BR-159 | Aset berlokasi "Tidak Diketahui" dilengkapi "via edit manual" |
+| `docs/prd/12-migrasi-data-lama.md` BR-159 (baris 27) | Ditulis ulang tanpa "via edit": penanda khusus untuk pelengkapan lokasi belakangan |
+| `docs/prd/04-traceability-siklus-hidup.md` BR-19 | Lokasi hanya berubah lewat proses transaksi resmi, tanpa edit manual |
+
+**Keadaan sementara:** Ruangan tetap **terkunci** di Edit Aset 4.4b (G-25). Jawaban belum dipilih.
+
+**Harus diputuskan sebelum migrasi data (Fase 11):** siapa yang melengkapi lokasi aset "Tidak Diketahui", lewat jalur apa, dan siapa yang melepas penanda `location_needs_verification`.
 
 ---
 

@@ -6,6 +6,7 @@ use App\Enums\TaxGroup;
 use App\Exceptions\AssetNumberException;
 use App\Exceptions\AssetStatusException;
 use App\Models\Concerns\BelongsToTenant;
+use App\Support\Assets\AssetImportProcessor;
 use App\Support\Assets\AssetStatusChanger;
 use Closure;
 use Database\Factories\AssetFactory;
@@ -164,6 +165,18 @@ class Asset extends Model
         } finally {
             self::$unlockedColumns = $previous;
         }
+    }
+
+    /**
+     * Melepas penanda "impor tanpa foto" (PRD-03, G-16) karena aset sudah
+     * mendapat foto. Penanda ini lahir di Impor Excel
+     * ({@see AssetImportProcessor::confirm()}); pelepasannya dipegang model
+     * yang membawanya, jadi pemanggil (Edit Aset) tidak menulis aturan lepas
+     * sendiri. Tidak menyimpan; pemanggil yang menyimpan baris asetnya.
+     */
+    public function releaseImportedWithoutPhotoMark(): void
+    {
+        $this->imported_without_photo = false;
     }
 
     /**

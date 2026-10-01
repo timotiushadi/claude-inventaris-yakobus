@@ -808,7 +808,7 @@ return [
             'save_draft' => 'Simpan sebagai Draft',
             'finalize' => 'Finalkan',
         ],
-        'error_summary' => 'Ada isian yang perlu diperbaiki:',
+        'error_summary' => ':count isian perlu diperbaiki.',
     ],
 
     // SCR-C07 Unggah Invoice & Hasil Baca dan SCR-C08 Pemilahan Item Invoice
@@ -1035,6 +1035,13 @@ return [
             'subcategory' => 'Sub-kategori',
             'item' => 'Jenis Barang',
             'room' => 'Ruangan',
+            'room_search' => 'Cari ruangan...',
+            'room_all' => 'Semua ruangan',
+            'room_empty' => 'Ruangan tidak ditemukan.',
+            'room_empty_detail' => '0 ruangan',
+            'room_hint' => 'Gulir untuk ruangan lainnya (:count ruangan)',
+            'room_results' => ':count hasil',
+            'room_selected' => 'Ruangan: :room',
             'division' => 'Divisi',
             'status' => 'Status',
             'source' => 'Sumber perolehan',
@@ -1087,6 +1094,7 @@ return [
         'title' => 'Detail Aset',
         'back' => 'Kembali ke Daftar Aset',
         'print_sticker' => 'Cetak Stiker',
+        'edit' => 'Edit',
         'no_photo' => 'Foto belum ada',
         // Belum dipakai; dipakai dialog Ubah Status (SCR-C16) yang menunggu rancangan Figma.
         'no_photo_note' => 'Aset ini belum punya foto.',
@@ -1145,7 +1153,7 @@ return [
         'no_custom_fields' => 'Kategori aset ini tidak punya Custom Field yang terisi.',
         'files' => [
             'photos' => 'Foto',
-            'no_photos' => 'Belum ada foto. Foto dapat ditambahkan lewat Edit Aset setelah fitur itu tersedia.',
+            'no_photos' => 'Belum ada foto. Foto dapat ditambahkan lewat Edit Aset.',
             'invoice' => 'Invoice',
             'invoice_saved' => 'Berkas invoice tersimpan.',
             'invoice_none' => 'Tidak ada berkas invoice.',
@@ -1194,6 +1202,105 @@ return [
         'flash' => [
             'saved' => 'Status aset diperbarui dan tercatat di Riwayat Status.',
         ],
+    ],
+
+    // SCR-C11 Edit Aset (checkpoint 4.4b). Teks mengikuti rancangan Figma
+    // (Default, Dibatasi, Galat Validasi, Data Diubah Orang Lain) yang disetujui pemilik proyek.
+    'asset_edit' => [
+        // Nomor aset dirender terpisah (font mono) di halaman, jadi judul tanpa :number.
+        'title' => 'Edit Aset',
+        'head_title' => 'Edit Aset',
+        'subtitle' => 'Nomor aset, kategori, ruangan, dan status tidak dapat diubah dari layar ini.',
+        'sections' => [
+            'identity' => 'Identitas Aset',
+            'identity_note' => 'Tidak dapat diubah dari layar ini',
+            'item' => 'Data Barang',
+            'acquisition' => 'Perolehan',
+            'values' => 'Nilai',
+            'values_note' => 'Baca-saja',
+            'custom_fields' => 'Isian Kategori',
+            'photos' => 'Foto',
+            'source' => 'Sumber Perolehan',
+        ],
+        'fields' => [
+            'asset_number' => 'Nomor Aset',
+            'room' => 'Ruangan',
+            'room_note' => 'Dipindahkan lewat Pemindahan.',
+            'category' => 'Kategori Induk',
+            'category_note' => 'Kode kategori tercantum di nomor aset.',
+            'subcategory' => 'Sub-kategori',
+            'item' => 'Jenis Barang',
+            'name_note' => 'Catatan Nama',
+            'serial_number' => 'Nomor Seri',
+            'division' => 'Divisi',
+            'unit_type' => 'Bentuk Barang',
+            'unit_types' => [
+                'benda_sendiri' => 'Benda Sendiri',
+                'wadah_set' => 'Wadah / Set',
+            ],
+            'acquired_date' => 'Tanggal Perolehan',
+            'acquired_date_hint' => 'Aset hasil impor boleh hanya berisi tahun.',
+            'supplier' => 'Mitra Supplier',
+            'invoice_number' => 'Nomor Nota',
+            'purchase_date' => 'Tanggal Beli',
+            'donor' => 'Donatur',
+            'inactive_suffix' => '(nonaktif)',
+        ],
+        'add_item_type' => '+ Tambah Jenis Barang',
+        'add_partner' => '+ Tambah Mitra',
+        'locked_field' => 'Terkunci',
+        'restricted' => [
+            'title' => 'Aset berstatus :status: hanya data keterangan yang dapat diubah.',
+            'detail' => 'Jenis Barang, tanggal perolehan, Divisi, Benda Sendiri/Wadah-Set, dan data pembelian dikunci.',
+            'field_note' => 'Dikunci selama aset berstatus :status.',
+        ],
+        'values' => [
+            'notice' => 'Nilai tidak dapat diubah dari layar Edit. Perubahan nilai dan hitung ulang nilai buku tersedia setelah modul Penyusutan ada.',
+            // Label ketujuh baris mengambil kunci `asset_detail.fields.*` dan
+            // `asset_detail.years` supaya sama persis dengan Detail Aset.
+            'empty' => '—',
+        ],
+        'photos' => [
+            'hint' => 'Paling banyak :max foto. Foto dikecilkan otomatis sebelum diunggah.',
+            'required' => 'Kategori ini wajib foto; foto terakhir tidak dapat dihapus.',
+            'last_locked' => 'Foto terakhir tidak dapat dihapus karena kategori ini wajib foto. Tambahkan foto pengganti lebih dulu.',
+            'add' => '+ Tambah Foto',
+        ],
+        'errors' => [
+            'summary' => ':count isian perlu diperbaiki.',
+            'stale_title' => 'Data aset sudah diubah orang lain.',
+            'stale_detail' => 'Isian Anda belum tersimpan. Muat ulang untuk melihat perubahan terbaru, lalu ulangi perubahan Anda.',
+        ],
+        'actions' => [
+            'back' => 'Kembali',
+            'save' => 'Simpan',
+            'saving' => 'Menyimpan…',
+            'reload' => 'Muat Ulang',
+        ],
+        'flash' => [
+            'saved' => 'Perubahan aset disimpan.',
+        ],
+    ],
+
+    // Teks komponen dasar bersama (dialog, sheet) yang bukan milik satu layar.
+    // Dibacakan pembaca layar, jadi tetap wajib bahasa Indonesia (ADR-0010).
+    'component' => [
+        'close' => 'Tutup',
+    ],
+
+    // Remah roti halaman Aset (checkpoint 4.4b, utang dilunasi #127). Diberikan
+    // sebagai kunci teks lewat `titleKey`; komponen Breadcrumbs yang menerjemahkan.
+    'asset_breadcrumb' => [
+        'asset' => 'Aset',
+        'list' => 'Daftar Aset',
+        'detail' => 'Detail Aset',
+        'edit' => 'Edit Aset',
+        'create' => 'Catat Aset Baru',
+        'finalized' => 'Aset Terbit',
+        'invoice' => 'Dari Invoice',
+        'stickers' => 'Cetak Stiker QR',
+        'drafts' => 'Draft Aset',
+        'finalize' => 'Konfirmasi Finalisasi',
     ],
 
     // SCR-A06 Tanpa Wewenang (403)

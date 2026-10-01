@@ -865,8 +865,14 @@ export default function AssetInvoice({
 
 AssetInvoice.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Dari Invoice', href: AssetInvoiceController.create() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.invoice',
+            href: AssetInvoiceController.create(),
+        },
     ],
 };
 

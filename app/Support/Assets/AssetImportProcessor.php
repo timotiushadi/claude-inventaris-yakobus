@@ -605,7 +605,7 @@ class AssetImportProcessor
             return [null, null, null, $reasons];
         }
 
-        if ($year < AssetNumberIssuer::EARLIEST_YEAR || $year > (int) now()->format('Y')) {
+        if (! app(AssetDraftRules::class)->acquisitionYearIsValid($year)) {
             $reasons[] = 'Tahun Perolehan tidak masuk akal (antara 1950 dan tahun ini).';
 
             return [null, null, null, $reasons];

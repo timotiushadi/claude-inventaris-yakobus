@@ -4,13 +4,14 @@ namespace App\Policies;
 
 use App\Models\Asset;
 use App\Models\User;
+use App\Support\Assets\AssetEditor;
 use App\Support\Assets\AssetStatusChanger;
 use App\Support\Authorization\AbilityResolver;
 
 /**
- * Wewenang atas satu aset. Sementara hanya `changeStatus` (SCR-C16,
- * checkpoint 4.4a); lihat/edit aset memakai kapabilitas langsung lewat
- * middleware `can:asset.view` / `can:asset.manage`.
+ * Wewenang atas satu aset: `changeStatus` (SCR-C16, checkpoint 4.4a) dan
+ * `update` (SCR-C11, checkpoint 4.4b); melihat aset memakai kapabilitas
+ * langsung lewat middleware `can:asset.view`.
  *
  * Karena Gate disambungkan lewat `Gate::after` (ADR-0003), Policy
  * diputuskan lebih dulu daripada kepemilikan kapabilitas -- jadi method di
@@ -34,5 +35,17 @@ class AssetPolicy
     public function changeStatus(User $user, Asset $asset): bool
     {
         return $this->abilityResolver->has($user, 'asset.status.update-outside-audit');
+    }
+
+    /**
+     * Ubah data aset (SCR-C11, checkpoint 4.4b): cukup kapabilitas
+     * `asset.manage` (Admin, Inventaris, Sie Sarpras; PRD-10). Kapabilitasnya
+     * diperiksa di sini karena Policy diputuskan sebelum Gate::after
+     * (ADR-0003). Batasan bisnis -- status milik proses, data kedaluwarsa --
+     * ditegakkan {@see AssetEditor} (422), bukan di sini (403).
+     */
+    public function update(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'asset.manage');
     }
 }

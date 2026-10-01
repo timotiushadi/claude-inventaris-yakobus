@@ -586,7 +586,13 @@ function bracketStyle(position: string, thickness: number): CSSProperties {
 
 AssetStickers.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Cetak Stiker QR', href: AssetStickerController.index() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.stickers',
+            href: AssetStickerController.index(),
+        },
     ],
 };

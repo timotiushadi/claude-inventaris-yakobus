@@ -1,57 +1,33 @@
-import type { Page } from '@inertiajs/core';
-import { Form, Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetInvoiceController from '@/actions/App/Http/Controllers/Assets/AssetInvoiceController';
-import ItemController from '@/actions/App/Http/Controllers/MasterData/ItemController';
-import PartnerController from '@/actions/App/Http/Controllers/MasterData/PartnerController';
+import { AcquisitionDateFields } from '@/components/assets/acquisition-date-fields';
+import { AddItemTypeDialog } from '@/components/assets/add-item-type-dialog';
+import { AddPartnerDialog } from '@/components/assets/add-partner-dialog';
+import {
+    AssetErrorSummary,
+    buildErrorLinks,
+    focusField,
+} from '@/components/assets/asset-error-summary';
+import type { ErrorTarget } from '@/components/assets/asset-error-summary';
+import { SelectField, TextField } from '@/components/assets/asset-form-fields';
+import type { Option, Subcategory } from '@/components/assets/asset-form-types';
+import {
+    CustomFieldInput,
+    UnitCustomFieldInput,
+} from '@/components/assets/custom-field-input';
 import { DraftBanner } from '@/components/assets/draft-banner';
+import { PhotoTile } from '@/components/assets/photo-tile';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { MoneyInput } from '@/components/money-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { compressImage } from '@/lib/compress-image';
 import { formatRupiah } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
-
-type Option = { id: string; label: string };
-
-type CustomField = {
-    id: string;
-    name: string;
-    data_type: 'text' | 'number' | 'date' | 'boolean' | 'choice';
-    options: string[];
-    is_required: boolean;
-};
-
-type ItemOption = { id: string; name: string; consumable_keywords: string[] };
-
-type Subcategory = {
-    id: string;
-    name: string;
-    requires_photo: boolean;
-    default_useful_life_years: number | null;
-    default_tax_group: string | null;
-    custom_fields: CustomField[];
-    items: ItemOption[];
-};
 
 type Category = {
     id: string;
@@ -98,6 +74,77 @@ type NewPhoto = { file: File; preview: string };
 
 const STEPS = ['item', 'value', 'photo', 'review'] as const;
 
+/** Field yang dituju tautan ringkasan galat, beserta langkah wizard tempatnya. */
+const FIELD_TARGETS: Record<string, ErrorTarget> = {
+    master_item_id: { id: 'asset-item', step: 0 },
+    name_note: { id: 'asset-name-note', step: 0 },
+    brand: { id: 'asset-brand', step: 0 },
+    model_type: { id: 'asset-model-type', step: 0 },
+    serial_number: { id: 'asset-serial', step: 0 },
+    acquired_day: { id: 'asset-acquired-day', step: 0 },
+    acquired_month: { id: 'asset-acquired-month', step: 0 },
+    acquired_year: { id: 'asset-acquired-year', step: 0 },
+    location_id: { id: 'asset-room', step: 0 },
+    division_id: { id: 'asset-division', step: 0 },
+    unit_type: { id: 'asset-unit-type', step: 0 },
+    quantity: { id: 'asset-quantity', step: 0 },
+    bulk_units: { id: 'asset-quantity', step: 0 },
+    purchase_price: { id: 'asset-price', step: 1 },
+    other_costs: { id: 'asset-other-costs', step: 1 },
+    acquisition_source: { id: 'asset-source', step: 1 },
+    invoice_number: { id: 'asset-invoice-number', step: 1 },
+    purchase_date: { id: 'asset-purchase-date', step: 1 },
+    mitra_id: { id: 'asset-supplier', step: 1 },
+    donor_id: { id: 'asset-donor', step: 1 },
+    useful_life_years: { id: 'asset-useful-life', step: 1 },
+    tax_group: { id: 'asset-tax-group', step: 1 },
+};
+
+/** Kunci galat server -> field dan langkahnya; kunci tak dikenal tampil sebagai teks biasa. */
+function resolveTarget(key: string): ErrorTarget | null {
+    const unit = /^bulk_units\.(\d+)\.(.+)$/.exec(key);
+
+    if (unit) {
+        const [, index, rest] = unit;
+
+        if (rest === 'serial_number') {
+            return { id: `asset-unit-${index}-serial`, step: 0 };
+        }
+
+        if (rest === 'location_id') {
+            return { id: `asset-unit-${index}-room`, step: 0 };
+        }
+
+        if (rest.startsWith('custom_fields.')) {
+            return {
+                id: `asset-unit-${index}-cf-${rest.slice('custom_fields.'.length)}`,
+                step: 0,
+            };
+        }
+
+        return { id: 'asset-quantity', step: 0 };
+    }
+
+    if (key.startsWith('custom_fields.')) {
+        return {
+            id: `custom-field-${key.slice('custom_fields.'.length)}`,
+            step: 0,
+        };
+    }
+
+    if (
+        key === 'photos' ||
+        key.startsWith('photos.') ||
+        key === 'remove_photos' ||
+        key.startsWith('remove_photos.') ||
+        key === 'primary_photo'
+    ) {
+        return { id: 'asset-photos-area', step: 2 };
+    }
+
+    return FIELD_TARGETS[key] ?? null;
+}
+
 /** Nilai isian teks; kosong dikirim sebagai string kosong. */
 function text(value: string | number | null | undefined): string {
     return value === null || value === undefined ? '' : String(value);
@@ -141,6 +188,7 @@ export default function AssetCreate({
     maxPhotos,
 }: Props) {
     const t = useTranslation();
+    const summaryRef = useRef<HTMLDivElement>(null);
     const payload: Payload = draft?.payload ?? {};
 
     // Posisi awal pilihan kategori saat melanjutkan draft; pilihan berikutnya
@@ -365,7 +413,28 @@ export default function AssetCreate({
             Math.trunc(otherCents / units) +
             (index === 0 ? otherCents % units : 0),
     );
-    const errorList = Object.values(errors);
+    const errorLinks = buildErrorLinks(
+        errors as Record<string, string | undefined>,
+        resolveTarget,
+    );
+    const errorCount = Object.keys(errors).length;
+
+    // Galat baru muncul: fokus ke ringkasan supaya pembaca layar dan papan
+    // ketik langsung sampai pada apa yang perlu diperbaiki (ST-P2).
+    useEffect(() => {
+        if (errorCount > 0) {
+            summaryRef.current?.focus();
+        }
+    }, [errors, errorCount]);
+
+    // Tautan ringkasan: pindah ke langkah field-nya dulu bila perlu, baru fokus.
+    const followError = (target: ErrorTarget) => {
+        if (target.step !== undefined && target.step !== step) {
+            flushSync(() => setStep(target.step as number));
+        }
+
+        focusField(target.id);
+    };
     const labelOf = (options: Option[], id: string) =>
         options.find((option) => option.id === id)?.label ?? '—';
 
@@ -420,20 +489,15 @@ export default function AssetCreate({
                     ))}
                 </ol>
 
-                {errorList.length > 0 && (
-                    <div
-                        role="alert"
-                        className="border-destructive text-destructive border-y-2 px-3 py-2.5 text-[13px]"
-                    >
-                        <p className="font-extrabold">
-                            {t('asset_create.error_summary')}
-                        </p>
-                        <ul className="list-disc pl-5">
-                            {errorList.map((message) => (
-                                <li key={message}>{message}</li>
-                            ))}
-                        </ul>
-                    </div>
+                {errorLinks.length > 0 && (
+                    <AssetErrorSummary
+                        ref={summaryRef}
+                        title={t('asset_create.error_summary', {
+                            count: errorLinks.length,
+                        })}
+                        links={errorLinks}
+                        onFollow={followError}
+                    />
                 )}
 
                 <div className="flex max-w-2xl flex-col gap-4">
@@ -604,76 +668,26 @@ export default function AssetCreate({
                                 />
                             )}
 
-                            <fieldset className="grid gap-2">
-                                <legend className="text-sm font-medium">
-                                    {t('asset_create.fields.acquired_date')}
-                                </legend>
-                                <div className="flex gap-2">
-                                    <Input
-                                        aria-label={t(
-                                            'asset_create.placeholders.day',
-                                        )}
-                                        placeholder={t(
-                                            'asset_create.placeholders.day',
-                                        )}
-                                        inputMode="numeric"
-                                        className="w-20"
-                                        value={data.acquired_day}
-                                        onChange={(event) =>
-                                            setData(
-                                                'acquired_day',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <Input
-                                        aria-label={t(
-                                            'asset_create.placeholders.month',
-                                        )}
-                                        placeholder={t(
-                                            'asset_create.placeholders.month',
-                                        )}
-                                        inputMode="numeric"
-                                        className="w-20"
-                                        value={data.acquired_month}
-                                        onChange={(event) =>
-                                            setData(
-                                                'acquired_month',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                    <Input
-                                        aria-label={t(
-                                            'asset_create.placeholders.year',
-                                        )}
-                                        placeholder={t(
-                                            'asset_create.placeholders.year',
-                                        )}
-                                        inputMode="numeric"
-                                        className="w-28"
-                                        value={data.acquired_year}
-                                        onChange={(event) =>
-                                            setData(
-                                                'acquired_year',
-                                                event.target.value,
-                                            )
-                                        }
-                                    />
-                                </div>
-                                <p className="text-foreground/70 text-xs">
-                                    {t(
-                                        'asset_create.fields.acquired_date_hint',
-                                    )}
-                                </p>
-                                <InputError
-                                    message={
-                                        errors.acquired_day ??
-                                        errors.acquired_month ??
-                                        errors.acquired_year
-                                    }
-                                />
-                            </fieldset>
+                            <AcquisitionDateFields
+                                id="asset-acquired"
+                                day={data.acquired_day}
+                                month={data.acquired_month}
+                                year={data.acquired_year}
+                                onDayChange={(value) =>
+                                    setData('acquired_day', value)
+                                }
+                                onMonthChange={(value) =>
+                                    setData('acquired_month', value)
+                                }
+                                onYearChange={(value) =>
+                                    setData('acquired_year', value)
+                                }
+                                error={
+                                    errors.acquired_day ??
+                                    errors.acquired_month ??
+                                    errors.acquired_year
+                                }
+                            />
 
                             <SelectField
                                 id="asset-room"
@@ -806,6 +820,7 @@ export default function AssetCreate({
                                                                     </td>
                                                                     <td className="py-1 pr-2">
                                                                         <Input
+                                                                            id={`asset-unit-${index}-serial`}
                                                                             aria-label={`${t('asset_create.fields.serial_number')} ${index + 1}`}
                                                                             maxLength={
                                                                                 100
@@ -830,6 +845,7 @@ export default function AssetCreate({
                                                                     </td>
                                                                     <td className="py-1">
                                                                         <select
+                                                                            id={`asset-unit-${index}-room`}
                                                                             aria-label={`${t('asset_create.fields.room')} ${index + 1}`}
                                                                             className="border-input bg-background h-9 w-full rounded-md border px-2 text-sm"
                                                                             value={
@@ -888,6 +904,7 @@ export default function AssetCreate({
                                                                                 className="py-1 pl-2"
                                                                             >
                                                                                 <UnitCustomFieldInput
+                                                                                    id={`asset-unit-${index}-cf-${field.id}`}
                                                                                     field={
                                                                                         field
                                                                                     }
@@ -1226,7 +1243,11 @@ export default function AssetCreate({
                     )}
 
                     {step === 2 && (
-                        <>
+                        <div
+                            id="asset-photos-area"
+                            tabIndex={-1}
+                            className="flex flex-col gap-4"
+                        >
                             <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
                                 {subcategory?.requires_photo
                                     ? t('asset_create.fields.photos_required')
@@ -1291,7 +1312,7 @@ export default function AssetCreate({
                                 </div>
                             )}
                             <InputError message={errors.photos} />
-                        </>
+                        </div>
                     )}
 
                     {step === 3 && (
@@ -1484,283 +1505,16 @@ export default function AssetCreate({
 
 AssetCreate.layout = {
     breadcrumbs: [
-        { title: 'Aset', href: AssetDraftController.index() },
-        { title: 'Catat Aset Baru', href: AssetDraftController.create() },
+        {
+            titleKey: 'asset_breadcrumb.asset',
+            href: AssetDraftController.index(),
+        },
+        {
+            titleKey: 'asset_breadcrumb.create',
+            href: AssetDraftController.create(),
+        },
     ],
 };
-
-function SelectField({
-    id,
-    label,
-    value,
-    options,
-    onChange,
-    placeholder,
-    disabled,
-    error,
-    hint,
-}: {
-    id: string;
-    label: string;
-    value: string;
-    options: Option[];
-    onChange: (value: string) => void;
-    placeholder?: string;
-    disabled?: boolean;
-    error?: string;
-    hint?: string;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            <Select
-                value={value || undefined}
-                onValueChange={onChange}
-                disabled={disabled}
-            >
-                <SelectTrigger id={id} className="w-full">
-                    <SelectValue placeholder={placeholder} />
-                </SelectTrigger>
-                <SelectContent avoidCollisions>
-                    {options.map((option) => (
-                        <SelectItem key={option.id} value={option.id}>
-                            {option.label}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function TextField({
-    id,
-    label,
-    value,
-    onChange,
-    hint,
-    error,
-    type = 'text',
-    money = false,
-    ...rest
-}: {
-    id: string;
-    label: string;
-    value: string;
-    onChange: (value: string) => void;
-    hint?: string;
-    error?: string;
-    type?: string;
-    money?: boolean;
-    maxLength?: number;
-    max?: string;
-    inputMode?: 'text' | 'numeric' | 'decimal';
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {money ? (
-                <MoneyInput id={id} value={value} onValueChange={onChange} />
-            ) : (
-                <Input
-                    id={id}
-                    type={type}
-                    value={value}
-                    onChange={(event) => onChange(event.target.value)}
-                    {...rest}
-                />
-            )}
-            {hint && <p className="text-foreground/70 text-xs">{hint}</p>}
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function CustomFieldInput({
-    field,
-    value,
-    onChange,
-    error,
-}: {
-    field: CustomField;
-    value: string;
-    onChange: (value: string) => void;
-    error?: string;
-}) {
-    const t = useTranslation();
-    const id = `custom-field-${field.id}`;
-    const label = field.is_required ? `${field.name} *` : field.name;
-
-    if (field.data_type === 'boolean') {
-        return (
-            <SelectField
-                id={id}
-                label={label}
-                value={value}
-                placeholder={t('asset_create.placeholders.choose')}
-                options={[
-                    { id: '1', label: t('asset_create.fields.yes') },
-                    { id: '0', label: t('asset_create.fields.no') },
-                ]}
-                onChange={onChange}
-                error={error}
-            />
-        );
-    }
-
-    if (field.data_type === 'choice') {
-        return (
-            <SelectField
-                id={id}
-                label={label}
-                value={value}
-                placeholder={t('asset_create.placeholders.choose')}
-                options={field.options.map((option) => ({
-                    id: option,
-                    label: option,
-                }))}
-                onChange={onChange}
-                error={error}
-            />
-        );
-    }
-
-    return (
-        <TextField
-            id={id}
-            label={label}
-            value={value}
-            type={field.data_type === 'date' ? 'date' : 'text'}
-            inputMode={field.data_type === 'number' ? 'decimal' : 'text'}
-            maxLength={255}
-            onChange={onChange}
-            error={error}
-        />
-    );
-}
-
-/**
- * Isian Custom Field satu unit di tabel Input Massal. Kosong berarti ikut
- * nilai umum (ditampilkan sebagai petunjuk), terisi berarti menimpa (G-17).
- */
-function UnitCustomFieldInput({
-    field,
-    label,
-    value,
-    shared,
-    onChange,
-}: {
-    field: CustomField;
-    label: string;
-    value: string;
-    shared: string;
-    onChange: (value: string) => void;
-}) {
-    const t = useTranslation();
-
-    if (field.data_type === 'boolean' || field.data_type === 'choice') {
-        const options =
-            field.data_type === 'boolean'
-                ? [
-                      { id: '1', label: t('asset_create.fields.yes') },
-                      { id: '0', label: t('asset_create.fields.no') },
-                  ]
-                : field.options.map((option) => ({
-                      id: option,
-                      label: option,
-                  }));
-        const sharedLabel = options.find(
-            (option) => option.id === shared,
-        )?.label;
-
-        return (
-            <select
-                aria-label={label}
-                className="border-input bg-background h-9 w-full min-w-32 rounded-md border px-2 text-sm"
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-            >
-                <option value="">
-                    {sharedLabel
-                        ? t('asset_create.bulk.same_value', {
-                              value: sharedLabel,
-                          })
-                        : t('asset_create.bulk.same_general')}
-                </option>
-                {options.map((option) => (
-                    <option key={option.id} value={option.id}>
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-        );
-    }
-
-    return (
-        <Input
-            aria-label={label}
-            className="min-w-32"
-            type={field.data_type === 'date' ? 'date' : 'text'}
-            inputMode={field.data_type === 'number' ? 'decimal' : 'text'}
-            maxLength={255}
-            placeholder={
-                shared !== ''
-                    ? t('asset_create.bulk.same_value', { value: shared })
-                    : t('asset_create.bulk.same_general')
-            }
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-        />
-    );
-}
-
-function PhotoTile({
-    url,
-    primary,
-    onPrimary,
-    onRemove,
-}: {
-    url: string;
-    primary: boolean;
-    onPrimary: () => void;
-    onRemove: () => void;
-}) {
-    const t = useTranslation();
-
-    return (
-        <div className="border-divider flex flex-col gap-2 border p-2">
-            <img
-                src={url}
-                alt=""
-                className="aspect-square w-full object-cover"
-            />
-            {primary ? (
-                <p className="text-foreground text-xs font-bold">
-                    {t('asset_create.fields.primary_photo')}
-                </p>
-            ) : (
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={onPrimary}
-                >
-                    {t('asset_create.fields.make_primary')}
-                </Button>
-            )}
-            <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={onRemove}
-            >
-                {t('asset_create.fields.remove_photo')}
-            </Button>
-        </div>
-    );
-}
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
     const t = useTranslation();
@@ -1772,251 +1526,5 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
                 {value || t('asset_create.review.empty_value')}
             </dd>
         </>
-    );
-}
-
-/**
- * Tambah Jenis Barang langsung dari wizard (H-34). Aturannya sama dengan
- * SCR-L04: nama persis sama ditolak, nama mirip atau cocok kata kunci habis
- * pakai memunculkan peringatan dulu lalu tombol berubah jadi "Tetap simpan".
- * State wizard dipertahankan; Jenis Barang baru langsung terpilih.
- */
-function AddItemTypeDialog({
-    open,
-    onOpenChange,
-    subcategory,
-    categoryLabel,
-    onCreated,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    subcategory: Subcategory;
-    categoryLabel: string;
-    onCreated: (id: string) => void;
-}) {
-    const t = useTranslation();
-    const [name, setName] = useState('');
-    const [warnedName, setWarnedName] = useState<string | null>(null);
-    const [warnings, setWarnings] = useState<string[]>([]);
-    const tidy = (value: string) => value.trim().replace(/\s+/g, ' ');
-    const confirming = warnedName !== null && warnedName === tidy(name);
-
-    const onSuccess = (page: Page) => {
-        const flash = page.flash as {
-            item_warnings?: {
-                name: string;
-                similar: { name: string; path: string }[];
-                keywords: string[];
-            };
-            created_item?: { id: string };
-        };
-
-        if (flash.item_warnings) {
-            setWarnedName(flash.item_warnings.name);
-            setWarnings([
-                ...flash.item_warnings.similar.map((other) =>
-                    t('master_data.items.warning_similar', {
-                        name: other.name,
-                        path: other.path,
-                    }),
-                ),
-                ...flash.item_warnings.keywords.map((keyword) =>
-                    t('master_data.items.warning_keyword', { keyword }),
-                ),
-            ]);
-
-            return;
-        }
-
-        if (flash.created_item) {
-            onCreated(flash.created_item.id);
-        }
-
-        setName('');
-        setWarnedName(null);
-        onOpenChange(false);
-    };
-
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>
-                        {t('asset_create.add_item_type_title')}
-                    </DialogTitle>
-                </DialogHeader>
-                <Form
-                    {...ItemController.storeFromWizard.form(subcategory.id)}
-                    options={{ preserveState: true, preserveScroll: true }}
-                    onSuccess={onSuccess}
-                    className="flex flex-col gap-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="wizard-item-category">
-                                    {t('master_data.items.category')}
-                                </Label>
-                                <Input
-                                    id="wizard-item-category"
-                                    value={categoryLabel}
-                                    disabled
-                                />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="wizard-item-name">
-                                    {t('master_data.items.name')}
-                                </Label>
-                                <Input
-                                    id="wizard-item-name"
-                                    name="name"
-                                    value={name}
-                                    onChange={(event) =>
-                                        setName(event.target.value)
-                                    }
-                                    maxLength={100}
-                                    required
-                                    autoFocus
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-                            {confirming && (
-                                <div
-                                    role="alert"
-                                    className="border-warning-600 bg-warning-200 text-warning-800 dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200 flex gap-2 border-y-2 px-3 py-2.5 text-[13px]"
-                                >
-                                    <input
-                                        type="hidden"
-                                        name="confirm_name"
-                                        value={warnedName ?? ''}
-                                    />
-                                    <TriangleAlert
-                                        className="mt-0.5 size-4 shrink-0"
-                                        aria-hidden="true"
-                                    />
-                                    <div className="flex flex-col gap-1">
-                                        <p className="font-extrabold">
-                                            {t(
-                                                'master_data.items.warning_title',
-                                            )}
-                                        </p>
-                                        {warnings.map((line) => (
-                                            <p key={line}>{line}</p>
-                                        ))}
-                                        <p>
-                                            {t(
-                                                'master_data.items.warning_note',
-                                            )}
-                                        </p>
-                                    </div>
-                                </div>
-                            )}
-                            <p className="text-foreground text-xs">
-                                {t('master_data.items.name_hint')}
-                            </p>
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button type="button" variant="outline">
-                                        {t('master_data.form.cancel')}
-                                    </Button>
-                                </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {confirming
-                                        ? t('master_data.items.save_anyway')
-                                        : t('master_data.form.save')}
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-/**
- * Tambah Mitra Supplier langsung dari draft aset. Isian wajib sama dengan
- * master Mitra (SavePartnerRequest); peran otomatis Supplier. Hanya dirender
- * bagi yang berhak mengelola Mitra (BR-152).
- */
-function AddPartnerDialog({
-    open,
-    onOpenChange,
-    onCreated,
-}: {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onCreated: (id: string) => void;
-}) {
-    const t = useTranslation();
-
-    const fields = [
-        ['name', 'name', 150],
-        ['bank_account', 'bank_account', 100],
-        ['contact_pic', 'contact_pic', 150],
-        ['address', 'address', 500],
-    ] as const;
-
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle>
-                        {t('asset_create.add_partner_title')}
-                    </DialogTitle>
-                </DialogHeader>
-                <Form
-                    {...PartnerController.storeFromWizard.form()}
-                    options={{ preserveState: true, preserveScroll: true }}
-                    resetOnSuccess
-                    onSuccess={(page: Page) => {
-                        const flash = page.flash as {
-                            created_partner?: { id: string };
-                        };
-
-                        if (flash.created_partner) {
-                            onCreated(flash.created_partner.id);
-                        }
-
-                        onOpenChange(false);
-                    }}
-                    className="flex flex-col gap-4"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <input type="hidden" name="role" value="supplier" />
-                            {fields.map(([name, key, max]) => (
-                                <div key={name} className="grid gap-2">
-                                    <Label htmlFor={`wizard-partner-${name}`}>
-                                        {t(`master_data.partners.${key}`)}
-                                    </Label>
-                                    <Input
-                                        id={`wizard-partner-${name}`}
-                                        name={name}
-                                        maxLength={max}
-                                        required
-                                        autoFocus={name === 'name'}
-                                    />
-                                    <InputError message={errors[name]} />
-                                </div>
-                            ))}
-                            <p className="text-foreground/70 text-xs">
-                                {t('asset_create.add_partner_hint')}
-                            </p>
-                            <DialogFooter>
-                                <DialogClose asChild>
-                                    <Button type="button" variant="outline">
-                                        {t('master_data.form.cancel')}
-                                    </Button>
-                                </DialogClose>
-                                <Button type="submit" disabled={processing}>
-                                    {t('master_data.form.save')}
-                                </Button>
-                            </DialogFooter>
-                        </>
-                    )}
-                </Form>
-            </DialogContent>
-        </Dialog>
     );
 }
