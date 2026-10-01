@@ -10,6 +10,7 @@ import type { AssetRow, SortColumn } from '@/components/assets/asset-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useTranslation } from '@/lib/translations';
 
 type Option = { id: string; label: string };
@@ -297,14 +298,40 @@ export default function AssetsIndex({
                             }))}
                             onChange={(value) => change({ item: value })}
                         />
-                        <FilterSelect
-                            id="filter-room"
-                            label={t('asset_list.filters.room')}
-                            value={filters.room ?? ''}
-                            all={t('asset_list.filters.all')}
-                            options={options.rooms}
-                            onChange={(value) => change({ room: value })}
-                        />
+                        <div className="flex items-end">
+                            <SearchableSelect
+                                id="filter-room"
+                                label={t('asset_list.filters.room')}
+                                value={filters.room ?? ''}
+                                options={options.rooms.map((room) => ({
+                                    value: room.id,
+                                    label: room.label,
+                                }))}
+                                onChange={(value) => change({ room: value })}
+                                texts={{
+                                    searchPlaceholder: t(
+                                        'asset_list.filters.room_search',
+                                    ),
+                                    allOption: t('asset_list.filters.room_all'),
+                                    empty: t('asset_list.filters.room_empty'),
+                                    emptyDetail: t(
+                                        'asset_list.filters.room_empty_detail',
+                                    ),
+                                    hint: (count) =>
+                                        t('asset_list.filters.room_hint', {
+                                            count,
+                                        }),
+                                    selected: (room) =>
+                                        t('asset_list.filters.room_selected', {
+                                            room,
+                                        }),
+                                    results: (count) =>
+                                        t('asset_list.filters.room_results', {
+                                            count,
+                                        }),
+                                }}
+                            />
+                        </div>
                         <FilterSelect
                             id="filter-division"
                             label={t('asset_list.filters.division')}
