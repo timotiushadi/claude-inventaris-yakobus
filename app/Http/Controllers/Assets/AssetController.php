@@ -10,10 +10,13 @@ use App\Models\AssetChildItemHistory;
 use App\Models\AssetDraft;
 use App\Models\AssetStatusHistory;
 use App\Models\MasterStatus;
+use App\Models\MasterUnit;
 use App\Support\Assets\AssetListQuery;
 use App\Support\Assets\ChildItems\DueStatus;
+use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -42,10 +45,14 @@ class AssetController extends Controller
     /** Batas riwayat penuntasan yang dikirim ke Detail Aset. */
     protected const SETTLEMENT_LIMIT = 50;
 
+    /** Batas riwayat status komponen (Tipe B) yang dikirim ke Detail Aset. */
+    protected const COMPONENT_HISTORY_LIMIT = 50;
+
     public function __construct(
         protected AssetListQuery $listQuery,
         protected AbilityResolver $abilities,
         protected DueStatus $dueStatus,
+        protected PieceCounter $pieceCounter,
     ) {}
 
     public function index(Request $request): Response
@@ -91,6 +98,7 @@ class AssetController extends Controller
         $blocked = $canChangeStatus && $asset->status->isOwnedByProcess();
         $canManageChildItems = $user->can('manageChildItems', $asset);
         $childItemsLocked = $canManageChildItems && $asset->status->isOwnedByProcess();
+        $componentsB = $this->componentsB($asset);
         $viewMovement = $this->abilities->has($user, 'movement.view');
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
@@ -128,6 +136,23 @@ class AssetController extends Controller
             'child_items_locked_reason' => $childItemsLocked
                 ? __('validation.custom.child_item.asset_locked')
                 : null,
+            // Item Anak Tipe B (4.5b): komponen fisik, riwayat statusnya, hitungan per biji
+            // aset ini, dan pilihan formulir (hanya bagi yang berwenang dan aset tidak terkunci).
+            'child_items_b' => $componentsB->map(fn (AssetChildItem $item): array => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'quantity' => $item->quantity,
+                'unit' => $item->unit === null ? null : ['id' => $item->unit->id, 'name' => $item->unit->name],
+                'status' => $item->status === null ? null : ['id' => $item->status->id, ...$this->statusPayload($item->status)],
+                'is_status_owned_by_process' => $item->status?->isOwnedByProcess() ?? false,
+            ])->values()->all(),
+            'child_item_status_history' => $this->componentStatusHistory($asset),
+            'piece_count' => [
+                'unit_type' => $asset->unit_type,
+                'counted_parent' => $asset->status->dihitung_aset_aktif,
+                'pieces' => $this->pieceCounter->forAsset($asset, $componentsB),
+            ],
+            'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
             'can' => [
                 'change_status' => $canChangeStatus,
                 'manage_child_items' => $canManageChildItems,
@@ -173,6 +198,60 @@ class AssetController extends Controller
                     'last_cost' => $lastCosts[$item->id] ?? null,
                 ];
             })->values()->all();
+    }
+
+    /**
+     * Komponen Tipe B aset ini (FR-07) beserta satuan dan statusnya, dimuat
+     * sekaligus (tanpa N+1) dan dipakai ulang oleh {@see PieceCounter}.
+     *
+     * @return Collection<int, AssetChildItem>
+     */
+    protected function componentsB(Asset $asset): Collection
+    {
+        return $asset->childItems()->where('type', ChildItemType::B)->with(['unit', 'status'])->get();
+    }
+
+    /**
+     * Riwayat status komponen aset ini, 50 terbaru (terbaru di atas). Nama
+     * komponen, status, dan pelaku dimuat sekaligus (tanpa N+1).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function componentStatusHistory(Asset $asset): array
+    {
+        return $asset->childItemHistories()->where('type', ChildItemType::B)
+            ->with(['item:id,name', 'fromStatus', 'toStatus', 'author:id,name'])->limit(self::COMPONENT_HISTORY_LIMIT)->get()
+            ->map(fn (AssetChildItemHistory $history): array => [
+                'id' => $history->id,
+                'child_item_id' => $history->asset_child_item_id,
+                'name' => $history->item->name,
+                'from_status' => $history->fromStatus?->name,
+                'to_status' => $history->toStatus?->name,
+                'note' => $history->note,
+                'source' => $history->source_type?->value,
+                'created_by' => $history->author->name,
+                'created_at' => $history->created_at->toIso8601String(),
+            ])->values()->all();
+    }
+
+    /**
+     * Pilihan formulir komponen: satuan aktif dan status yang boleh dipilih
+     * manual (aktif, bukan milik proses). `default_status_id` adalah status awal
+     * bawaan ("Baik", BR-109) bila masih dapat dipilih.
+     *
+     * @return array{units: array<int, array{id: string, name: string}>, statuses: array<int, array<string, mixed>>, default_status_id: string|null}
+     */
+    protected function componentOptions(): array
+    {
+        $statuses = MasterStatus::query()->active()->orderBy('name')->get()
+            ->reject(fn (MasterStatus $status): bool => $status->isOwnedByProcess())->values();
+
+        return [
+            'units' => MasterUnit::query()->active()->orderBy('name')->get()
+                ->map(fn (MasterUnit $unit): array => ['id' => $unit->id, 'name' => $unit->name])->values()->all(),
+            'statuses' => $statuses->map(fn (MasterStatus $status): array => ['id' => $status->id, ...$this->statusPayload($status)])->all(),
+            'default_status_id' => $statuses->firstWhere('code', MasterStatus::INITIAL_CODE)?->id,
+        ];
     }
 
     /**

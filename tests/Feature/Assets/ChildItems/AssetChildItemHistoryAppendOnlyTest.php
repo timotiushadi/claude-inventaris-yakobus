@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -64,6 +65,26 @@ class AssetChildItemHistoryAppendOnlyTest extends TestCase
         $this->assertNotNull($history->toStatus);
         $this->assertNull($history->cost);
         $this->assertNull($history->period_due_date);
+    }
+
+    public function test_a_type_b_row_stores_its_source_id_and_stays_immutable(): void
+    {
+        $sourceId = (string) Str::uuid();
+        $history = AssetChildItemHistory::factory()->typeB()->create(['source_id' => $sourceId])->fresh();
+
+        $this->assertSame($sourceId, $history->source_id);
+
+        foreach ([fn () => $history->update(['source_id' => null]), fn () => $history->delete()] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('Baris riwayat Tipe B seharusnya tidak dapat diubah atau dihapus.');
+            } catch (AppendOnlyRecordException) {
+                // diharapkan
+            }
+        }
+
+        $this->assertSame($sourceId, $history->fresh()->source_id);
+        $this->assertNull(AssetChildItemHistory::factory()->typeB()->create()->fresh()->source_id);
     }
 
     public function test_a_row_can_be_neither_updated_nor_deleted(): void

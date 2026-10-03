@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import AssetStatusController from '@/actions/App/Http/Controllers/Assets/AssetStatusController';
+import { PreviewRow } from '@/components/assets/preview-row';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
 import InputError from '@/components/input-error';
@@ -33,15 +34,6 @@ type Props = {
 const fieldClass =
     'bg-surface border-divider text-foreground caret-primary focus-visible:border-primary min-h-11 w-full border px-2.5 py-1.5 text-sm';
 const invalidClass = 'border-destructive border-2';
-
-function PreviewRow({ label, value }: { label: string; value: string }) {
-    return (
-        <div className="flex items-center justify-between gap-4 text-[13px]">
-            <dt className="text-foreground">{label}</dt>
-            <dd className="text-foreground font-bold">{value}</dd>
-        </div>
-    );
-}
 
 /**
  * Dialog Ubah Status Aset di luar audit (SCR-C16, checkpoint 4.4a, issue #125).

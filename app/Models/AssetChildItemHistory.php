@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
  * tabel untuk dua jenis baris, dibedakan `type`: penuntasan Tipe A (periode,
  * tanggal bayar, tenggat berikutnya, biaya) dan perubahan status Tipe B.
  *
- * Penulis kelak: `ChildItemSettler` (Tipe A) dan `ChildItemStatusChanger`
+ * Penulis: `ChildItemSettler` (Tipe A) dan `ChildItemStatusChanger`
  * (Tipe B). Yang dilindungi: trait {@see AppendOnly} (ubah/hapus ditolak di
  * event model, builder menolak update/delete massal) dan tidak adanya rute
  * ubah atau hapus. `asset_id` disalin dari item supaya linimasa per aset
@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $from_status_id Tipe B
  * @property string|null $to_status_id Tipe B
  * @property AssetStatusChangeSource|null $source_type Tipe B
+ * @property string|null $source_id Tipe B, transaksi pemicu (kosong untuk perubahan manual)
  * @property string|null $note
  * @property int $fiscal_year
  * @property string $created_by
@@ -53,7 +54,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'asset_child_item_id', 'asset_id', 'type',
     'period_due_date', 'paid_date', 'next_due_date', 'cost',
-    'from_status_id', 'to_status_id', 'source_type',
+    'from_status_id', 'to_status_id', 'source_type', 'source_id',
     'note', 'fiscal_year', 'created_by',
 ])]
 class AssetChildItemHistory extends Model

@@ -10,8 +10,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Validation\Rule;
 
 /**
- * Aturan isian Item Anak Tipe A (FR-07, BR-35), checkpoint 4.5a, dipakai
- * ketiga FormRequest supaya angka batasnya tidak ditulis dua kali. Aturan
+ * Aturan isian Item Anak Tipe A (FR-07, BR-35, checkpoint 4.5a) dan Tipe B
+ * (BR-63, checkpoint 4.5b), dipakai FormRequest supaya angka batasnya tidak ditulis dua kali. Aturan
  * domain yang butuh keadaan baris (tenggat pertama terkunci, status aset,
  * tenggat aktif) ditegakkan penulisnya, bukan di sini.
  */
@@ -26,6 +26,17 @@ final class ChildItemRules
 
     /** Batas atas teknis: tanggal harus sebelum ini, supaya perhitungan interval tidak meluap. */
     public const DATE_BEFORE = '2100-01-01';
+
+    /** Jumlah komponen Tipe B: bilangan bulat 1 sampai 999 (keputusan 4.5b). */
+    public const QUANTITY_MIN = 1;
+
+    public const QUANTITY_MAX = 999;
+
+    /** Isian khusus Tipe A; ditolak pada Tipe B. */
+    public const SCHEDULE_FIELDS = ['interval_type', 'interval_value', 'interval_basis', 'due_date'];
+
+    /** Isian khusus Tipe B; ditolak pada Tipe A. */
+    public const COMPONENT_FIELDS = ['quantity', 'master_unit_id', 'master_status_id'];
 
     /** Biaya: paling banyak 16 digit bulat dan 2 digit desimal (kolom decimal(18,2)), tidak negatif. */
     public const COST_PATTERN = '/^\d{1,16}(\.\d{1,2})?$/';
@@ -63,13 +74,91 @@ final class ChildItemRules
     }
 
     /**
-     * Hanya Tipe A di checkpoint 4.5a; Tipe B (4.5b) ditolak dengan pesan jelas.
+     * Tipe baris yang dibuat; tidak dikirim berarti Tipe A (perilaku 4.5a).
+     * Hanya pada pembuatan: tipe baris tersimpan tidak pernah berubah (BR-66).
      *
      * @return array<string, array<int, mixed>>
      */
-    public static function typeA(): array
+    public static function type(): array
     {
-        return ['type' => ['sometimes', Rule::in([ChildItemType::A->value])]];
+        return ['type' => ['sometimes', Rule::enum(ChildItemType::class)]];
+    }
+
+    /**
+     * Tipe baris dari masukan Tambah; selain 'B' dianggap A (nilai tak sah
+     * sudah ditolak aturan `type`).
+     */
+    public static function typeOf(mixed $input): ChildItemType
+    {
+        return $input === ChildItemType::B->value ? ChildItemType::B : ChildItemType::A;
+    }
+
+    /**
+     * Komponen Fisik, Tipe B (FR-07, BR-63). Pada pembuatan nama, jumlah, dan
+     * satuan wajib; status opsional (bawaan "Baik", dipilih penulis). Pada
+     * perubahan yang tidak dikirim berarti tidak diubah, dan status tidak
+     * pernah lewat sini (perubahan status ada di {@see ChildItemStatusChanger}).
+     * Ketersediaan satuan/status (aktif, belum dibuang) ditegakkan penulis.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public static function component(bool $creating): array
+    {
+        $presence = $creating ? 'required' : 'sometimes';
+
+        return [
+            'name' => [$presence, 'string', 'max:'.self::NAME_MAX],
+            'quantity' => [$presence, 'integer', 'between:'.self::QUANTITY_MIN.','.self::QUANTITY_MAX],
+            'master_unit_id' => [$presence, 'string'],
+            // Status awal hanya saat membuat; ubah status lewat jalurnya sendiri.
+            'master_status_id' => $creating ? ['nullable', 'string'] : ['prohibited'],
+            // Tipe B tidak punya penanda aktif/nonaktif (keputusan 4.5b): selalu aktif.
+            'is_active' => ['prohibited'],
+            ...self::prohibited(self::SCHEDULE_FIELDS),
+        ];
+    }
+
+    /**
+     * Isian khusus Tipe B pada Tipe A ditolak, bukan diabaikan: pencampuran
+     * tipe tidak boleh lolos diam-diam. (Kebalikannya sudah ada di
+     * {@see self::component()}.)
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function componentFieldsProhibited(): array
+    {
+        return self::prohibited(self::COMPONENT_FIELDS);
+    }
+
+    /**
+     * Pesan `prohibited` khusus Item Anak (isian milik tipe lain). Dipasang di
+     * `messages()` kedua request, bukan di `custom` global, supaya pesan
+     * `prohibited` Master Data (mis. `is_active`) tidak ikut berubah.
+     *
+     * @return array<string, string>
+     */
+    public static function prohibitedMessages(): array
+    {
+        $wrongType = ':attribute tidak berlaku untuk tipe ini.';
+        $messages = [];
+
+        foreach ([...self::SCHEDULE_FIELDS, 'quantity', 'master_unit_id', 'is_active'] as $field) {
+            $messages["{$field}.prohibited"] = $wrongType;
+        }
+
+        // Status komponen berubah lewat jalurnya sendiri, bukan lewat Ubah.
+        $messages['master_status_id.prohibited'] = ':attribute tidak dapat diubah dari sini. Gunakan Ubah Status.';
+
+        return $messages;
+    }
+
+    /**
+     * @param  list<string>  $fields
+     * @return array<string, array<int, string>>
+     */
+    private static function prohibited(array $fields): array
+    {
+        return array_fill_keys($fields, ['prohibited']);
     }
 
     /**

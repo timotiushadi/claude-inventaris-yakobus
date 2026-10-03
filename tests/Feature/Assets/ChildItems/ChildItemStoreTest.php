@@ -7,6 +7,7 @@ use App\Enums\IntervalBasis;
 use App\Enums\IntervalType;
 use App\Exceptions\ChildItemException;
 use App\Models\AssetChildItem;
+use App\Models\MasterUnit;
 use App\Models\User;
 use App\Support\Assets\ChildItems\ChildItemEditor;
 use App\Support\Tenancy\TenantContext;
@@ -151,9 +152,30 @@ class ChildItemStoreTest extends TestCase
         $this->assertSame(2, AssetChildItem::query()->withoutGlobalScopes()->count());
     }
 
-    public function test_type_b_is_refused_clearly(): void
+    /**
+     * Diubah di 4.5b: Tipe B kini didukung, jadi penolakannya berpindah dari
+     * "Tipe B belum tersedia" menjadi penolakan pencampuran tipe (isian Tipe A
+     * pada Tipe B ditolak, dan jumlah/satuan wajib).
+     */
+    public function test_type_b_with_type_a_fields_is_refused_as_mixed_types(): void
     {
-        $this->store('admin', $this->asset()->id, $this->definition(['type' => 'B']))->assertSessionHasErrors('type');
+        $this->store('admin', $this->asset()->id, $this->definition(['type' => 'B']))
+            ->assertSessionHasErrors(['interval_type', 'interval_value', 'interval_basis', 'due_date', 'quantity', 'master_unit_id']);
+
+        $this->assertSame(0, AssetChildItem::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_an_unknown_type_is_refused(): void
+    {
+        $this->store('admin', $this->asset()->id, $this->definition(['type' => 'C']))->assertSessionHasErrors('type');
+
+        $this->assertSame(0, AssetChildItem::query()->withoutGlobalScopes()->count());
+    }
+
+    public function test_type_a_with_type_b_fields_is_refused_as_mixed_types(): void
+    {
+        $this->store('admin', $this->asset()->id, $this->definition(['type' => 'A', 'quantity' => 2, 'master_unit_id' => MasterUnit::factory()->create()->id, 'master_status_id' => $this->statusOf('BAIK')->id]))
+            ->assertSessionHasErrors(['quantity', 'master_unit_id', 'master_status_id']);
 
         $this->assertSame(0, AssetChildItem::query()->withoutGlobalScopes()->count());
     }

@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type {
     ChildItemA,
+    ChildItemB,
     ChildItemSettlement,
+    ComponentStatusHistoryEntry,
 } from '@/components/assets/child-items/types';
 import AssetsShow from './show';
 
@@ -100,17 +102,66 @@ const settlement: ChildItemSettlement = {
     created_at: '2026-03-20T03:00:00+00:00',
 };
 
-const renderShow = (manage: boolean, lockedReason: string | null = null) =>
+const baik = {
+    id: 'st1',
+    name: 'Baik',
+    dihitung_aset_aktif: true,
+    wajib_diaudit: true,
+    mengunci_transaksi: false,
+};
+
+const component: ChildItemB = {
+    id: 'b1',
+    name: 'Ban Serep',
+    quantity: 2,
+    unit: { id: 'u1', name: 'Buah' },
+    status: baik,
+    is_status_owned_by_process: false,
+};
+
+const componentHistory: ComponentStatusHistoryEntry = {
+    id: 'h1',
+    child_item_id: 'b1',
+    name: 'Ban Serep',
+    from_status: 'Baik',
+    to_status: 'Rusak Ringan',
+    note: 'Bocor halus',
+    source: 'manual',
+    created_by: 'Admin',
+    created_at: '2026-10-03T03:00:00+00:00',
+};
+
+const renderShow = (
+    manage: boolean,
+    lockedReason: string | null = null,
+    tabs: string[] = ['summary', 'child_a'],
+) =>
     render(
         <AssetsShow
             asset={asset}
             status_history={[]}
-            tabs={['summary', 'child_a']}
+            tabs={tabs}
             changeable_statuses={[]}
             change_status_blocked_reason={null}
             child_items_a={[childItem]}
             child_item_settlements={[settlement]}
             child_items_locked_reason={lockedReason}
+            child_items_b={[component]}
+            child_item_status_history={[componentHistory]}
+            piece_count={{
+                unit_type: 'benda_sendiri',
+                counted_parent: true,
+                pieces: 3,
+            }}
+            child_item_b_options={
+                manage
+                    ? {
+                          units: [{ id: 'u1', name: 'Buah' }],
+                          statuses: [baik],
+                          default_status_id: 'st1',
+                      }
+                    : null
+            }
             can={{
                 change_status: false,
                 manage_child_items: manage,
@@ -173,6 +224,63 @@ describe('Detail Aset: tab Item Anak Tipe A (tanpa mock tab)', () => {
 
         expect(
             screen.getByText('child_item.locked {"status":"Baik"}'),
+        ).toBeInTheDocument();
+    });
+});
+
+describe('Detail Aset: tab Item Anak Tipe B (tanpa mock tab)', () => {
+    const openB = () =>
+        fireEvent.click(
+            screen.getByRole('tab', { name: 'asset_detail.tabs.child_b' }),
+        );
+
+    it('prop server sampai ke hitungan, daftar, dan riwayat', () => {
+        renderShow(true, null, ['summary', 'child_b']);
+        openB();
+
+        expect(
+            screen.queryByText('asset_detail.placeholder.child_b'),
+        ).toBeNull();
+        expect(screen.getByTestId('piece-count')).toHaveTextContent(
+            'child_item_b.piece_count.benda_sendiri {"pieces":3,"components":2}',
+        );
+
+        const list = screen.getByRole('region', {
+            name: 'child_item_b.sections.list',
+        });
+        const history = screen.getByRole('region', {
+            name: 'child_item_b.sections.history',
+        });
+
+        expect(within(list).getAllByText('Ban Serep').length).toBeGreaterThan(
+            0,
+        );
+        expect(within(list).getAllByText('Buah').length).toBeGreaterThan(0);
+        expect(
+            within(list).getAllByRole('button', {
+                name: 'child_item_b.actions.change_status_for {"name":"Ban Serep"}',
+            }).length,
+        ).toBeGreaterThan(0);
+        expect(
+            within(history).getAllByText('Bocor halus').length,
+        ).toBeGreaterThan(0);
+    });
+
+    it('tanpa kapabilitas dari server: tidak ada tombol di tab', () => {
+        renderShow(false, null, ['summary', 'child_b']);
+        openB();
+
+        expect(
+            within(screen.getByRole('tabpanel')).queryAllByRole('button'),
+        ).toHaveLength(0);
+    });
+
+    it('alasan terkunci dari server tampil dengan nama status aset', () => {
+        renderShow(true, 'alasan', ['summary', 'child_b']);
+        openB();
+
+        expect(
+            screen.getByText('child_item_b.locked {"status":"Baik"}'),
         ).toBeInTheDocument();
     });
 });

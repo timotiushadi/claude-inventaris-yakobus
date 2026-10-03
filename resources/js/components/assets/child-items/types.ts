@@ -1,3 +1,4 @@
+import type { AssetStatus } from '@/components/assets/status-badge';
 import type { DueMarkerState } from './due-marker';
 
 /** Nilai enum `App\Enums\IntervalType`. */
@@ -63,3 +64,47 @@ export type ChildItemSettlement = {
 
 /** Aset induk yang dibutuhkan dialog (judul memakai kode aset). */
 export type ChildItemAsset = { id: string; asset_number: string };
+
+/** Status komponen/pilihan status: payload badge ditambah id (`AssetController::statusPayload`). */
+export type ComponentStatus = AssetStatus & { id: string };
+
+/**
+ * Satu komponen fisik, persis bentuk `AssetController::show()` -> `child_items_b`
+ * (4.5b, BR-63). Tanpa nilai uang (BR-67). `unit`/`status` null hanya pada
+ * data rusak; layar menampilkan strip.
+ */
+export type ChildItemB = {
+    id: string;
+    name: string;
+    quantity: number | null;
+    unit: { id: string; name: string } | null;
+    status: ComponentStatus | null;
+    is_status_owned_by_process: boolean;
+};
+
+/** Satu baris riwayat status komponen, bentuk `AssetController::componentStatusHistory()`. */
+export type ComponentStatusHistoryEntry = {
+    id: string;
+    child_item_id: string;
+    name: string;
+    from_status: string | null;
+    to_status: string | null;
+    note: string | null;
+    source: string | null;
+    created_by: string;
+    created_at: string;
+};
+
+/** `piece_count`: hitungan per biji aset ini, dihitung server (`PieceCounter::forAsset`). */
+export type PieceCount = {
+    unit_type: 'benda_sendiri' | 'wadah_set';
+    counted_parent: boolean;
+    pieces: number;
+};
+
+/** `child_item_b_options`: pilihan formulir; null bila tidak berwenang atau aset terkunci. */
+export type ChildItemBOptions = {
+    units: { id: string; name: string }[];
+    statuses: ComponentStatus[];
+    default_status_id: string | null;
+};

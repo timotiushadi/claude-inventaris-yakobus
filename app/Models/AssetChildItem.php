@@ -29,15 +29,17 @@ use Illuminate\Support\Carbon;
  * Kolom khusus satu tipe boleh kosong; kelengkapan per tipe dijaga lapisan
  * aplikasi, bukan database. Tipe A menyimpan periode terakhir pada barisnya
  * (`due_date`, `paid_date`, `next_due_date`); biayanya hanya ada di riwayat
- * penuntasan dan tidak menambah nilai buku (BR-34). Logika Tipe B dikerjakan
- * di 4.5b.
+ * penuntasan dan tidak menambah nilai buku (BR-34). Tipe B menyimpan jumlah,
+ * satuan, dan status; statusnya hanya berubah lewat `ChildItemStatusChanger`
+ * (checkpoint 4.5b).
  *
  * Yang dijaga di event `updating`: `type` dan `asset_id` tidak pernah berubah
  * (BR-66, Item Anak tidak dapat dipindah atau berganti tipe); status dan
  * tanggal tenggat hanya boleh berubah di dalam {@see self::unlocking()}, yang
  * hanya dipanggil penulis resminya (penuntasan Tipe A, perubahan status
  * Tipe B), per kolom seperti `Asset::unlocking()`. Hapus permanen ditolak
- * (BR-65: riwayat hanya-tambah merujuk item); nonaktifkan lewat `is_active`.
+ * (BR-65: riwayat hanya-tambah merujuk item); Tipe A dinonaktifkan lewat `is_active`, Tipe B tanpa
+ * penanda aktif/nonaktif (selalu aktif).
  * Update/hapus massal ditolak {@see AssetChildItemBuilder} dengan aturan
  * kolom yang sama. Yang tetap lolos: `saveQuietly`/`withoutEvents`,
  * `DB::table()`, dan `truncate`; itu ditutup lewat review. `tenant_id` diisi
@@ -58,7 +60,7 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $due_date Tipe A, tenggat periode berjalan
  * @property CarbonImmutable|null $paid_date Tipe A, tanggal bayar periode terakhir
  * @property CarbonImmutable|null $next_due_date Tipe A, tenggat berikutnya; kosong untuk "sekali saja" yang sudah tuntas
- * @property int|null $quantity Tipe B, bilangan bulat >= 1
+ * @property int|null $quantity Tipe B, bilangan bulat 1..999
  * @property string|null $master_unit_id Tipe B
  * @property string|null $master_status_id Tipe B
  * @property string|null $created_by
@@ -137,7 +139,7 @@ class AssetChildItem extends Model
         });
 
         // Riwayat hanya-tambah merujuk item ini (BR-65); hapus permanen ditolak.
-        // Menonaktifkan lewat `is_active`.
+        // Tipe A dinonaktifkan lewat `is_active`; Tipe B tidak punya penanda itu.
         static::deleting(function (): void {
             throw ChildItemException::cannotDelete();
         });
@@ -148,8 +150,8 @@ class AssetChildItem extends Model
      *
      * Hanya untuk penulis resmi: `ChildItemSettler` (Tipe A: tanggal
      * penuntasan), `ChildItemEditor` (`due_date` sebelum penuntasan pertama dan
-     * hitung ulang `next_due_date` saat definisi berubah), dan kelak
-     * `ChildItemStatusChanger` (Tipe B: status). Kode lain tidak boleh
+     * hitung ulang `next_due_date` saat definisi berubah), dan
+     * `ChildItemStatusChanger` (Tipe B: status, penulis tunggalnya). Kode lain tidak boleh
      * memanggilnya. Hanya kolom di {@see self::GUARDED_COLUMNS} yang bisa
      * dibuka; `type` dan `asset_id` tidak pernah. Aman dipakai berlapis dan
      * saat pengecualian: keadaan terkunci dipulihkan di `finally`.

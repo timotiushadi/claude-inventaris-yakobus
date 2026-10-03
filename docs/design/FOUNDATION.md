@@ -169,6 +169,8 @@ Satu aset dapat menyandang ketiganya sekaligus. Ketiganya **tidak boleh** terbac
 
 Status tambahan buatan Admin mengambil kelompok badge dari kombinasi ketiga penandanya, **bukan** dari daftar nama yang ditulis di kode (DD-46, BR-165).
 
+> **Catatan 3 Oktober 2026 (4.5b).** `StatusBadge` pada tabel Daftar Komponen Item Anak Tipe B (SCR-C13) adalah status **komponen**, satu per komponen, bukan status aset; aturan kelompok dan bentuknya sama. Badge status aset tetap satu di header Detail Aset.
+
 ### Kanal 2 — aturan bentuk
 
 Isi yang mungkin _(diperbarui 22 September 2026, sesi 9 Figma, agar sejalan PRD-02 — lihat AUDIT_UIB.md U-99 s/d U-101 dan Blueprint §4.4)_: Dalam PO Aktif · Sedang Dipinjamkan (varian: Terlambat Dikembalikan) · Hasil Impor — Foto Belum Lengkap · Dalam Proses Hibah Antar Tenant (varian: Tertahan). Isi daftar ini mengikuti `docs/prd/02-master-status-aset.md` § Kondisi Transaksi BUKAN Status — Daftar Tertutup, yang berperingkat lebih tinggi (`docs/INDEX.md` § Source of Truth Priority); baris ini hanya menyalinnya di sini agar bentuk dan isi tidak berselisih lagi. Varian tampil sebagai bentuk lain dari chip induknya, bukan chip kedua — labelnya belum ditetapkan (U-100, terbuka).
@@ -292,7 +294,7 @@ Tabel di ponsel menjadi **kartu vertikal**, tidak pernah tabel yang di-scroll me
 | **S-01** | Terkunci karena **aturan bisnis** → ditampilkan nonaktif **beserta alasannya**. Terkunci karena **wewenang** → tidak dirender sama sekali |
 | **S-02** | Setiap empty state menyebut langkah berikutnya. Tidak pernah hanya "Tidak ada data"                                                       |
 | **S-03** | Warning tidak pernah memblokir; error selalu memblokir. Bentuk visualnya wajib berbeda _(diperjelas 24 September 2026, 3.3c)_: warning = amber + ikon segitiga + garis tebal atas-bawah; error = kotak `border-2` aksen. Warning tidak pernah memakai ramp aksen |
-| **S-04** | Screen append-only (C14, E06, F01, K02) tidak punya tombol ubah maupun hapus dalam keadaan apa pun                                        |
+| **S-04** | Screen append-only (C13 Riwayat Status Komponen, C14, E06, F01, K02) tidak punya tombol ubah maupun hapus dalam keadaan apa pun                                        |
 | **S-05** | Loading tidak pernah menyembunyikan indikator tenant aktif                                                                                |
 
 ### Tujuh pola state
@@ -328,6 +330,8 @@ Diperiksa **saat komponen dibuat**, bukan setelah screen selesai.
 
 
 **Meredupkan teks (ditambah 3 Oktober 2026, 4.5a).** Teks yang diredupkan memakai `text-foreground/70` (≈5,8:1 terang, ≈7,9:1 gelap), **tidak pernah** `opacity-*` pada seluruh elemen: `opacity` ikut meredupkan garis dan ikon sampai di bawah AA. Pengecualian yang ada hanya tombol `aria-disabled` (`opacity-45`), karena tombol nonaktif dikecualikan dari syarat kontras (WCAG 1.4.3).
+
+**Status hanya-baca di dialog (ditambah 3 Oktober 2026, 4.5b).** Status komponen yang hanya tampil di dialog Ubah (SCR-C13) tidak memakai `opacity-*`; sifat hanya-bacanya dibawa latar `bg-surface` dan petunjuk teks ("Gunakan Ubah Status untuk mengubahnya").
 
 **Pengecualian cincin fokus di atas lapisan gelap penuh (ditambah 3 Oktober 2026, issue #134).** Garis fokus global `:focus-visible` (`var(--ring)`) tidak terbaca di atas lapisan gelap penuh seperti dialog zoom foto: cincin aksen di tema terang ±2,9:1, di bawah 3:1. Di dalam dialog zoom foto (`photo-zoom-dialog.tsx`) tema terang memakai garis fokus terang (`focus-visible:outline-background`, 2px, offset 2px); tema gelap tetap memakai cincin global (`dark:focus-visible:outline-ring`). Aturan "fokus tidak pernah dihapus" tetap berlaku.
 

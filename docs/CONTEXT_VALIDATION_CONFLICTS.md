@@ -36,9 +36,12 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C20 | Minor    | **Closed — 3 Oktober 2026** | Keputusan pemilik proyek (checkpoint 4.5a): pengaturan CC email SCR-C12 / PRD-06 FR-07 tidak ada di Figma maupun skema; ditunda ke Fase 10 bersama email pengingat jatuh tempo Item Anak Tipe A |
 | C21 | Minor    | **OPEN** | Bentuk berbingkai-ber-ikon DueMarker "Lewat" mirip chip Kanal 2 "terlambat" (FOUNDATION K-06); bentuk disetujui pemilik di Figma dan tidak diubah, pembeda dicatat di FOUNDATION §4 |
 | C22 | Minor    | **OPEN** | BR-64/65/66 PRD-06 ada di bawah Tipe B, tetapi kode memakainya juga untuk Tipe A (asset_id/type tak berubah, riwayat penuntasan hanya-tambah); perlu penegasan pemilik/PRD |
-| C23 | Minor    | **OPEN** | Siapa yang boleh melihat nama pelaku dan biaya penuntasan Item Anak: PRD-10 memberi `asset.view` ke semua peran, dokumen diam soal pembatasan |
+| C23 | Minor    | **OPEN** | Siapa yang boleh melihat nama pelaku dan biaya penuntasan Item Anak (dan, sejak 4.5b, nama pelaku riwayat status komponen): PRD-10 memberi `asset.view` ke semua peran, dokumen diam soal pembatasan |
+| C24 | Minor    | **OPEN** | Penanda `mengunci_transaksi`/`wajib_diaudit` pada status di tingkat komponen Tipe B: PRD-02 menyatakan berlaku, dokumen tidak menjawab transaksi apa yang dikunci komponen; kode hanya mengunci komponen berstatus milik proses |
+| C25 | Minor    | **OPEN** | BR-68 (komponen rusak permanen -> status "Dihapus") lawan keputusan pemilik G-38 ("Dihapus" hanya lewat SCR-J06 yang belum dijadwalkan); celah sampai J06 ada |
+| C26 | Minor    | **OPEN** | Teks gerbang `docs/INDEX.md` ("Current Development Phase: Phase 2", "Semua Group C dan setelahnya belum boleh diimplementasikan") usang terhadap ROADMAP §20B |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25, C26 OPEN (3 Oktober 2026, checkpoint 4.5b).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -470,7 +473,48 @@ PRD diam soal apakah kedua aturan itu juga berlaku untuk Tipe A. Implementasi me
 | `docs/prd/10-multi-tenant-user-akses.md` | `asset.view` dimiliki ketujuh role; tab Item Anak mengikuti `asset.view` |
 | UI Blueprint SCR-C12 | Riwayat penuntasan ditampilkan; tidak menyebut pembatasan pelaku/biaya |
 
-**Keadaan sementara:** semua yang boleh membuka Detail Aset melihat daftar, nama pelaku, dan biaya riwayat penuntasan. Dokumen **diam** soal pembatasan lebih sempit (mis. biaya hanya untuk Bendahara). Perlu keputusan pemilik proyek bila ada role yang tidak boleh melihat biaya.
+**Keadaan sementara:** semua yang boleh membuka Detail Aset melihat daftar, nama pelaku, dan biaya riwayat penuntasan. Sejak checkpoint 4.5b (3 Oktober 2026) hal yang sama berlaku untuk nama pelaku Riwayat Status Komponen (SCR-C13): terlihat oleh semua peran yang boleh `asset.view`. Dokumen **diam** soal pembatasan lebih sempit (mis. biaya hanya untuk Bendahara). Perlu keputusan pemilik proyek bila ada role yang tidak boleh melihat biaya atau nama pelaku.
+
+---
+
+## C24 — Penanda Status pada Komponen: Transaksi Apa yang Dikunci?
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, checkpoint 4.5b · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/02-master-status-aset.md` §Penerapan pada Item Anak Tipe B | Penanda status berlaku juga pada komponen |
+| `docs/prd/06-item-anak-penanda-aset.md` BR-64 | Tipe B memakai daftar status yang sama dengan aset |
+| Kode 4.5b (`ChildItemStatusChanger`, `ChildItemEditor`) | Hanya komponen berstatus milik proses (`isOwnedByProcess()`) yang dikunci dari ubah manual; `dihitung_aset_aktif` dipakai hitungan per biji |
+
+Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada komponen dan apa arti `wajib_diaudit` bagi komponen (audit Item Anak ada di Fase 7). Implementasi tidak menambah aturan sendiri. **Perlu penegasan** pemilik proyek/PRD sebelum Fase 5–8 menyentuh komponen.
+
+---
+
+## C25 — BR-68 Lawan Keputusan G-38: "Dihapus" Komponen Menunggu J06
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, checkpoint 4.5b · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/06-item-anak-penanda-aset.md` BR-68 | Komponen rusak permanen -> status "Dihapus" level komponen, jumlah berkurang, tanpa BA |
+| `docs/ROADMAP.md` G-38 (keputusan pemilik) | Status milik proses tidak dapat dipilih manual; "Dihapus" hanya lewat SCR-J06 Pelepasan Komponen |
+| `docs/ROADMAP.md` §20 Fase 8.4 | J06 ada di Fase 8; belum dijadwalkan sebagai checkpoint |
+
+**Keadaan sementara:** sampai J06 ada, komponen rusak permanen paling jauh "Rusak Berat", yang masih dihitung per biji. Ini keputusan pemilik, bukan teks BR-68. **Perlu** jadwal J06 atau penegasan bahwa celah itu dapat diterima sampai Fase 8.
+
+---
+
+## C26 — Teks Gerbang `docs/INDEX.md` Usang
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, checkpoint 4.5b · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/INDEX.md` ("Current Development Phase") | "Phase 2 — Group A+B" dan "Semua Group C dan setelahnya belum boleh diimplementasikan" |
+| `docs/ROADMAP.md` §20B | Fase 2–3 selesai; Fase 4 (Group C) berjalan, checkpoint 4.5b selesai |
+
+`docs/INDEX.md` tidak diubah oleh sesi kerja. **Pemilik proyek yang memutuskan** pembaruan teks gerbang itu.
 
 ---
 

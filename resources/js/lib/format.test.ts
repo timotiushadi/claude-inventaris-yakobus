@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     formatCalendarDate,
+    formatDateTimeWib,
     formatRupiah,
     formatRupiahExact,
     todayInWib,
@@ -97,6 +98,22 @@ describe('formatRupiahExact', () => {
         );
         expect(formatRupiahExact('9007199254740993.00')).toBe(
             'Rp\u00a09.007.199.254.740.993',
+        );
+    });
+});
+
+describe('formatDateTimeWib', () => {
+    it('menampilkan datetime ISO menurut WIB', () => {
+        // 03:00 UTC = 10.00 WIB.
+        expect(formatDateTimeWib('2026-10-03T03:00:00+00:00')).toMatch(
+            /3 Oktober 2026.*10\.00/,
+        );
+    });
+
+    it('melewati batas hari menurut WIB, bukan UTC', () => {
+        // 18:00 UTC tanggal 3 = 01.00 WIB tanggal 4.
+        expect(formatDateTimeWib('2026-10-03T18:00:00+00:00')).toMatch(
+            /4 Oktober 2026.*01\.00/,
         );
     });
 });
