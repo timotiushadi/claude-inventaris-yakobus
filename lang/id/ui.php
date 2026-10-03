@@ -1426,4 +1426,23 @@ return [
         ],
     ],
 
+    'photo_zoom' => [
+        'title' => 'Foto Aset — :code',
+        'title_room' => 'Foto Ruangan — :code',
+        'title_plain' => 'Foto Aset',
+        'title_room_plain' => 'Foto Ruangan',
+        'counter' => 'Foto :n dari :total',
+        'close' => 'Tutup',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'open' => 'Perbesar foto',
+        'open_n' => 'Perbesar foto :n',
+        'open_asset' => 'Perbesar foto :name',
+        'description' => 'Gunakan tombol Sebelumnya dan Berikutnya untuk berpindah foto, dan Esc atau Tutup untuk menutup.',
+        'primary' => 'Foto utama',
+        'hint_desktop' => 'Tekan Esc, atau klik di luar foto, untuk menutup. Panah kiri dan kanan berpindah foto.',
+        'hint_mobile' => 'Ketuk di luar foto untuk menutup',
+        'alt' => 'Foto :n',
+    ],
+
 ];

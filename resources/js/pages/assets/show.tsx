@@ -12,6 +12,7 @@ import type { ChangeableStatus } from '@/components/assets/asset-status-change-d
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
+import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { Button } from '@/components/ui/button';
 import { formatRupiah } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
@@ -108,6 +109,13 @@ export default function AssetsShow({
     can,
 }: Props) {
     const t = useTranslation();
+    const galleryPhotos = asset.photos.map((photo) => ({
+        url: photo.url,
+        isPrimary: photo.is_primary,
+    }));
+    const heroIndex = asset.photos.findIndex(
+        (photo) => photo.url === asset.photo_url,
+    );
     const [tab, setTab] = useState(tabs[0] ?? 'summary');
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -158,10 +166,21 @@ export default function AssetsShow({
 
                 <div className="flex flex-wrap items-start gap-4">
                     {asset.photo_url ? (
-                        <img
-                            src={asset.photo_url}
-                            alt=""
-                            className="size-24 shrink-0 object-cover"
+                        <ZoomablePhoto
+                            photos={
+                                heroIndex >= 0
+                                    ? galleryPhotos
+                                    : [
+                                          {
+                                              url: asset.photo_url,
+                                              isPrimary: true,
+                                          },
+                                      ]
+                            }
+                            index={Math.max(0, heroIndex)}
+                            title={asset.asset_number}
+                            className="size-24 shrink-0"
+                            imgClassName="size-24 object-cover"
                         />
                     ) : (
                         <div className="bg-surface text-foreground/70 flex size-24 shrink-0 flex-col items-center justify-center gap-1 text-center text-[11px]">
@@ -447,12 +466,13 @@ export default function AssetsShow({
                                     </p>
                                 ) : (
                                     <ul className="flex flex-wrap gap-3">
-                                        {asset.photos.map((photo) => (
+                                        {asset.photos.map((photo, index) => (
                                             <li key={photo.id}>
-                                                <img
-                                                    src={photo.url}
-                                                    alt=""
-                                                    className="size-32 object-cover"
+                                                <ZoomablePhoto
+                                                    photos={galleryPhotos}
+                                                    index={index}
+                                                    title={asset.asset_number}
+                                                    imgClassName="size-32 object-cover"
                                                 />
                                             </li>
                                         ))}

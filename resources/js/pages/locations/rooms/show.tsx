@@ -9,6 +9,7 @@ import { BooleanField } from '@/components/master-data/boolean-field';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { Label } from '@/components/ui/label';
 import {
     Table,
@@ -155,10 +156,13 @@ export default function RoomShow({
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start gap-4">
                     {room.photo_url && (
-                        <img
-                            src={room.photo_url}
+                        <ZoomablePhoto
+                            photos={[{ url: room.photo_url }]}
+                            title={room.room_number}
+                            kind="room"
                             alt={room.name}
-                            className="border-divider h-20 w-20 rounded-md border object-cover"
+                            className="rounded-md"
+                            imgClassName="border-divider h-20 w-20 rounded-md border object-cover"
                         />
                     )}
                     <div className="flex flex-col gap-1">
@@ -400,10 +404,13 @@ export default function RoomShow({
                                     {t('rooms.photo')}
                                 </Label>
                                 {room.photo_url && (
-                                    <img
-                                        src={room.photo_url}
+                                    <ZoomablePhoto
+                                        photos={[{ url: room.photo_url }]}
+                                        title={room.room_number}
+                                        kind="room"
                                         alt={room.name}
-                                        className="border-divider h-16 w-16 rounded-md border object-cover"
+                                        className="w-fit rounded-md"
+                                        imgClassName="border-divider h-16 w-16 rounded-md border object-cover"
                                     />
                                 )}
                                 <Input

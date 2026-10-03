@@ -35,7 +35,12 @@ export default function AppSidebarLayout({
                 <DesktopTopBar />
                 <div className="flex flex-1 overflow-hidden">
                     <DesktopSidebar />
-                    <main className="min-w-0 flex-1 overflow-x-clip overflow-y-auto p-6">
+                    {/* `relative` mengurung elemen `sr-only` (position: absolute)
+                        yang tidak punya induk `relative` sendiri, mis. input
+                        berkas `sr-only` di `edit.tsx` (label tanpa `relative`)
+                        dan `legend.sr-only`, supaya tidak menambah tinggi
+                        dokumen dan memunculkan gulir jendela di luar kerangka. */}
+                    <main className="relative min-w-0 flex-1 overflow-x-clip overflow-y-auto px-6 pt-6 pb-12">
                         {breadcrumbs.length > 0 && (
                             <div className="mb-4">
                                 <Breadcrumbs breadcrumbs={breadcrumbs} />
@@ -48,7 +53,8 @@ export default function AppSidebarLayout({
 
             <div className="flex h-screen flex-col lg:hidden">
                 <MobileHeader onOpenMenu={() => setDrawerOpen(true)} />
-                <main className="min-w-0 flex-1 overflow-x-clip overflow-y-auto p-4 pb-[78px]">
+                {/* `relative`: alasan sama dengan main desktop di atas. */}
+                <main className="relative min-w-0 flex-1 overflow-x-clip overflow-y-auto p-4 pb-[78px]">
                     {breadcrumbs.length > 0 && (
                         <div className="mb-4">
                             <Breadcrumbs breadcrumbs={breadcrumbs} />

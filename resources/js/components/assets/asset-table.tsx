@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ImageOff } from 'lucide-react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import { ConditionChip } from '@/components/assets/condition-chip';
+import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -51,22 +52,35 @@ function value(row: AssetRow): string {
         : formatRupiah(Number(row.book_value_accounting));
 }
 
-function Thumbnail({ row }: { row: AssetRow }) {
+/**
+ * Thumbnail foto. Tombol zoom berdiri sendiri: thumbnail bukan anak `<a>`
+ * dan baris tidak bisa diklik, jadi tidak ada tombol-dalam-tautan dan klik
+ * tidak bocor ke navigasi. `ZoomablePhoto` hanya merender dialog saat dibuka.
+ */
+function Thumbnail({
+    row,
+    sizeClassName = 'size-10',
+}: {
+    row: AssetRow;
+    sizeClassName?: string;
+}) {
     const t = useTranslation();
 
     if (row.photo_url) {
         return (
-            <img
-                src={row.photo_url}
-                alt=""
-                className="size-10 shrink-0 object-cover"
+            <ZoomablePhoto
+                photos={[{ url: row.photo_url }]}
+                title={row.asset_number}
+                label={t('photo_zoom.open_asset', { name: row.name })}
+                className={`${sizeClassName} shrink-0`}
+                imgClassName={`${sizeClassName} object-cover`}
             />
         );
     }
 
     return (
         <span
-            className="bg-surface text-foreground/70 flex size-10 shrink-0 items-center justify-center"
+            className={`bg-surface text-foreground/70 flex ${sizeClassName} shrink-0 items-center justify-center`}
             title={t('asset_list.no_photo')}
         >
             <ImageOff aria-hidden="true" className="size-4" />
@@ -287,7 +301,7 @@ export function AssetTable({
                                     />
                                 </label>
                             )}
-                            <Thumbnail row={row} />
+                            <Thumbnail row={row} sizeClassName="size-11" />
                             <div className="min-w-0 flex-1">
                                 <Link
                                     href={AssetController.show(row.id)}

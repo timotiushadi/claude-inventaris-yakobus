@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import AssetCreate from './create';
@@ -68,8 +68,17 @@ const renderWizard = () =>
         />,
     );
 
+const createObjectURL = vi.fn();
+const revokeObjectURL = vi.fn();
+
 beforeEach(() => {
     inertia.errors = {};
+    let counter = 0;
+    createObjectURL.mockReset();
+    createObjectURL.mockImplementation(() => `blob:preview-${counter++}`);
+    revokeObjectURL.mockReset();
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
 });
 
 describe('AssetCreate (wizard Catat Aset) ringkasan galat', () => {
@@ -133,5 +142,33 @@ describe('AssetCreate (wizard Catat Aset) ringkasan galat', () => {
         );
 
         expect(container.querySelector('#asset-photos-area')).toHaveFocus();
+    });
+
+    it('pratinjau foto baru dibebaskan saat foto dibuang', async () => {
+        // Langkah Foto dibuka lewat butir ringkasan galat (pola tes di atas).
+        inertia.errors = { 'photos.0': 'Foto bukan gambar.' };
+        const { container } = renderWizard();
+        fireEvent.click(
+            screen.getByRole('link', { name: 'Foto bukan gambar.' }),
+        );
+
+        fireEvent.change(
+            container.querySelector('input[type="file"]') as HTMLInputElement,
+            {
+                target: {
+                    files: [
+                        new File(['x'], 'baru.jpg', { type: 'image/jpeg' }),
+                    ],
+                },
+            },
+        );
+        await waitFor(() => expect(createObjectURL).toHaveBeenCalled());
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: 'asset_create.fields.remove_photo',
+            }),
+        );
+
+        expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-0');
     });
 });
