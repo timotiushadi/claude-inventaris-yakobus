@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import RoomController from '@/actions/App/Http/Controllers/RoomController';
 import { index as locationsIndex } from '@/routes/locations';
+import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { useTranslation } from '@/lib/translations';
 
 type Room = {
@@ -32,10 +33,13 @@ export default function RoomQrPlaceholder({ room }: Props) {
 
             <div className="flex h-full flex-1 flex-col items-center gap-6 p-4 text-center">
                 {room.photo_url && (
-                    <img
-                        src={room.photo_url}
+                    <ZoomablePhoto
+                        photos={[{ url: room.photo_url }]}
+                        title={room.room_number}
+                        kind="room"
                         alt={room.name}
-                        className="border-divider h-32 w-32 rounded-md border object-cover"
+                        className="rounded-md"
+                        imgClassName="border-divider h-32 w-32 rounded-md border object-cover"
                     />
                 )}
 

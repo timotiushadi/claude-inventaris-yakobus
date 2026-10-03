@@ -318,6 +318,12 @@ export default function AssetCreate({
     };
 
     const removeNew = (index: number) => {
+        const removed = newPhotos[index];
+
+        if (removed) {
+            URL.revokeObjectURL(removed.preview);
+        }
+
         const next = newPhotos.filter((_, position) => position !== index);
         setNewPhotos(next);
         setData((current) => ({
@@ -437,6 +443,17 @@ export default function AssetCreate({
     };
     const labelOf = (options: Option[], id: string) =>
         options.find((option) => option.id === id)?.label ?? '—';
+    // Urutan tampil foto (tersimpan lalu baru) untuk zoom antar foto.
+    const zoomPhotos = [
+        ...existingPhotos.map((photo) => ({
+            url: photo.url,
+            isPrimary: data.primary_photo === photo.path,
+        })),
+        ...newPhotos.map((photo, index) => ({
+            url: photo.preview,
+            isPrimary: data.primary_photo === `new:${index}`,
+        })),
+    ];
 
     return (
         <>
@@ -1260,9 +1277,11 @@ export default function AssetCreate({
                             </p>
 
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                {existingPhotos.map((photo) => (
+                                {existingPhotos.map((photo, index) => (
                                     <PhotoTile
                                         key={photo.path}
+                                        photos={zoomPhotos}
+                                        index={index}
                                         url={photo.url}
                                         primary={
                                             data.primary_photo === photo.path
@@ -1278,6 +1297,8 @@ export default function AssetCreate({
                                 {newPhotos.map((photo, index) => (
                                     <PhotoTile
                                         key={photo.preview}
+                                        photos={zoomPhotos}
+                                        index={existingPhotos.length + index}
                                         url={photo.preview}
                                         primary={
                                             data.primary_photo ===

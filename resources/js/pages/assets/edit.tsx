@@ -472,6 +472,18 @@ export default function AssetEdit({
         errorOf('primary_photo') ??
         Object.entries(errors).find(([key]) => key.startsWith('photos.'))?.[1];
 
+    // Urutan tampil foto (tersimpan lalu baru) untuk zoom antar foto.
+    const zoomPhotos = [
+        ...existingPhotos.map((photo) => ({
+            url: photo.url,
+            isPrimary: shownPrimary === photo.id,
+        })),
+        ...newPhotos.map((photo, index) => ({
+            url: photo.preview,
+            isPrimary: shownPrimary === `new:${index}`,
+        })),
+    ];
+
     return (
         <>
             <Head title={t('asset_edit.head_title')} />
@@ -933,9 +945,12 @@ export default function AssetEdit({
                             )}
 
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                {existingPhotos.map((photo) => (
+                                {existingPhotos.map((photo, index) => (
                                     <PhotoTile
                                         key={photo.id}
+                                        photos={zoomPhotos}
+                                        index={index}
+                                        zoomTitle={locked.asset_number}
                                         url={photo.url}
                                         primary={shownPrimary === photo.id}
                                         onPrimary={() =>
@@ -951,6 +966,9 @@ export default function AssetEdit({
                                 {newPhotos.map((photo, index) => (
                                     <PhotoTile
                                         key={photo.preview}
+                                        photos={zoomPhotos}
+                                        index={existingPhotos.length + index}
+                                        zoomTitle={locked.asset_number}
                                         url={photo.preview}
                                         primary={
                                             shownPrimary === `new:${index}`
