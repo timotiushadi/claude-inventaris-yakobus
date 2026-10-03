@@ -31,7 +31,7 @@ class AssetStatusChanger
      * Zona untuk menghitung tahun buku: aplikasi berjalan di UTC, sedangkan
      * tahun buku gereja mengikuti kalender WIB (ADR-0007 D-02).
      */
-    public const FISCAL_TIMEZONE = 'Asia/Jakarta';
+    public const FISCAL_TIMEZONE = FiscalCalendar::TIMEZONE;
 
     /**
      * Ubah status secara manual di luar audit (SCR-C16). Catatan wajib.

@@ -84,6 +84,8 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, AssetPhoto> $photos
  * @property-read Collection<int, AssetCustomFieldValue> $customFieldValues
  * @property-read Collection<int, AssetStatusHistory> $statusHistories
+ * @property-read Collection<int, AssetChildItem> $childItems
+ * @property-read Collection<int, AssetChildItemHistory> $childItemHistories
  */
 #[Fillable([
     'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'model_type', 'serial_number', 'location_id', 'division_id',
@@ -266,5 +268,25 @@ class Asset extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(AssetStatusHistory::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Item Anak Tipe A dan B (BR-30, BR-31), urut nama.
+     *
+     * @return HasMany<AssetChildItem, $this>
+     */
+    public function childItems(): HasMany
+    {
+        return $this->hasMany(AssetChildItem::class)->orderBy('name')->orderBy('id');
+    }
+
+    /**
+     * Riwayat seluruh Item Anak aset ini, terbaru di atas.
+     *
+     * @return HasMany<AssetChildItemHistory, $this>
+     */
+    public function childItemHistories(): HasMany
+    {
+        return $this->hasMany(AssetChildItemHistory::class)->latest('created_at')->latest('id');
     }
 }
