@@ -12,3 +12,85 @@ const rupiah = new Intl.NumberFormat('id-ID', {
 export function formatRupiah(amount: number): string {
     return rupiah.format(amount);
 }
+
+const calendarDate = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
+
+/**
+ * Format tanggal kalender murni 'YYYY-MM-DD' (mis. tenggat Item Anak) ke
+ * tanggal Indonesia panjang, mis. "17 Maret 2026". Tanggal dipecah dari
+ * string dan diformat di UTC, jadi tidak pernah bergeser sehari karena zona
+ * waktu peramban. Kosong atau tidak sah dikembalikan sebagai "—".
+ */
+export function formatCalendarDate(value: string | null | undefined): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+
+    if (!match) {
+        return '—';
+    }
+
+    const [, year, month, day] = match.map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+    ) {
+        return '—';
+    }
+
+    return calendarDate.format(date);
+}
+
+const wibParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+});
+
+/**
+ * Hari ini menurut kalender WIB ('YYYY-MM-DD'), sama dengan "hari ini" di
+ * server (FiscalCalendar). Dirangkai dari `formatToParts`, tidak bergantung
+ * pada pola keluaran suatu locale. `now` hanya untuk pengujian.
+ */
+export function todayInWib(now: Date = new Date()): string {
+    const parts = Object.fromEntries(
+        wibParts.formatToParts(now).map((part) => [part.type, part.value]),
+    );
+
+    return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+/**
+ * Rupiah dengan pecahan bila ada (biaya Item Anak, FR-07): "Rp 125.000,50",
+ * "Rp 500.000" bila pecahannya nol. Format string desimal secara manual,
+ * jadi nilai besar (di atas 2^53) tidak kehilangan presisi seperti lewat
+ * `Number`. Pecahan bukan nol selalu dua digit ("0,5" menjadi "0,50").
+ * Spasi pemisah sama dengan {@link formatRupiah}.
+ */
+export function formatRupiahExact(
+    value: string | number | null | undefined,
+): string {
+    if (value === null || value === undefined || value === '') {
+        return '—';
+    }
+
+    const text = typeof value === 'number' ? value.toFixed(2) : value.trim();
+    const match = /^(\d+)(?:\.(\d+))?$/.exec(text);
+
+    if (!match) {
+        return '—';
+    }
+
+    const whole = match[1].replace(/^0+(?=\d)/, '');
+    const fraction = (match[2] ?? '').slice(0, 2).padEnd(2, '0');
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    return fraction === '00' ? `Rp ${grouped}` : `Rp ${grouped},${fraction}`;
+}
