@@ -110,6 +110,8 @@ Aturan git untuk semua agent: **tidak ada subagent yang push atau merge.** Haiku
 
 **Menjalankan proyek:** `composer dev` (menyalakan `php artisan serve` + queue listener + Vite sekaligus), lalu buka **`127.0.0.1:8000`**. Tanpa Vite, tampilan React tidak terbentuk. Catatan: `127.0.0.1` polos di port 80 **bukan** proyek ini — itu Laragon/Herd yang menyala sendiri bersama Windows dan menunjuk proyek lain.
 
+**Tautan `public/storage` dibuat sekali per lingkungan** dengan `php artisan storage:link`. Tautan ini tidak ikut git; tanpanya foto aset, foto ruangan, dan QR ruangan tampil hitam karena alamat `/storage/...` tidak dilayani.
+
 **Rantai pemeriksaan sebelum commit** — seluruhnya harus hijau:
 
 ```
