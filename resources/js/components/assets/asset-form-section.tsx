@@ -3,18 +3,21 @@ import type { ReactNode } from 'react';
 /**
  * Satu sekat halaman Edit Aset (SCR-C11): garis tebal 2px selebar penuh di
  * atas, lalu penegas judul -- bilah aksen vertikal di kiri judul dan
- * deskripsi kecil di sampingnya bila ada. Sekat menjadi wilayah bernama
+ * deskripsi kecil di sampingnya bila ada. `action` (mis. tombol Tambah) ditaruh
+ * di sisi kanan header. Sekat menjadi wilayah bernama
  * (`aria-labelledby`) untuk pembaca layar.
  */
 export function AssetFormSection({
     id,
     title,
     description,
+    action,
     children,
 }: {
     id: string;
     title: string;
     description?: string;
+    action?: ReactNode;
     children: ReactNode;
 }) {
     return (
@@ -37,6 +40,7 @@ export function AssetFormSection({
                 {description && (
                     <p className="text-foreground/70 text-xs">{description}</p>
                 )}
+                {action && <div className="ml-auto">{action}</div>}
             </div>
             {children}
         </section>

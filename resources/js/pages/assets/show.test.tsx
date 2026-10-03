@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import AssetsShow from './show';
@@ -20,6 +20,20 @@ vi.mock('@/lib/translations', () => ({
 
 vi.mock('@/components/assets/asset-status-change-trigger', () => ({
     AssetStatusChangeTrigger: () => null,
+}));
+
+vi.mock('@/components/assets/child-items/child-items-a-tab', () => ({
+    ChildItemsATab: (props: {
+        canManage: boolean;
+        lockedReason: string | null;
+        statusName: string;
+        items: unknown[];
+    }) => (
+        <div data-testid="child-items-a-tab">
+            {String(props.canManage)}|{props.lockedReason}|{props.statusName}|
+            {props.items.length}
+        </div>
+    ),
 }));
 
 const asset = {
@@ -61,15 +75,27 @@ const asset = {
     created_at: null,
 };
 
-const renderShow = (edit: boolean) =>
+const renderShow = (
+    edit: boolean,
+    tabs: string[] = ['summary'],
+    lockedReason: string | null = null,
+) =>
     render(
         <AssetsShow
             asset={asset}
             status_history={[]}
-            tabs={['summary']}
+            tabs={tabs}
             changeable_statuses={[]}
             change_status_blocked_reason={null}
-            can={{ change_status: false, print_sticker: false, edit }}
+            child_items_a={[]}
+            child_item_settlements={[]}
+            child_items_locked_reason={lockedReason}
+            can={{
+                change_status: false,
+                manage_child_items: true,
+                print_sticker: false,
+                edit,
+            }}
         />,
     );
 
@@ -88,5 +114,35 @@ describe('Detail Aset: tombol Edit', () => {
         expect(
             screen.getByRole('link', { name: 'asset_detail.edit' }),
         ).toHaveAttribute('href', '/assets/a1/edit');
+    });
+});
+
+describe('Detail Aset: tab Item Anak', () => {
+    it('tab Tipe A merender komponen tab dengan prop server, bukan placeholder', () => {
+        renderShow(false, ['summary', 'child_a', 'child_b'], 'alasan');
+
+        fireEvent.click(
+            screen.getByRole('tab', { name: 'asset_detail.tabs.child_a' }),
+        );
+
+        expect(screen.getByTestId('child-items-a-tab')).toHaveTextContent(
+            'true|alasan|Baik|0',
+        );
+        expect(
+            screen.queryByText('asset_detail.placeholder.child_a'),
+        ).toBeNull();
+    });
+
+    it('tab Tipe B tetap placeholder (4.5b)', () => {
+        renderShow(false, ['summary', 'child_a', 'child_b']);
+
+        fireEvent.click(
+            screen.getByRole('tab', { name: 'asset_detail.tabs.child_b' }),
+        );
+
+        expect(
+            screen.getByText('asset_detail.placeholder.child_b'),
+        ).toBeInTheDocument();
+        expect(screen.queryByTestId('child-items-a-tab')).toBeNull();
     });
 });
