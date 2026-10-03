@@ -9,9 +9,10 @@ use App\Support\Assets\AssetStatusChanger;
 use App\Support\Authorization\AbilityResolver;
 
 /**
- * Wewenang atas satu aset: `changeStatus` (SCR-C16, checkpoint 4.4a) dan
- * `update` (SCR-C11, checkpoint 4.4b); melihat aset memakai kapabilitas
- * langsung lewat middleware `can:asset.view`.
+ * Wewenang atas satu aset: `changeStatus` (SCR-C16, checkpoint 4.4a),
+ * `update` (SCR-C11, checkpoint 4.4b), dan `manageChildItems` (Item Anak,
+ * checkpoint 4.5a); melihat aset memakai kapabilitas langsung lewat
+ * middleware `can:asset.view`.
  *
  * Karena Gate disambungkan lewat `Gate::after` (ADR-0003), Policy
  * diputuskan lebih dulu daripada kepemilikan kapabilitas -- jadi method di
@@ -47,5 +48,20 @@ class AssetPolicy
     public function update(User $user, Asset $asset): bool
     {
         return $this->abilityResolver->has($user, 'asset.manage');
+    }
+
+    /**
+     * Tambah, ubah, dan tuntaskan Item Anak (FR-07, checkpoint 4.5a): cukup
+     * kapabilitas `asset.child-item.manage` (Admin, Inventaris, Sie Sarpras;
+     * PRD-10), diperiksa di sini karena Policy diputuskan sebelum Gate::after
+     * (ADR-0003). Aset milik tenant lain sudah 404 oleh binding rute. Aset
+     * berstatus milik proses tetap ditolak, tetapi oleh penulisnya
+     * (`ChildItemEditor`, `ChildItemSettler`: galat validasi 422 pada field
+     * `asset`), bukan di sini (403), sama dengan Ubah Status dan Edit Aset.
+     * Membaca daftar Item Anak mengikuti `asset.view`.
+     */
+    public function manageChildItems(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'asset.child-item.manage');
     }
 }

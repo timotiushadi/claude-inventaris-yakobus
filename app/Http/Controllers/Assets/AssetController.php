@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\ChildItemType;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
+use App\Models\AssetChildItem;
+use App\Models\AssetChildItemHistory;
 use App\Models\AssetDraft;
 use App\Models\AssetStatusHistory;
 use App\Models\MasterStatus;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\ChildItems\DueStatus;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
 use Illuminate\Http\Request;
@@ -35,9 +39,13 @@ use Inertia\Response;
  */
 class AssetController extends Controller
 {
+    /** Batas riwayat penuntasan yang dikirim ke Detail Aset. */
+    protected const SETTLEMENT_LIMIT = 50;
+
     public function __construct(
         protected AssetListQuery $listQuery,
         protected AbilityResolver $abilities,
+        protected DueStatus $dueStatus,
     ) {}
 
     public function index(Request $request): Response
@@ -81,6 +89,8 @@ class AssetController extends Controller
 
         $canChangeStatus = $user->can('changeStatus', $asset);
         $blocked = $canChangeStatus && $asset->status->isOwnedByProcess();
+        $canManageChildItems = $user->can('manageChildItems', $asset);
+        $childItemsLocked = $canManageChildItems && $asset->status->isOwnedByProcess();
         $viewMovement = $this->abilities->has($user, 'movement.view');
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
@@ -111,13 +121,79 @@ class AssetController extends Controller
             // tombol nonaktif beralasan bila aset dipegang proses resminya (S-01, ST-P4).
             'changeable_statuses' => ! $blocked && $canChangeStatus ? $this->changeableStatuses($asset) : [],
             'change_status_blocked_reason' => $blocked ? __('validation.custom.status_id.owned_by_process_source') : null,
+            // Item Anak Tipe A (4.5a): daftar dengan tenggat aktif dan riwayat penuntasan.
+            // Penanda wewenang ada di `can.manage_child_items`. Aset berstatus milik proses hanya dibaca; alasannya dikirim bagi yang berwenang.
+            'child_items_a' => $this->childItemsA($asset),
+            'child_item_settlements' => $this->childItemSettlements($asset),
+            'child_items_locked_reason' => $childItemsLocked
+                ? __('validation.custom.child_item.asset_locked')
+                : null,
             'can' => [
                 'change_status' => $canChangeStatus,
+                'manage_child_items' => $canManageChildItems,
                 'print_sticker' => $this->abilities->has($user, 'asset.manage'),
                 // Tombol Edit (SCR-C11, 4.4b): cukup wewenang Policy; rutenya sudah ada.
                 'edit' => $user->can('update', $asset),
             ],
         ]);
+    }
+
+    /**
+     * Item Anak Tipe A aset ini (FR-07) beserta tenggat aktifnya. Tenggat aktif
+     * dan keadaannya (WIB) dihitung {@see DueStatus}, satu definisi untuk model
+     * dan layar; item nonaktif tidak punya keadaan tenggat (tidak lagi dipantau).
+     * `can_edit_due_date` benar selama belum ada penuntasan (BR-35).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function childItemsA(Asset $asset): array
+    {
+        return $asset->childItems()->where('type', ChildItemType::A)->get()
+            ->map(function (AssetChildItem $item): array {
+                $active = $this->dueStatus->activeDueDate($item->due_date, $item->paid_date, $item->next_due_date);
+                $evaluation = $this->dueStatus->evaluate($item->is_active ? $active : null);
+
+                return [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'is_active' => $item->is_active,
+                    'interval_type' => $item->interval_type?->value,
+                    'interval_value' => $item->interval_value,
+                    'interval_basis' => $item->interval_basis?->value,
+                    'due_date' => $item->due_date?->toDateString(),
+                    'paid_date' => $item->paid_date?->toDateString(),
+                    'next_due_date' => $item->next_due_date?->toDateString(),
+                    'active_due_date' => $active?->toDateString(),
+                    'due_state' => $evaluation->state->value,
+                    'due_days' => $evaluation->days,
+                    'can_edit_due_date' => $item->paid_date === null,
+                    'is_finished' => $item->paid_date !== null && $item->next_due_date === null,
+                ];
+            })->values()->all();
+    }
+
+    /**
+     * Riwayat penuntasan Item Anak Tipe A aset ini, 50 terbaru (terbaru di atas).
+     * Nama kewajiban dan pelaku dimuat sekaligus (tanpa N+1).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function childItemSettlements(Asset $asset): array
+    {
+        return $asset->childItemHistories()->where('type', ChildItemType::A)
+            ->with(['item:id,name', 'author:id,name'])->limit(self::SETTLEMENT_LIMIT)->get()
+            ->map(fn (AssetChildItemHistory $history): array => [
+                'id' => $history->id,
+                'child_item_id' => $history->asset_child_item_id,
+                'name' => $history->item->name,
+                'paid_date' => $history->paid_date?->toDateString(),
+                'period_due_date' => $history->period_due_date?->toDateString(),
+                'next_due_date' => $history->next_due_date?->toDateString(),
+                'cost' => $history->cost,
+                'note' => $history->note,
+                'created_by' => $history->author->name,
+                'created_at' => $history->created_at->toIso8601String(),
+            ])->values()->all();
     }
 
     /**

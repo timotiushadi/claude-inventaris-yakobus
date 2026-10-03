@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Assets\AssetChildItemController;
+use App\Http\Controllers\Assets\AssetChildItemSettlementController;
 use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetEditController;
@@ -256,6 +258,24 @@ Route::middleware(['auth'])->group(function () {
             ->name('update')
             ->whereUuid('asset')
             ->middleware('can:update,asset');
+
+        // Item Anak Tipe A (FR-07, checkpoint 4.5a): tambah, ubah, tuntaskan.
+        // AssetPolicy::manageChildItems memeriksa `asset.child-item.manage`
+        // sendiri (ADR-0003) dan menolak aset berstatus milik proses.
+        // `scopeBindings` membuat item aset lain/tenant lain 404. Tidak ada
+        // rute hapus Item Anak maupun ubah/hapus riwayat penuntasan (BR-65,
+        // S-04); membaca lewat Detail Aset.
+        Route::scopeBindings()->middleware('can:manageChildItems,asset')->group(function () {
+            Route::post('{asset}/child-items', [AssetChildItemController::class, 'store'])
+                ->name('child-items.store')
+                ->whereUuid('asset');
+            Route::patch('{asset}/child-items/{childItem}', [AssetChildItemController::class, 'update'])
+                ->name('child-items.update')
+                ->whereUuid(['asset', 'childItem']);
+            Route::post('{asset}/child-items/{childItem}/settlements', [AssetChildItemSettlementController::class, 'store'])
+                ->name('child-items.settlements.store')
+                ->whereUuid(['asset', 'childItem']);
+        });
     });
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
