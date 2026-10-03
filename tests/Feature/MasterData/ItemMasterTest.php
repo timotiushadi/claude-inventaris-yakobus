@@ -86,6 +86,18 @@ class ItemMasterTest extends TestCase
         $this->assertNull($item->fresh()?->deleted_at);
     }
 
+    /**
+     * Pesan `prohibited` Master Data tetap teks global; pesan khusus Item Anak
+     * (4.5b) tidak boleh bocor ke sini.
+     */
+    public function test_the_prohibited_is_active_message_is_the_global_one(): void
+    {
+        $item = $this->item($this->tenant, 'Speaker Aktif');
+
+        $this->as($this->inventaris)->put(route('master-data.items.update', $item), ['name' => 'Speaker Aktif', 'is_active' => false])
+            ->assertSessionHasErrors(['is_active' => 'Status aktif tidak boleh diubah.']);
+    }
+
     public function test_admin_deactivates_and_discards(): void
     {
         $item = $this->item($this->tenant, 'Speaker Cadangan');

@@ -129,7 +129,17 @@ return [
         // Item Anak Tipe A (FR-07, checkpoint 4.5a); dipilih lewat ChildItemException::reason.
         'child_item' => [
             'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi Item Anak hanya dapat dibaca, tidak dapat ditambah, diubah, atau dituntaskan.',
-            'type_unsupported' => 'Hanya Item Anak Tipe A (Kewajiban Berjadwal) yang dapat disimpan saat ini. Tipe B (Komponen Fisik) belum tersedia.',
+            'type_unsupported' => 'Tindakan ini tidak berlaku untuk tipe Item Anak tersebut: penuntasan hanya untuk Tipe A (Kewajiban Berjadwal), perubahan status hanya untuk Tipe B (Komponen Fisik).',
+            // Komponen Fisik, Tipe B (checkpoint 4.5b).
+            'component_locked' => 'Komponen ini berstatus yang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi tidak dapat diubah dari sini.',
+            'unit_unavailable' => 'Satuan Hitung belum dipilih atau sudah tidak aktif.',
+            'quantity_invalid' => 'Jumlah harus bilangan bulat 1 sampai 999.',
+            'status_unavailable' => 'Status yang dipilih tidak tersedia. Pilih status lain yang aktif.',
+            'same_status' => 'Komponen sudah berstatus ini. Pilih status yang berbeda.',
+            'target_unavailable' => 'Status yang dipilih tidak aktif atau sudah dibuang, tidak dapat dipilih.',
+            'target_owned_by_process' => 'Status ini hanya dipasang oleh proses resminya (audit, penghapusan, hibah, atau penggantian), tidak dapat dipilih manual.',
+            'stale_status' => 'Status komponen sudah berubah, kemungkinan diubah orang lain. Muat ulang halaman, lalu periksa status terbaru.',
+            'note_required' => 'Catatan wajib diisi untuk perubahan status komponen.',
             'already_settled' => 'Kewajiban ini sudah tuntas dan tidak punya tenggat berikutnya, jadi tidak dapat dituntaskan lagi.',
             'stale_period' => 'Tenggat yang dituntaskan sudah berubah, kemungkinan sudah dituntaskan sebelumnya. Muat ulang halaman, lalu periksa tenggat terbaru.',
             'paid_in_future' => 'Tanggal bayar tidak boleh melewati hari ini.',
@@ -232,6 +242,8 @@ return [
         'remove_photos' => 'Foto yang dihapus',
         'primary_photo' => 'Foto utama',
         'status_id' => 'Status baru',
+        'master_status_id' => 'Status',
+        'expected_status_id' => 'Status saat ini',
         'note' => 'Catatan',
         'type' => 'Tipe Item Anak',
         'interval_type' => 'Jenis interval',
