@@ -1,3 +1,4 @@
+import { formatDateTimeWib } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 
 export type StatusHistoryEntry = {
@@ -9,12 +10,6 @@ export type StatusHistoryEntry = {
     changed_by: string;
     note: string | null;
 };
-
-const dateTime = new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jakarta',
-});
 
 const dateOnly = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'long',
@@ -57,7 +52,7 @@ export function AssetStatusTimeline({
                         />
                         <p className="text-foreground/70 text-xs">
                             <time dateTime={entry.created_at}>
-                                {dateTime.format(new Date(entry.created_at))}
+                                {formatDateTimeWib(entry.created_at)}
                             </time>
                         </p>
                         <p className="text-foreground text-sm font-bold">

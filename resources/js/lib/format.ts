@@ -47,6 +47,21 @@ export function formatCalendarDate(value: string | null | undefined): string {
     return calendarDate.format(date);
 }
 
+const dateTimeWib = new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: 'Asia/Jakarta',
+});
+
+/**
+ * Tanggal dan jam dari datetime ISO bernas zona (mis. `created_at` dari
+ * server) menurut WIB, mis. "3 Oktober 2026 pukul 10.00". Untuk tanggal
+ * kalender murni 'YYYY-MM-DD' pakai {@link formatCalendarDate}, bukan ini.
+ */
+export function formatDateTimeWib(value: string): string {
+    return dateTimeWib.format(new Date(value));
+}
+
 const wibParts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Jakarta',
     year: 'numeric',
