@@ -146,7 +146,9 @@ class AssetChildItem extends Model
     /**
      * Membuka kolom terjaga selama `$callback` berjalan.
      *
-     * Hanya untuk penulis resmi: `ChildItemSettler` (Tipe A: tanggal) dan
+     * Hanya untuk penulis resmi: `ChildItemSettler` (Tipe A: tanggal
+     * penuntasan), `ChildItemEditor` (`due_date` sebelum penuntasan pertama dan
+     * hitung ulang `next_due_date` saat definisi berubah), dan kelak
      * `ChildItemStatusChanger` (Tipe B: status). Kode lain tidak boleh
      * memanggilnya. Hanya kolom di {@see self::GUARDED_COLUMNS} yang bisa
      * dibuka; `type` dan `asset_id` tidak pernah. Aman dipakai berlapis dan

@@ -16,10 +16,12 @@
 
 return [
 
+    'after' => ':attribute harus setelah :date.',
     'array' => ':attribute harus berupa daftar.',
     'between' => [
         'numeric' => ':attribute harus di antara :min dan :max.',
     ],
+    'before' => ':attribute harus sebelum :date.',
     'before_or_equal' => ':attribute tidak boleh melewati :date.',
     'boolean' => ':attribute harus bernilai ya atau tidak.',
     'confirmed' => 'Konfirmasi :attribute tidak cocok.',
@@ -108,6 +110,36 @@ return [
         ],
         'note' => [
             'note_required' => 'Catatan wajib diisi untuk perubahan status manual.',
+        ],
+        // Pesan khusus tanggal Item Anak Tipe A (checkpoint 4.5a): rentang yang didukung 2000-2099.
+        'due_date' => [
+            'after' => 'Tenggat tidak boleh sebelum tahun 2000.',
+            'before' => 'Tenggat harus sebelum tahun 2100.',
+            'date_format' => 'Tenggat harus berupa tanggal yang sah.',
+        ],
+        'paid_date' => [
+            'after' => 'Tanggal bayar tidak boleh sebelum tahun 2000.',
+            'before_or_equal' => 'Tanggal bayar tidak boleh melewati hari ini.',
+            'date_format' => 'Tanggal bayar harus berupa tanggal yang sah.',
+        ],
+        'period_due_date' => [
+            'after' => 'Tenggat yang dituntaskan tidak sah.',
+            'date_format' => 'Tenggat yang dituntaskan tidak sah.',
+        ],
+        // Item Anak Tipe A (FR-07, checkpoint 4.5a); dipilih lewat ChildItemException::reason.
+        'child_item' => [
+            'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi Item Anak hanya dapat dibaca, tidak dapat ditambah, diubah, atau dituntaskan.',
+            'type_unsupported' => 'Hanya Item Anak Tipe A (Kewajiban Berjadwal) yang dapat disimpan saat ini. Tipe B (Komponen Fisik) belum tersedia.',
+            'already_settled' => 'Kewajiban ini sudah tuntas dan tidak punya tenggat berikutnya, jadi tidak dapat dituntaskan lagi.',
+            'stale_period' => 'Tenggat yang dituntaskan sudah berubah, kemungkinan sudah dituntaskan sebelumnya. Muat ulang halaman, lalu periksa tenggat terbaru.',
+            'paid_in_future' => 'Tanggal bayar tidak boleh melewati hari ini.',
+            'due_date_locked' => 'Tenggat pertama tidak dapat diubah setelah kewajiban pernah dituntaskan.',
+            'invalid_interval' => 'Nilai interval harus bilangan bulat 1 sampai 100.',
+            'basis_required' => 'Pilih basis hitung tenggat berikutnya: dari tenggat atau dari tanggal bayar.',
+            'inactive' => 'Kewajiban ini nonaktif, jadi tidak dapat dituntaskan. Aktifkan kembali lebih dulu.',
+            'date_out_of_range' => 'Tanggal hasil perhitungan melewati batas yang didukung (paling lambat 31 Desember 2099). Periksa tenggat dan nilai intervalnya.',
+            'cost_invalid' => 'Biaya harus berupa angka nol atau lebih dengan paling banyak dua angka di belakang koma.',
+            'rejected' => 'Perubahan Item Anak ditolak. Muat ulang halaman lalu coba lagi.',
         ],
         'invoice' => [
             'file_missing' => 'Berkas invoice tidak ditemukan. Unggah ulang.',
@@ -201,6 +233,14 @@ return [
         'primary_photo' => 'Foto utama',
         'status_id' => 'Status baru',
         'note' => 'Catatan',
+        'type' => 'Tipe Item Anak',
+        'interval_type' => 'Jenis interval',
+        'interval_value' => 'Nilai interval',
+        'interval_basis' => 'Basis hitung',
+        'due_date' => 'Tenggat',
+        'paid_date' => 'Tanggal bayar',
+        'period_due_date' => 'Tenggat yang dituntaskan',
+        'cost' => 'Biaya',
         'q' => 'Kata pencarian',
         'year_from' => 'Tahun awal',
         'year_to' => 'Tahun akhir',
