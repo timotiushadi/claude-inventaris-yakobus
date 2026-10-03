@@ -148,8 +148,10 @@ class AssetController extends Controller
      */
     protected function childItemsA(Asset $asset): array
     {
+        $lastCosts = $this->lastSettlementCosts($asset);
+
         return $asset->childItems()->where('type', ChildItemType::A)->get()
-            ->map(function (AssetChildItem $item): array {
+            ->map(function (AssetChildItem $item) use ($lastCosts): array {
                 $active = $this->dueStatus->activeDueDate($item->due_date, $item->paid_date, $item->next_due_date);
                 $evaluation = $this->dueStatus->evaluate($item->is_active ? $active : null);
 
@@ -168,8 +170,35 @@ class AssetController extends Controller
                     'due_days' => $evaluation->days,
                     'can_edit_due_date' => $item->paid_date === null,
                     'is_finished' => $item->paid_date !== null && $item->next_due_date === null,
+                    'last_cost' => $lastCosts[$item->id] ?? null,
                 ];
             })->values()->all();
+    }
+
+    /**
+     * Biaya penuntasan TERBARU tiap kewajiban aset ini (null bila biayanya
+     * kosong), dalam satu kueri: baris riwayat yang tidak punya baris lebih
+     * baru untuk item yang sama. Tidak memakai batas 50 riwayat layar, jadi
+     * tetap benar untuk kewajiban yang sudah dituntaskan lebih dari 50 kali.
+     *
+     * @return array<string, string|null> id item => biaya (2 desimal) atau null
+     */
+    protected function lastSettlementCosts(Asset $asset): array
+    {
+        return AssetChildItemHistory::query()
+            ->where('asset_id', $asset->id)
+            ->where('type', ChildItemType::A)
+            ->whereNotExists(fn ($newer) => $newer->from('asset_child_item_histories as newer')
+                // tenant_id lebih dulu supaya indeks berawalan tenant_id terpakai (ADR-0001).
+                ->whereColumn('newer.tenant_id', 'asset_child_item_histories.tenant_id')
+                ->whereColumn('newer.asset_child_item_id', 'asset_child_item_histories.asset_child_item_id')
+                ->where(fn ($later) => $later
+                    ->whereColumn('newer.created_at', '>', 'asset_child_item_histories.created_at')
+                    ->orWhere(fn ($tie) => $tie
+                        ->whereColumn('newer.created_at', 'asset_child_item_histories.created_at')
+                        ->whereColumn('newer.id', '>', 'asset_child_item_histories.id'))))
+            ->pluck('cost', 'asset_child_item_id')
+            ->all();
     }
 
     /**

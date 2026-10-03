@@ -73,13 +73,24 @@ final class ChildItemRules
     }
 
     /**
+     * Tanggal bayar: format sah, setelah 1999, tidak melewati hari ini WIB.
+     * Satu definisi untuk penuntasan dan pratinjau tenggat berikutnya.
+     *
+     * @return array<int, string>
+     */
+    public static function paidDate(): array
+    {
+        return ['required', 'date_format:Y-m-d', 'after:'.self::DATE_AFTER, 'before_or_equal:'.FiscalCalendar::today()->toDateString()];
+    }
+
+    /**
      * @return array<string, array<int, mixed>>
      */
     public static function settlement(): array
     {
         return [
             'period_due_date' => ['required', 'date_format:Y-m-d', 'after:'.self::DATE_AFTER],
-            'paid_date' => ['required', 'date_format:Y-m-d', 'after:'.self::DATE_AFTER, 'before_or_equal:'.FiscalCalendar::today()->toDateString()],
+            'paid_date' => self::paidDate(),
             'confirm_paid_date' => ['nullable', 'string'],
             'cost' => ['nullable', 'regex:'.self::COST_PATTERN],
             'note' => ['nullable', 'string', 'max:'.self::NOTE_MAX],

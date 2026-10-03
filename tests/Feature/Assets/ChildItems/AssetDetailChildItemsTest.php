@@ -171,6 +171,59 @@ class AssetDetailChildItemsTest extends TestCase
         );
     }
 
+    public function test_last_cost_is_the_latest_settlement_cost_of_each_item_or_null(): void
+    {
+        $asset = $this->asset();
+        $settler = app(ChildItemSettler::class);
+        $paid = $this->item($asset, ['name' => 'Dibayar', 'interval_type' => 'day']);
+        $settler->settle($paid, ['period_due_date' => '2026-03-17', 'paid_date' => '2026-03-20', 'cost' => '100000'], $this->user);
+        $this->travelTo(Carbon::parse('2026-10-01 11:00:00', 'Asia/Jakarta'));
+        $settler->settle($paid->fresh(), ['period_due_date' => '2026-03-18', 'paid_date' => '2026-03-21', 'cost' => '125000.50'], $this->user);
+        $this->item($asset, ['name' => 'Belum pernah']);
+        $freeLatest = $this->item($asset, ['name' => 'Terbaru gratis', 'interval_type' => 'day']);
+        $settler->settle($freeLatest, ['period_due_date' => '2026-03-17', 'paid_date' => '2026-03-20', 'cost' => '50000'], $this->user);
+        $this->travelTo(Carbon::parse('2026-10-01 12:00:00', 'Asia/Jakarta'));
+        $settler->settle($freeLatest->fresh(), ['period_due_date' => '2026-03-18', 'paid_date' => '2026-03-21'], $this->user);
+
+        $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
+            ->where('child_items_a', function ($items): bool {
+                $by = collect($items)->keyBy('name');
+
+                return $by['Dibayar']['last_cost'] === '125000.50'
+                    && $by['Belum pernah']['last_cost'] === null
+                    && $by['Terbaru gratis']['last_cost'] === null;
+            })
+        );
+    }
+
+    public function test_last_cost_stays_correct_beyond_the_fifty_row_history_limit(): void
+    {
+        $asset = $this->asset();
+        $item = $this->item($asset, ['name' => 'Harian', 'interval_type' => 'day', 'due_date' => '2026-01-01']);
+
+        for ($i = 0; $i < 55; $i++) {
+            DB::table('asset_child_item_histories')->insert([
+                'id' => (string) Str::uuid7(),
+                'tenant_id' => $this->tenant->id,
+                'asset_child_item_id' => $item->id,
+                'asset_id' => $asset->id,
+                'type' => 'A',
+                'period_due_date' => Carbon::parse('2026-01-01')->addDays($i)->toDateString(),
+                'paid_date' => '2026-06-01',
+                'next_due_date' => null,
+                'cost' => sprintf('%d.00', $i + 1),
+                'fiscal_year' => 2026,
+                'created_by' => $this->user->id,
+                'created_at' => Carbon::parse('2026-06-01 08:00:00')->addMinutes($i),
+            ]);
+        }
+
+        $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
+            ->has('child_item_settlements', 50)
+            ->where('child_items_a.0.last_cost', '55.00')
+        );
+    }
+
     public function test_the_number_of_queries_does_not_grow_with_the_number_of_items_and_settlements(): void
     {
         $asset = $this->asset();
