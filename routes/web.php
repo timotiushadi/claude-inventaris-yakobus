@@ -260,8 +260,9 @@ Route::middleware(['auth'])->group(function () {
             ->middleware('can:update,asset');
 
         // Item Anak Tipe A (FR-07, checkpoint 4.5a): tambah, ubah, tuntaskan.
-        // AssetPolicy::manageChildItems memeriksa `asset.child-item.manage`
-        // sendiri (ADR-0003) dan menolak aset berstatus milik proses.
+        // AssetPolicy::manageChildItems hanya memeriksa kapabilitas
+        // `asset.child-item.manage` sendiri (ADR-0003). Penolakan aset berstatus
+        // milik proses dilakukan ChildItemEditor/ChildItemSettler (422).
         // `scopeBindings` membuat item aset lain/tenant lain 404. Tidak ada
         // rute hapus Item Anak maupun ubah/hapus riwayat penuntasan (BR-65,
         // S-04); membaca lewat Detail Aset.
@@ -271,6 +272,9 @@ Route::middleware(['auth'])->group(function () {
                 ->whereUuid('asset');
             Route::patch('{asset}/child-items/{childItem}', [AssetChildItemController::class, 'update'])
                 ->name('child-items.update')
+                ->whereUuid(['asset', 'childItem']);
+            Route::get('{asset}/child-items/{childItem}/settlements/preview', [AssetChildItemSettlementController::class, 'preview'])
+                ->name('child-items.settlements.preview')
                 ->whereUuid(['asset', 'childItem']);
             Route::post('{asset}/child-items/{childItem}/settlements', [AssetChildItemSettlementController::class, 'store'])
                 ->name('child-items.settlements.store')

@@ -9,6 +9,11 @@ import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
 import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
 import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
+import { ChildItemsATab } from '@/components/assets/child-items/child-items-a-tab';
+import type {
+    ChildItemA,
+    ChildItemSettlement,
+} from '@/components/assets/child-items/types';
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
@@ -57,11 +62,18 @@ type Props = {
     tabs: string[];
     changeable_statuses: ChangeableStatus[];
     change_status_blocked_reason: string | null;
-    can: { change_status: boolean; print_sticker: boolean; edit: boolean };
+    child_items_a: ChildItemA[];
+    child_item_settlements: ChildItemSettlement[];
+    child_items_locked_reason: string | null;
+    can: {
+        change_status: boolean;
+        manage_child_items: boolean;
+        print_sticker: boolean;
+        edit: boolean;
+    };
 };
 
 const PLACEHOLDER_TABS = [
-    'child_a',
     'child_b',
     'schedule',
     'movement_history',
@@ -106,6 +118,9 @@ export default function AssetsShow({
     tabs,
     changeable_statuses: changeableStatuses,
     change_status_blocked_reason: blockedReason,
+    child_items_a: childItemsA,
+    child_item_settlements: childItemSettlements,
+    child_items_locked_reason: childItemsLockedReason,
     can,
 }: Props) {
     const t = useTranslation();
@@ -445,6 +460,17 @@ export default function AssetsShow({
                                 )}
                             </section>
                         </div>
+                    )}
+
+                    {tab === 'child_a' && (
+                        <ChildItemsATab
+                            asset={asset}
+                            statusName={asset.status.name}
+                            items={childItemsA}
+                            settlements={childItemSettlements}
+                            canManage={can.manage_child_items}
+                            lockedReason={childItemsLockedReason}
+                        />
                     )}
 
                     {tab === 'status_history' && (

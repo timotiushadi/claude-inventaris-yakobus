@@ -181,6 +181,22 @@ Selebar halaman atau selebar kartu, sehingga tidak mungkin tertukar dengan dua k
 
 > `StatusBadge`, `ConditionChip`, dan `DraftBanner` adalah **tiga komponen terpisah** yang sengaja tidak berbagi kode, supaya developer berikutnya tidak bisa menggabungkannya.
 
+### Penanda tenggat Item Anak — DueMarker _(ditambah 3 Oktober 2026, checkpoint 4.5a, G-37)_
+
+Penanda tenggat kewajiban berjadwal (Item Anak Tipe A) di kolom Penanda tabel/kartu Detail Aset. Ia **bukan** Kanal 1, 2, atau 3: ia tidak mewakili kondisi aset, hanya keadaan satu kewajiban, jadi tidak ikut aturan kardinalitas ketiga kanal. Komponen terpisah (`due-marker.tsx`), tidak berbagi kode dengan `StatusBadge`, `ConditionChip`, maupun `DraftBanner`. **Teks dan ikon selalu ada** (warna bukan satu-satunya pembeda, §9); ikon `aria-hidden`.
+
+| Keadaan | Bentuk | Terang | Gelap | Ikon |
+| ------- | ------ | ------ | ----- | ---- |
+| Mendekati ("Mendekati · N hari" / "Jatuh tempo hari ini") | Berbingkai 1px, berlatar | latar `warning-200`, garis `warning-600`, teks/ikon `warning-800` | latar `warning-900`, garis `warning-500`, teks/ikon `warning-200` | jam (`Clock`) |
+| Lewat ("Lewat · N hari", N = nilai mutlak) | Berbingkai 2px, tanpa latar | garis dan teks/ikon `accent-700` | garis dan teks/ikon `accent-500` | segitiga peringatan (`TriangleAlert`) |
+| Aman | Teks polos, tanpa kotak dan tanpa ikon | teks `foreground` | sama | -- |
+| Nonaktif | Garis netral 1px, tanpa latar | garis `foreground/40`, teks/ikon `foreground/70` | sama | jeda (`Pause`) |
+| Selesai | Garis netral 1px, tanpa latar | garis `foreground/40`, teks/ikon `foreground` | sama | centang (`Check`) |
+
+Prioritas tampilan: Selesai, lalu Nonaktif, lalu keadaan dari server. Kewajiban aktif tanpa tenggat aktif tampil "—", bukan "Aman". Kontras yang dihitung: Mendekati terang 8,25:1 (teks) dan 3,89:1 (garis terhadap ground), gelap 11,53:1 dan 5,63:1; Lewat terang 6,41:1, gelap 5,26:1.
+
+> **Kemiripan dengan chip Kanal 2 (terbuka, C21).** Bentuk berbingkai-ber-ikon DueMarker "Lewat" (garis `accent-700`, ikon, tanpa isian) mirip chip Kanal 2 "terlambat" (§5), padahal K-06 mensyaratkan ketiga kanal tidak terbaca sebagai satu jenis hal. Bentuk ini sudah disetujui pemilik proyek di Figma dan **tidak diubah**. Pembedanya: tempat (kolom Penanda tabel Item Anak, bukan kolom kondisi aset), teks "Lewat · N hari" yang selalu menyebut jumlah hari, dan garis 2px (chip 1,5px). Dicatat terbuka sebagai C21 di `CONTEXT_VALIDATION_CONFLICTS.md` sampai pemilik proyek menegaskan.
+
 ---
 
 ## 5. Konfigurasi Tailwind
@@ -229,7 +245,7 @@ theme: {
 | Header tabel             | `text-left text-[11px] uppercase tracking-[0.08em] text-ink/60 px-2 py-2 border-b-2 border-[var(--color-divider)]`                                                                       |
 | Sel tabel                | `px-2 py-2 text-sm border-b border-[var(--color-divider)] group-hover:bg-ink/[0.04]`                                                                                                     |
 | Bar aksi massal          | `flex items-center gap-3.5 bg-surface text-foreground px-3.5 py-2.5`, tombol tindakannya tombol utama biasa _(diubah 24 September 2026, keputusan pemilik proyek: semula `border-t-2 border-ink bg-neutral-900 text-ground`, ramp tetap yang tidak mengikuti tema, membuat teks tak terbaca dan garis atas putih di tema gelap. Kini seluruhnya token tema tanpa garis atas; tombol Hapus tidak memakai varian `destructive` supaya warnanya sama dengan tombol lain)_ |
-| Error (memblokir)        | `flex gap-2 border-2 border-accent bg-accent-100 px-3 py-2.5 text-[13px] text-accent-800`                                                                                                |
+| Error (memblokir)        | `flex gap-2 border-2 border-accent-700 bg-accent-100 px-3 py-2.5 text-[13px] text-accent-800 dark:border-accent-500 dark:bg-accent-900 dark:text-accent-200` _(diubah 3 Oktober 2026, 4.5a: `border-accent` polos adalah abu-abu shadcn, bukan aksen -- jebakan §10; kelas mengikuti `FormErrorBox`, `resources/js/components/assets/child-items/form-parts.tsx`)_                                                                                                |
 | Warning (lunak) _(diubah 24 September 2026, 3.3c)_ | `flex gap-2 border-y-2 border-warning-600 bg-warning-200 px-3 py-2.5 text-[13px] text-warning-800`, diawali ikon `TriangleAlert` 16px. Tema gelap: `dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200` |
 | Pita warning (selebar halaman) _(baris ditambah 24 September 2026, 3.3c)_ | `flex w-full items-center gap-2.5 border-y-2 border-warning-600 bg-warning-200 px-4 py-3 text-sm text-warning-800`, diawali ikon `TriangleAlert`; pakai `WarningBanner`. Tidak pernah memakai `bg-accent-100` (itu milik Error) |
 | Panel penegas            | `flex gap-2 bg-surface px-3 py-2.5 text-[13px]`                                                                                                                                          |
@@ -309,6 +325,11 @@ Diperiksa **saat komponen dibuat**, bukan setelah screen selesai.
 | Target sentuh                    | Minimum 44×44px pada seluruh aksi di ponsel, termasuk kotak centang SCR-I09 dan tombol scan berulang SCR-I05                                                                              |
 | Pesan galat                      | Field bermasalah memakai `aria-invalid` dan `aria-describedby`. Ringkasan galat di atas form berupa daftar tautan ke masing-masing field                                                  |
 | Perubahan tanpa muat ulang       | Penghitung scan, hasil crosscheck, dan notifikasi hasil aksi diumumkan lewat `aria-live="polite"`; galat yang memblokir lewat `aria-live="assertive"`                                     |
+
+
+**Meredupkan teks (ditambah 3 Oktober 2026, 4.5a).** Teks yang diredupkan memakai `text-foreground/70` (≈5,8:1 terang, ≈7,9:1 gelap), **tidak pernah** `opacity-*` pada seluruh elemen: `opacity` ikut meredupkan garis dan ikon sampai di bawah AA. Pengecualian yang ada hanya tombol `aria-disabled` (`opacity-45`), karena tombol nonaktif dikecualikan dari syarat kontras (WCAG 1.4.3).
+
+**Pengecualian cincin fokus di atas lapisan gelap penuh (ditambah 3 Oktober 2026, issue #134).** Garis fokus global `:focus-visible` (`var(--ring)`) tidak terbaca di atas lapisan gelap penuh seperti dialog zoom foto: cincin aksen di tema terang ±2,9:1, di bawah 3:1. Di dalam dialog zoom foto (`photo-zoom-dialog.tsx`) tema terang memakai garis fokus terang (`focus-visible:outline-background`, 2px, offset 2px); tema gelap tetap memakai cincin global (`dark:focus-visible:outline-ring`). Aturan "fokus tidak pernah dihapus" tetap berlaku.
 
 ### Utang yang diketahui
 

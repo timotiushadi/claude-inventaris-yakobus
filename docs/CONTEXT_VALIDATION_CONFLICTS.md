@@ -33,8 +33,12 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C17 | Minor    | **Closed — 29 September 2026** | Keputusan pemilik proyek (checkpoint 4.4a, G-20): badge status tetap tiga kelompok (aktif, terkunci, keluar); kelompok keempat "Aktif — perlu perhatian" di FOUNDATION §4 tidak dibangun. Jalur sah kelompok keempat: penanda perilaku baru + perubahan PRD-02 |
 | C18 | Major    | **Closed sementara — 30 September 2026** | Keputusan pemilik proyek (checkpoint 4.4b, G-23): nilai uang baca-saja di Edit Aset sampai Fase 8; Fase 8 wajib membuka kembali. Dua butir terbuka dicatat di entri C18 |
 | C19 | Major    | **OPEN** | BR-159 ("via edit manual") lawan BR-19 untuk pelengkapan lokasi "Tidak Diketahui"; Ruangan tetap terkunci di 4.4b; wajib diputuskan sebelum migrasi data |
+| C20 | Minor    | **Closed — 3 Oktober 2026** | Keputusan pemilik proyek (checkpoint 4.5a): pengaturan CC email SCR-C12 / PRD-06 FR-07 tidak ada di Figma maupun skema; ditunda ke Fase 10 bersama email pengingat jatuh tempo Item Anak Tipe A |
+| C21 | Minor    | **OPEN** | Bentuk berbingkai-ber-ikon DueMarker "Lewat" mirip chip Kanal 2 "terlambat" (FOUNDATION K-06); bentuk disetujui pemilik di Figma dan tidak diubah, pembeda dicatat di FOUNDATION §4 |
+| C22 | Minor    | **OPEN** | BR-64/65/66 PRD-06 ada di bawah Tipe B, tetapi kode memakainya juga untuk Tipe A (asset_id/type tak berubah, riwayat penuntasan hanya-tambah); perlu penegasan pemilik/PRD |
+| C23 | Minor    | **OPEN** | Siapa yang boleh melihat nama pelaku dan biaya penuntasan Item Anak: PRD-10 memberi `asset.view` ke semua peran, dokumen diam soal pembatasan |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN.** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -412,6 +416,61 @@ Hitung ulang nilai buku baru ada di Fase 8 (penyusutan). Sebelum itu, mengubah n
 **Keadaan sementara:** Ruangan tetap **terkunci** di Edit Aset 4.4b (G-25). Jawaban belum dipilih.
 
 **Harus diputuskan sebelum migrasi data (Fase 11):** siapa yang melengkapi lokasi aset "Tidak Diketahui", lewat jalur apa, dan siapa yang melepas penanda `location_needs_verification`.
+
+---
+
+## C20 — CC Email SCR-C12 Tanpa Wujud di Figma dan Skema
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, perencanaan checkpoint 4.5a · **Status:** Closed (3 Oktober 2026)
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/design/UI_BLUEPRINT.md` SCR-C12 | Per kewajiban ada "pengaturan CC email" |
+| `docs/prd/06-item-anak-penanda-aset.md` FR-07 (baris 23) | Notifikasi Tipe A: "Ada, CC email opsional" |
+| Figma 4.5a dan `database-schema.md` §4.2 | Tidak ada layar maupun kolom untuk CC email |
+
+**Jawaban (pemilik proyek, 3 Oktober 2026):** CC email ditunda ke Fase 10 bersama email pengingat jatuh tempo Item Anak Tipe A (sudah termasuk hal yang sengaja belum dikerjakan di `docs/ROADMAP.md` §20B). 4.5a tidak membuat kolom maupun layar untuk CC.
+
+---
+
+## C21 — DueMarker "Lewat" Lawan Chip Kanal 2 "Terlambat"
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, tahap UI checkpoint 4.5a · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/design/FOUNDATION.md` §4 (K-06) | Tiga kanal penanda tidak boleh terbaca sebagai satu jenis hal; dibedakan lewat bentuk |
+| `docs/design/FOUNDATION.md` §5 "Chip kondisi — terlambat" | Chip bergaris tepi `accent-700` + ikon, tanpa isian |
+| Figma 276:169 (disetujui pemilik) | Penanda "Lewat" Item Anak: bergaris tepi 2px `accent-700`, ikon segitiga, tanpa latar |
+
+**Keadaan sementara:** bentuk di Figma dipertahankan. Pembeda yang ditulis di FOUNDATION §4 (pola DueMarker): tempat (kolom Penanda tabel Item Anak, bukan kolom kondisi aset), teks "Lewat · N hari", dan garis 2px. **Perlu ditegaskan** oleh pemilik proyek apakah pembeda itu cukup, atau bentuk salah satu perlu diubah.
+
+---
+
+## C22 — BR-64/65/66 Ada di Bawah Tipe B, Kode Memakainya untuk Tipe A
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, perencanaan checkpoint 4.5a · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/06-item-anak-penanda-aset.md` BR-64/65 | Tipe B memakai daftar status yang sama dengan aset; riwayat wajib append-only |
+| `docs/prd/06-item-anak-penanda-aset.md` BR-66 | Tipe B satu kesatuan dengan induk: tidak dapat dipindahkan sendiri |
+| Kode 4.5a (`AssetChildItem`, `AppendOnly`) | `asset_id`/`type` tidak berubah untuk **kedua** tipe; riwayat penuntasan Tipe A hanya-tambah (mengacu S-04) |
+
+PRD diam soal apakah kedua aturan itu juga berlaku untuk Tipe A. Implementasi menerapkannya ke kedua tipe karena satu tabel (DD-07) dan riwayat keuangan wajar tak dapat diubah. **Perlu penegasan** pemilik proyek/PRD agar kode tidak melampaui requirement.
+
+---
+
+## C23 — Siapa Boleh Melihat Nama Pelaku dan Biaya Penuntasan
+
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, review checkpoint 4.5a · **Status:** OPEN
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/10-multi-tenant-user-akses.md` | `asset.view` dimiliki ketujuh role; tab Item Anak mengikuti `asset.view` |
+| UI Blueprint SCR-C12 | Riwayat penuntasan ditampilkan; tidak menyebut pembatasan pelaku/biaya |
+
+**Keadaan sementara:** semua yang boleh membuka Detail Aset melihat daftar, nama pelaku, dan biaya riwayat penuntasan. Dokumen **diam** soal pembatasan lebih sempit (mis. biaya hanya untuk Bendahara). Perlu keputusan pemilik proyek bila ada role yang tidak boleh melihat biaya.
 
 ---
 

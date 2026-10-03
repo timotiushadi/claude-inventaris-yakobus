@@ -12,6 +12,7 @@ use App\Models\AssetChildItemHistory;
 use App\Models\MasterStatus;
 use App\Models\User;
 use App\Support\Assets\FiscalCalendar;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -102,20 +103,7 @@ class ChildItemSettler
                 throw ChildItemException::inactive();
             }
 
-            // Data rusak (mis. diubah di luar aplikasi): ditolak jelas, bukan galat 500.
-            if ($locked->interval_type === null) {
-                throw ChildItemException::invalidInterval();
-            }
-
-            if ($locked->interval_type !== IntervalType::Once) {
-                if ($locked->interval_value === null) {
-                    throw ChildItemException::invalidInterval();
-                }
-
-                if ($locked->interval_basis === null) {
-                    throw ChildItemException::basisRequired();
-                }
-            }
+            $this->assertIntervalDefined($locked);
 
             $paid = FiscalCalendar::parseDate((string) $data['paid_date']);
 
@@ -134,19 +122,7 @@ class ChildItemSettler
             }
 
             $period = FiscalCalendar::parseDate($active->toDateString());
-            $next = $this->calculator->next(
-                $locked->interval_type,
-                $locked->interval_type === IntervalType::Once ? DueDateCalculator::MIN_INTERVAL : (int) $locked->interval_value,
-                $locked->interval_basis ?? IntervalBasis::DueDate,
-                $period,
-                $paid,
-                $locked->anchor_day,
-                $locked->anchor_month,
-            );
-
-            if ($next !== null && ! ChildItemRules::withinRange($next)) {
-                throw ChildItemException::dateOutOfRange('paid_date');
-            }
+            $next = $this->nextDueFor($locked, $paid);
 
             AssetChildItem::unlocking(['due_date', 'paid_date', 'next_due_date'], function () use ($locked, $period, $paid, $next, $by): void {
                 $locked->due_date = $period;
@@ -176,5 +152,97 @@ class ChildItemSettler
 
             return $history;
         });
+    }
+
+    /**
+     * Pratinjau BACA-SAJA "Tenggat Berikutnya" untuk dialog Tuntaskan: tidak
+     * menulis apa pun. Penolakannya sama dengan penuntasan (aset milik proses,
+     * Tipe B, data interval rusak, hasil di luar rentang); yang bukan penolakan
+     * -- nonaktif atau sudah tuntas -- dijawab null, bukan galat. Rumusnya satu:
+     * {@see self::nextDueFor()}.
+     *
+     * @return array{next_due_date: ?string, period_due_date: ?string}
+     *
+     * @throws ChildItemException
+     */
+    public function preview(AssetChildItem $item, CarbonImmutable $paid): array
+    {
+        $asset = Asset::query()->findOrFail($item->asset_id);
+        $status = MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+
+        if ($status->isOwnedByProcess()) {
+            throw ChildItemException::assetLocked($status->name);
+        }
+
+        if ($item->type !== ChildItemType::A) {
+            throw ChildItemException::typeUnsupported($item->type->value);
+        }
+
+        $active = $this->dueStatus->activeDueDate($item->due_date, $item->paid_date, $item->next_due_date);
+
+        if (! $item->is_active || $active === null) {
+            return ['next_due_date' => null, 'period_due_date' => null];
+        }
+
+        $this->assertIntervalDefined($item);
+
+        return [
+            'next_due_date' => $this->nextDueFor($item, $paid)?->toDateString(),
+            'period_due_date' => $active->toDateString(),
+        ];
+    }
+
+    /**
+     * Tenggat berikutnya bila tenggat aktif item dibayar pada `$paid`: satu-satunya
+     * rumus, dipakai penuntasan dan pratinjau. Null untuk "sekali saja" atau item
+     * tanpa tenggat aktif. Hasil di luar rentang yang didukung ditolak.
+     *
+     * @throws ChildItemException
+     */
+    public function nextDueFor(AssetChildItem $item, CarbonImmutable $paid): ?CarbonImmutable
+    {
+        $active = $this->dueStatus->activeDueDate($item->due_date, $item->paid_date, $item->next_due_date);
+
+        if ($active === null || $item->interval_type === null) {
+            return null;
+        }
+
+        $next = $this->calculator->next(
+            $item->interval_type,
+            $item->interval_type === IntervalType::Once ? DueDateCalculator::MIN_INTERVAL : (int) $item->interval_value,
+            $item->interval_basis ?? IntervalBasis::DueDate,
+            FiscalCalendar::parseDate($active->toDateString()),
+            $paid,
+            $item->anchor_day,
+            $item->anchor_month,
+        );
+
+        if ($next !== null && ! ChildItemRules::withinRange($next)) {
+            throw ChildItemException::dateOutOfRange('paid_date');
+        }
+
+        return $next;
+    }
+
+    /**
+     * Data rusak (mis. diubah di luar aplikasi): ditolak jelas, bukan galat 500.
+     *
+     * @throws ChildItemException
+     */
+    protected function assertIntervalDefined(AssetChildItem $item): void
+    {
+        if ($item->interval_type === null) {
+            throw ChildItemException::invalidInterval();
+        }
+
+        if ($item->interval_type !== IntervalType::Once) {
+            if ($item->interval_value === null) {
+                throw ChildItemException::invalidInterval();
+            }
+
+            if ($item->interval_basis === null) {
+                throw ChildItemException::basisRequired();
+            }
+        }
     }
 }

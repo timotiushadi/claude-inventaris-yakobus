@@ -43,4 +43,20 @@ describe('AssetFormSection', () => {
 
         expect(container.querySelector('h2 + p')).toBeNull();
     });
+
+    it('menampilkan aksi di header bila diberikan', () => {
+        render(
+            <AssetFormSection
+                id="x"
+                title="Daftar"
+                action={<button type="button">Tambah</button>}
+            >
+                <p>isi</p>
+            </AssetFormSection>,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'Tambah' }),
+        ).toBeInTheDocument();
+    });
 });
