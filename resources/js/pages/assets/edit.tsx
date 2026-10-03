@@ -146,11 +146,14 @@ function TogglePill({
     disabled = false,
     hideLegend = false,
     errorId,
+    hintId,
 }: {
     /** Dasar id radio (`{id}-0`, `{id}-1`), sasaran tautan ringkasan galat. */
     id: string;
     /** Id pesan galat field ini, dirujuk `aria-describedby`. */
     errorId?: string;
+    /** Id keterangan kecil di bawah pilihan, dirujuk `aria-describedby` bersama galat. */
+    hintId?: string;
     name: string;
     legend: string;
     hideLegend?: boolean;
@@ -163,7 +166,9 @@ function TogglePill({
         <fieldset
             className={cn('grid gap-2', disabled && 'opacity-[.45]')}
             disabled={disabled}
-            aria-describedby={errorId}
+            aria-describedby={
+                [errorId, hintId].filter(Boolean).join(' ') || undefined
+            }
         >
             <legend className={hideLegend ? 'sr-only' : 'text-sm font-medium'}>
                 {legend}
@@ -682,6 +687,11 @@ export default function AssetEdit({
                                         ? 'unit-type-error'
                                         : undefined
                                 }
+                                hintId={
+                                    isLocked('unit_type')
+                                        ? undefined
+                                        : 'unit-type-hint'
+                                }
                                 name="unit_type"
                                 legend={t('asset_edit.fields.unit_type')}
                                 value={data.unit_type}
@@ -691,6 +701,14 @@ export default function AssetEdit({
                                     setData('unit_type', value)
                                 }
                             />
+                            {!isLocked('unit_type') && (
+                                <p
+                                    id="unit-type-hint"
+                                    className="text-foreground/70 text-xs"
+                                >
+                                    {t('asset_edit.fields.unit_type_hint')}
+                                </p>
+                            )}
                             <FieldError
                                 id="unit-type"
                                 message={errorOf('unit_type')}

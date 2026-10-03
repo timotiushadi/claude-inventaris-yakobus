@@ -10,9 +10,14 @@ import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeli
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
 import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
 import { ChildItemsATab } from '@/components/assets/child-items/child-items-a-tab';
+import { ChildItemsBTab } from '@/components/assets/child-items/child-items-b-tab';
 import type {
     ChildItemA,
+    ChildItemB,
+    ChildItemBOptions,
     ChildItemSettlement,
+    ComponentStatusHistoryEntry,
+    PieceCount,
 } from '@/components/assets/child-items/types';
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
@@ -65,6 +70,10 @@ type Props = {
     child_items_a: ChildItemA[];
     child_item_settlements: ChildItemSettlement[];
     child_items_locked_reason: string | null;
+    child_items_b: ChildItemB[];
+    child_item_status_history: ComponentStatusHistoryEntry[];
+    piece_count: PieceCount;
+    child_item_b_options: ChildItemBOptions | null;
     can: {
         change_status: boolean;
         manage_child_items: boolean;
@@ -74,7 +83,6 @@ type Props = {
 };
 
 const PLACEHOLDER_TABS = [
-    'child_b',
     'schedule',
     'movement_history',
     'maintenance_history',
@@ -121,6 +129,10 @@ export default function AssetsShow({
     child_items_a: childItemsA,
     child_item_settlements: childItemSettlements,
     child_items_locked_reason: childItemsLockedReason,
+    child_items_b: childItemsB,
+    child_item_status_history: childItemStatusHistory,
+    piece_count: pieceCount,
+    child_item_b_options: childItemBOptions,
     can,
 }: Props) {
     const t = useTranslation();
@@ -468,6 +480,19 @@ export default function AssetsShow({
                             statusName={asset.status.name}
                             items={childItemsA}
                             settlements={childItemSettlements}
+                            canManage={can.manage_child_items}
+                            lockedReason={childItemsLockedReason}
+                        />
+                    )}
+
+                    {tab === 'child_b' && (
+                        <ChildItemsBTab
+                            asset={asset}
+                            statusName={asset.status.name}
+                            items={childItemsB}
+                            history={childItemStatusHistory}
+                            pieceCount={pieceCount}
+                            options={childItemBOptions}
                             canManage={can.manage_child_items}
                             lockedReason={childItemsLockedReason}
                         />

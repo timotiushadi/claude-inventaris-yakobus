@@ -428,6 +428,32 @@ describe('AssetEdit', () => {
         });
     });
 
+    it('keterangan Bentuk Barang tampil kecil dan terhubung ke pilihannya', () => {
+        renderPage();
+
+        const hint = screen.getByText('asset_edit.fields.unit_type_hint');
+        const group = screen
+            .getByRole('radio', {
+                name: 'asset_edit.fields.unit_types.wadah_set',
+            })
+            .closest('fieldset') as HTMLElement;
+
+        expect(hint).toHaveAttribute('id', 'unit-type-hint');
+        expect(hint).not.toHaveAttribute('role', 'alert');
+        expect(group).toHaveAttribute(
+            'aria-describedby',
+            expect.stringContaining('unit-type-hint'),
+        );
+    });
+
+    it('keterangan Bentuk Barang tidak tampil bila kontrolnya terkunci', () => {
+        renderPage({ restricted: true, restricted_fields: RESTRICTED_KEYS });
+
+        expect(
+            screen.queryByText('asset_edit.fields.unit_type_hint'),
+        ).toBeNull();
+    });
+
     it('pil terpilih memakai accent-700 berteks putih, pil lain bersorot hover', () => {
         renderPage();
 

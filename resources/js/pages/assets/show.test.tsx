@@ -36,6 +36,21 @@ vi.mock('@/components/assets/child-items/child-items-a-tab', () => ({
     ),
 }));
 
+vi.mock('@/components/assets/child-items/child-items-b-tab', () => ({
+    ChildItemsBTab: (props: {
+        canManage: boolean;
+        lockedReason: string | null;
+        statusName: string;
+        items: unknown[];
+        pieceCount: { pieces: number };
+    }) => (
+        <div data-testid="child-items-b-tab">
+            {String(props.canManage)}|{props.lockedReason}|{props.statusName}|
+            {props.items.length}|{props.pieceCount.pieces}
+        </div>
+    ),
+}));
+
 const asset = {
     id: 'a1',
     asset_number: 'SY-0102-001',
@@ -90,6 +105,14 @@ const renderShow = (
             child_items_a={[]}
             child_item_settlements={[]}
             child_items_locked_reason={lockedReason}
+            child_items_b={[]}
+            child_item_status_history={[]}
+            piece_count={{
+                unit_type: 'benda_sendiri',
+                counted_parent: true,
+                pieces: 1,
+            }}
+            child_item_b_options={null}
             can={{
                 change_status: false,
                 manage_child_items: true,
@@ -133,16 +156,31 @@ describe('Detail Aset: tab Item Anak', () => {
         ).toBeNull();
     });
 
-    it('tab Tipe B tetap placeholder (4.5b)', () => {
-        renderShow(false, ['summary', 'child_a', 'child_b']);
+    it('tab Tipe B merender komponen tab dengan prop server, bukan placeholder', () => {
+        renderShow(false, ['summary', 'child_a', 'child_b'], 'alasan');
 
         fireEvent.click(
             screen.getByRole('tab', { name: 'asset_detail.tabs.child_b' }),
         );
 
+        expect(screen.getByTestId('child-items-b-tab')).toHaveTextContent(
+            'true|alasan|Baik|0|1',
+        );
         expect(
-            screen.getByText('asset_detail.placeholder.child_b'),
-        ).toBeInTheDocument();
+            screen.queryByText('asset_detail.placeholder.child_b'),
+        ).toBeNull();
         expect(screen.queryByTestId('child-items-a-tab')).toBeNull();
+    });
+
+    it('tab fase lain tetap placeholder', () => {
+        renderShow(false, ['summary', 'schedule']);
+
+        fireEvent.click(
+            screen.getByRole('tab', { name: 'asset_detail.tabs.schedule' }),
+        );
+
+        expect(
+            screen.getByText('asset_detail.placeholder.schedule'),
+        ).toBeInTheDocument();
     });
 });
