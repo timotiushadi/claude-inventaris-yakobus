@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Assets\AssetChildItemController;
 use App\Http\Controllers\Assets\AssetChildItemSettlementController;
+use App\Http\Controllers\Assets\AssetChildItemStatusController;
 use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetEditController;
@@ -259,7 +260,8 @@ Route::middleware(['auth'])->group(function () {
             ->whereUuid('asset')
             ->middleware('can:update,asset');
 
-        // Item Anak Tipe A (FR-07, checkpoint 4.5a): tambah, ubah, tuntaskan.
+        // Item Anak (FR-07): Tipe A (4.5a) tambah, ubah, tuntaskan; Tipe B (4.5b)
+        // tambah, ubah, ubah status.
         // AssetPolicy::manageChildItems hanya memeriksa kapabilitas
         // `asset.child-item.manage` sendiri (ADR-0003). Penolakan aset berstatus
         // milik proses dilakukan ChildItemEditor/ChildItemSettler (422).
@@ -272,6 +274,9 @@ Route::middleware(['auth'])->group(function () {
                 ->whereUuid('asset');
             Route::patch('{asset}/child-items/{childItem}', [AssetChildItemController::class, 'update'])
                 ->name('child-items.update')
+                ->whereUuid(['asset', 'childItem']);
+            Route::post('{asset}/child-items/{childItem}/status', [AssetChildItemStatusController::class, 'store'])
+                ->name('child-items.status.store')
                 ->whereUuid(['asset', 'childItem']);
             Route::get('{asset}/child-items/{childItem}/settlements/preview', [AssetChildItemSettlementController::class, 'preview'])
                 ->name('child-items.settlements.preview')
