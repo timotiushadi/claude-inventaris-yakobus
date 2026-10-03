@@ -68,6 +68,7 @@ class AssetChildItemHistoryFactory extends Factory
             'from_status_id' => fn (): string => MasterStatus::factory()->create()->id,
             'to_status_id' => fn (): string => MasterStatus::factory()->create()->id,
             'source_type' => AssetStatusChangeSource::Manual,
+            'source_id' => null,
         ]);
     }
 
