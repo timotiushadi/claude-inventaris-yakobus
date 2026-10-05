@@ -39,9 +39,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C23 | Minor    | **OPEN** | Siapa yang boleh melihat nama pelaku dan biaya penuntasan Item Anak (dan, sejak 4.5b, nama pelaku riwayat status komponen): PRD-10 memberi `asset.view` ke semua peran, dokumen diam soal pembatasan |
 | C24 | Minor    | **OPEN** | Penanda `mengunci_transaksi`/`wajib_diaudit` pada status di tingkat komponen Tipe B: PRD-02 menyatakan berlaku, dokumen tidak menjawab transaksi apa yang dikunci komponen; kode hanya mengunci komponen berstatus milik proses |
 | C25 | Minor    | **OPEN** | BR-68 (komponen rusak permanen -> status "Dihapus") lawan keputusan pemilik G-38 ("Dihapus" hanya lewat SCR-J06 yang belum dijadwalkan); celah sampai J06 ada |
-| C26 | Minor    | **OPEN** | Teks gerbang `docs/INDEX.md` ("Current Development Phase: Phase 2", "Semua Group C dan setelahnya belum boleh diimplementasikan") usang terhadap ROADMAP §20B |
+| C26 | Minor    | **Closed — 5 Oktober 2026** | `docs/INDEX.md` §Current Development Phase diperbarui lewat issue #140: Phase 4 berjalan; gerbang "Semua Group C ... belum boleh" diganti aturan urutan kerja mengikuti ROADMAP §20-§20B |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25, C26 OPEN (3 Oktober 2026, checkpoint 4.5b).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -507,14 +507,14 @@ Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada kompo
 
 ## C26 — Teks Gerbang `docs/INDEX.md` Usang
 
-**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, checkpoint 4.5b · **Status:** OPEN
+**Tingkat:** Minor · **Ditemukan:** 3 Oktober 2026, checkpoint 4.5b · **Status:** Closed (5 Oktober 2026)
 
 | Sumber | Pernyataan |
 | ------ | ---------- |
 | `docs/INDEX.md` ("Current Development Phase") | "Phase 2 — Group A+B" dan "Semua Group C dan setelahnya belum boleh diimplementasikan" |
 | `docs/ROADMAP.md` §20B | Fase 2–3 selesai; Fase 4 (Group C) berjalan, checkpoint 4.5b selesai |
 
-`docs/INDEX.md` tidak diubah oleh sesi kerja. **Pemilik proyek yang memutuskan** pembaruan teks gerbang itu.
+**Jawaban (5 Oktober 2026, issue #140):** `docs/INDEX.md` §Current Development Phase diperbarui: Phase 0–3 tertutup, Phase 4 berjalan (4.5b selesai; sisa 4.5c, 4.6, 4.7, 4.8 Gate). Kalimat gerbang lama diganti aturan bahwa urutan kerja mengikuti `docs/ROADMAP.md` §20–§20B dan Gate tiap fase; layar Group C dalam lingkup checkpoint yang berjalan boleh dibangun.
 
 ---
 

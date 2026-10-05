@@ -102,11 +102,13 @@ Budi → AG → Sekretariat
 | **11** | Legacy Migration                   | cleansing, mapping, dry-run, reconciliation, import                                                                | Data lama masuk aman         |
 | **12** | Hardening & Go-Live                | security, performance, accessibility, backup, UAT                                                                  | Production ready             |
 
+> **Status kemajuan fase (5 Oktober 2026):** Fase 0, 1, 2, dan 3 **Tertutup** (Gate masing-masing sudah ditandatangani). Fase 4 **Berjalan** -- checkpoint 4.1 sampai 4.5b selesai; sisa 4.5c, 4.6, 4.7, dan 4.8 Gate Fase 4 (rinci di §20B). Fase 5 sampai 12 **Belum** dimulai. Status milestone ada di §23.
+
 ---
 
 # 5. Fase 0 — Governance & Specification
 
-**Status:** Sebagian besar selesai.
+**Status:** `[x]` Tertutup -- Gate Fase 0 ditandatangani 6 September 2026.
 
 ## 0.1 Requirement Baseline
 
@@ -177,7 +179,7 @@ Seluruh 13 kontradiksi C1–C13 hasil Context Validation Gate berstatus **Closed
 # 6. Fase 1 — Platform Foundation
 
 **Target milestone:** M1 — Platform Ready  
-**Status:** `[~]` berjalan — 1.1 dan 1.2 selesai, 1.3 sebagian, 1.4 belum.
+**Status:** `[x]` Tertutup -- Gate Fase 1 ditandatangani 9 September 2026 (M1 Platform Ready).
 
 ## 1.1 Framework Scaffold
 
@@ -644,6 +646,8 @@ Layar kelola pengguna dan role (Daftar Pengguna, Form Pengguna, Pemberian Role, 
 
 **Target milestone:** M3 — Asset Registry Ready
 
+**Status (5 Oktober 2026):** `[~]` berjalan. Penomoran isi di bawah (4.1-4.11) adalah cakupan; **penomoran kerja ada di §20B** -- rujukan "Phase 4.x" dalam percakapan kerja berarti §20B. Checkpoint kerja 4.1 sampai 4.5b selesai; sisa 4.5c (Pemakaian master sungguhan), 4.6 (QR Aset & Titik Masuk Scan), 4.7 (Integration Test Fase 4), dan 4.8 (Phase Gate Fase 4, menutup M3).
+
 ## 4.1 Asset Data Model
 
 Satu unit fisik = satu asset record.
@@ -815,6 +819,8 @@ Ruangan A
 ```
 
 History append-only.
+
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** komponen Item Anak Tipe B ikut otomatis saat aset induknya dipindah (BR-149) dan tidak dapat dipindah sendiri (BR-66).
 
 ## 5.2 Pemindahan Massal
 
@@ -1000,6 +1006,8 @@ Per aset.
 
 Tipe A dan Tipe B mengikuti requirement masing-masing.
 
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** verifikasi jumlah komponen saat audit (BR-88) memakai `child_items_b` dan `PieceCounter`. Jumlah komponen dapat diubah di Detail Aset tanpa baris riwayat (G-40), jadi selisih hasil audit perlu tercatat di BA.
+
 ## 7.5 Room Verification
 
 Auditor mencatat discrepancy, bukan mengubah master data ruangan.
@@ -1080,6 +1088,8 @@ Jika aset keluar organisasi.
 
 Untuk Item Anak Tipe B bila sesuai requirement.
 
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** SCR-J06 satu-satunya jalan komponen rusak permanen berstatus "Dihapus" (BR-68). Memakai `ChildItemStatusChanger::change()` dengan `source_type` J06 dan `source_id` (kolom sudah disiapkan di 4.5b). Menutup celah C25/G-38; sebelumnya checkpoint J06 belum dijadwalkan.
+
 ## Gate Fase 8
 
 - lifecycle akhir asset tidak menghilangkan history
@@ -1096,6 +1106,8 @@ Untuk Item Anak Tipe B bila sesuai requirement.
 ## 9.1 Acquisition Value
 
 Nilai perolehan asli dipertahankan.
+
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** biaya penuntasan Item Anak Tipe A adalah pengeluaran, TIDAK menambah nilai buku (BR-34, G-31). Laporan pengeluaran membaca `paid_date`, bukan `created_at`.
 
 ## 9.2 Residual Value
 
@@ -1171,6 +1183,8 @@ Audit-oriented.
 **Keputusan produk sudah ada `[x]`** — `docs/design/DASHBOARD_BLOCK_MAPPING.md`, Ratified 28 Agustus 2026.
 Yang tersisa di fase ini hanya mengganti sumber datanya dari fixture ke domain riil.
 
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** sambungkan `PieceCounter::forActiveTenant()` (G-39) menggantikan `FixtureDashboardProvider::assetCounts()` (ADR-0004).
+
 ## 10.5 Reports
 
 Sesuai PRD, termasuk bila berlaku:
@@ -1201,6 +1215,8 @@ Contoh:
 ## 10.8 Notification Center
 
 Implementasi notification center penuh.
+
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** email pengingat jatuh tempo Item Anak Tipe A dan pengaturan CC email SCR-C12 (C20, G-26 sampai G-37). Ambang "Mendekati" 30 hari (`DueStatus::WARNING_DAYS`, G-32) dijadikan pengaturan.
 
 ## Gate Fase 10
 
@@ -1272,6 +1288,8 @@ Dilakukan setelah dry-run dan approval hasil reconciliation.
 # 17. Fase 12 — Hardening & Go-Live
 
 **Target milestone:** M8 — Production Ready
+
+**Bawaan dari 4.5a/4.5b (3 Okt 2026):** utang UI dan uji yang tercatat -- ringkasan galat berupa daftar tautan di dalam dialog, kontras `accent-700` tema gelap pada komponen lama, celah `AppendOnly`/builder pada insert massal, dan uji konkurensi MySQL (4.7 untuk Fase 4; sisanya di sini).
 
 ## 12.1 Security
 
@@ -1673,7 +1691,7 @@ Test) mewarisi batas yang sama untuk ujian "dua permintaan bersamaan".
 | G-45 | Wujud UI SCR-C13 (3 Okt 2026, checkpoint 4.5b) | SCR-C13 = tab `child_b` di SCR-C03: panel penegas (BR-32/66/67), panel hitungan per biji, Daftar Komponen (tabel dan kartu ponsel), dialog Tambah/Ubah dan Ubah Status, Riwayat Status Komponen hanya baca (S-04). Badge status komponen memakai `StatusBadge`. Terkunci/tanpa kapabilitas/komponen milik proses mengikuti pola G-34. G-25 TETAP: Benda Sendiri/Wadah-Set tetap dapat diubah di Edit Aset, dengan keterangan bahwa itu menggeser hitungan per biji tanpa jejak |
 
 **Current next action Fase 4:** checkpoint 4.1, 4.2a, 4.2b, 4.2c, 4.3a, 4.3b, 4.4a, 4.4b, 4.5a, dan 4.5b selesai
-(PR #106, #110, #112, #114, #116, issue #117). 4.4a selesai dan sudah merge ke main (PR #124 dan #126, dialog Ubah Status C16). 4.4b Edit Aset selesai dan sudah merge ke main (issue #127, PR #128; 1 Oktober 2026). 4.5a Item Anak (skema bersama + Tipe A) selesai 3 Oktober 2026 (issue #133; PR #135, #136, dan PR tahap UI 4.5a; keputusan G-26 sampai G-37). 4.5b Item Anak Tipe B selesai 3 Oktober 2026 (issue #138; keputusan G-38 sampai G-45). **Berikutnya 4.5c Pemakaian master sungguhan (`AssetUsageProvider`), sebelum 4.7**, lalu 4.6 QR Aset & Titik Masuk Scan dan 4.7 Integration Test Fase 4; mulai dari rencana `arsitek-opus`. **Utang tercatat (bukan terlupa):** teks `rooms.assets_placeholder` di `lang/id/ui.php` (halaman Ruangan) masih berbunyi "modul Aset dibangun di fase berikutnya" padahal Daftar Aset sudah ada; perbarui saat daftar aset per ruangan dibangun.
+(PR #106, #110, #112, #114, #116, issue #117). 4.4a selesai dan sudah merge ke main (PR #124 dan #126, dialog Ubah Status C16). 4.4b Edit Aset selesai dan sudah merge ke main (issue #127, PR #128; 1 Oktober 2026). 4.5a Item Anak (skema bersama + Tipe A) selesai 3 Oktober 2026 (issue #133; PR #135, #136, dan PR tahap UI 4.5a; keputusan G-26 sampai G-37). 4.5b Item Anak Tipe B selesai 3 Oktober 2026 (issue #138; keputusan G-38 sampai G-45). **Berikutnya 4.5c Pemakaian master sungguhan (`AssetUsageProvider`), sebelum 4.7**, lalu 4.6 QR Aset & Titik Masuk Scan, 4.7 Integration Test Fase 4, dan 4.8 Phase Gate Fase 4 yang menutup M3; 4.5c dimulai dari rencana `arsitek-opus`. **Utang tercatat (bukan terlupa):** teks `rooms.assets_placeholder` di `lang/id/ui.php` (halaman Ruangan) masih berbunyi "modul Aset dibangun di fase berikutnya" padahal Daftar Aset sudah ada; perbarui saat daftar aset per ruangan dibangun.
 
 ---
 
@@ -1727,13 +1745,13 @@ Status yang digunakan:
 - `[!]` Blocked
 - `[-]` Deferred
 
-Status milestone saat ini — **10 September 2026**:
+Status milestone saat ini — **5 Oktober 2026**:
 
 ```text
 [x] M0 / Governance baseline — TERTUTUP PENUH (Gate Fase 0)
 [x] M1 / Platform Ready      — TERTUTUP 9 September 2026 (Gate Fase 1)
-[ ] M2 / Secure Shell Ready
-[ ] M3 / Asset Registry Ready
+[x] M2 / Secure Shell Ready  — TERTUTUP 24 September 2026 (Gate Fase 2, checkpoint 2.14)
+[~] M3 / Asset Registry Ready — BERJALAN (Fase 3 tertutup 25 September 2026; Fase 4 berjalan, 4.1-4.5b selesai, sisa 4.5c, 4.6, 4.7, 4.8 Gate)
 [ ] M4 / Asset Operations Ready
 [ ] M5 / Maintenance Ready
 [ ] M6 / Control Ready
@@ -1826,9 +1844,9 @@ hijau. `MenuBuilder` dipindah ke 2.9.
 # 24. Current Project Position
 
 ```text
-Documentation / ADR / PRD          ✓  ADR-0001..0010, PRD 00-13
+Documentation / ADR / PRD          ✓  ADR-0001..0011, PRD 00-13
           ↓
-Context Validation                 ✓  C1-C13 seluruhnya Closed
+Context Validation                 ✓  C1-C26 tercatat; OPEN: C19, C21, C22, C23, C24, C25 (C18 Closed sementara)
           ↓
 Environment Validation             ✓  PHP 8.3, MySQL 8.4, Node
           ↓
@@ -1904,6 +1922,9 @@ Fase 4 — Asset Core & Acquisition ← CURRENT
   Item Anak Tipe A (4.5a)              ✓  3 Oktober 2026, issue #133, PR #135, #136
   Item Anak Tipe B (4.5b)              ✓  3 Oktober 2026, issue #138
   Pemakaian master sungguhan (4.5c)    ← berikutnya (sebelum 4.7)
+  QR Aset & Titik Masuk Scan (4.6)     [ ]
+  Integration Test Fase 4 (4.7)        [ ]
+  Phase Gate Fase 4 (4.8)              [ ]  menutup M3 Asset Registry Ready
 ```
 
 Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.

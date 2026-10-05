@@ -33,27 +33,33 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 2 — Group A+B
+Phase 4 — Asset Core & Acquisition (Group C), berjalan
+
+> _(Diperbarui 5 Oktober 2026, issue #140.)_ Teks bagian ini sebelumnya menulis "Phase 2 — Group A+B"
+> dan "Semua Group C dan setelahnya belum boleh diimplementasikan"; keduanya usang (konflik C26,
+> `docs/CONTEXT_VALIDATION_CONFLICTS.md`). Status kemajuan terkini selalu dibaca dari
+> `docs/ROADMAP.md` §20B dan §24, bukan dari berkas ini.
+
+Phase 0, 1, 2 (Group A+B), dan 3 (Master Data Foundation) sudah tertutup lewat Gate masing-masing.
+Checkpoint Phase 4 yang selesai: 4.1 sampai 4.5b (terakhir 4.5b Item Anak Tipe B, 3 Oktober 2026).
+Sisanya: 4.5c Pemakaian master sungguhan, 4.6 QR Aset & Titik Masuk Scan, 4.7 Integration Test
+Fase 4, dan 4.8 Phase Gate Fase 4 yang menutup milestone M3.
 
 ## In Scope
 
-- SCR-A01 Login
-- SCR-A02 Pemilihan Tenant
-- SCR-A03 Tenant Switcher
-- SCR-A04 Profil _(ditambahkan — shell Phase 2 wajib punya Menu profil per UIB §4.1; menu tanpa tujuan bertentangan dengan larangan route placeholder, lihat C10 `docs/CONTEXT_VALIDATION_CONFLICTS.md`)_
-- SCR-A05 Kata Sandi _(ditambahkan, alasan sama dengan SCR-A04)_
-- SCR-A06 403
-- SCR-A07 404
-- Desktop Application Shell
-- Mobile Application Shell
-- SCR-B01 Dashboard Tenant Aktif
-- SCR-B02 Tugas Saya
+- Layar Group C yang masuk checkpoint Phase 4 yang sedang berjalan, menurut `docs/ROADMAP.md` §20B
+  (kolom "Layar" per checkpoint)
+- Layar Group A+B yang sudah dibangun di Phase 2 (SCR-A01 sampai SCR-A07, Desktop dan Mobile
+  Application Shell, SCR-B01 Dashboard Tenant Aktif, SCR-B02 Tugas Saya) tetap dipelihara
 
 ## Deferred
 
-Semua Group C dan setelahnya belum boleh diimplementasikan.
+Urutan kerja mengikuti `docs/ROADMAP.md` §20-§20B dan Gate tiap fase. Layar Group C yang berada
+dalam lingkup checkpoint yang sedang berjalan boleh dibangun; layar milik fase atau checkpoint
+yang belum tiba (mis. SCR-J06 Pelepasan Komponen di Fase 8) belum boleh diimplementasikan
+sebagai kode sampai checkpoint-nya dijadwalkan.
 
-> _(Ditambahkan 22 September 2026.)_ **Gerbang di atas mengikat implementasi kode**, bukan penggambaran layar di Figma. Program penggambaran spesifikasi UI/UX (dokumen `docs/design/`) berjalan sebagai jalur terpisah dari checkpoint backend `docs/ROADMAP.md` §20 — sama seperti Grup M yang sudah digambar lebih dulu lewat mandat UI_BLUEPRINT.md §11.1. Keputusan pemilik projek 22 September 2026: lanjutkan menggambar grup lain di Figma sebelum backend mencapai fase tersebut. Ini bukan pelonggaran gerbang kode — Grup C dan setelahnya tetap **tidak boleh diimplementasikan sebagai kode** sampai checkpoint backend-nya tiba; yang berjalan lebih dulu hanya dokumen desainnya.
+> _(Ditambahkan 22 September 2026.)_ **Gerbang di atas mengikat implementasi kode**, bukan penggambaran layar di Figma. Program penggambaran spesifikasi UI/UX (dokumen `docs/design/`) berjalan sebagai jalur terpisah dari checkpoint backend `docs/ROADMAP.md` §20 — sama seperti Grup M yang sudah digambar lebih dulu lewat mandat UI_BLUEPRINT.md §11.1. Keputusan pemilik projek 22 September 2026: lanjutkan menggambar grup lain di Figma sebelum backend mencapai fase tersebut. Ini bukan pelonggaran gerbang kode — layar di luar lingkup checkpoint yang berjalan tetap **tidak boleh diimplementasikan sebagai kode** sampai checkpoint backend-nya tiba; yang berjalan lebih dulu hanya dokumen desainnya.
 ---
 
 # Architecture
@@ -69,6 +75,8 @@ Read:
 - `docs/adr/0007-konvensi-skema-mysql.md`
 - `docs/adr/0008-fortify-dengan-fitur-dibatasi.md`
 - `docs/adr/0009-palet-tema-gelap-turunan.md` *(Proposed)*
+- `docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md`
+- `docs/adr/0011-pembacaan-invoice-gemini.md`
 
 ---
 
