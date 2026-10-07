@@ -39,9 +39,7 @@ class LocationController extends Controller
                 'name' => $location->name,
                 'is_unknown_placeholder' => $location->isUnknownPlaceholder(),
                 'room_count' => $location->rooms()->count(),
-                'asset_count' => $location->rooms()->get()->sum(
-                    fn (Location $room): int => $counts[$room->assetUsageKey()] ?? 0
-                ),
+                'asset_count' => $counts[$location->id] ?? 0,
             ])->all(),
         ]);
     }

@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import UnitController from '@/actions/App/Http/Controllers/MasterData/UnitController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import InputError from '@/components/input-error';
 import { BooleanField } from '@/components/master-data/boolean-field';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
@@ -23,7 +22,6 @@ type Unit = {
 
 type Props = {
     units: Unit[];
-    usingFixtureData: boolean;
 };
 
 /**
@@ -31,7 +29,7 @@ type Props = {
  * halaman 3 "SCR-L06" + dialog tambah/ubah. Layar Admin saja; rutenya
  * sendiri digerbangi `can:master.other.manage`.
  */
-export default function Units({ units, usingFixtureData }: Props) {
+export default function Units({ units }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<Unit | 'new' | null>(null);
 
@@ -72,12 +70,6 @@ export default function Units({ units, usingFixtureData }: Props) {
             <Head title={t('master_data.units.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.units.title')}

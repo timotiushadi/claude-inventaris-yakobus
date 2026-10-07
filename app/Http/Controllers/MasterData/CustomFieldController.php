@@ -10,7 +10,6 @@ use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveCustomFieldRequest;
 use App\Models\CategoryCustomField;
 use App\Models\MasterCategory;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -46,7 +45,7 @@ class CustomFieldController extends Controller
             'sort_order' => $field->sort_order,
             'is_active' => $field->is_active,
             'type_locked' => $field->typeIsLocked(),
-            'usage' => $counts[$field->setRelation('category', $category)->assetUsageKey()] ?? 0,
+            'usage' => $counts[$field->id] ?? 0,
         ]);
 
         return Inertia::render('master-data/custom-fields', [
@@ -66,7 +65,6 @@ class CustomFieldController extends Controller
             ])->all(),
             'types' => CustomFieldType::values(),
             'nextOrder' => ($category->customFields()->max('sort_order') ?? 0) + 1,
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 

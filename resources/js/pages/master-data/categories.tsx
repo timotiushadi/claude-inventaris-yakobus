@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import CategoryController from '@/actions/App/Http/Controllers/MasterData/CategoryController';
 import CustomFieldController from '@/actions/App/Http/Controllers/MasterData/CustomFieldController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import type {
     CategoryRow,
     ItemRow,
@@ -38,7 +37,6 @@ type Props = {
     canManage: boolean;
     /** Admin dan Inventaris: tambah dan ganti nama Jenis Barang (3.3b-A). */
     canEditItems: boolean;
-    usingFixtureData: boolean;
 };
 
 type Editing =
@@ -84,7 +82,6 @@ export default function Categories({
     taxGroups,
     canManage,
     canEditItems,
-    usingFixtureData,
 }: Props) {
     const t = useTranslation();
     const [query, setQuery] = useState('');
@@ -282,12 +279,6 @@ export default function Categories({
             <Head title={t('master_data.categories.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.categories.title')}

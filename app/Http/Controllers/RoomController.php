@@ -58,7 +58,7 @@ class RoomController extends Controller
                 'is_active' => $room->is_active,
                 'is_unknown_placeholder' => $room->isUnknownPlaceholder(),
                 'photo_url' => $room->photo_path !== null ? Storage::disk('public')->url($room->photo_path) : null,
-                'usage' => $counts[$room->assetUsageKey()] ?? 0,
+                'usage' => $counts[$room->id] ?? 0,
             ])->all(),
             'mainLocations' => $mainLocations->map(fn (Location $location): array => [
                 'id' => $location->id,
@@ -138,7 +138,7 @@ class RoomController extends Controller
                 'main_location_name' => $room->parent?->name,
                 'is_active' => $room->is_active,
                 'photo_url' => $room->photo_path !== null ? Storage::disk('public')->url($room->photo_path) : null,
-                'usage' => $this->usage->countsInActiveTenant('locations')[$room->assetUsageKey()] ?? 0,
+                'usage' => $this->usage->countInActiveTenant('locations', $room->id),
             ],
             'characteristics' => $room->characteristics->map(fn (LocationCharacteristic $row): array => [
                 'id' => $row->id,

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\MasterData;
 
+use App\Models\MasterCategory;
 use App\Models\MasterUnit;
 use App\Models\SharedMasterAuditLog;
 use App\Models\Tenant;
@@ -11,16 +12,16 @@ use Database\Seeders\MasterUnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.2 -- SCR-L06 Master Satuan Hitung (BR-177, DD-51). Angka
- * pemakaian dibaca dari fixture pengembangan tenant SY
- * (`database/fixtures/asset-usage/SY.php`).
+ * pemakaian dibaca dari aset dan komponen sungguhan (checkpoint 4.5c).
  */
 class UnitMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -37,14 +38,23 @@ class UnitMasterTest extends TestCase
 
     public function test_admin_sees_every_unit_with_active_tenant_usage(): void
     {
+        // Dua aset SY di kategori yang memakai Buah, satu aset JP yang tidak ikut terhitung.
+        $buah = MasterUnit::query()->where('code', 'BUAH')->sole();
+        $sub = $this->subcategory(MasterCategory::factory()->create(['master_unit_id' => $buah->id]));
+        $item = $this->itemIn($this->tenant, $sub);
+        $this->assetOf($this->tenant, $item);
+        $this->assetOf($this->tenant, $item);
+        $kapel = Tenant::factory()->create(['code' => 'JP']);
+        $this->assetOf($kapel, $this->itemIn($kapel, $sub));
+
         $this->as($this->admin)->get(route('master-data.units.index'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('master-data/units')
-                ->where('usingFixtureData', true)
                 ->has('units', 6)
                 ->where('units.0.name', 'Buah')
-                ->where('units.0.usage', 57)
+                ->where('units.0.usage', 2)
+                ->where('units.1.usage', 0)
             );
     }
 
@@ -88,8 +98,8 @@ class UnitMasterTest extends TestCase
         $this->as($this->admin)->post(route('master-data.units.store'), ['name' => 'Unit'])
             ->assertSessionHasErrors('name');
 
-        // Meter tidak dipakai aset mana pun di fixture: boleh dibuang, lalu
-        // namanya boleh dipakai lagi dengan kode baru.
+        // Meter tidak dipakai aset mana pun: boleh dibuang, lalu namanya boleh
+        // dipakai lagi dengan kode baru.
         MasterUnit::query()->where('code', 'METER')->sole()->discard();
 
         $this->as($this->admin)->post(route('master-data.units.store'), ['name' => 'Meter'])
@@ -101,14 +111,43 @@ class UnitMasterTest extends TestCase
     {
         $used = MasterUnit::query()->where('code', 'UNIT')->sole();
         $free = MasterUnit::query()->where('code', 'METER')->sole();
+        $this->componentOn($this->assetOf($this->tenant), $used);
 
         $this->as($this->admin)->delete(route('master-data.units.destroy'), ['ids' => [$used->id, $free->id]])
             ->assertRedirect(route('master-data.units.index'))
             ->assertInertiaFlash('toast.type', 'warning')
-            ->assertInertiaFlash('toast.message', '1 data dihapus. Yang masih dipakai tidak ikut dihapus: Unit. Nonaktifkan saja bila tidak ingin dipakai lagi.');
+            ->assertInertiaFlash('toast.message', '1 data dihapus. Yang masih dipakai (di tenant ini atau tenant lain) tidak ikut dihapus: Unit. Nonaktifkan saja bila tidak ingin dipakai lagi.');
 
         $this->assertNull($used->fresh()?->deleted_at);
         $this->assertNotNull(MasterUnit::withTrashed()->find($free->id)?->deleted_at);
+    }
+
+    public function test_a_unit_used_by_a_component_in_another_tenant_is_kept_and_shows_zero_here(): void
+    {
+        $unit = MasterUnit::query()->where('code', 'PASANG')->sole();
+        $kapel = Tenant::factory()->create(['code' => 'JP']);
+        $this->componentOn($this->assetOf($kapel), $unit);
+
+        $this->as($this->admin)->get(route('master-data.units.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('units', fn ($units) => collect($units)->firstWhere('id', $unit->id)['usage'] === 0));
+
+        $this->as($this->admin)->delete(route('master-data.units.destroy'), ['ids' => [$unit->id]])
+            ->assertInertiaFlash('toast.type', 'warning');
+
+        $this->assertNull($unit->fresh()?->deleted_at);
+    }
+
+    public function test_a_component_unit_adds_its_asset_to_the_count_once(): void
+    {
+        $unit = MasterUnit::query()->where('code', 'PASANG')->sole();
+        $asset = $this->assetOf($this->tenant);
+        $this->componentOn($asset, $unit);
+        $this->componentOn($asset, $unit);
+
+        $this->as($this->admin)->get(route('master-data.units.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('units', fn ($units) => collect($units)->firstWhere('id', $unit->id)['usage'] === 1));
     }
 
     /**

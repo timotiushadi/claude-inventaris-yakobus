@@ -24,8 +24,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * - baris yang masih dipakai ditolak dibuang (BR-09) -- lihat {@see isInUse()};
  * - hapus permanen selalu ditolak (BR-08).
  *
- * Model pemakai wajib punya kolom `is_active` dan `deleted_at`, memasang
- * {@see MasterRecord}, dan menyebut kunci alaminya lewat {@see assetUsageKey()}.
+ * Model pemakai wajib punya kolom `is_active` dan `deleted_at` dan memasang
+ * {@see MasterRecord}. Pemakaian oleh aset dikenali lewat id baris (UUID),
+ * bukan kunci alami teks, sehingga mengganti nama atau kode tidak memutus
+ * hitungannya.
  *
  * @phpstan-require-extends Model
  *
@@ -52,12 +54,6 @@ trait IsMasterData
     {
         $this->mergeCasts(['is_active' => 'boolean']);
     }
-
-    /**
-     * Kunci alami baris ini untuk {@see AssetUsageProvider} -- kode atau nama
-     * yang stabil lintas database, bukan UUID.
-     */
-    abstract public function assetUsageKey(): string;
 
     /**
      * Hanya baris yang boleh dipilih untuk data baru.
@@ -101,7 +97,8 @@ trait IsMasterData
     }
 
     /**
-     * Pemakaian oleh aset, lewat {@see AssetUsageProvider} (keputusan K-2).
+     * Pemakaian oleh aset final dan komponen saat ini, lewat
+     * {@see AssetUsageProvider} (keputusan K-2, domain sejak 4.5c).
      *
      * Master bersama diperiksa di seluruh tenant: satuan yang dipakai aset
      * Kapel tidak boleh dibuang dari tenant Paroki. Master bertenant cukup
@@ -113,10 +110,10 @@ trait IsMasterData
         $provider = app(AssetUsageProvider::class);
 
         if (in_array(BelongsToTenant::class, class_uses_recursive(static::class), true)) {
-            return $provider->countInActiveTenant($this->getTable(), $this->assetUsageKey()) > 0;
+            return $provider->countInActiveTenant($this->getTable(), (string) $this->getKey()) > 0;
         }
 
-        return $provider->isUsedInAnyTenant($this->getTable(), $this->assetUsageKey());
+        return $provider->isUsedInAnyTenant($this->getTable(), (string) $this->getKey());
     }
 
     /**

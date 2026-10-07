@@ -14,16 +14,17 @@ use Database\Seeders\MasterUnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.3b -- SCR-L04 Jenis Barang per tenant (FR-01, BR-01, BR-10,
- * BR-178; keputusan 3.3-D1, 3.3b-A, 3.3b-B). Angka pemakaian dibaca dari
- * fixture pengembangan (`database/fixtures/asset-usage/{SY,JP}.php`).
+ * BR-178; keputusan 3.3-D1, 3.3b-A, 3.3b-B). Angka pemakaian dibaca dari aset
+ * sungguhan (checkpoint 4.5c).
  */
 class ItemMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -250,8 +251,12 @@ class ItemMasterTest extends TestCase
 
     public function test_the_tree_lists_items_with_active_tenant_usage(): void
     {
-        $this->item($this->tenant, 'Speaker Aktif');
+        $speaker = $this->item($this->tenant, 'Speaker Aktif');
         $this->item($this->tenant, 'Mixer Audio');
+        // Dua aset SY memakai "Speaker Aktif"; Jenis Barang Kapel bernama sama
+        // (baris lain) dengan aset sendiri tidak ikut terhitung.
+        $this->siblingOf($this->assetOf($this->tenant, $speaker));
+        $this->assetOf($this->other, $this->item($this->other, 'Speaker Aktif'));
 
         $this->as($this->inventaris)->get(route('master-data.categories.index'))
             ->assertOk()
@@ -262,9 +267,9 @@ class ItemMasterTest extends TestCase
                 ->has('categories.2.children.0.items', 2)
                 ->where('categories.2.children.0.items.0.name', 'Mixer Audio')
                 ->where('categories.2.children.0.items.0.usage', 0)
-                // Fixture SY: 12 aset memakai "Speaker Aktif".
                 ->where('categories.2.children.0.items.1.name', 'Speaker Aktif')
-                ->where('categories.2.children.0.items.1.usage', 12)
+                ->where('categories.2.children.0.items.1.usage', 2)
+                ->where('categories.2.children.0.usage', 2)
             );
     }
 
@@ -272,6 +277,7 @@ class ItemMasterTest extends TestCase
     {
         $used = $this->item($this->tenant, 'Speaker Aktif');
         $free = $this->item($this->tenant, 'Mixer Audio');
+        $this->assetOf($this->tenant, $used);
 
         $this->as($this->admin)->delete(route('master-data.items.destroy'), ['ids' => [$used->id, $free->id]])
             ->assertInertiaFlash('toast.type', 'warning');

@@ -24,10 +24,8 @@ use Illuminate\Support\Carbon;
  * lain -- ditolak di event model. Salah taruh: nonaktifkan atau buang lalu
  * buat ulang selama belum dipakai aset.
  *
- * Kunci alami untuk {@see AssetUsageProvider}: `{kode induk}/{nama
- * Sub-kategori}/{nama}`. Karena kuncinya memuat nama, mengganti nama membuat
- * angka fixture terbaca nol sampai Fase 4 -- keterbatasan data contoh, bukan
- * tabel aset sungguhan yang memakai `master_item_id`.
+ * Pemakaian oleh aset dibaca lewat {@see AssetUsageProvider} dari
+ * `assets.master_item_id`; mengganti nama tidak memutus hitungannya.
  *
  * @property string $id
  * @property string $tenant_id
@@ -70,10 +68,5 @@ class MasterItem extends Model implements MasterRecord
     public function category(): BelongsTo
     {
         return $this->belongsTo(MasterCategory::class, 'master_category_id')->withTrashed();
-    }
-
-    public function assetUsageKey(): string
-    {
-        return $this->category->parent?->code.'/'.$this->category->name.'/'.$this->name;
     }
 }

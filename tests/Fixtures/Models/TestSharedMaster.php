@@ -31,11 +31,6 @@ class TestSharedMaster extends Model implements MasterRecord
 
     protected $fillable = ['code', 'name', 'is_active', 'used_by_other_master'];
 
-    public function assetUsageKey(): string
-    {
-        return $this->code;
-    }
-
     protected function isUsedByOtherMasters(): bool
     {
         return (bool) $this->used_by_other_master;

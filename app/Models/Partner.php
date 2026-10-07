@@ -48,9 +48,4 @@ class Partner extends Model implements MasterRecord
     public const ROLE_VENDOR = 'vendor';
 
     public const ROLE_BOTH = 'both';
-
-    public function assetUsageKey(): string
-    {
-        return $this->name;
-    }
 }

@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Invoice\GeminiInvoiceReader;
-use App\Support\MasterData\FixtureAssetUsageProvider;
+use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
 use App\Support\Task\FixtureTaskProvider;
@@ -67,8 +67,8 @@ class AppServiceProvider extends ServiceProvider
             return $this->resolveTaskDataProvider($app);
         });
 
-        // scoped, alasan sama -- FixtureAssetUsageProvider memoisasi berkas
-        // fixture per tenant (keputusan K-2 Fase 3).
+        // scoped, alasan sama -- provider ini bergantung pada TenantContext
+        // yang milik satu request (keputusan K-2 Fase 3, domain sejak 4.5c).
         $this->app->scoped(AssetUsageProvider::class, function (Application $app) {
             return $this->resolveAssetUsageProvider($app);
         });
@@ -83,7 +83,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bentuk binding AssetUsageProvider dari ASSET_USAGE_DATA_SOURCE
      * (keputusan K-2 Fase 3, pola ADR-0004) -- fail closed persis
-     * {@see self::resolveDashboardDataProvider()}.
+     * {@see self::resolveDashboardDataProvider()}. Fixture dipensiunkan di
+     * checkpoint 4.5c: satu-satunya nilai sah `domain`.
      */
     protected function resolveAssetUsageProvider(Application $app): AssetUsageProvider
     {
@@ -94,8 +95,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         return match ($source) {
-            'fixture' => $app->make(FixtureAssetUsageProvider::class),
-            'domain' => throw AssetUsageDataSourceException::forUnimplementedDomainProvider(),
+            'domain' => $app->make(EloquentAssetUsageProvider::class),
             default => throw AssetUsageDataSourceException::forUnknownValue($source),
         };
     }

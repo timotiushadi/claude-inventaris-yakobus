@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import BorrowerController from '@/actions/App/Http/Controllers/MasterData/BorrowerController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import InputError from '@/components/input-error';
 import { BooleanField } from '@/components/master-data/boolean-field';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
@@ -27,7 +26,6 @@ type Borrower = {
 type Props = {
     borrowers: Borrower[];
     canManage: boolean;
-    usingFixtureData: boolean;
 };
 
 /**
@@ -36,11 +34,7 @@ type Props = {
  * dan Sarpras hanya melihat (`canManage` dari server), jadi tombol tambah,
  * ubah, dan hapus tidak dirender bagi mereka.
  */
-export default function Borrowers({
-    borrowers,
-    canManage,
-    usingFixtureData,
-}: Props) {
+export default function Borrowers({ borrowers, canManage }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<Borrower | 'new' | null>(null);
 
@@ -97,12 +91,6 @@ export default function Borrowers({
             <Head title={t('master_data.borrowers.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.borrowers.title')}

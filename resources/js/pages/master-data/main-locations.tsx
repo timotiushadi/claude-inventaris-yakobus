@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import MainLocationController from '@/actions/App/Http/Controllers/MasterData/MainLocationController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import InputError from '@/components/input-error';
 import { BooleanField } from '@/components/master-data/boolean-field';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
@@ -26,7 +25,6 @@ type MainLocation = {
 
 type Props = {
     mainLocations: MainLocation[];
-    usingFixtureData: boolean;
 };
 
 /**
@@ -34,10 +32,7 @@ type Props = {
  * saja; rutenya digerbangi `can:master.other.manage`. Baris kode 99 "Tidak
  * Diketahui" (BR-159) tidak dapat diubah/dihapus lewat layar ini.
  */
-export default function MainLocations({
-    mainLocations,
-    usingFixtureData,
-}: Props) {
+export default function MainLocations({ mainLocations }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<MainLocation | 'new' | null>(null);
 
@@ -90,12 +85,6 @@ export default function MainLocations({
             <Head title={t('master_data.main_locations.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.main_locations.title')}

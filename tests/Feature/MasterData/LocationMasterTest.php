@@ -3,6 +3,7 @@
 namespace Tests\Feature\MasterData;
 
 use App\Exceptions\LocationStructureException;
+use App\Exceptions\MasterDataDeletionException;
 use App\Models\Location;
 use App\Models\Tenant;
 use App\Models\User;
@@ -14,17 +15,17 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.6 -- SCR-L15 Master Lokasi Utama, SCR-E01 Daftar Lokasi
  * Utama, SCR-E02 Daftar Ruangan, SCR-E04 Form Ruangan (FR-03, FR-04,
- * BR-159, BR-162). Angka pemakaian dibaca dari fixture pengembangan
- * (`database/fixtures/asset-usage/SY.php`, kunci "99-99" => 14).
+ * BR-159, BR-162). Angka pemakaian dibaca dari aset sungguhan (checkpoint 4.5c).
  */
 class LocationMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -276,14 +277,71 @@ class LocationMasterTest extends TestCase
 
     public function test_a_main_locations_usage_aggregates_its_rooms(): void
     {
-        // Fixture SY: Ruangan "99-99" (placeholder) dipakai 14 aset.
+        // Dua Ruangan di bawah Lokasi Utama "99": 2 aset dan 1 aset SY. Aset JP di
+        // Ruangannya sendiri tidak ikut terhitung.
         $unknown = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '99', 'name' => 'Tidak Diketahui']);
-        Location::factory()->room($unknown)->create(['code' => '99', 'name' => 'Tidak Diketahui']);
+        $first = Location::factory()->room($unknown)->create(['code' => '99', 'name' => 'Tidak Diketahui']);
+        $second = Location::factory()->room($unknown)->create(['code' => '10', 'name' => 'Gudang']);
+        $asset = $this->assetOf($this->tenant, null, ['location_id' => $first->id]);
+        $this->siblingOf($asset);
+        $this->siblingOf($asset, ['location_id' => $second->id]);
+        $this->assetOf($this->other);
 
         $this->as($this->admin)->get(route('master-data.main-locations.index'))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('mainLocations.0.usage', 14)
+                ->where('mainLocations', fn ($rows) => collect($rows)->firstWhere('id', $unknown->id)['usage'] === 3)
                 ->where('mainLocations.0.is_unknown_placeholder', true));
+
+        $this->as($this->admin)->get(route('locations.rooms.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('rooms', fn ($rows) => collect($rows)->firstWhere('id', $first->id)['usage'] === 2
+                    && collect($rows)->firstWhere('id', $second->id)['usage'] === 1));
+
+        $this->as($this->viewer)->get(route('locations.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('mainLocations', fn ($rows) => collect($rows)->firstWhere('id', $unknown->id)['asset_count'] === 3));
+    }
+
+    public function test_a_room_and_a_main_location_with_assets_cannot_be_discarded_but_unused_ones_can(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+        $used = Location::factory()->room($main)->create(['code' => '10', 'name' => 'Sakristi']);
+        $free = Location::factory()->room($main)->create(['code' => '20', 'name' => 'Gudang']);
+        $this->assetOf($this->tenant, null, ['location_id' => $used->id]);
+        app(TenantContext::class)->set($this->tenant, remember: false);
+
+        $this->assertTrue($used->isInUse());
+        $this->assertTrue($main->isInUse());
+
+        try {
+            $used->discard();
+            $this->fail('Ruangan yang dipakai aset seharusnya tidak dapat dibuang.');
+        } catch (MasterDataDeletionException) {
+            $this->assertNull($used->fresh()?->deleted_at);
+        }
+
+        $free->discard();
+        $this->assertNotNull(Location::withTrashed()->find($free->id)?->deleted_at);
+
+        // Lokasi Utama masih punya Ruangan (dan Ruangannya dipakai aset).
+        $this->as($this->admin)->delete(route('master-data.main-locations.destroy'), ['ids' => [$main->id]])
+            ->assertInertiaFlash('toast.type', 'warning');
+    }
+
+    public function test_a_room_used_by_assets_cannot_be_force_deleted_and_stays_readable(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+        $room = Location::factory()->room($main)->create(['code' => '10', 'name' => 'Sakristi']);
+        $asset = $this->assetOf($this->tenant, null, ['location_id' => $room->id]);
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+
+        try {
+            $room->forceDelete();
+            $this->fail('Hapus permanen master seharusnya ditolak (BR-08).');
+        } catch (MasterDataDeletionException) {
+            $this->assertSame($room->id, $asset->location->id);
+        }
     }
 
     private function as(User $user): self

@@ -34,11 +34,6 @@ class MasterUnit extends Model implements MasterRecord
     /** @use HasFactory<MasterUnitFactory> */
     use HasFactory, HasStableCode, HasUuids, IsMasterData, RecordsSharedMasterWrites;
 
-    public function assetUsageKey(): string
-    {
-        return $this->code;
-    }
-
     /**
      * Dipilih kategori yang belum dibuang (BR-174).
      */

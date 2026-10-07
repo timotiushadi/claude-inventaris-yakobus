@@ -25,9 +25,4 @@ class TestTenantMaster extends Model implements MasterRecord
     protected $table = 'test_tenant_masters';
 
     protected $fillable = ['name', 'is_active', 'tenant_id'];
-
-    public function assetUsageKey(): string
-    {
-        return $this->name;
-    }
 }

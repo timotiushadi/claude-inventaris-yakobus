@@ -8,7 +8,6 @@ use App\Http\Controllers\MasterData\Concerns\DiscardsMasterRows;
 use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveBorrowerRequest;
 use App\Models\Borrower;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -44,10 +43,9 @@ class BorrowerController extends Controller
                 'phone' => $borrower->phone,
                 'address' => $borrower->address,
                 'is_active' => $borrower->is_active,
-                'usage' => $counts[$borrower->name] ?? 0,
+                'usage' => $counts[$borrower->id] ?? 0,
             ])->all(),
             'canManage' => Gate::forUser($request->user())->allows('master.other.manage'),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 

@@ -2,7 +2,6 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import CategoryController from '@/actions/App/Http/Controllers/MasterData/CategoryController';
 import CustomFieldController from '@/actions/App/Http/Controllers/MasterData/CustomFieldController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import type { CustomFieldRow } from '@/components/master-data/custom-field-dialog';
 import { CustomFieldDialog } from '@/components/master-data/custom-field-dialog';
 import type { MasterTableColumn } from '@/components/master-data/master-table';
@@ -34,7 +33,6 @@ type Props = {
     preview: PreviewField[];
     types: string[];
     nextOrder: number;
-    usingFixtureData: boolean;
 };
 
 /**
@@ -53,7 +51,6 @@ export default function CustomFields({
     preview,
     types,
     nextOrder,
-    usingFixtureData,
 }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<CustomFieldRow | 'new' | null>(null);
@@ -117,12 +114,6 @@ export default function CustomFields({
             <Head title={t('master_data.custom_fields.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.custom_fields.title')}

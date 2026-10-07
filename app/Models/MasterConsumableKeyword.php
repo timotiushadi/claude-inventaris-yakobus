@@ -34,13 +34,8 @@ class MasterConsumableKeyword extends Model implements MasterRecord
     /** @use HasFactory<MasterConsumableKeywordFactory> */
     use HasFactory, HasUuids, IsMasterData, RecordsSharedMasterWrites;
 
-    public function assetUsageKey(): string
-    {
-        return $this->keyword;
-    }
-
     /**
-     * Aset tidak menyimpan rujukan ke kata kunci, jadi fixture pemakaian aset
+     * Aset tidak menyimpan rujukan ke kata kunci, jadi AssetUsageProvider
      * tidak perlu -- dan tidak boleh -- ditanya.
      */
     protected function isUsedByAssets(): bool

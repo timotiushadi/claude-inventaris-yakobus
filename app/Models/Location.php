@@ -36,10 +36,10 @@ use Illuminate\Support\Collection;
  * **Keunikan kode Utama (kecuali 99) diperiksa di lapisan aplikasi**, bukan
  * constraint DB -- lihat catatan lengkap di migrasi `create_locations_table`.
  *
- * Kunci alami untuk {@see AssetUsageProvider}: kode untuk Lokasi Utama,
- * `{kode induk}-{kode sendiri}` untuk Ruangan. Aset hanya menempel pada
- * Ruangan (database-schema.md §6: `location_id` selalu Ruangan), jadi
- * pemakaian Lokasi Utama = jumlah pemakaian seluruh Ruangan di bawahnya.
+ * Pemakaian oleh aset dibaca lewat {@see AssetUsageProvider} dengan id baris.
+ * Aset hanya menempel pada Ruangan (database-schema.md §6: `location_id`
+ * selalu Ruangan); pemakaian Lokasi Utama = aset di seluruh Ruangan di
+ * bawahnya, dihitung provider lewat `locations.parent_id`.
  *
  * @property string $id
  * @property string $tenant_id
@@ -63,9 +63,7 @@ use Illuminate\Support\Collection;
 class Location extends Model implements MasterRecord
 {
     /** @use HasFactory<LocationFactory> */
-    use BelongsToTenant, HasFactory, HasUuids, IsMasterData {
-        IsMasterData::isUsedByAssets as protected isUsedByAssetsDirectly;
-    }
+    use BelongsToTenant, HasFactory, HasUuids, IsMasterData;
 
     protected $table = 'locations';
 
@@ -179,15 +177,6 @@ class Location extends Model implements MasterRecord
         return $this->code === self::CODE_UNKNOWN;
     }
 
-    public function assetUsageKey(): string
-    {
-        if ($this->isMainLocation()) {
-            return $this->code;
-        }
-
-        return $this->parent?->code.'-'.$this->code;
-    }
-
     /**
      * Saran kode sub-lokasi berikutnya di bawah satu Lokasi Utama --
      * kelipatan sepuluh pertama yang belum dipakai (FR-03, SCR-E04). Boleh
@@ -218,20 +207,6 @@ class Location extends Model implements MasterRecord
         $tenantCode = Tenant::query()->withTrashed()->whereKey($tenantId)->value('code');
 
         return "{$tenantCode}-{$mainLocationCode}-{$roomCode}";
-    }
-
-    /**
-     * Pemakaian aset Lokasi Utama = jumlah pemakaian seluruh Ruangan di
-     * bawahnya, sama pola {@see MasterCategory::isUsedByAssets()}
-     * -- aset tidak pernah menempel langsung ke Lokasi Utama.
-     */
-    protected function isUsedByAssets(): bool
-    {
-        if ($this->isMainLocation()) {
-            return $this->rooms()->get()->contains(fn (Location $room): bool => $room->isUsedByAssetsDirectly());
-        }
-
-        return $this->isUsedByAssetsDirectly();
     }
 
     /**

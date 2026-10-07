@@ -9,6 +9,7 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
@@ -16,10 +17,11 @@ use Tests\TestCase;
  * Admin tenant SY" diuji terpisah di
  * tests/Feature/Authorization/PartnerMasterRestrictionTest.php; berkas ini
  * menguji perilaku CRUD dan validasi biasa dari sudut pandang Admin SY.
+ * Pemakaian Mitra dibaca dari aset sungguhan (checkpoint 4.5c).
  */
 class PartnerMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $sy;
 
@@ -87,9 +89,8 @@ class PartnerMasterTest extends TestCase
 
     public function test_bulk_discard_keeps_partners_that_are_still_used_and_names_them(): void
     {
-        // CV Berkah Teknik dipakai 6 aset SY di fixture (lihat
-        // database/fixtures/asset-usage/SY.php) -- tidak ikut dibuang.
-        // Nama di luar fixture dibaca nol pemakaian -- boleh dibuang.
+        // CV Berkah Teknik dipakai aset SY -- tidak ikut dibuang.
+        // Mitra tanpa aset boleh dibuang.
         $used = Partner::query()->create([
             'name' => 'CV Berkah Teknik', 'role' => 'vendor', 'work_category' => 'Renovasi',
             'bank_account' => 'BCA 123', 'contact_pic' => 'Budi', 'address' => 'Jl. A', 'is_active' => true,
@@ -98,6 +99,7 @@ class PartnerMasterTest extends TestCase
             'name' => 'Toko Baru Tanpa Pemakaian', 'role' => 'supplier', 'work_category' => null,
             'bank_account' => 'Mandiri 987', 'contact_pic' => 'Ratna', 'address' => 'Jl. B', 'is_active' => true,
         ]);
+        $this->assetOf($this->sy, null, ['mitra_id' => $used->id]);
 
         $this->as($this->admin)->delete(route('master-data.partners.destroy'), ['ids' => [$used->id, $free->id]])
             ->assertRedirect(route('master-data.partners.index'))
@@ -105,6 +107,19 @@ class PartnerMasterTest extends TestCase
 
         $this->assertNull($used->fresh()?->deleted_at);
         $this->assertNotNull(Partner::withTrashed()->find($free->id)?->deleted_at);
+    }
+
+    public function test_a_partner_used_only_by_another_tenants_asset_cannot_be_discarded(): void
+    {
+        $partner = Partner::factory()->create(['name' => 'Vendor Kapel']);
+        $kapel = Tenant::factory()->create(['code' => 'JP']);
+        $this->assetOf($kapel, null, ['mitra_id' => $partner->id]);
+
+        $this->as($this->admin)->delete(route('master-data.partners.destroy'), ['ids' => [$partner->id]])
+            ->assertInertiaFlash('toast.type', 'warning')
+            ->assertInertiaFlash('toast.message', '0 data dihapus. Yang masih dipakai (di tenant ini atau tenant lain) tidak ikut dihapus: Vendor Kapel. Nonaktifkan saja bila tidak ingin dipakai lagi.');
+
+        $this->assertNull($partner->fresh()?->deleted_at);
     }
 
     /**

@@ -3,6 +3,8 @@
 namespace Tests\Feature\MasterData;
 
 use App\Exceptions\BuiltInStatusException;
+use App\Models\AssetChildItemHistory;
+use App\Models\AssetStatusHistory;
 use App\Models\MasterStatus;
 use App\Models\Tenant;
 use App\Models\User;
@@ -11,16 +13,18 @@ use Database\Seeders\MasterStatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.2 -- SCR-L07 Master Status Aset (FR-20, BR-164, BR-165;
  * PRD-02) dan keputusan 3.2-C1 (kode tetap) serta 3.2-D1 (status bawaan
- * terkunci).
+ * terkunci). Angka pemakaian dibaca dari aset dan komponen sungguhan
+ * (checkpoint 4.5c).
  */
 class StatusMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -85,11 +89,20 @@ class StatusMasterTest extends TestCase
 
     public function test_the_list_carries_active_tenant_usage(): void
     {
+        // Tiga aset SY berstatus Baik; satu aset JP dan satu komponen SY tidak menambah angka.
+        $baik = MasterStatus::query()->where('code', 'BAIK')->sole();
+        $first = $this->assetOf($this->tenant, null, ['master_status_id' => $baik->id]);
+        $this->siblingOf($first);
+        $this->siblingOf($first);
+        $this->assetOf(Tenant::factory()->create(['code' => 'JP']), null, ['master_status_id' => $baik->id]);
+        $this->componentOn($first, null, $baik);
+
         $this->as($this->admin)->get(route('master-data.statuses.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canManage', true)
                 ->where('statuses.0.name', 'Baik')
-                ->where('statuses.0.usage', 481)
+                ->where('statuses.0.usage', 3)
+                ->where('statuses.1.usage', 0)
                 ->where('statuses.0.is_system', true)
             );
     }
@@ -151,6 +164,68 @@ class StatusMasterTest extends TestCase
 
         $this->assertNull($system->fresh()?->deleted_at);
         $this->assertNotNull(MasterStatus::withTrashed()->find($custom->id)?->deleted_at);
+    }
+
+    public function test_a_custom_status_used_by_an_asset_is_kept_and_named(): void
+    {
+        $status = MasterStatus::factory()->create(['name' => 'Dipakai Aset']);
+        $this->assetOf($this->tenant, null, ['master_status_id' => $status->id]);
+
+        $this->as($this->admin)->delete(route('master-data.statuses.destroy'), ['ids' => [$status->id]])
+            ->assertInertiaFlash('toast.type', 'warning')
+            ->assertInertiaFlash('toast.message', '0 data dihapus. Yang masih dipakai (di tenant ini atau tenant lain) tidak ikut dihapus: Dipakai Aset. Nonaktifkan saja bila tidak ingin dipakai lagi.');
+
+        $this->assertNull($status->fresh()?->deleted_at);
+    }
+
+    public function test_a_custom_status_used_only_by_a_component_still_holds_but_adds_nothing_to_the_count(): void
+    {
+        $status = MasterStatus::factory()->create(['name' => 'Hanya Komponen']);
+        $this->componentOn($this->assetOf($this->tenant), null, $status);
+
+        $this->as($this->admin)->get(route('master-data.statuses.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('statuses', fn ($rows) => collect($rows)->firstWhere('id', $status->id)['usage'] === 0));
+
+        $this->as($this->admin)->delete(route('master-data.statuses.destroy'), ['ids' => [$status->id]])
+            ->assertInertiaFlash('toast.type', 'warning');
+
+        $this->assertNull($status->fresh()?->deleted_at);
+    }
+
+    public function test_a_custom_status_used_by_another_tenants_asset_is_kept_and_shows_zero_here(): void
+    {
+        $status = MasterStatus::factory()->create(['name' => 'Dipakai Kapel']);
+        $this->assetOf(Tenant::factory()->create(['code' => 'JP']), null, ['master_status_id' => $status->id]);
+
+        $this->as($this->admin)->get(route('master-data.statuses.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('statuses', fn ($rows) => collect($rows)->firstWhere('id', $status->id)['usage'] === 0));
+
+        $this->as($this->admin)->delete(route('master-data.statuses.destroy'), ['ids' => [$status->id]])
+            ->assertInertiaFlash('toast.type', 'warning');
+
+        $this->assertNull($status->fresh()?->deleted_at);
+    }
+
+    public function test_status_history_does_not_hold_a_status_and_the_old_relation_stays_readable(): void
+    {
+        $old = MasterStatus::factory()->create(['name' => 'Hanya Riwayat']);
+        $asset = $this->assetOf($this->tenant);
+        $history = AssetStatusHistory::factory()->create([
+            'asset_id' => $asset->id, 'from_status_id' => $old->id, 'to_status_id' => $asset->master_status_id,
+        ]);
+        $component = $this->componentOn($asset);
+        $childHistory = AssetChildItemHistory::factory()->typeB()->create([
+            'asset_child_item_id' => $component->id, 'from_status_id' => $old->id, 'to_status_id' => $component->master_status_id,
+        ]);
+
+        $this->as($this->admin)->delete(route('master-data.statuses.destroy'), ['ids' => [$old->id]])
+            ->assertInertiaFlash('toast.type', 'success');
+
+        $this->assertNotNull(MasterStatus::withTrashed()->find($old->id)?->deleted_at);
+        $this->assertSame($old->id, $history->fresh()?->fromStatus->id);
+        $this->assertSame($old->id, $childHistory->fresh()?->fromStatus?->id);
     }
 
     private function as(User $user): self

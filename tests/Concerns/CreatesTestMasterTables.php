@@ -2,27 +2,34 @@
 
 namespace Tests\Concerns;
 
+use App\Contracts\MasterData\AssetUsageProvider;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\Models\TestSharedMaster;
 use Tests\Fixtures\Models\TestTenantMaster;
+use Tests\Fixtures\Support\ArrayAssetUsageProvider;
 
 /**
  * Tabel master semu untuk menguji pola dasar master (checkpoint 3.1) sebelum
  * master konkret lahir. Bentuk kolomnya mengikuti database-schema.md §1.3:
  * setiap master punya `is_active` dan `deleted_at`.
  *
- * Fixture pemakaian aset diarahkan ke tests/Fixtures/asset-usage, bukan
- * fixture pengembangan.
+ * Tabel semu tidak punya pemakai di tabel aset, jadi jawaban pemakaian aset
+ * datang dari {@see ArrayAssetUsageProvider} (test double yang dipasang lewat
+ * container) -- bukan dari provider domain, yang menolak tabel tak terdaftar.
  *
  * @see TestSharedMaster
  * @see TestTenantMaster
  */
 trait CreatesTestMasterTables
 {
+    protected ArrayAssetUsageProvider $usage;
+
     protected function createTestMasterTables(): void
     {
-        config(['master_data.asset_usage_fixture_path' => base_path('tests/Fixtures/asset-usage')]);
+        $this->usage = new ArrayAssetUsageProvider(app(TenantContext::class));
+        $this->app->instance(AssetUsageProvider::class, $this->usage);
 
         Schema::create('test_shared_masters', function (Blueprint $table): void {
             $table->uuid('id')->primary();
