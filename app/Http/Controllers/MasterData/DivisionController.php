@@ -8,7 +8,6 @@ use App\Http\Controllers\MasterData\Concerns\DiscardsMasterRows;
 use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveDivisionRequest;
 use App\Models\Division;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,9 +34,8 @@ class DivisionController extends Controller
                 'id' => $division->id,
                 'name' => $division->name,
                 'is_active' => $division->is_active,
-                'usage' => $counts[$division->name] ?? 0,
+                'usage' => $counts[$division->id] ?? 0,
             ])->all(),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 

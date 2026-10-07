@@ -13,8 +13,6 @@ use App\Models\Concerns\IsMasterData;
  */
 interface MasterRecord
 {
-    public function assetUsageKey(): string;
-
     public function isInUse(): bool;
 
     public function discard(): void;

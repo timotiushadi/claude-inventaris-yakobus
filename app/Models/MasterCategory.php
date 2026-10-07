@@ -36,9 +36,9 @@ use Illuminate\Support\Collection;
  * Sub-kategori tidak dapat dipindah ke Kategori Induk lain. Keduanya
  * ditolak di event model.
  *
- * Kunci alami untuk {@see AssetUsageProvider}: kode untuk Kategori Induk,
- * `{kode induk}/{nama}` untuk Sub-kategori. Aset hanya menempel pada
- * Sub-kategori, jadi pemakaian Kategori Induk = pemakaian anak-anaknya.
+ * Pemakaian oleh aset dibaca lewat {@see AssetUsageProvider} dengan id baris:
+ * Kategori Induk lewat `assets.master_category_id` (dan penghitung nomor),
+ * Sub-kategori lewat Jenis Barang yang dipegang aset.
  *
  * @property string $id
  * @property string|null $parent_id
@@ -68,9 +68,7 @@ use Illuminate\Support\Collection;
 class MasterCategory extends Model implements MasterRecord
 {
     /** @use HasFactory<MasterCategoryFactory> */
-    use HasFactory, HasUuids, IsMasterData, RecordsSharedMasterWrites {
-        IsMasterData::isUsedByAssets as protected isUsedByAssetsDirectly;
-    }
+    use HasFactory, HasUuids, IsMasterData, RecordsSharedMasterWrites;
 
     public const LEVEL_PARENT = 1;
 
@@ -184,18 +182,10 @@ class MasterCategory extends Model implements MasterRecord
         return $this->level === self::LEVEL_PARENT;
     }
 
-    public function assetUsageKey(): string
-    {
-        if ($this->isParent()) {
-            return (string) $this->code;
-        }
-
-        return $this->parent?->code.'/'.$this->name;
-    }
-
     /**
      * Kode Kategori Induk sudah dipakai pada nomor aset di tenant mana pun
-     * (BR-03) -- sejak itu kodenya tidak boleh berubah.
+     * (BR-03) -- sejak itu kodenya tidak boleh berubah. Jawabannya dari
+     * aset dan penghitung nomor sungguhan lewat AssetUsageProvider.
      */
     public function codeIsLocked(): bool
     {
@@ -260,19 +250,6 @@ class MasterCategory extends Model implements MasterRecord
         }
 
         return $merged->values();
-    }
-
-    /**
-     * Aset hanya menempel pada Sub-kategori; Kategori Induk dipakai aset
-     * bila salah satu anaknya dipakai.
-     */
-    protected function isUsedByAssets(): bool
-    {
-        if ($this->isParent()) {
-            return $this->children()->get()->contains(fn (MasterCategory $child): bool => $child->isUsedByAssetsDirectly());
-        }
-
-        return $this->isUsedByAssetsDirectly();
     }
 
     /**

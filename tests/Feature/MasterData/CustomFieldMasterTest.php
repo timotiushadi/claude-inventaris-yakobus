@@ -4,6 +4,7 @@ namespace Tests\Feature\MasterData;
 
 use App\Enums\CustomFieldType;
 use App\Exceptions\CustomFieldException;
+use App\Models\AssetCustomFieldValue;
 use App\Models\CategoryCustomField;
 use App\Models\MasterCategory;
 use App\Models\SharedMasterAuditLog;
@@ -16,18 +17,21 @@ use Database\Seeders\MasterUnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.3b -- SCR-L05 Custom Field per Kategori (FR-02; keputusan
- * 3.3-B, 3.3-C1, 3.3b-C, 3.3b-D). Admin saja. Angka pemakaian dibaca dari
- * fixture pengembangan (`database/fixtures/asset-usage/{SY,JP}.php`).
+ * 3.3-B, 3.3-C1, 3.3b-C, 3.3b-D). Admin saja. Angka pemakaian dan penguncian
+ * tipe dibaca dari nilai Custom Field aset sungguhan (checkpoint 4.5c).
  */
 class CustomFieldMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
+
+    private Tenant $kapel;
 
     private User $admin;
 
@@ -37,7 +41,7 @@ class CustomFieldMasterTest extends TestCase
 
         $this->seed([MasterUnitSeeder::class, MasterCategorySeeder::class, CategoryCustomFieldSeeder::class]);
         $this->tenant = Tenant::factory()->create(['code' => 'SY']);
-        Tenant::factory()->create(['code' => 'JP']);
+        $this->kapel = Tenant::factory()->create(['code' => 'JP']);
         $this->admin = $this->userWithRole($this->tenant, $this->roleWith('admin', ['master.category.view', 'master.other.manage']));
     }
 
@@ -68,6 +72,10 @@ class CustomFieldMasterTest extends TestCase
     public function test_the_screen_lists_own_fields_usage_and_the_merged_preview(): void
     {
         $category = $this->sub('040', 'CCTV & Jaringan');
+        $ipField = $category->customFields()->where('name', 'Alamat IP')->sole();
+        // Dua aset SY memakai "Alamat IP"; satu aset JP tidak ikut terhitung di SY.
+        $this->useField($ipField, $this->tenant, 2);
+        $this->useField($ipField, $this->kapel, 1);
 
         $this->as($this->admin)->get(route('master-data.categories.custom-fields.index', $category))
             ->assertOk()
@@ -76,8 +84,7 @@ class CustomFieldMasterTest extends TestCase
                 ->where('category.label', '040 · IT & Keamanan › CCTV & Jaringan')
                 ->has('fields', 2)
                 ->where('fields.0.name', 'Alamat IP')
-                // Fixture SY: 11 aset memakai "Alamat IP"; tipenya terkunci.
-                ->where('fields.0.usage', 11)
+                ->where('fields.0.usage', 2)
                 ->where('fields.0.type_locked', true)
                 ->where('fields.1.usage', 0)
                 ->where('fields.1.type_locked', false)
@@ -154,6 +161,8 @@ class CustomFieldMasterTest extends TestCase
     public function test_the_type_is_locked_once_assets_use_the_field_but_the_rest_stays_editable(): void
     {
         $used = $this->sub('040', 'CCTV & Jaringan')->customFields()->where('name', 'Alamat IP')->sole();
+        // Cukup satu aset di tenant mana pun -- di sini Kapel, bukan tenant aktif.
+        $this->useField($used, $this->kapel, 1);
 
         $this->as($this->admin)->put(route('master-data.custom-fields.update', $used), $this->payload(['name' => 'Alamat IP', 'data_type' => 'number']))
             ->assertSessionHasErrors('data_type');
@@ -165,6 +174,20 @@ class CustomFieldMasterTest extends TestCase
 
         $fresh = $used->fresh();
         $this->assertSame(['Alamat IP Kamera', true, 5], [$fresh?->name, $fresh?->is_required, $fresh?->sort_order]);
+    }
+
+    public function test_a_field_used_only_by_another_tenant_is_kept_and_shows_zero_here(): void
+    {
+        $used = $this->sub('040', 'CCTV & Jaringan')->customFields()->where('name', 'Alamat IP')->sole();
+        $this->useField($used, $this->kapel, 2);
+
+        $this->as($this->admin)->get(route('master-data.categories.custom-fields.index', $used->master_category_id))
+            ->assertInertia(fn (Assert $page) => $page->where('fields.0.usage', 0)->where('fields.0.type_locked', true));
+
+        $this->as($this->admin)->delete(route('master-data.custom-fields.destroy'), ['ids' => [$used->id]])
+            ->assertInertiaFlash('toast.type', 'warning');
+
+        $this->assertNull($used->fresh()?->deleted_at);
     }
 
     public function test_the_type_of_an_unused_field_can_change(): void
@@ -182,6 +205,7 @@ class CustomFieldMasterTest extends TestCase
     public function test_the_model_refuses_a_type_change_on_a_used_field(): void
     {
         $used = $this->sub('040', 'CCTV & Jaringan')->customFields()->where('name', 'Alamat IP')->sole();
+        $this->useField($used, $this->tenant, 1);
 
         $this->expectException(CustomFieldException::class);
         $used->update(['data_type' => CustomFieldType::Number]);
@@ -191,6 +215,7 @@ class CustomFieldMasterTest extends TestCase
     {
         $fields = $this->sub('040', 'CCTV & Jaringan')->customFields;
         [$used, $free] = [$fields[0], $fields[1]];
+        $this->useField($used, $this->tenant, 1);
 
         $this->as($this->admin)->delete(route('master-data.custom-fields.destroy'), ['ids' => [$used->id, $free->id]])
             ->assertInertiaFlash('toast.type', 'warning')
@@ -263,6 +288,22 @@ class CustomFieldMasterTest extends TestCase
     private function sub(string $code, string $name): MasterCategory
     {
         return MasterCategory::query()->where('parent_id', $this->parent($code)->id)->where('name', $name)->sole();
+    }
+
+    /**
+     * Pakai field pada `$count` aset baru di tenant (di Sub-kategori field itu,
+     * atau Sub-kategori baru bila field milik Kategori Induk): satu baris nilai
+     * per aset.
+     */
+    private function useField(CategoryCustomField $field, Tenant $tenant, int $count): void
+    {
+        $category = $field->category;
+        $first = $this->assetOf($tenant, $this->itemIn($tenant, $category->isParent() ? $this->subcategory($category) : $category));
+        AssetCustomFieldValue::factory()->create(['asset_id' => $first->id, 'category_custom_field_id' => $field->id]);
+
+        for ($n = 1; $n < $count; $n++) {
+            AssetCustomFieldValue::factory()->create(['asset_id' => $this->siblingOf($first)->id, 'category_custom_field_id' => $field->id]);
+        }
     }
 
     private function field(MasterCategory $category, string $name, int $order, CustomFieldType $type = CustomFieldType::Text): CategoryCustomField

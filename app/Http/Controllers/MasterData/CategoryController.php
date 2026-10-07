@@ -12,7 +12,6 @@ use App\Http\Requests\MasterData\SaveSubcategoryRequest;
 use App\Models\MasterCategory;
 use App\Models\MasterItem;
 use App\Models\MasterUnit;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,9 +29,10 @@ use Inertia\Response;
  * lihat saja menerima `canManage = false`. Menambah dan mengganti nama Jenis
  * Barang mengikuti `master.item-type.create` (`canEditItems`, 3.3b-A).
  *
- * Jumlah aset = tenant aktif (UI Blueprint §0.1). Aset hanya menempel pada
- * Sub-kategori; angka Kategori Induk = jumlah anak-anaknya. Angka Jenis
- * Barang dibaca dari bagian `master_items` fixture.
+ * Jumlah aset = tenant aktif (UI Blueprint §0.1), dibaca lewat
+ * {@see AssetUsageProvider} dengan id baris: Kategori Induk dari
+ * `assets.master_category_id`, Sub-kategori lewat Jenis Barang, Jenis Barang
+ * dari `assets.master_item_id`.
  */
 class CategoryController extends Controller
 {
@@ -61,12 +61,12 @@ class CategoryController extends Controller
 
                     return [
                         ...$this->row($child),
-                        'usage' => $counts[$child->assetUsageKey()] ?? 0,
+                        'usage' => $counts[$child->id] ?? 0,
                         'items' => ($items->get($child->id) ?? collect())->map(fn (MasterItem $item): array => [
                             'id' => $item->id,
                             'name' => $item->name,
                             'is_active' => $item->is_active,
-                            'usage' => $itemCounts[$item->setRelation('category', $child)->assetUsageKey()] ?? 0,
+                            'usage' => $itemCounts[$item->id] ?? 0,
                         ])->values()->all(),
                     ];
                 });
@@ -75,7 +75,7 @@ class CategoryController extends Controller
                     ...$this->row($parent),
                     'code' => $parent->code,
                     'code_locked' => $parent->codeIsLocked(),
-                    'usage' => $children->sum('usage'),
+                    'usage' => $counts[$parent->id] ?? 0,
                     'children' => $children->all(),
                 ];
             })->all(),
@@ -87,7 +87,6 @@ class CategoryController extends Controller
             'taxGroups' => TaxGroup::options(),
             'canManage' => Gate::forUser($request->user())->allows('master.other.manage'),
             'canEditItems' => Gate::forUser($request->user())->allows('master.item-type.create'),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 

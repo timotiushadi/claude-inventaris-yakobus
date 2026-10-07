@@ -25,9 +25,8 @@ use Illuminate\Support\Carbon;
  * terkunci (keputusan 3.3b-C); nama, urutan, dan wajib/opsional tetap boleh
  * diubah. Penguncian ditolak di event model.
  *
- * Kunci alami untuk {@see AssetUsageProvider}: `{kunci kategori}/{nama field}`
- * -- kunci kategori = kode untuk Kategori Induk, `{kode induk}/{nama Sub}`
- * untuk Sub-kategori.
+ * Pemakaian oleh aset dibaca lewat {@see AssetUsageProvider} dari baris
+ * `asset_custom_field_values` (id field, bukan nama).
  *
  * @property string $id
  * @property string $master_category_id
@@ -78,11 +77,6 @@ class CategoryCustomField extends Model implements MasterRecord
     public function category(): BelongsTo
     {
         return $this->belongsTo(MasterCategory::class, 'master_category_id')->withTrashed();
-    }
-
-    public function assetUsageKey(): string
-    {
-        return $this->category->assetUsageKey().'/'.$this->name;
     }
 
     /**

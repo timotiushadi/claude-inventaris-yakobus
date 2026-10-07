@@ -9,7 +9,6 @@ use App\Http\Controllers\RoomController;
 use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveMainLocationRequest;
 use App\Models\Location;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,6 +34,10 @@ class MainLocationController extends Controller
             ->orderBy('code')
             ->get();
 
+        // Aset tidak pernah menempel ke Lokasi Utama; provider menghitungnya
+        // dari aset di seluruh Ruangan di bawahnya.
+        $counts = $this->usage->countsInActiveTenant('locations');
+
         return Inertia::render('master-data/main-locations', [
             'mainLocations' => $locations->map(fn (Location $location): array => [
                 'id' => $location->id,
@@ -43,9 +46,8 @@ class MainLocationController extends Controller
                 'is_active' => $location->is_active,
                 'is_unknown_placeholder' => $location->isUnknownPlaceholder(),
                 'room_count' => $location->rooms()->count(),
-                'usage' => $this->roomsUsage($location),
+                'usage' => $counts[$location->id] ?? 0,
             ])->all(),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 
@@ -74,17 +76,5 @@ class MainLocationController extends Controller
         $this->discardAndFlash(Location::class, $request->ids(), 'name');
 
         return to_route('master-data.main-locations.index');
-    }
-
-    /**
-     * Jumlah aset di bawah Lokasi Utama ini = jumlah aset seluruh Ruangan
-     * di bawahnya (Lokasi Utama sendiri tidak pernah ditempeli aset).
-     */
-    private function roomsUsage(Location $mainLocation): int
-    {
-        $counts = $this->usage->countsInActiveTenant('locations');
-
-        return $mainLocation->rooms()->get()
-            ->sum(fn (Location $room): int => $counts[$room->assetUsageKey()] ?? 0);
     }
 }

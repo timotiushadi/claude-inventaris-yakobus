@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\MasterData;
 
+use App\Models\Asset;
 use App\Models\Donor;
 use App\Models\Tenant;
 use App\Models\User;
@@ -9,17 +10,19 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.5 -- SCR-L10 Master Donatur (BR-151, FR-11). Visibilitas
  * disaring lewat fixture pengembangan
  * (`database/fixtures/donor-visibility/{JP,AG}.php`): "Keluarga Santoso"
- * terlihat di SY dan JP, "Bapak Hartono" terlihat di SY dan AG.
+ * terlihat di SY dan JP, "Bapak Hartono" terlihat di SY dan AG. Penolakan buang
+ * donatur yang dipakai aset dibaca dari aset sungguhan (checkpoint 4.5c).
  */
 class DonorMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $sy;
 
@@ -110,6 +113,24 @@ class DonorMasterTest extends TestCase
         $donor = Donor::query()->where('name', 'Anonim')->sole();
         $this->assertNull($donor->phone);
         $this->assertNull($donor->address);
+    }
+
+    public function test_a_donor_with_donated_assets_in_any_tenant_is_kept_and_an_unused_one_is_discarded(): void
+    {
+        $admin = $this->userWithRole($this->sy, $this->roleWith('admin', ['master.reference.view', 'master.donor.manage']));
+        $usedHere = Donor::query()->where('name', 'Keluarga Santoso')->sole();
+        $usedElsewhere = Donor::query()->where('name', 'Bapak Hartono')->sole();
+        $free = Donor::factory()->create(['name' => 'Tanpa Hibah']);
+        $this->assetOf($this->sy, null, ['donor_id' => $usedHere->id, 'acquisition_source' => Asset::ACQUISITION_DONASI]);
+        $this->assetOf($this->ag, null, ['donor_id' => $usedElsewhere->id, 'acquisition_source' => Asset::ACQUISITION_DONASI]);
+
+        $this->as($admin, $this->sy)->delete(route('master-data.donors.destroy'), ['ids' => [$usedHere->id, $usedElsewhere->id, $free->id]])
+            ->assertInertiaFlash('toast.type', 'warning')
+            ->assertInertiaFlash('toast.message', '1 data dihapus. Yang masih dipakai (di tenant ini atau tenant lain) tidak ikut dihapus: Keluarga Santoso, Bapak Hartono. Nonaktifkan saja bila tidak ingin dipakai lagi.');
+
+        $this->assertNull($usedHere->fresh()?->deleted_at);
+        $this->assertNull($usedElsewhere->fresh()?->deleted_at);
+        $this->assertNotNull(Donor::withTrashed()->find($free->id)?->deleted_at);
     }
 
     /**

@@ -72,8 +72,9 @@ class MasterDataPatternTest extends TestCase
 
     public function test_a_shared_row_used_by_assets_of_another_tenant_cannot_be_discarded(): void
     {
-        // Tenant aktif SY; baris ini hanya dipakai aset JP di fixture.
+        // Tenant aktif SY; baris ini hanya dipakai aset tenant lain.
         $unit = TestSharedMaster::query()->create(['code' => 'DIPAKAI-JP', 'name' => 'Dipakai Kapel']);
+        $this->usage->useInAnotherTenant('test_shared_masters', $unit->id);
 
         try {
             $unit->discard();
@@ -108,6 +109,7 @@ class MasterDataPatternTest extends TestCase
     {
         $used = TestTenantMaster::query()->create(['name' => 'Liturgi']);
         $free = TestTenantMaster::query()->create(['name' => 'Umum']);
+        $this->usage->useInActiveTenant('test_tenant_masters', $used->id, 2);
 
         $free->discard();
         $this->assertNotNull(TestTenantMaster::withTrashed()->find($free->id)?->deleted_at);
@@ -180,6 +182,7 @@ class MasterDataPatternTest extends TestCase
     {
         $free = TestSharedMaster::query()->create(['code' => 'BEBAS', 'name' => 'Bebas']);
         $used = TestSharedMaster::query()->create(['code' => 'DIPAKAI-SY', 'name' => 'Dipakai']);
+        $this->usage->useInActiveTenant('test_shared_masters', $used->id, 7);
 
         $result = app(DiscardMasterRecords::class)->handle(TestSharedMaster::class, [$free->id, $used->id]);
 

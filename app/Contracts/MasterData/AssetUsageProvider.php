@@ -2,44 +2,50 @@
 
 namespace App\Contracts\MasterData;
 
-use App\Support\MasterData\FixtureAssetUsageProvider;
+use App\Exceptions\TenantContextMissingException;
+use App\Support\MasterData\EloquentAssetUsageProvider;
 
 /**
- * Angka pemakaian baris master oleh data aset (keputusan K-2 dan K-3 Fase 3,
- * pola ADR-0004 "Fixture Provider Boundary").
+ * Angka pemakaian baris master oleh data aset (BR-08, BR-09; keputusan K-2
+ * dan K-3 Fase 3, pola ADR-0004 "Fixture Provider Boundary").
  *
- * Tabel aset baru lahir di Fase 4, padahal layar master Fase 3 sudah harus
- * menampilkan jumlah pemakaian dan menolak buang baris yang dipakai aset.
- * Selama itu jawabannya datang dari {@see FixtureAssetUsageProvider}; di
- * Fase 4 implementasi domain membaca tabel aset sungguhan tanpa kontrak ini
- * berubah.
+ * Sejak checkpoint 4.5c jawabannya datang dari tabel aset sungguhan lewat
+ * {@see EloquentAssetUsageProvider}; fixture Fase 3 sudah dipensiunkan.
  *
- * Kontrak sengaja umum (K-3 pilihan A): satu master dikenali dari nama
- * tabelnya, satu baris dikenali dari kunci alaminya (kode atau nama yang
- * stabil, bukan UUID yang berbeda di tiap database). Pemakaian antar-master
- * (misalnya satuan dipakai kategori) bukan urusan kontrak ini -- datanya
- * sudah ada di Fase 3 dan diperiksa langsung oleh model.
+ * Satu master dikenali dari nama tabelnya dan satu baris dari id (UUID)-nya,
+ * bukan kunci alami teks: mengganti nama atau kode tidak memutus hitungannya.
+ * Pemakaian antar-master (misalnya satuan dipakai kategori) bukan urusan
+ * kontrak ini -- diperiksa langsung oleh model.
+ *
+ * "Dipakai" berarti dipegang aset final atau baris komponen saat ini. Riwayat
+ * status dan draf aset tidak dihitung.
  */
 interface AssetUsageProvider
 {
     /**
      * Jumlah aset tenant aktif yang memakai satu baris master. Angka yang
      * tampil di layar master selalu tenant aktif saja (UI Blueprint §0.1).
+     *
+     * @throws TenantContextMissingException tanpa tenant aktif
      */
-    public function countInActiveTenant(string $masterTable, string $naturalKey): int;
+    public function countInActiveTenant(string $masterTable, string $recordId): int;
 
     /**
-     * Jumlah pemakaian seluruh baris satu master di tenant aktif, dikunci
-     * kunci alami. Baris yang tidak dipakai boleh tidak muncul (dibaca nol).
+     * Jumlah pemakaian seluruh baris satu master di tenant aktif, dikunci id
+     * baris. Baris yang tidak dipakai tidak muncul (dibaca nol).
      *
      * @return array<string, int>
+     *
+     * @throws TenantContextMissingException tanpa tenant aktif
      */
     public function countsInActiveTenant(string $masterTable): array;
 
     /**
-     * Apakah baris dipakai aset di tenant mana pun. Dipakai untuk menolak
-     * buang (BR-09): baris master bersama yang dipakai aset tenant lain tetap
-     * tidak boleh dibuang walau tenant aktif tidak memakainya.
+     * Apakah baris dipakai di tenant mana pun. Dipakai untuk menolak buang
+     * (BR-09) dan mengunci kode/tipe (BR-03): baris master bersama yang
+     * dipakai tenant lain tetap tidak boleh dibuang walau tenant aktif tidak
+     * memakainya. Hanya ya/tidak -- angka tenant lain tidak pernah keluar
+     * dari sini (ADR-0001).
      */
-    public function isUsedInAnyTenant(string $masterTable, string $naturalKey): bool;
+    public function isUsedInAnyTenant(string $masterTable, string $recordId): bool;
 }

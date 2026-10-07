@@ -6,7 +6,6 @@ use App\Contracts\MasterData\DonorVisibilityProvider;
 use App\Contracts\MasterData\MasterRecord;
 use App\Models\Concerns\IsMasterData;
 use App\Models\Concerns\RecordsSharedMasterWrites;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Database\Factories\DonorFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -21,12 +20,11 @@ use Illuminate\Support\Carbon;
  *
  * **Visibilitas** (bukan pengelolaan) dibatasi per tenant: SY melihat semua
  * baris, Stasi/Kapel hanya donatur yang pernah menyumbang aset ke tenant itu
- * -- lihat {@see DonorVisibilityProvider}. Sampai
- * data donasi aset sungguhan ada (Fase 4), jawabannya datang dari fixture per
- * tenant, jadi donatur yang baru dibuat oleh Stasi/Kapel bisa saja langsung
- * tidak terlihat lagi di tenant itu sendiri -- keterbatasan data contoh yang
- * sama seperti {@see FixtureAssetUsageProvider},
- * bukan bug.
+ * -- lihat {@see DonorVisibilityProvider}. Provider visibilitas itu masih
+ * fixture per tenant (belum disambung ke `assets.donor_id`), jadi donatur yang
+ * baru dibuat oleh Stasi/Kapel bisa saja langsung tidak terlihat lagi di
+ * tenant itu sendiri -- keterbatasan data contoh, bukan bug. Pemakaian donatur
+ * oleh aset (penolakan buang) sudah sungguhan lewat AssetUsageProvider.
  *
  * @property string $id
  * @property string $name
@@ -42,9 +40,4 @@ class Donor extends Model implements MasterRecord
 {
     /** @use HasFactory<DonorFactory> */
     use HasFactory, HasUuids, IsMasterData, RecordsSharedMasterWrites;
-
-    public function assetUsageKey(): string
-    {
-        return $this->name;
-    }
 }

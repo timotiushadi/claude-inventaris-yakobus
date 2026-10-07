@@ -131,7 +131,6 @@ return [
     'master_data' => [
         'title' => 'Master Data',
         'subtitle' => 'Pilih data induk yang ingin dikelola. Yang tampil hanya data induk yang boleh Anda lihat.',
-        'fixture_notice' => 'Jumlah pemakaian aset di layar ini masih berupa data contoh (fixture) — belum tersambung ke data aset sesungguhnya.',
         'entries' => [
             'categories' => 'Kategori & Custom Field',
             'units' => 'Satuan Hitung',
@@ -166,7 +165,7 @@ return [
         'flash' => [
             'saved' => 'Perubahan disimpan.',
             'discarded' => ':count data dihapus.',
-            'discard_partial' => ':count data dihapus. Yang masih dipakai tidak ikut dihapus: :names. Nonaktifkan saja bila tidak ingin dipakai lagi.',
+            'discard_partial' => ':count data dihapus. Yang masih dipakai (di tenant ini atau tenant lain) tidak ikut dihapus: :names. Nonaktifkan saja bila tidak ingin dipakai lagi.',
         ],
         'form' => [
             'cancel' => 'Batal',

@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use Database\Factories\AssetCustomFieldValueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -27,7 +29,8 @@ use Illuminate\Support\Carbon;
 #[Fillable(['asset_id', 'category_custom_field_id', 'value'])]
 class AssetCustomFieldValue extends Model
 {
-    use BelongsToTenant, HasUuids;
+    /** @use HasFactory<AssetCustomFieldValueFactory> */
+    use BelongsToTenant, HasFactory, HasUuids;
 
     protected $table = 'asset_custom_field_values';
 

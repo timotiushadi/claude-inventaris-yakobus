@@ -98,11 +98,6 @@ class MasterStatus extends Model implements MasterRecord
         ];
     }
 
-    public function assetUsageKey(): string
-    {
-        return $this->code;
-    }
-
     /**
      * Status bawaan selalu dianggap dipakai alur sistem (PRD-02: "Status yang
      * sedang dipakai alur sistem/data aset tidak dapat dihapus").

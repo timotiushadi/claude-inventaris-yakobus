@@ -14,17 +14,19 @@ use Database\Seeders\TenantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.4 -- master bertenant sederhana: Divisi Pengelola (SCR-L14,
  * BR-62), Alasan Pemindahan (SCR-L08, BR-141) dan Peminjam (SCR-L11, BR-148,
- * BR-155); keputusan 3.4-A sampai 3.4-E. Angka pemakaian dibaca dari fixture
- * pengembangan (`database/fixtures/asset-usage/SY.php`).
+ * BR-155); keputusan 3.4-A sampai 3.4-E. Angka pemakaian Divisi dibaca dari aset
+ * sungguhan (checkpoint 4.5c); Alasan Pemindahan dan Peminjam belum punya tabel
+ * pemakai (Fase 5), jadi selalu nol.
  */
 class TenantMastersTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -213,14 +215,17 @@ class TenantMastersTest extends TestCase
 
     public function test_a_row_used_by_assets_is_not_discarded_but_the_rest_are(): void
     {
-        // Fixture SY: Divisi "Liturgi" dipakai 210 aset.
+        // Dua aset SY memakai Divisi "Liturgi"; aset Kapel di Divisi sendiri tidak ikut terhitung.
         $used = $this->division($this->tenant, 'Liturgi');
         $free = $this->division($this->tenant, 'Sekretariat');
+        $first = $this->assetOf($this->tenant, null, ['division_id' => $used->id]);
+        $this->siblingOf($first);
+        $this->assetOf($this->other);
 
         $this->as($this->admin)->get(route('master-data.divisions.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('divisions.0.name', 'Liturgi')
-                ->where('divisions.0.usage', 210)
+                ->where('divisions.0.usage', 2)
                 ->where('divisions.1.name', 'Sekretariat')
                 ->where('divisions.1.usage', 0));
 
@@ -231,16 +236,36 @@ class TenantMastersTest extends TestCase
         $this->assertSoftDeleted('divisions', ['id' => $free->id]);
     }
 
-    public function test_a_borrower_and_a_reason_in_use_are_protected_too(): void
+    public function test_a_division_used_by_another_tenants_asset_is_a_different_row_and_stays_free_here(): void
     {
+        // Divisi bertenant: nama kembar di tenant lain adalah baris lain.
+        $mine = $this->division($this->tenant, 'Liturgi');
+        $this->assetOf($this->other, null, ['division_id' => $this->division($this->other, 'Liturgi')->id]);
+
+        $this->as($this->admin)->delete(route('master-data.divisions.destroy'), ['ids' => [$mine->id]])
+            ->assertInertiaFlash('toast.type', 'success');
+
+        $this->assertSoftDeleted('divisions', ['id' => $mine->id]);
+    }
+
+    public function test_borrowers_and_reasons_have_no_user_table_yet_so_they_show_zero_and_can_be_discarded(): void
+    {
+        // Pemakai Peminjam dan Alasan Pemindahan baru lahir di Fase 5 (modul
+        // Pemindahan & Peminjaman); sampai itu provider menjawab nol eksplisit.
+        // Menambah jalurnya wajib mengubah tes ini.
         $borrower = $this->borrower($this->tenant, 'Internal — Tenant JP');
         $reason = $this->reason($this->tenant, 'Peminjaman');
 
-        $this->as($this->admin)->delete(route('master-data.borrowers.destroy'), ['ids' => [$borrower->id]])->assertInertiaFlash('toast.type', 'warning');
-        $this->as($this->admin)->delete(route('master-data.transfer-reasons.destroy'), ['ids' => [$reason->id]])->assertInertiaFlash('toast.type', 'warning');
+        $this->as($this->admin)->get(route('master-data.borrowers.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('borrowers.0.usage', 0));
+        $this->as($this->admin)->get(route('master-data.transfer-reasons.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('reasons.0.usage', 0));
 
-        $this->assertNotSoftDeleted('borrowers', ['id' => $borrower->id]);
-        $this->assertNotSoftDeleted('master_transfer_reasons', ['id' => $reason->id]);
+        $this->as($this->admin)->delete(route('master-data.borrowers.destroy'), ['ids' => [$borrower->id]])->assertInertiaFlash('toast.type', 'success');
+        $this->as($this->admin)->delete(route('master-data.transfer-reasons.destroy'), ['ids' => [$reason->id]])->assertInertiaFlash('toast.type', 'success');
+
+        $this->assertSoftDeleted('borrowers', ['id' => $borrower->id]);
+        $this->assertSoftDeleted('master_transfer_reasons', ['id' => $reason->id]);
     }
 
     // -- Seed (3.4-A sampai 3.4-C) -----------------------------------------
@@ -250,7 +275,7 @@ class TenantMastersTest extends TestCase
         $this->seed(TenantSeeder::class);
         $this->seed(TenantMasterSeeder::class);
 
-        // "Kalibrasi" tidak ada di fixture pemakaian, jadi boleh dibuang.
+        // Jenis Pekerjaan belum punya tabel pemakai (Fase 6), jadi boleh dibuang.
         $discarded = WorkType::withoutGlobalScopes()->where('name', 'Kalibrasi')->firstOrFail();
         app(TenantContext::class)->set(Tenant::query()->findOrFail($discarded->tenant_id), remember: false);
         $discarded->discard();

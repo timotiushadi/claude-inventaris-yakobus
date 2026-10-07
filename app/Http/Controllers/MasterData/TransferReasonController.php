@@ -8,7 +8,6 @@ use App\Http\Controllers\MasterData\Concerns\DiscardsMasterRows;
 use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveTransferReasonRequest;
 use App\Models\TransferReason;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,9 +34,8 @@ class TransferReasonController extends Controller
                 'id' => $reason->id,
                 'name' => $reason->name,
                 'is_active' => $reason->is_active,
-                'usage' => $counts[$reason->name] ?? 0,
+                'usage' => $counts[$reason->id] ?? 0,
             ])->all(),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 

@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import StatusController from '@/actions/App/Http/Controllers/MasterData/StatusController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import InputError from '@/components/input-error';
 import { BooleanField } from '@/components/master-data/boolean-field';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
@@ -33,7 +32,6 @@ type Status = {
 type Props = {
     statuses: Status[];
     canManage: boolean;
-    usingFixtureData: boolean;
 };
 
 /**
@@ -47,7 +45,6 @@ type Props = {
 export default function Statuses({
     statuses,
     canManage,
-    usingFixtureData,
 }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<Status | 'new' | null>(null);
@@ -98,11 +95,6 @@ export default function Statuses({
             <Head title={t('master_data.statuses.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
 
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">

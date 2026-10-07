@@ -8,7 +8,6 @@ use App\Http\Controllers\MasterData\Concerns\DiscardsMasterRows;
 use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveStatusRequest;
 use App\Models\MasterStatus;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -44,10 +43,9 @@ class StatusController extends Controller
                     'dihitung_aset_aktif' => $status->dihitung_aset_aktif,
                     'wajib_diaudit' => $status->wajib_diaudit,
                     'mengunci_transaksi' => $status->mengunci_transaksi,
-                    'usage' => $counts[$status->code] ?? 0,
+                    'usage' => $counts[$status->id] ?? 0,
                 ])->all(),
             'canManage' => Gate::forUser($request->user())->allows('master.other.manage'),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 

@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import DivisionController from '@/actions/App/Http/Controllers/MasterData/DivisionController';
-import { WarningBanner } from '@/components/dashboard/warning-banner';
 import InputError from '@/components/input-error';
 import { BooleanField } from '@/components/master-data/boolean-field';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
@@ -23,7 +22,6 @@ type Division = {
 
 type Props = {
     divisions: Division[];
-    usingFixtureData: boolean;
 };
 
 /**
@@ -31,7 +29,7 @@ type Props = {
  * "SCR-L14" + dialog tambah/ubah. Layar Admin saja; rutenya sendiri
  * digerbangi `can:master.other.manage`. Daftar milik tenant aktif.
  */
-export default function Divisions({ divisions, usingFixtureData }: Props) {
+export default function Divisions({ divisions }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<Division | 'new' | null>(null);
 
@@ -72,11 +70,6 @@ export default function Divisions({ divisions, usingFixtureData }: Props) {
             <Head title={t('master_data.divisions.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                {usingFixtureData && (
-                    <WarningBanner>
-                        {t('master_data.fixture_notice')}
-                    </WarningBanner>
-                )}
 
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">

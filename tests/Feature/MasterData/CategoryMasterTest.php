@@ -4,6 +4,7 @@ namespace Tests\Feature\MasterData;
 
 use App\Enums\TaxGroup;
 use App\Exceptions\CategoryStructureException;
+use App\Models\AssetNumberCounter;
 use App\Models\MasterCategory;
 use App\Models\MasterUnit;
 use App\Models\SharedMasterAuditLog;
@@ -15,18 +16,21 @@ use Database\Seeders\MasterUnitSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\BuildsUsageWorld;
 use Tests\TestCase;
 
 /**
  * Checkpoint 3.3a -- SCR-L01-L03 Master Kategori dua level pertama (FR-01,
- * BR-03, BR-162, BR-174). Angka pemakaian dibaca dari fixture pengembangan
- * (`database/fixtures/asset-usage/{SY,JP}.php`).
+ * BR-03, BR-162, BR-174). Angka pemakaian dan penguncian kode dibaca dari aset
+ * sungguhan (checkpoint 4.5c).
  */
 class CategoryMasterTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
 
     private Tenant $tenant;
+
+    private Tenant $kapel;
 
     private User $admin;
 
@@ -36,7 +40,7 @@ class CategoryMasterTest extends TestCase
 
         $this->seed([MasterUnitSeeder::class, MasterCategorySeeder::class]);
         $this->tenant = Tenant::factory()->create(['code' => 'SY']);
-        Tenant::factory()->create(['code' => 'JP']);
+        $this->kapel = Tenant::factory()->create(['code' => 'JP']);
         $this->admin = $this->userWithRole($this->tenant, $this->roleWith('admin', ['master.category.view', 'master.other.manage']));
     }
 
@@ -62,6 +66,15 @@ class CategoryMasterTest extends TestCase
 
     public function test_every_viewer_sees_the_tree_with_inherited_values_and_active_tenant_usage(): void
     {
+        // SY: 2 aset Komputer & Peripheral + 1 Audio & Sound System di bawah Elektronik;
+        // satu aset JP di Komputer & Peripheral tidak ikut terhitung.
+        $computer = $this->sub('030', 'Komputer & Peripheral');
+        $computerItem = $this->itemIn($this->tenant, $computer);
+        $first = $this->assetOf($this->tenant, $computerItem);
+        $this->siblingOf($first);
+        $this->assetOf($this->tenant, $this->itemIn($this->tenant, $this->sub('030', 'Audio & Sound System')));
+        $this->assetOf($this->kapel, $this->itemIn($this->kapel, $computer));
+
         $viewer = $this->userWithRole($this->tenant, $this->roleWith('bendahara', ['master.category.view']));
 
         $this->as($viewer)->get(route('master-data.categories.index'))
@@ -71,8 +84,7 @@ class CategoryMasterTest extends TestCase
                 ->where('canManage', false)
                 ->has('categories', 14)
                 ->where('categories.2.code', '030')
-                // SY: 18 + 7 + 15 + 26 + 3 aset di bawah Elektronik.
-                ->where('categories.2.usage', 69)
+                ->where('categories.2.usage', 3)
                 ->where('categories.2.code_locked', true)
                 ->has('categories.2.children', 5)
                 ->where('categories.2.children.1.name', 'Komputer & Peripheral')
@@ -81,7 +93,9 @@ class CategoryMasterTest extends TestCase
                 ->where('categories.2.children.1.effective.default_useful_life_years', 5)
                 ->where('categories.2.children.1.inherited.default_useful_life_years', true)
                 ->where('categories.2.children.1.effective.unit_name', 'Unit')
-                ->where('categories.2.children.1.usage', 26)
+                ->where('categories.2.children.1.usage', 2)
+                ->where('categories.2.children.0.usage', 1)
+                ->where('categories.2.children.2.usage', 0)
                 // 120 Alat Olahraga tidak dipakai aset mana pun.
                 ->where('categories.11.code_locked', false)
             );
@@ -132,6 +146,8 @@ class CategoryMasterTest extends TestCase
     public function test_a_code_used_on_asset_numbers_is_locked_while_an_unused_one_may_change(): void
     {
         $electronics = $this->parent('030');
+        // BR-03: cukup satu aset di tenant mana pun -- di sini aset Kapel, bukan tenant aktif.
+        $this->assetOf($this->kapel, $this->itemIn($this->kapel, $this->sub('030', 'Komputer & Peripheral')));
 
         $this->as($this->admin)->put(route('master-data.categories.update', $electronics), $this->parentPayload(['code' => '035', 'name' => 'Elektronik']))
             ->assertSessionHasErrors(['code' => 'Kode kategori harus tiga digit kelipatan sepuluh, 010 sampai 990.']);
@@ -147,6 +163,35 @@ class CategoryMasterTest extends TestCase
         // Model menolak juga di luar form.
         $this->expectException(CategoryStructureException::class);
         $electronics->update(['code' => '160']);
+    }
+
+    public function test_a_code_unlocks_until_the_first_real_asset_and_locks_right_after(): void
+    {
+        $sports = $this->parent('120');
+        $subcategory = $this->sub('120', 'Alat Olahraga');
+        $item = $this->itemIn($this->tenant, $subcategory);
+
+        $this->assertFalse($sports->codeIsLocked());
+
+        $this->assetOf($this->tenant, $item);
+
+        $this->assertTrue($sports->codeIsLocked());
+        $this->as($this->admin)->put(route('master-data.categories.update', $sports), $this->parentPayload(['code' => '150', 'name' => 'Alat Olahraga']))
+            ->assertSessionHasErrors(['code' => 'Kode kategori sudah dipakai pada nomor aset dan tidak dapat diubah.']);
+        $this->assertSame('120', $sports->fresh()?->code);
+
+        // Model menolak juga di luar form.
+        $this->expectException(CategoryStructureException::class);
+        $sports->update(['code' => '150']);
+    }
+
+    public function test_an_issued_number_counter_locks_the_code_before_any_asset_exists(): void
+    {
+        $sports = $this->parent('120');
+        AssetNumberCounter::query()->forceCreate(['tenant_id' => $this->kapel->id, 'master_category_id' => $sports->id, 'last_number' => 1]);
+
+        $this->assertTrue($sports->codeIsLocked());
+        $this->assertTrue($sports->isInUse());
     }
 
     public function test_subcategories_inherit_empty_values_and_names_are_unique_per_parent(): void
@@ -193,6 +238,7 @@ class CategoryMasterTest extends TestCase
         $sportsSub = $this->sub('120', 'Alat Olahraga');
         // Dipakai aset tenant JP saja, bukan tenant aktif SY.
         $health = $this->sub('100', 'Alat Kesehatan');
+        $this->assetOf($this->kapel, $this->itemIn($this->kapel, $health));
 
         $this->as($this->admin)->delete(route('master-data.categories.destroy'), ['ids' => [$sports->id]])
             ->assertInertiaFlash('toast.type', 'warning');

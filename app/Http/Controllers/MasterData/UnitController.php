@@ -8,7 +8,6 @@ use App\Http\Controllers\MasterData\Concerns\DiscardsMasterRows;
 use App\Http\Requests\MasterData\DiscardMasterRequest;
 use App\Http\Requests\MasterData\SaveUnitRequest;
 use App\Models\MasterUnit;
-use App\Support\MasterData\FixtureAssetUsageProvider;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,7 +18,8 @@ use Inertia\Response;
  * (UI Blueprint §7), tanpa kapabilitas lihat terpisah.
  *
  * Jumlah pemakaian = aset tenant aktif (UI Blueprint §0.1) lewat
- * {@see AssetUsageProvider}; pemakaian oleh kategori menyusul di 3.3.
+ * {@see AssetUsageProvider}: aset yang kategorinya memakai satuan ini ditambah
+ * aset yang punya komponen Tipe B bersatuan ini.
  */
 class UnitController extends Controller
 {
@@ -38,9 +38,8 @@ class UnitController extends Controller
                 'id' => $unit->id,
                 'name' => $unit->name,
                 'is_active' => $unit->is_active,
-                'usage' => $counts[$unit->code] ?? 0,
+                'usage' => $counts[$unit->id] ?? 0,
             ])->all(),
-            'usingFixtureData' => $this->usage instanceof FixtureAssetUsageProvider,
         ]);
     }
 
