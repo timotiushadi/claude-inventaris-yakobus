@@ -67,6 +67,36 @@ describe('MobileBottomNav', () => {
         expect(links).toHaveLength(1);
     });
 
+    it('menampilkan tombol Scan berlabel dan berwarna primer ketika shell.menu memuat scan', () => {
+        setPage('/dashboard', {
+            menu: [
+                { key: 'dashboard', href: '/dashboard' },
+                { key: 'scan', href: '/scan' },
+            ],
+        });
+
+        render(<MobileBottomNav onOpenMenu={() => {}} />);
+
+        const scan = screen.getByRole('link', {
+            name: 'shell.bottom_nav.scan',
+        });
+        expect(scan.getAttribute('href')).toBe('/scan');
+        expect(scan.className).toContain('bg-primary');
+        expect(scan.className).not.toContain('bg-accent');
+    });
+
+    it('tidak merender tombol Scan ketika shell.menu tidak memuat scan', () => {
+        setPage('/dashboard', {
+            menu: [{ key: 'dashboard', href: '/dashboard' }],
+        });
+
+        render(<MobileBottomNav onOpenMenu={() => {}} />);
+
+        expect(
+            screen.queryByRole('link', { name: 'shell.bottom_nav.scan' }),
+        ).toBeNull();
+    });
+
     it('tombol "Lainnya" tetap ada dan bisa dipicu berapa pun isi shell.menu', () => {
         setPage('/dashboard', { menu: [] });
 

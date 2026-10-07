@@ -21,10 +21,10 @@ function findItem(menu: MenuItem[] | undefined, key: string) {
 
 /**
  * Navigasi bawah mobile, 5 slot (UI Blueprint §4.2): Dashboard · Aset · SCAN
- * · slot keempat · Lainnya. SCAN belum punya kamera sungguhan (Grup D belum
- * dibangun) -- tombolnya baru tampil begitu `shell.menu` memuat `scan`
- * (rute `scan.index` terdaftar, N-06), sama seperti slot Aset dan slot
- * keempat. Slot keempat memilih Tugas Saya atau Notifikasi berdasarkan mana
+ * · slot keempat · Lainnya. Tombol SCAN tampil bila `shell.menu` memuat item
+ * `scan`; MenuBuilder hanya memuatnya bagi pemegang kapabilitas
+ * `asset.scan-qr`, jadi komponen ini tidak memeriksa kapabilitas sendiri.
+ * Slot keempat memilih Tugas Saya atau Notifikasi berdasarkan mana
  * yang benar-benar ada di `shell.menu` (H-11/U-25), bukan nama role --
  * MenuBuilder sendiri yang sudah menjawab kapabilitasnya.
  */
@@ -62,7 +62,8 @@ export function MobileBottomNav({ onOpenMenu }: Props) {
             {scanItem && (
                 <Link
                     href={scanItem.href}
-                    className="bg-accent text-background focus-visible:ring-accent -mt-4 flex size-12 items-center justify-center self-center rounded-full hover:opacity-80 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+                    aria-label={t('shell.bottom_nav.scan')}
+                    className="bg-primary text-primary-foreground -mt-4 flex size-12 items-center justify-center self-center rounded-full hover:opacity-80"
                 >
                     <ScanLine className="size-6" />
                 </Link>
@@ -110,7 +111,7 @@ function NavSlot({
             className="hover:bg-ink/[0.07] flex flex-1 flex-col items-center justify-center gap-0.5"
         >
             <Icon
-                className={`size-[22px] ${active ? 'text-accent' : 'text-foreground/60'}`}
+                className={`size-[22px] ${active ? 'text-primary' : 'text-foreground/60'}`}
             />
             <span
                 className={`text-[10px] ${active ? 'text-foreground font-semibold' : 'text-foreground/60'}`}
