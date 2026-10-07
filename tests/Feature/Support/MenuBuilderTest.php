@@ -60,17 +60,16 @@ class MenuBuilderTest extends TestCase
         $this->assertNotContains('asset', array_column($menu, 'key'));
     }
 
-    public function test_scan_has_no_capability_gate_and_appears_for_any_role_once_its_route_exists(): void
+    public function test_scan_appears_only_for_holders_of_the_scan_capability(): void
     {
-        Route::name('scan.index')->get('/uji-menu-scan', fn () => 'ok');
-
         $tenant = Tenant::factory()->create();
-        $user = $this->userWithRole($tenant, $this->roleWith('auditor', []));
         app(TenantContext::class)->set($tenant, remember: false);
 
-        $menu = app(MenuBuilder::class)->build($user);
+        $holder = $this->userWithRole($tenant, $this->roleWith('auditor', ['asset.scan-qr']));
+        $nonHolder = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view']));
 
-        $this->assertContains('scan', array_column($menu, 'key'));
+        $this->assertContains('scan', array_column(app(MenuBuilder::class)->build($holder), 'key'));
+        $this->assertNotContains('scan', array_column(app(MenuBuilder::class)->build($nonHolder), 'key'));
     }
 
     public function test_menu_items_carry_a_resolvable_href(): void

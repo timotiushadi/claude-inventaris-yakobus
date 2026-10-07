@@ -61,7 +61,7 @@ class MenuBuilder
         ['key' => 'dashboard', 'route' => 'dashboard', 'capability' => 'dashboard.view'],
         ['key' => 'task', 'route' => 'tasks.index', 'capability' => 'task.view'],
         ['key' => 'asset', 'route' => 'assets.index', 'capability' => 'asset.view', 'children' => true],
-        ['key' => 'scan', 'route' => 'scan.index', 'capability' => null],
+        ['key' => 'scan', 'route' => 'scan.index', 'capability' => 'asset.scan-qr'],
         ['key' => 'location', 'route' => 'locations.index', 'capability' => 'location.view'],
         ['key' => 'movement', 'route' => 'movements.index', 'capability' => 'movement.view'],
         ['key' => 'maintenance', 'route' => 'maintenance.index', 'capability' => 'maintenance.view'],

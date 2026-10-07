@@ -110,6 +110,7 @@ return [
             'dashboard' => 'Dashboard',
             'asset' => 'Aset',
             'task' => 'Tugas Saya',
+            'scan' => 'Scan',
             'notification' => 'Notifikasi',
             'more' => 'Lainnya',
         ],
@@ -1421,6 +1422,33 @@ return [
             'role_revoked' => 'Akses dicabut.',
             'deactivated' => 'Akun dinonaktifkan.',
             'reactivated' => 'Akun diaktifkan kembali.',
+        ],
+    ],
+
+    // SCR-D01 Pemindai QR Aset dan kartu ringkas hasil baca (FR-06, checkpoint 4.6).
+    // `errors.*` dipakai backend; sisanya kunci layar untuk tahap 2.
+    // `asset_not_found` sengaja sama untuk nomor yang tidak ada dan milik tenant lain.
+    'asset_scan' => [
+        'title' => 'Pemindai QR Aset',
+        'instruction' => 'Arahkan kamera ke stiker QR aset atau QR ruangan. Bila kamera tidak tersedia, ketik nomor aset di bawah.',
+        'manual_label' => 'Nomor aset',
+        'manual_placeholder' => 'Contoh: SY-070-000015-2026',
+        'manual_hint' => 'Ketik nomor aset sebagai cadangan bila kamera tidak dapat dipakai.',
+        'submit' => 'Cari',
+        'scan_again' => 'Scan Lagi',
+        'view_detail' => 'Lihat Detail',
+        'change_status' => 'Ubah Status',
+        'change_camera' => 'Ganti Kamera',
+        'torch' => 'Senter',
+        'camera' => [
+            'requesting' => 'Meminta izin kamera…',
+            'permission_denied' => 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan peramban, atau ketik nomor aset secara manual.',
+            'unsupported' => 'Peramban atau perangkat ini tidak mendukung pemindaian kamera. Ketik nomor aset secara manual.',
+        ],
+        'errors' => [
+            'unrecognized' => 'Kode tidak dikenali. Pindai stiker QR aset atau QR ruangan, atau ketik nomor aset.',
+            'asset_not_found' => 'Nomor aset tidak ditemukan.',
+            'room_not_found' => 'Ruangan tidak ditemukan.',
         ],
     ],
 

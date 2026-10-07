@@ -31,6 +31,7 @@ use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
+use App\Http\Controllers\Scan\ScanController;
 use App\Http\Controllers\TasksController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserRoleController;
@@ -285,6 +286,16 @@ Route::middleware(['auth'])->group(function () {
                 ->name('child-items.settlements.store')
                 ->whereUuid(['asset', 'childItem']);
         });
+    });
+
+    // SCR-D01 Pemindai QR Aset (checkpoint 4.6, FR-06): kamera dan ketikan
+    // manual masuk lewat POST /scan; nomor aset membuka kartu ringkas, URL
+    // ruangan dialihkan ke qr.rooms.show. Dibatasi `asset.scan-qr`; kartu
+    // memeriksa `asset.view` lewat AssetPolicy::view. Tanpa rute tulis.
+    Route::prefix('scan')->name('scan.')->middleware(['tenant', 'can:asset.scan-qr'])->group(function () {
+        Route::get('/', [ScanController::class, 'index'])->name('index');
+        Route::post('/', [ScanController::class, 'resolve'])->name('resolve');
+        Route::get('assets/{asset}', [ScanController::class, 'show'])->name('assets.show')->whereUuid('asset');
     });
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
