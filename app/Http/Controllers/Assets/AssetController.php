@@ -12,6 +12,7 @@ use App\Models\AssetStatusHistory;
 use App\Models\MasterStatus;
 use App\Models\MasterUnit;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\ChildItems\DueStatus;
 use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
@@ -127,7 +128,7 @@ class AssetController extends Controller
             ])),
             // Dua prop di bawah dipakai dialog Ubah Status (SCR-C16):
             // tombol nonaktif beralasan bila aset dipegang proses resminya (S-01, ST-P4).
-            'changeable_statuses' => ! $blocked && $canChangeStatus ? $this->changeableStatuses($asset) : [],
+            'changeable_statuses' => ! $blocked && $canChangeStatus ? ChangeableStatuses::for($asset) : [],
             'change_status_blocked_reason' => $blocked ? __('validation.custom.status_id.owned_by_process_source') : null,
             // Item Anak Tipe A (4.5a): daftar dengan tenggat aktif dan riwayat penuntasan.
             // Penanda wewenang ada di `can.manage_child_items`. Aset berstatus milik proses hanya dibaca; alasannya dikirim bagi yang berwenang.
@@ -378,20 +379,6 @@ class AssetController extends Controller
                 ->values()->all(),
             'created_at' => $asset->created_at?->toIso8601String(),
         ];
-    }
-
-    /**
-     * Status yang boleh dipilih di dialog Ubah Status: aktif, bukan status
-     * sekarang, bukan milik proses (SCR-C16).
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    protected function changeableStatuses(Asset $asset): array
-    {
-        return MasterStatus::query()->where('is_active', true)->orderBy('name')->get()
-            ->reject(fn (MasterStatus $status): bool => $status->is($asset->status) || $status->isOwnedByProcess())
-            ->map(fn (MasterStatus $status): array => ['id' => $status->id, ...$this->statusPayload($status)])
-            ->values()->all();
     }
 
     /**

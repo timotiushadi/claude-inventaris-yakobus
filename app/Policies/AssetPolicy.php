@@ -28,6 +28,16 @@ class AssetPolicy
     ) {}
 
     /**
+     * Melihat satu aset (kartu hasil scan SCR-D01, checkpoint 4.6): kapabilitas
+     * `asset.view`, diperiksa di sini karena Policy diputuskan sebelum
+     * Gate::after (ADR-0003). Aset tenant lain sudah 404 oleh binding rute.
+     */
+    public function view(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'asset.view');
+    }
+
+    /**
      * Ubah status manual di luar audit (PRD-02 "Wewenang", PRD-10): cukup
      * kapabilitas `asset.status.update-outside-audit`. Aset berstatus milik
      * proses tetap ditolak, tetapi oleh {@see AssetStatusChanger} (galat
