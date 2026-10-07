@@ -34,10 +34,7 @@ type Props = {
  * dan Sarpras hanya melihat (`canManage` dari server), jadi tombol tambah,
  * ubah, dan hapus tidak dirender bagi mereka.
  */
-export default function Borrowers({
-    borrowers,
-    canManage,
-}: Props) {
+export default function Borrowers({ borrowers, canManage }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<Borrower | 'new' | null>(null);
 
@@ -94,7 +91,6 @@ export default function Borrowers({
             <Head title={t('master_data.borrowers.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.borrowers.title')}

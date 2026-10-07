@@ -279,7 +279,6 @@ export default function Categories({
             <Head title={t('master_data.categories.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.categories.title')}

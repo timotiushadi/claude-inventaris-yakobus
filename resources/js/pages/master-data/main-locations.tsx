@@ -32,9 +32,7 @@ type Props = {
  * saja; rutenya digerbangi `can:master.other.manage`. Baris kode 99 "Tidak
  * Diketahui" (BR-159) tidak dapat diubah/dihapus lewat layar ini.
  */
-export default function MainLocations({
-    mainLocations,
-}: Props) {
+export default function MainLocations({ mainLocations }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<MainLocation | 'new' | null>(null);
 
@@ -87,7 +85,6 @@ export default function MainLocations({
             <Head title={t('master_data.main_locations.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.main_locations.title')}

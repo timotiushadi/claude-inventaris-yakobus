@@ -42,10 +42,7 @@ type Props = {
  * tanpa tombol ubah (UI Blueprint §7 "L"). Status bawaan tidak dapat dipilih
  * untuk dihapus, dan penandanya terkunci di dialog (keputusan 3.2-D1).
  */
-export default function Statuses({
-    statuses,
-    canManage,
-}: Props) {
+export default function Statuses({ statuses, canManage }: Props) {
     const t = useTranslation();
     const [editing, setEditing] = useState<Status | 'new' | null>(null);
     const yesNo = (value: boolean) =>
@@ -95,7 +92,6 @@ export default function Statuses({
             <Head title={t('master_data.statuses.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-
                 <div className="flex flex-col gap-1">
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('master_data.statuses.title')}
