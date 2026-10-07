@@ -125,7 +125,7 @@ Aturan git untuk semua agent: **tidak ada subagent yang push atau merge.** Haiku
 **Rantai pemeriksaan sebelum commit** — seluruhnya harus hijau:
 
 ```
-vendor/bin/pint · vendor/bin/phpstan analyse · php artisan test · php artisan migrate:fresh --seed · npm run build
+vendor/bin/pint · vendor/bin/phpstan analyse · php artisan test · php artisan migrate:fresh --seed · npm run check · npm run build
 ```
 
 **Seed dan akun untuk masuk.** `db:seed` tidak mencetak jumlah baris, jadi "Success" belum membuktikan pemetaan matriks benar. Perintah pemeriksa dan angka yang harus keluar:
