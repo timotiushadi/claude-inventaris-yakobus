@@ -112,6 +112,38 @@ class AssetNumberIssuerTest extends TestCase
         $this->assertSame('SY-070-000001-2026', $this->issuer->issue($this->category, 2026));
     }
 
+    public function test_preparing_a_counter_does_not_consume_a_number(): void
+    {
+        $this->issuer->prepare($this->category, $this->category);
+
+        $this->assertSame(0, AssetNumberCounter::query()->sole()->last_number);
+
+        // Memanggil lagi tidak membuat baris kedua dan tidak menggeser nomor.
+        $this->issuer->prepare($this->category);
+        $this->assertSame(1, AssetNumberCounter::query()->count());
+        $this->assertSame('SY-070-000001-2026', $this->issuer->issue($this->category, 2026));
+    }
+
+    public function test_issuing_inside_a_transaction_without_preparation_still_creates_the_counter(): void
+    {
+        $this->assertSame(0, AssetNumberCounter::query()->count());
+
+        $number = DB::transaction(fn (): string => $this->issuer->issue($this->category, 2026));
+
+        $this->assertSame('SY-070-000001-2026', $number);
+        $this->assertSame(1, AssetNumberCounter::query()->sole()->last_number);
+    }
+
+    public function test_locking_counters_creates_missing_rows_without_consuming_numbers(): void
+    {
+        $other = MasterCategory::factory()->create(['code' => '080']);
+
+        DB::transaction(fn () => $this->issuer->lockCounters($other, $this->category, $other));
+
+        $this->assertSame(2, AssetNumberCounter::query()->count());
+        $this->assertSame(0, (int) AssetNumberCounter::query()->sum('last_number'));
+    }
+
     public function test_a_sub_category_is_refused_because_only_the_parent_has_a_code(): void
     {
         $sub = MasterCategory::factory()->sub($this->category)->create();
