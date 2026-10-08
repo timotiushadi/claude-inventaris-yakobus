@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Exceptions\AssetImportException;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Support\Assets\AssetImportProcessor;
@@ -144,7 +145,15 @@ class AssetImportController extends Controller
 
         abort_if($result['summary']['passed'] === 0, 422, __('ui.asset_import.flash.nothing_to_import'));
 
-        $assets = $this->processor->confirm($result['sheets'], $manifest['filename'], (string) Auth::id());
+        try {
+            $assets = $this->processor->confirm($result['sheets'], $manifest['filename'], (string) Auth::id(), $session);
+        } catch (AssetImportException $exception) {
+            // Sesi sudah dikonfirmasi permintaan lain: sisa berkas sementara dibuang.
+            $this->cleanup($session);
+
+            throw $exception;
+        }
+
         $this->cleanup($session);
 
         Inertia::flash('toast', [
