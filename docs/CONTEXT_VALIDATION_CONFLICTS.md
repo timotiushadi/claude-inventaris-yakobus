@@ -40,9 +40,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C24 | Minor    | **OPEN** | Penanda `mengunci_transaksi`/`wajib_diaudit` pada status di tingkat komponen Tipe B: PRD-02 menyatakan berlaku, dokumen tidak menjawab transaksi apa yang dikunci komponen; kode hanya mengunci komponen berstatus milik proses |
 | C25 | Minor    | **OPEN** | BR-68 (komponen rusak permanen -> status "Dihapus") lawan keputusan pemilik G-38 ("Dihapus" hanya lewat SCR-J06 yang belum dijadwalkan); celah sampai J06 ada |
 | C26 | Minor    | **Closed — 5 Oktober 2026** | `docs/INDEX.md` §Current Development Phase diperbarui lewat issue #140: Phase 4 berjalan; gerbang "Semua Group C ... belum boleh" diganti aturan urutan kerja mengikuti ROADMAP §20-§20B |
-| C27 | Minor    | **OPEN** | Blueprint SCR-D02/ST-P4 "tenant lain -> SCR-A06 (403)" lawan kode 404 sejak 3.3b. Jalur pemindai diputuskan pemilik: pesan netral (G-53). Akses langsung `qr.rooms.show` tenant lain tetap menunggu keputusan pemilik |
+| C27 | Minor    | **Closed — 8 Oktober 2026** | Blueprint SCR-D02/ST-P4 "tenant lain -> SCR-A06 (403)" lawan kode 404 sejak 3.3b. Jalur pemindai: pesan netral (G-53). Akses langsung `qr.rooms.show` tenant lain: **404**, keputusan pemilik 8 Oktober 2026 (G-68); Blueprint SCR-D02 dan ST-P4 disamakan |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 OPEN (7 Oktober 2026, checkpoint 4.6).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -521,17 +521,17 @@ Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada kompo
 
 ## C27 — Blueprint SCR-D02/ST-P4 "Tenant Lain -> SCR-A06 (403)" Lawan Kode (404 dan Pesan di Pemindai)
 
-**Tingkat:** Minor · **Ditemukan:** 7 Oktober 2026, checkpoint 4.6 · **Status:** **OPEN**
+**Tingkat:** Minor · **Ditemukan:** 7 Oktober 2026, checkpoint 4.6 · **Status:** **Closed — 8 Oktober 2026** (checkpoint 4.7a, G-68)
 
 | Sumber | Pernyataan |
 | ------ | ---------- |
 | `docs/design/UI_BLUEPRINT.md` SCR-D02 dan ST-P4 | Objek milik tenant lain tidak ditampilkan dan diarahkan ke SCR-A06 (403) |
-| Kode sejak checkpoint 3.3b (`CLAUDE.md`, binding rute bertenant) | Baris tenant lain menghasilkan 404, bukan 403 atau galat konteks (ADR-0001: tidak membocorkan keberadaan) |
+| Kode sejak checkpoint 3.3b (`CLAUDE.md`, binding rute bertenant) | Baris tenant lain menghasilkan 404, bukan 403 atau galat konteks (akibat query scope ADR-0001 + konvensi 3.3b) |
 | `docs/ROADMAP.md` G-53 (checkpoint 4.6) | Scan nomor aset atau ruangan tenant lain, ruangan terbuang, dan Lokasi Utama menghasilkan pesan "tidak ditemukan" di pemindai, identik dengan yang memang tidak ada |
 
 **Keputusan pemilik (7 Oktober 2026), hanya untuk jalur pemindai:** ruangan tak sah (tenant lain, terbuang, atau Lokasi Utama) = pesan netral "tidak ditemukan" di pemindai (G-53), bukan SCR-A06/403.
 
-**Masih OPEN:** akses langsung `qr.rooms.show` ke ruangan milik tenant lain. Blueprint SCR-D02/ST-P4 menuntut SCR-A06/403, sedangkan kode menghasilkan 404 sejak 3.3b (ADR-0001). Ini perlu keputusan pemilik terpisah: menyamakan Blueprint dengan 404 (disarankan, tidak membocorkan keberadaan), atau mengubah kode ke 403. Sementara itu kode mengikuti ADR-0001.
+**Ditutup 8 Oktober 2026 (checkpoint 4.7a, G-68):** keputusan pemilik -- akses langsung `qr.rooms.show` ke ruangan milik tenant lain menghasilkan **404** (akibat query scope ADR-0001 + konvensi 3.3b), bukan SCR-A06/403. Keputusan berlaku untuk SEMUA layar detail yang memakai ST-P4 (SCR-C03, D02, E03, G06, M05): objek milik tenant lain = 404/SCR-A07. Kode tidak berubah; UI Blueprint SCR-D02 dan pola ST-P4 disamakan dengan kode. Terbukti oleh `tests/Feature/Integration/Fase4IntegrationTest.php` (T3).
 
 ---
 

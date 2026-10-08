@@ -34,11 +34,11 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 Fondasi infrastruktur dari checkpoint 2.2-2.6 (daftar lengkap tabel, model, dan layar sesudahnya ada di `docs/ROADMAP.md` §20, §20A, §20B dan `docs/architecture/database-schema.md`): 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 57 permission / 180 `role_permissions` — sejak 16 September 2026 termasuk 15 kapabilitas lihat per modul dan 6 kapabilitas tindakan baru; sebelumnya 36 / 88), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
 
-**Fase berjalan: Fase 4 (Asset Core & Acquisition); checkpoint selesai terakhir 4.6 QR Aset & Titik Masuk Scan, berikutnya 4.7 Integration Test Fase 4, lalu 4.8 Phase Gate.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20B dan §24 — bukan dari file ini.
+**Fase berjalan: Fase 4 (Asset Core & Acquisition); checkpoint selesai terakhir 4.7a Integration Test Fase 4 (SQLite + penjaga), berikutnya 4.7b uji konkurensi MySQL, lalu 4.8 Phase Gate.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20B dan §24 — bukan dari file ini.
 
 **Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi, bahasa antarmuka Indonesia lewat `lang/`) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
 
-**Utang yang tercatat, bukan terlupa**: kelima test isolasi `docs/architecture/database-schema.md` §8 sudah hijau sejak 2.4, jadi kewajiban pengujian isolasi ADR-0001 terpenuhi. Utang yang masih terbuka — BR-152, ADR-0009, komponen scaffold, AD-01 — ada di catatan handoff terakhir di [docs/handoff/](docs/handoff/).
+**Utang yang tercatat, bukan terlupa**: kelima test isolasi `docs/architecture/database-schema.md` §8 sudah hijau sejak 2.4, jadi kewajiban pengujian isolasi ADR-0001 terpenuhi. Utang yang masih terbuka — ADR-0009, komponen scaffold, AD-01 — ada di catatan handoff terakhir di [docs/handoff/](docs/handoff/).
 
 ## Konvensi Coding
 
@@ -143,7 +143,7 @@ Angka ini diuji juga oleh `tests/Feature/Authorization/PermissionMatrixSeedTest.
 
 Registrasi publik tidak ada, jadi database yang baru di-seed tidak punya siapa pun yang bisa login. Untuk pengembangan: `php artisan db:seed --class=DevUserSeeder` (kredensial dari `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` di `.env`; tanpa itu jatuh ke `admin@paroki.test` / `password`). Seeder ini menolak jalan di luar `local`/`testing`.
 
-**Test memakai SQLite in-memory**, bukan MySQL — `phpunit.xml` memaksa `DB_CONNECTION=sqlite` dan `DB_DATABASE=:memory:`. Database `inventory_yakobus` tidak tersentuh saat test. Perilaku foreign key SQLite tidak sama persis dengan InnoDB; ingat ini saat menulis test isolasi.
+**Test memakai SQLite in-memory**, bukan MySQL — `phpunit.xml` mengisi `DB_CONNECTION=sqlite` dan `DB_DATABASE=:memory:` lewat `<env>` TANPA `force="true"`, jadi nilai dari shell menang. Selama env shell tidak diubah, database `inventory_yakobus` tidak tersentuh saat test; test khusus MySQL (rencana 4.7b) tidak boleh diarahkan ke `inventory_yakobus` (penjaga nama database wajib berakhiran `_test` datang di 4.7b, G-62). Perilaku foreign key SQLite tidak sama persis dengan InnoDB; ingat ini saat menulis test isolasi.
 
 **`wayfinder:generate` dijalankan lewat Vite, bukan artisan langsung.** `vite.config.ts` menyetel `formVariants: true`; menjalankan `php artisan wayfinder:generate` sendirian menghasilkan helper tanpa varian `.form`.
 
