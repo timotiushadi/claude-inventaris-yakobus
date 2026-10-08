@@ -4,8 +4,10 @@ namespace Tests\Feature\Assets;
 
 use App\Enums\CustomFieldType;
 use App\Enums\TaxGroup;
+use App\Exceptions\AssetDraftException;
 use App\Models\Asset;
 use App\Models\AssetDraft;
+use App\Models\AssetNumberCounter;
 use App\Models\CategoryCustomField;
 use App\Models\Division;
 use App\Models\Donor;
@@ -16,10 +18,12 @@ use App\Models\MasterStatus;
 use App\Models\Partner;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\Assets\AssetFinalizer;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
@@ -248,6 +252,62 @@ class AssetWizardTest extends TestCase
             ->where('asset.asset_number', 'SY-070-000001-2024')
             ->where('asset.status', 'Baik')
         );
+    }
+
+    public function test_finalizing_a_draft_that_is_already_gone_is_refused_without_creating_an_asset_or_burning_a_number(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->completeInput());
+        $draft = $this->onlyDraft();
+        // Instans basi di tangan pemanggil, baris sudah dihapus permintaan lain.
+        DB::table('asset_drafts')->where('id', $draft->id)->delete();
+
+        try {
+            app(AssetFinalizer::class)->finalizeMany($draft, $this->inventaris->id);
+            $this->fail('Finalisasi draft yang sudah tiada harus ditolak.');
+        } catch (AssetDraftException $e) {
+            $this->assertSame(AssetDraftException::REASON_ALREADY_FINALIZED, $e->reason);
+        }
+
+        $this->assertSame(0, Asset::query()->count());
+        // Baris penghitung boleh sudah disiapkan, tapi nilainya tetap 0.
+        $this->assertSame(0, (int) AssetNumberCounter::query()->sum('last_number'));
+    }
+
+    public function test_a_second_finalize_request_for_the_same_draft_redirects_to_the_draft_list_with_an_info_toast(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->completeInput());
+        $draftId = $this->onlyDraft()->id;
+
+        // Model sudah terikat ke rute, tapi barisnya dihapus permintaan lain
+        // sebelum finalisasi sempat mengunci.
+        AssetDraft::retrieved(function (AssetDraft $retrieved): void {
+            DB::table('asset_drafts')->where('id', $retrieved->id)->delete();
+        });
+
+        $this->asInventaris()
+            ->post(route('assets.drafts.finalize.store', $draftId))
+            ->assertRedirect(route('assets.drafts.index'))
+            ->assertSessionHas('inertia.flash_data.toast.type', 'info')
+            ->assertSessionHas('inertia.flash_data.toast.message', __('ui.asset_finalize.flash.already_finalized'));
+
+        $this->assertSame(0, Asset::query()->count());
+    }
+
+    public function test_a_second_finalize_request_asking_for_json_gets_409(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->completeInput());
+        $draftId = $this->onlyDraft()->id;
+
+        AssetDraft::retrieved(function (AssetDraft $retrieved): void {
+            DB::table('asset_drafts')->where('id', $retrieved->id)->delete();
+        });
+
+        $this->asInventaris()
+            ->postJson(route('assets.drafts.finalize.store', $draftId))
+            ->assertStatus(409)
+            ->assertJsonPath('reason', AssetDraftException::REASON_ALREADY_FINALIZED);
+
+        $this->assertSame(0, Asset::query()->count());
     }
 
     public function test_changing_the_category_defaults_is_recorded_as_a_manual_override(): void

@@ -110,8 +110,10 @@ class FinalizationConcurrencyTest extends TestCase
      * Titik tahan: induk mengunci baris Divisi (dirujuk kunci asing
      * `assets.division_id`, jadi INSERT aset menunggu kunci bersama). Kedua
      * anak sudah memuat draft yang sama sebelum tertahan; anak pertama
-     * memegang kunci penghitung dan menunggu Divisi, anak kedua menunggu
-     * penghitung. Sesudah dilepas kedua anak berjalan satu per satu.
+     * memegang kunci DRAFT lalu menunggu kunci baris Divisi, anak kedua
+     * tertahan di kunci draft (bukan penghitung: berkat F-1 anak kedua tidak
+     * pernah menyentuh penghitung). Sesudah dilepas anak pertama commit, anak
+     * kedua membaca ulang draft, menemukannya sudah tiada, lalu ditolak.
      */
     public function test_m2_the_same_draft_finalized_by_two_processes_creates_exactly_one_asset(): void
     {
