@@ -1437,13 +1437,21 @@ return [
         'submit' => 'Cari',
         'scan_again' => 'Scan Lagi',
         'view_detail' => 'Lihat Detail',
-        'change_status' => 'Ubah Status',
         'change_camera' => 'Ganti Kamera',
         'torch' => 'Senter',
         'camera' => [
             'requesting' => 'Meminta izin kamera…',
             'permission_denied' => 'Izin kamera ditolak. Aktifkan izin kamera di pengaturan peramban, atau ketik nomor aset secara manual.',
             'unsupported' => 'Peramban atau perangkat ini tidak mendukung pemindaian kamera. Ketik nomor aset secara manual.',
+            'unavailable' => 'Kamera tidak dapat dibuka. Ketik nomor aset secara manual.',
+            'scanning' => 'Memindai… arahkan QR ke kotak bidik.',
+            'preview_label' => 'Pratinjau kamera pemindai QR',
+        ],
+        'card' => [
+            'title' => 'Hasil Pemindaian',
+            'category' => 'Kategori',
+            'location' => 'Lokasi',
+            'no_photo' => 'Belum ada foto',
         ],
         'errors' => [
             'unrecognized' => 'Kode tidak dikenali. Pindai stiker QR aset atau QR ruangan, atau ketik nomor aset.',

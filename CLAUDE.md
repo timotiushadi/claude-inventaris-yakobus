@@ -30,11 +30,11 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 ## Status Proyek
 
-**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext**, **2.4 RBAC**, **2.5 Authentication** serta **2.6 Tenant Selection** sudah selesai. Sampai 3 Oktober 2026 seluruh Fase 2 (hingga 2.14), seluruh Fase 3 (3.0-3.10), dan Fase 4 sampai 4.5b (Perolehan Aset, Detail, Edit, Riwayat Status, dan Item Anak Tipe A dan B) juga sudah selesai.
+**Sudah mulai coding.** Fase dokumentasi/perencanaan (M0, M1) tertutup 9 September 2026. Laravel sudah di-init dari `laravel/react-starter-kit`, dan checkpoint **2.1 Framework Scaffold**, **2.2 Infrastructure Schema**, **2.3 TenantContext**, **2.4 RBAC**, **2.5 Authentication** serta **2.6 Tenant Selection** sudah selesai. Sampai 7 Oktober 2026 seluruh Fase 2 (hingga 2.14), seluruh Fase 3 (3.0-3.10), dan Fase 4 sampai 4.6 (Perolehan Aset, Detail, Edit, Riwayat Status, Item Anak Tipe A dan B, Pemakaian master sungguhan, dan Scan QR) juga sudah selesai.
 
 Fondasi infrastruktur dari checkpoint 2.2-2.6 (daftar lengkap tabel, model, dan layar sesudahnya ada di `docs/ROADMAP.md` §20, §20A, §20B dan `docs/architecture/database-schema.md`): 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 57 permission / 180 `role_permissions` — sejak 16 September 2026 termasuk 15 kapabilitas lihat per modul dan 6 kapabilitas tindakan baru; sebelumnya 36 / 88), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
 
-**Fase berjalan: Fase 4 (Asset Core & Acquisition); checkpoint selesai terakhir 4.5c Pemakaian master sungguhan, berikutnya 4.6 QR Aset & Titik Masuk Scan, lalu 4.7.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20B dan §24 — bukan dari file ini.
+**Fase berjalan: Fase 4 (Asset Core & Acquisition); checkpoint selesai terakhir 4.6 QR Aset & Titik Masuk Scan, berikutnya 4.7 Integration Test Fase 4, lalu 4.8 Phase Gate.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20B dan §24 — bukan dari file ini.
 
 **Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi, bahasa antarmuka Indonesia lewat `lang/`) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
 
@@ -78,6 +78,7 @@ Yang **sudah disepakati** dan berlaku sekarang:
 - **`PieceCounter` adalah satu-satunya rumus hitungan per set/per biji** (G-39). Klien hanya menampilkan `piece_count` dari server; jangan menghitung ulang.
 - **Pesan `prohibited` khusus Item Anak dipasang per request** (`messages()` lewat `ChildItemRules::prohibitedMessages()`), jangan di blok `custom` global `lang/id/validation.php`: blok itu berlaku untuk semua request, termasuk Master Data.
 - **Datetime ISO (mis. `created_at`) diformat lewat `formatDateTimeWib`** (`resources/js/lib/format.ts`), bukan `formatCalendarDate`.
+- **Pembeda kode scan hanya di server lewat `App\Support\Scan\ScanCodeResolver`** (checkpoint 4.6, G-52); klien tidak mengurai nomor aset maupun URL, dan tujuan redirect dibangun dari rute sendiri. Pembaca kamera hanya lewat `resources/js/lib/qr-detector.ts` (G-55).
 
 ## Cara Kerja (Workflow)
 
