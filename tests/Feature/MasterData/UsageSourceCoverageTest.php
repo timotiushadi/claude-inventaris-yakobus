@@ -1,0 +1,194 @@
+<?php
+
+namespace Tests\Feature\MasterData;
+
+use App\Models\Concerns\BelongsToTenant;
+use App\Models\Concerns\IsMasterData;
+use App\Models\MasterConsumableKeyword;
+use App\Support\MasterData\EloquentAssetUsageProvider;
+use App\Support\MasterData\UsageSource;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use ReflectionMethod;
+use Tests\TestCase;
+
+/**
+ * Checkpoint 4.7a -- penjaga cakupan jalur pemakaian master (G-64, G-65).
+ *
+ * `AssetUsageProviderTest::test_every_master_model_is_registered_in_the_usage_provider`
+ * hanya menjaga bahwa setiap master PUNYA entri di `sources()`. Ia tidak
+ * menjaga bahwa entri itu LENGKAP: kolom kunci asing baru ke tabel master yang
+ * tidak didaftarkan akan membuat master "tidak dipakai" padahal dipakai, lalu
+ * barisnya bisa dibuang dan data aset kehilangan rujukan (BR-08, BR-09).
+ * Test ini membaca skema sungguhan, jadi tabel/kolom baru yang lupa
+ * didaftarkan gagal di sini -- inilah mekanisme penegak G-49.
+ *
+ * Batas penjaga: ia hanya melihat kunci asing yang DIDEKLARASIKAN di database.
+ * Kolom UUID tanpa `constrained()` tidak terjaring (G-64).
+ */
+class UsageSourceCoverageTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Kunci asing ke tabel master yang SENGAJA tidak ada di `sources()`.
+     * Kunci `tabel.kolom`; setiap entri wajib beralasan.
+     *
+     * @var array<string, string>
+     */
+    private const EXCEPTIONS = [
+        // Riwayat dan draf tidak menahan buang (G-46): relasi riwayat memakai
+        // withTrashed() dan finalisasi draf memvalidasi ulang master aktif.
+        'asset_status_histories.from_status_id' => 'Riwayat status tidak menahan buang (G-46).',
+        'asset_status_histories.to_status_id' => 'Riwayat status tidak menahan buang (G-46).',
+        'asset_child_item_histories.from_status_id' => 'Riwayat Item Anak tidak menahan buang (G-46).',
+        'asset_child_item_histories.to_status_id' => 'Riwayat Item Anak tidak menahan buang (G-46).',
+        'asset_drafts.master_item_id' => 'Draf aset tidak menahan buang; finalisasi memvalidasi ulang (G-46).',
+        // Riwayat/data turunan Ruangan, bukan pemakaian oleh aset. LocationCharacteristic tidak
+        // memakai IsMasterData dan Location::isUsedByOtherMasters() tidak memeriksanya, jadi
+        // keduanya tidak menahan buang; diperlakukan sepola riwayat G-46 (dikonfirmasi pemilik,
+        // 8 Oktober 2026). Utang: relasi location() keduanya belum withTrashed() (ROADMAP).
+        'location_characteristics.location_id' => 'Karakteristik ruangan adalah data turunan Ruangan, tidak menahan buang (sepola G-46).',
+        'location_characteristic_histories.location_id' => 'Riwayat karakteristik ruangan tidak menahan buang (sepola G-46).',
+    ];
+
+    /**
+     * Pola kunci asing ANTAR-MASTER: master yang menunjuk master lain ditangani
+     * `isUsedByOtherMasters()` pada model, bukan `sources()`.
+     *
+     * @var array<string, string>
+     */
+    private const INTER_MASTER = [
+        'master_categories.parent_id' => 'Sub-kategori menunjuk Induk (MasterCategory::isUsedByOtherMasters()).',
+        'master_categories.master_unit_id' => 'Kategori menunjuk Satuan (MasterUnit::isUsedByOtherMasters()).',
+        'master_items.master_category_id' => 'Jenis Barang menunjuk Sub-kategori (MasterCategory::isUsedByOtherMasters()).',
+        'category_custom_fields.master_category_id' => 'Field kustom menunjuk Kategori (MasterCategory::isUsedByOtherMasters()).',
+        'locations.parent_id' => 'Ditahan isUsedByOtherMasters() karena Lokasi Utama masih punya Ruangan.',
+    ];
+
+    /**
+     * @return array<string, class-string> tabel => kelas model master
+     */
+    private function masterTables(): array
+    {
+        $tables = [];
+
+        foreach (glob(app_path('Models/*.php')) as $file) {
+            $class = 'App\\Models\\'.basename($file, '.php');
+
+            if (! in_array(IsMasterData::class, class_uses_recursive($class), true)) {
+                continue;
+            }
+
+            $tables[(new $class)->getTable()] = $class;
+        }
+
+        return $tables;
+    }
+
+    /**
+     * @return list<UsageSource>
+     */
+    private function sourcesOf(string $table): array
+    {
+        $method = new ReflectionMethod(EloquentAssetUsageProvider::class, 'sources');
+
+        return $method->invoke(app(EloquentAssetUsageProvider::class), $table);
+    }
+
+    public function test_every_foreign_key_to_a_master_table_is_registered_or_explicitly_excepted(): void
+    {
+        $masters = $this->masterTables();
+        $this->assertGreaterThanOrEqual(12, count($masters), 'Penelusuran model master diam-diam kosong.');
+
+        $missing = [];
+        $inspected = 0;
+
+        foreach (Schema::getTables() as $table) {
+            foreach (Schema::getForeignKeys($table['name']) as $foreignKey) {
+                $referenced = $foreignKey['foreign_table'];
+
+                if (! array_key_exists($referenced, $masters)) {
+                    continue;
+                }
+
+                foreach ($foreignKey['columns'] as $column) {
+                    $inspected++;
+                    $key = "{$table['name']}.{$column}";
+
+                    if (array_key_exists($key, self::EXCEPTIONS) || array_key_exists($key, self::INTER_MASTER)) {
+                        continue;
+                    }
+
+                    if (! $this->isRegistered($referenced, $table['name'], $column)) {
+                        $missing[] = "{$key} -> {$referenced}";
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(10, $inspected, 'Pemindaian skema tidak menemukan kunci asing ke master.');
+        $this->assertSame([], $missing, 'Kunci asing ke tabel master belum didaftarkan di '
+            .'EloquentAssetUsageProvider::sources() dan tidak ada di daftar pengecualian bernama: '
+            .implode('; ', $missing).'. Daftarkan jalurnya (G-49) atau, bila riwayat/draf/antar-master, '
+            .'tambahkan ke pengecualian dengan alasan (G-46, G-64).');
+    }
+
+    public function test_every_exception_still_points_at_a_real_foreign_key(): void
+    {
+        $actual = [];
+
+        foreach (Schema::getTables() as $table) {
+            foreach (Schema::getForeignKeys($table['name']) as $foreignKey) {
+                foreach ($foreignKey['columns'] as $column) {
+                    $actual["{$table['name']}.{$column}"] = true;
+                }
+            }
+        }
+
+        foreach ([...self::EXCEPTIONS, ...self::INTER_MASTER] as $key => $reason) {
+            $this->assertArrayHasKey($key, $actual, "Pengecualian [{$key}] ({$reason}) tidak lagi cocok dengan kunci asing mana pun: hapus dari daftar.");
+        }
+    }
+
+    public function test_no_tenant_scoped_master_has_an_off_screen_usage_path(): void
+    {
+        $checked = 0;
+
+        foreach ($this->masterTables() as $table => $class) {
+            if (! in_array(BelongsToTenant::class, class_uses_recursive($class), true)) {
+                continue;
+            }
+
+            if ($class === MasterConsumableKeyword::class) {
+                continue;
+            }
+
+            foreach ($this->sourcesOf($table) as $source) {
+                $this->assertTrue(
+                    $source->onScreen,
+                    "Master bertenant [{$table}] punya jalur onScreen:false ({$source->model}.{$source->foreignKey}). "
+                    .'countInActiveTenant() melewati jalur itu, jadi angkanya bukan dasar boleh-buang (G-65); '
+                    .'jadikan jalur itu onScreen atau pastikan penahan buang memakai isUsedInAnyTenant().'
+                );
+            }
+
+            $checked++;
+        }
+
+        $this->assertGreaterThanOrEqual(3, $checked, 'Tidak ada master bertenant yang diperiksa.');
+    }
+
+    private function isRegistered(string $masterTable, string $fkTable, string $fkColumn): bool
+    {
+        foreach ($this->sourcesOf($masterTable) as $source) {
+            if ($source->viaTable === null
+                && (new $source->model)->getTable() === $fkTable
+                && $source->foreignKey === $fkColumn) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -1055,7 +1055,7 @@ Pola ST-P4 — Layar Detail
 | Normal | Seluruh tab terisi; penanda status (Kanal 1) dan penanda kondisi transaksi (Kanal 2) tampil terpisah |
 | Empty | Per tab, dengan langkah berikutnya: tab tanpa isi menyebut tombol yang menambahkannya bila pengguna berwenang, atau menyatakan siapa yang dapat menambahkannya bila tidak _(v2.0 — U-93)_ |
 | Loading | Kerangka header dulu, tab dimuat menyusul |
-| Error | Objek tidak ditemukan → SCR-A07; objek milik tenant lain → SCR-A06 |
+| Error | Objek tidak ditemukan → SCR-A07; objek milik tenant lain → SCR-A07 juga (404; akibat query scope ADR-0001 + konvensi 3.3b; keputusan C27/G-68, 8 Oktober 2026, berlaku untuk semua layar detail yang memakai ST-P4: SCR-C03, D02, E03, G06, M05) |
 | Warning | Pita untuk kondisi yang membatasi, misalnya aset dalam PO aktif (pemindahan tidak tersedia) atau peminjaman melewati tenggat |
 | Disabled/Locked | Tombol aksi yang terhalang penanda `mengunci_transaksi` ditampilkan nonaktif disertai alasannya, bukan disembunyikan. **Pengecualian mutlak: penanda `mengunci_transaksi` tidak pernah mengunci pencatatan penghapusan maupun hibah** (BR-165) _(v2.0 — U-44)_ |
 | Success | Notifikasi setelah perubahan + riwayat bertambah satu baris |
@@ -1178,7 +1178,7 @@ Untuk panel dan layar konfirmasi satu tindakan: Tenant Switcher, Konfirmasi Bata
 | Layar | Pola | State Khusus yang WAJIB Ada |
 |---|---|---|
 | SCR-D01 | ST-P3 | Error: izin kamera ditolak → jalan keluar masukan manual; di komputer tanpa kamera hanya field ketik yang tampil _(v2.0 — H-26)_; nomor aset milik tenant lain → pesan tidak ditemukan. Warning: aset berpenanda mengunci transaksi → aksi terbatas, disertai alasan |
-| SCR-D02 | ST-P4 | Error khusus: belum login → diarahkan ke SCR-A01, kembali ke halaman ini setelah masuk. Error: ruangan milik tenant lain → SCR-A06. Empty: ruangan tanpa aset → tombol Tambah Aset di Ruangan Ini bila berwenang |
+| SCR-D02 | ST-P4 | Error khusus: belum login → diarahkan ke SCR-A01, kembali ke halaman ini setelah masuk. Error: ruangan milik tenant lain → SCR-A07 (404; sebelumnya tertulis SCR-A06, disamakan dengan kode lewat C27/G-68, 8 Oktober 2026). Empty: ruangan tanpa aset → tombol Tambah Aset di Ruangan Ini bila berwenang |
 
 ### Grup E
 
