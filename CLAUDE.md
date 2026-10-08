@@ -34,7 +34,7 @@ Ringkasan satu-halaman: [docs/prd/00-overview.md](docs/prd/00-overview.md).
 
 Fondasi infrastruktur dari checkpoint 2.2-2.6 (daftar lengkap tabel, model, dan layar sesudahnya ada di `docs/ROADMAP.md` §20, §20A, §20B dan `docs/architecture/database-schema.md`): 7 tabel infrastruktur (`tenants`, `users`, `roles`, `permissions`, `role_permissions`, `user_tenant_roles`, `user_tenant_role_events`), 5 model + factory, seeder matriks kewenangan (3 tenant / 7 role / 57 permission / 180 `role_permissions` — sejak 16 September 2026 termasuk 15 kapabilitas lihat per modul dan 6 kapabilitas tindakan baru; sebelumnya 36 / 88), `DevUserSeeder`, mekanisme tenant (`TenantContext`, `TenantScope`, `BelongsToTenant`, dua middleware), RBAC (`AbilityResolver`, `TenantRoleAssignment`, penyambungan ke Gate lewat `Gate::after`), dan autentikasi (penolakan akun nonaktif di `FortifyServiceProvider`, middleware `EnsureAccountIsActive`, berkas bahasa `lang/id/`).
 
-**Fase berjalan: Fase 4 (Asset Core & Acquisition); checkpoint selesai terakhir 4.7a Integration Test Fase 4 (SQLite + penjaga), berikutnya 4.7b uji konkurensi MySQL, lalu 4.8 Phase Gate.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20B dan §24 — bukan dari file ini.
+**Fase berjalan: Fase 4 (Asset Core & Acquisition); checkpoint selesai terakhir 4.7 Integration Test Fase 4 (4.7a SQLite + penjaga, 4.7b konkurensi MySQL; selesai secara lokal 8 Oktober 2026, menunggu job CI `concurrency (MySQL)` hijau di GitHub), berikutnya 4.8 Phase Gate Fase 4.** Status terkini selalu dibaca dari `docs/ROADMAP.md` §20B dan §24 — bukan dari file ini.
 
 **Arsitektur inti sudah frozen** — bukan "belum ditentukan". Keputusan di [docs/adr/](docs/adr/) berstatus Accepted (single database + `tenant_id`, satu role per user per tenant, RBAC native Laravel, fixture provider boundary, MySQL, konvensi skema, Fortify dengan fitur dibatasi, bahasa antarmuka Indonesia lewat `lang/`) dan **tidak dibuka lagi** kecuali ada requirement baru yang benar-benar bertentangan — dan itu wajib dilaporkan sebagai konflik, bukan diputuskan ulang sepihak (lihat pola di [docs/CONTEXT_VALIDATION_CONFLICTS.md](docs/CONTEXT_VALIDATION_CONFLICTS.md)).
 
@@ -78,6 +78,7 @@ Yang **sudah disepakati** dan berlaku sekarang:
 - **`PieceCounter` adalah satu-satunya rumus hitungan per set/per biji** (G-39). Klien hanya menampilkan `piece_count` dari server; jangan menghitung ulang.
 - **Pesan `prohibited` khusus Item Anak dipasang per request** (`messages()` lewat `ChildItemRules::prohibitedMessages()`), jangan di blok `custom` global `lang/id/validation.php`: blok itu berlaku untuk semua request, termasuk Master Data.
 - **Datetime ISO (mis. `created_at`) diformat lewat `formatDateTimeWib`** (`resources/js/lib/format.ts`), bukan `formatCalendarDate`.
+- **Penomoran aset hanya lewat `AssetNumberIssuer`**; pemanggil yang menerbitkan nomor di dalam transaksi WAJIB memanggil `prepare()` di luar transaksi lebih dulu (impor: `prepare()` lalu `lockCounters()` terurut), supaya dua pencatat tidak saling deadlock di baris penghitung (G-67).
 - **Pembeda kode scan hanya di server lewat `App\Support\Scan\ScanCodeResolver`** (checkpoint 4.6, G-52); klien tidak mengurai nomor aset maupun URL, dan tujuan redirect dibangun dari rute sendiri. Pembaca kamera hanya lewat `resources/js/lib/qr-detector.ts` (G-55).
 
 ## Cara Kerja (Workflow)
@@ -129,6 +130,17 @@ Aturan git untuk semua agent: **tidak ada subagent yang push atau merge.** Haiku
 vendor/bin/pint · vendor/bin/phpstan analyse · php artisan test · php artisan migrate:fresh --seed · npm run check · npm run build
 ```
 
+**Test MySQL (grup `mysql`, checkpoint 4.7b, G-61..G-63).** Uji konkurensi butuh kunci baris MySQL sungguhan, jadi dilewati (skip) di `php artisan test` biasa (SQLite) dan dijalankan terpisah:
+
+```
+DB_CONNECTION=mysql DB_DATABASE=inventory_yakobus_test php artisan test --compact --group=mysql
+```
+
+- Database lokal `inventory_yakobus_test` dibuat **sekali oleh pemilik** (`CREATE DATABASE inventory_yakobus_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`); test membangunnya ulang sendiri (`migrate:fresh`) di tiap test.
+- **Penjaga nama database**: nama WAJIB berakhiran `_test`; test GAGAL KERAS (bukan skip) bila `DB_DATABASE` adalah `inventory_yakobus` atau tidak berakhiran `_test`. Alasannya: `phpunit.xml` memakai `<env>` tanpa `force="true"`, jadi nilai dari shell menang dan `migrate:fresh` bisa tak sengaja menghapus database pengembangan. Penjaga dipasang trait `Tests\Concerns\RequiresMySqlTestDatabase`; test MySQL baru wajib memakainya dan memberi `#[Group('mysql')]`.
+- Proses anak (`Tests\Concerns\RunsConcurrentWorker`) menerima env database eksplisit, bukan dari `.env`. Menunggu anak tertahan kunci dibaca dari `information_schema.INNODB_TRX` (butuh hak PROCESS; tanpa itu jatuh ke jeda tetap 6 detik, lebih rapuh).
+- Job CI `concurrency (MySQL)` menjalankan perintah yang sama terhadap MySQL 8.4.
+
 **Seed dan akun untuk masuk.** `db:seed` tidak mencetak jumlah baris, jadi "Success" belum membuktikan pemetaan matriks benar. Perintah pemeriksa dan angka yang harus keluar:
 
 ```
@@ -143,7 +155,7 @@ Angka ini diuji juga oleh `tests/Feature/Authorization/PermissionMatrixSeedTest.
 
 Registrasi publik tidak ada, jadi database yang baru di-seed tidak punya siapa pun yang bisa login. Untuk pengembangan: `php artisan db:seed --class=DevUserSeeder` (kredensial dari `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` di `.env`; tanpa itu jatuh ke `admin@paroki.test` / `password`). Seeder ini menolak jalan di luar `local`/`testing`.
 
-**Test memakai SQLite in-memory**, bukan MySQL — `phpunit.xml` mengisi `DB_CONNECTION=sqlite` dan `DB_DATABASE=:memory:` lewat `<env>` TANPA `force="true"`, jadi nilai dari shell menang. Selama env shell tidak diubah, database `inventory_yakobus` tidak tersentuh saat test; test khusus MySQL (rencana 4.7b) tidak boleh diarahkan ke `inventory_yakobus` (penjaga nama database wajib berakhiran `_test` datang di 4.7b, G-62). Perilaku foreign key SQLite tidak sama persis dengan InnoDB; ingat ini saat menulis test isolasi.
+**Test memakai SQLite in-memory**, bukan MySQL — `phpunit.xml` mengisi `DB_CONNECTION=sqlite` dan `DB_DATABASE=:memory:` lewat `<env>` TANPA `force="true"`, jadi nilai dari shell menang. Selama env shell tidak diubah, database `inventory_yakobus` tidak tersentuh saat test; test khusus MySQL (grup `mysql`, 4.7b) tidak boleh diarahkan ke `inventory_yakobus` (penjaga nama database wajib berakhiran `_test`, G-62). Perilaku foreign key SQLite tidak sama persis dengan InnoDB; ingat ini saat menulis test isolasi.
 
 **`wayfinder:generate` dijalankan lewat Vite, bukan artisan langsung.** `vite.config.ts` menyetel `formVariants: true`; menjalankan `php artisan wayfinder:generate` sendirian menghasilkan helper tanpa varian `.form`.
 
