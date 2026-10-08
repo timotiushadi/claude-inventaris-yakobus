@@ -3,6 +3,7 @@
 namespace App\Support\Assets;
 
 use App\Enums\TaxGroup;
+use App\Exceptions\AssetDraftException;
 use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
 use App\Models\AssetDraft;
@@ -56,38 +57,58 @@ class AssetFinalizer
      * transaksi, jadi berurutan dan tidak ada nomor kosong bila salah satu
      * langkah gagal (NFR-06).
      *
+     * Draft dikunci (`FOR UPDATE`) dan dibaca ulang di awal transaksi; validasi
+     * finalisasi dijalankan atas isi yang terkunci itu. Dua permintaan untuk
+     * draft yang sama jadi berurutan, dan yang kedua menemukan draft sudah
+     * tiada lalu ditolak tanpa membuat aset atau menghabiskan nomor. Urutan
+     * kunci: draft dulu, baru penghitung nomor (penghitung sudah disiapkan
+     * di luar transaksi lewat {@see AssetNumberIssuer::prepare()}).
+     *
      * @return non-empty-list<Asset>
      *
      * @throws ValidationException bila draft belum lengkap
+     * @throws AssetDraftException bila draft sudah difinalkan atau dihapus lebih dulu
      */
     public function finalizeMany(AssetDraft $draft, string $userId): array
     {
-        $payload = $draft->payload;
-        $this->rules->finalize($payload)->validate();
-
-        /** @var MasterItem $item */
-        $item = $this->rules->activeItem($payload['master_item_id']);
-        $subcategory = $item->category;
-        $parent = $subcategory->parent;
-        $effective = $subcategory->effectiveValues();
-
-        $units = $this->units($payload);
-        $count = count($units);
-        $price = $this->cents($payload['purchase_price'] ?? null);
-        // Biaya lain-lain dibagi rata ke seluruh unit; sisa pembulatan ke unit
-        // pertama supaya total tetap persis (BR-115, NFR-16).
-        $totalOther = $this->cents($payload['other_costs'] ?? null);
-        $shares = $this->shares($totalOther, $count);
-
-        $defaultLife = $effective['default_useful_life_years']['value'];
-        $defaultTax = $effective['default_tax_group']['value'];
-        $life = (int) $payload['useful_life_years'];
-        $tax = TaxGroup::from((string) $payload['tax_group']);
-        $isPurchase = $payload['acquisition_source'] === Asset::ACQUISITION_PEMBELIAN;
+        $this->prepareCounter($draft);
 
         $copies = [];
+        $payload = [];
 
-        $assets = DB::transaction(function () use ($draft, $payload, $item, $parent, $units, $price, $shares, $life, $tax, $defaultLife, $defaultTax, $isPurchase, $userId, &$copies): array {
+        $assets = DB::transaction(function () use ($draft, $userId, &$copies, &$payload): array {
+            $copies = [];
+
+            /** @var AssetDraft|null $locked */
+            $locked = AssetDraft::query()->whereKey($draft->getKey())->lockForUpdate()->first();
+
+            if ($locked === null) {
+                throw AssetDraftException::alreadyFinalized((string) $draft->getKey());
+            }
+
+            $payload = $locked->payload;
+            $this->rules->finalize($payload)->validate();
+
+            /** @var MasterItem $item */
+            $item = $this->rules->activeItem($payload['master_item_id']);
+            $subcategory = $item->category;
+            $parent = $subcategory->parent;
+            $effective = $subcategory->effectiveValues();
+
+            $units = $this->units($payload);
+            $count = count($units);
+            $price = $this->cents($payload['purchase_price'] ?? null);
+            // Biaya lain-lain dibagi rata ke seluruh unit; sisa pembulatan ke unit
+            // pertama supaya total tetap persis (BR-115, NFR-16).
+            $totalOther = $this->cents($payload['other_costs'] ?? null);
+            $shares = $this->shares($totalOther, $count);
+
+            $defaultLife = $effective['default_useful_life_years']['value'];
+            $defaultTax = $effective['default_tax_group']['value'];
+            $life = (int) $payload['useful_life_years'];
+            $tax = TaxGroup::from((string) $payload['tax_group']);
+            $isPurchase = $payload['acquisition_source'] === Asset::ACQUISITION_PEMBELIAN;
+
             $created = [];
 
             foreach ($units as $index => $unit) {
@@ -164,7 +185,11 @@ class AssetFinalizer
                 $created[] = $asset;
             }
 
-            $draft->delete();
+            // Sabuk pengaman: draft yang terkunci harus benar-benar terhapus
+            // tepat satu baris.
+            if (AssetDraft::query()->whereKey($locked->getKey())->delete() !== 1) {
+                throw AssetDraftException::alreadyFinalized((string) $locked->getKey());
+            }
 
             return $created;
         });
@@ -182,6 +207,21 @@ class AssetFinalizer
         $this->invoiceFiles->releaseIfUnused($payload['invoice_path'] ?? null);
 
         return $assets;
+    }
+
+    /**
+     * Buat baris penghitung Kategori Induk draft (bila belum ada) SEBELUM
+     * transaksi, supaya transaksi hanya mengunci baris yang sudah ada (F-3).
+     * Draft yang belum lengkap diabaikan di sini; validasi menolaknya nanti.
+     */
+    protected function prepareCounter(AssetDraft $draft): void
+    {
+        $itemId = $draft->payload['master_item_id'] ?? null;
+        $parent = is_string($itemId) && $itemId !== '' ? $this->rules->activeItem($itemId)?->category?->parent : null;
+
+        if ($parent !== null) {
+            $this->issuer->prepare($parent);
+        }
     }
 
     /**

@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  *
  * @property string $id
  * @property string $tenant_id
+ * @property string|null $session_id sesi impor yang menjadi batch ini; unik per tenant (klaim atomik, 4.7b)
  * @property string $filename
  * @property string $executed_by
  * @property int $rows_ok
@@ -24,7 +25,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property-read User $executor
  */
-#[Fillable(['filename', 'executed_by', 'rows_ok', 'rows_failed', 'failure_report'])]
+#[Fillable(['session_id', 'filename', 'executed_by', 'rows_ok', 'rows_failed', 'failure_report'])]
 class ImportBatch extends Model
 {
     use BelongsToTenant, HasUuids;

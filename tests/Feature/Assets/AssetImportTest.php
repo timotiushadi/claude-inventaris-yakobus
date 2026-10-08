@@ -5,6 +5,7 @@ namespace Tests\Feature\Assets;
 use App\Enums\CustomFieldType;
 use App\Enums\TaxGroup;
 use App\Models\Asset;
+use App\Models\AssetNumberCounter;
 use App\Models\CategoryCustomField;
 use App\Models\Division;
 use App\Models\ImportBatch;
@@ -21,6 +22,7 @@ use App\Support\Assets\AssetWizardOptions;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -260,6 +262,34 @@ class AssetImportTest extends TestCase
         $this->assertSame(1, $batch->rows_failed);
         $this->assertSame('impor.xlsx', $batch->filename);
         $this->assertSame($this->admin->id, $batch->executed_by);
+        $this->assertSame($session, $batch->session_id);
+        $this->assertCount(1, $batch->failure_report);
+    }
+
+    public function test_a_session_whose_batch_already_exists_is_not_imported_again(): void
+    {
+        $file = $this->fileWithRows([$this->passingRow(), $this->passingRow()]);
+        $session = $this->asAdmin()->post(route('assets.import.upload'), ['file' => $file])->json('session');
+        $this->asAdmin()->post(route('assets.import.validate', $session), ['mapping' => []])->assertOk();
+
+        // Permintaan lain sudah mengklaim sesi ini lebih dulu.
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        ImportBatch::query()->create([
+            'session_id' => $session, 'filename' => 'impor.xlsx', 'executed_by' => $this->admin->id,
+            'rows_ok' => 2, 'rows_failed' => 0, 'failure_report' => null,
+        ]);
+        $folder = 'asset-imports/'.$this->tenant->id.'/'.$session;
+        $this->assertTrue(Storage::disk('local')->exists($folder));
+
+        $this->asAdmin()->post(route('assets.import.confirm', $session))
+            ->assertRedirect(route('assets.import.index'))
+            ->assertSessionHas('inertia.flash_data.toast.type', 'info')
+            ->assertSessionHas('inertia.flash_data.toast.message', __('ui.asset_import.flash.already_confirmed'));
+
+        $this->assertSame(0, Asset::query()->count());
+        $this->assertSame(1, ImportBatch::query()->count());
+        $this->assertSame(0, (int) AssetNumberCounter::query()->sum('last_number'));
+        $this->assertFalse(Storage::disk('local')->exists($folder));
     }
 
     public function test_confirming_with_nothing_passed_is_refused_and_creates_no_batch(): void

@@ -8,7 +8,9 @@ use App\Models\Tenant;
 use App\Support\Assets\AssetNumberIssuer;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Concerns\RequiresMySqlTestDatabase;
+use Tests\Concerns\RunsConcurrentWorker;
 use Tests\TestCase;
 
 /**
@@ -18,13 +20,15 @@ use Tests\TestCase;
  * **Hanya berjalan di MySQL sungguhan.** SQLite (database test biasa) tidak
  * punya penguncian baris `SELECT ... FOR UPDATE`, jadi test ini dilewati di
  * sana dengan keterangan -- batas cakupan ketujuh Fase 4 (`docs/ROADMAP.md`
- * §20B). Jalankan dengan:
+ * §20B). Sejak 4.7b test ini masuk grup `mysql`, memakai penjaga nama database
+ * (`_test`, G-62) dan proses anak bersama {@see RunsConcurrentWorker}. Jalankan:
  *
- *     DB_CONNECTION=mysql DB_DATABASE=<db uji> php artisan test tests/Feature/Assets/AssetNumberConcurrencyTest.php
+ *     DB_CONNECTION=mysql DB_DATABASE=inventory_yakobus_test php artisan test --group=mysql
  *
  * Caranya: koneksi kedua (pencatat A) mengunci baris penghitung. Proses PHP
  * terpisah (pencatat B) meminta nomor lewat penerbit sungguhan dan harus
- * menunggu. Selagi B menunggu, A menaikkan penghitung lima langkah lalu commit.
+ * menunggu -- ditunggu sampai benar-benar tertahan (INNODB_TRX), bukan sleep
+ * tetap. Selagi B menunggu, A menaikkan penghitung lima langkah lalu commit.
  * B harus membaca nilai terbaru dan mendapat nomor 7, bukan nomor 2 yang sudah
  * dipakai A.
  *
@@ -38,27 +42,10 @@ use Tests\TestCase;
  * Memakai `DatabaseMigrations` (bukan `RefreshDatabase`) karena data harus
  * benar-benar ter-commit agar terlihat oleh proses lain.
  */
+#[Group('mysql')]
 class AssetNumberConcurrencyTest extends TestCase
 {
-    use DatabaseMigrations;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        if (DB::connection()->getDriverName() !== 'mysql') {
-            $this->markTestSkipped('Butuh MySQL sungguhan: SQLite tidak punya penguncian baris FOR UPDATE (ROADMAP §20B, batas ketujuh).');
-        }
-
-        config(['database.connections.mysql_second' => config('database.connections.'.config('database.default'))]);
-    }
-
-    protected function tearDown(): void
-    {
-        DB::purge('mysql_second');
-
-        parent::tearDown();
-    }
+    use DatabaseMigrations, RequiresMySqlTestDatabase, RunsConcurrentWorker;
 
     public function test_a_second_recorder_waits_for_the_counter_lock_and_never_gets_a_used_number(): void
     {
@@ -69,42 +56,26 @@ class AssetNumberConcurrencyTest extends TestCase
         // Nomor pertama sudah ter-commit, jadi baris penghitung ada (last_number = 1).
         $this->assertSame('SY-070-000001-2026', app(AssetNumberIssuer::class)->issue($category, 2026));
 
-        $recorderA = DB::connection('mysql_second');
+        $recorderA = $this->extraConnection('mysql_second');
         $recorderA->beginTransaction();
         $recorderA->table('asset_number_counters')->where('tenant_id', $tenant->id)->lockForUpdate()->get();
 
-        $script = sprintf(
-            'app(%s::class)->set(%s::query()->findOrFail("%s")); echo "ISSUED:", app(%s::class)->issue(%s::query()->findOrFail("%s"), 2026);',
-            TenantContext::class,
-            Tenant::class,
-            $tenant->id,
-            AssetNumberIssuer::class,
-            MasterCategory::class,
-            $category->id,
-        );
+        try {
+            $handle = $this->startWorker('issue_number', ['tenant_id' => $tenant->id, 'category_id' => $category->id, 'year' => 2026]);
 
-        $process = proc_open(
-            [PHP_BINARY, base_path('artisan'), 'tinker', '--execute='.$script],
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            $pipes,
-            base_path(),
-        );
+            // Tunggu pencatat B benar-benar tertahan di kunci baris.
+            $this->waitUntilBlocked(1);
 
-        $this->assertIsResource($process);
+            // Pencatat A memakai lima nomor lagi (2-6) lalu commit dan melepas kunci.
+            $recorderA->table('asset_number_counters')->where('tenant_id', $tenant->id)->update(['last_number' => 6]);
+        } finally {
+            $recorderA->commit();
+        }
 
-        // Beri waktu pencatat B untuk mulai dan tertahan di kunci baris.
-        sleep(6);
+        $result = $this->collectWorker($handle);
 
-        // Pencatat A memakai lima nomor lagi (2-6) lalu commit dan melepas kunci.
-        $recorderA->table('asset_number_counters')->where('tenant_id', $tenant->id)->update(['last_number' => 6]);
-        $recorderA->commit();
-
-        $output = (string) stream_get_contents($pipes[1]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        proc_close($process);
-
-        $this->assertStringContainsString('ISSUED:SY-070-000007-2026', $output);
+        $this->assertTrue($result['ok'], json_encode($result));
+        $this->assertSame('SY-070-000007-2026', $result['data']['asset_number']);
         $this->assertSame(7, AssetNumberCounter::query()->sole()->last_number);
     }
 }

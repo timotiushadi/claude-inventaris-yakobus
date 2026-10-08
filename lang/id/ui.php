@@ -949,6 +949,8 @@ return [
         'flash' => [
             'done' => ':count aset dibuat dari impor Excel. Silakan cetak stikernya.',
             'nothing_to_import' => 'Tidak ada baris yang lolos validasi untuk disimpan.',
+            // F-2 (checkpoint 4.7b): konfirmasi ganda atas sesi impor yang sama.
+            'already_confirmed' => 'Sesi impor ini sudah dikonfirmasi; asetnya sudah tersimpan.',
         ],
     ],
 
@@ -961,6 +963,8 @@ return [
         'bulk_notice' => ':count nomor aset akan terbit berurutan sekaligus. Sesudah itu Anda diarahkan ke Cetak Stiker.',
         'flash' => [
             'bulk_done' => ':count aset terbit. Silakan cetak stikernya.',
+            // F-1 (checkpoint 4.7b): finalisasi ganda atas draft yang sama.
+            'already_finalized' => 'Draft ini sudah difinalkan atau dihapus lebih dulu. Periksa Daftar Aset dan Daftar Draft.',
         ],
         'number_preview' => 'Perkiraan nomor',
         'number_preview_hint' => 'Nomor urut ditetapkan saat Finalkan ditekan.',

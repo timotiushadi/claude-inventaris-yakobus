@@ -116,3 +116,62 @@ jobs:
           echo "diharapkan: $EXPECTED"
           echo "terbaca   : $ACTUAL"
           test "$ACTUAL" = "$EXPECTED"
+
+  # Uji konkurensi (checkpoint 4.7b, G-61..G-63): dua proses PHP terpisah
+  # memanggil service yang sama terhadap satu MySQL sungguhan, supaya kunci
+  # baris (`SELECT ... FOR UPDATE`) benar-benar bersaing. SQLite tidak
+  # menjalankan kunci itu, jadi test grup `mysql` dilewati di job `ci` dan
+  # dibuktikan di sini. Database sengaja bernama `inventory_yakobus_test`:
+  # penjaga di `tests/Support/MySqlTestDatabaseGuard.php` menolak nama yang
+  # tidak berakhiran `_test`. Nilai DB_* dari job menang atas `<env>`
+  # phpunit.xml (tanpa force), jadi tidak ada yang perlu diubah di sana.
+  concurrency:
+    name: concurrency (MySQL)
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: inventory_yakobus_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: inventory_yakobus_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run MySQL concurrency tests
+        run: php artisan test --compact --group=mysql

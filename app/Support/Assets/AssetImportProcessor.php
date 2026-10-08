@@ -3,12 +3,15 @@
 namespace App\Support\Assets;
 
 use App\Enums\TaxGroup;
+use App\Exceptions\AssetImportException;
 use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
 use App\Models\ImportBatch;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -148,31 +151,78 @@ class AssetImportProcessor
      * catat riwayat impor. Nomor aset terbit berurutan per Kategori Induk
      * dalam satu transaksi (sama seperti {@see AssetFinalizer}).
      *
+     * Sesi impor diklaim secara atomik (checkpoint 4.7b, F-2): baris
+     * `import_batches` dengan `session_id` unik per tenant dibuat PERTAMA di
+     * dalam transaksi. Konfirmasi kedua untuk sesi yang sama menunggu yang
+     * pertama selesai, lalu gagal di indeks unik dan ditolak tanpa membuat
+     * aset. Baris penghitung nomor disiapkan sebelum transaksi dan dikunci
+     * terurut di awal transaksi (menutup deadlock antar dua impor).
+     *
      * @param  list<array<string, mixed>>  $validatedSheets  hasil {@see validate()}['sheets']
      * @return list<Asset>
+     *
+     * @throws AssetImportException bila sesi yang sama sudah dikonfirmasi
      */
-    public function confirm(array $validatedSheets, string $filename, string $userId): array
+    public function confirm(array $validatedSheets, string $filename, string $userId, string $sessionId): array
     {
+        $rowsOk = 0;
+        $failureReport = [];
+        $subcategoryIds = [];
+
+        foreach ($validatedSheets as $sheet) {
+            foreach ($sheet['rows'] as $row) {
+                if ($row['status'] !== 'pass') {
+                    $failureReport[] = ['row' => $row['row'], 'sheet' => $sheet['sheet_name'], 'reasons' => $row['reasons']];
+
+                    continue;
+                }
+
+                $rowsOk++;
+                $subcategoryIds[$row['data']['master_category_id']] = true;
+            }
+        }
+
+        if ($rowsOk === 0) {
+            return [];
+        }
+
+        /** @var Collection<int, MasterCategory> $subcategories */
+        $subcategories = MasterCategory::query()->with('parent')->findOrFail(array_keys($subcategoryIds))->keyBy('id');
+        $parents = $subcategories->map(fn (MasterCategory $sub): MasterCategory => $sub->parent)->values()->all();
+
         $issuer = app(AssetNumberIssuer::class);
         $statusId = MasterStatus::query()->where('code', 'BAIK')->valueOrFail('id');
-        $failureReport = [];
-        $rowsOk = 0;
 
-        $assets = DB::transaction(function () use ($validatedSheets, $issuer, $statusId, $filename, $userId, &$failureReport, &$rowsOk): array {
+        // Baris penghitung dibuat di luar transaksi (autocommit) supaya
+        // transaksi hanya mengunci baris yang sudah ada.
+        $issuer->prepare(...$parents);
+
+        return DB::transaction(function () use ($validatedSheets, $issuer, $statusId, $filename, $userId, $sessionId, $rowsOk, $failureReport, $subcategories, $parents): array {
+            try {
+                ImportBatch::query()->create([
+                    'session_id' => $sessionId,
+                    'filename' => $filename,
+                    'executed_by' => $userId,
+                    'rows_ok' => $rowsOk,
+                    'rows_failed' => count($failureReport),
+                    'failure_report' => $failureReport === [] ? null : $failureReport,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                throw AssetImportException::alreadyConfirmed($sessionId);
+            }
+
+            $issuer->lockCounters(...$parents);
+
             $created = [];
 
             foreach ($validatedSheets as $sheet) {
                 foreach ($sheet['rows'] as $row) {
                     if ($row['status'] !== 'pass') {
-                        $failureReport[] = ['row' => $row['row'], 'sheet' => $sheet['sheet_name'], 'reasons' => $row['reasons']];
-
                         continue;
                     }
 
                     $data = $row['data'];
-                    /** @var MasterCategory $subcategory */
-                    $subcategory = MasterCategory::query()->findOrFail($data['master_category_id']);
-                    $parent = $subcategory->parent;
+                    $parent = $subcategories[$data['master_category_id']]->parent;
 
                     $price = $data['purchase_price'];
                     $other = $data['other_costs'];
@@ -221,26 +271,11 @@ class AssetImportProcessor
                     }
 
                     $created[] = $asset;
-                    $rowsOk++;
                 }
             }
 
-            if ($created === []) {
-                return [];
-            }
-
-            ImportBatch::query()->create([
-                'filename' => $filename,
-                'executed_by' => $userId,
-                'rows_ok' => $rowsOk,
-                'rows_failed' => count($failureReport),
-                'failure_report' => $failureReport === [] ? null : $failureReport,
-            ]);
-
             return $created;
         });
-
-        return $assets;
     }
 
     /**
