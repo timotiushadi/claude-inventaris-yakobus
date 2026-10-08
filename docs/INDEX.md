@@ -41,9 +41,8 @@ Phase 4 — Asset Core & Acquisition (Group C), berjalan
 > `docs/ROADMAP.md` §20B dan §24, bukan dari berkas ini.
 
 Phase 0, 1, 2 (Group A+B), dan 3 (Master Data Foundation) sudah tertutup lewat Gate masing-masing.
-Checkpoint Phase 4 yang selesai: 4.1 sampai 4.5b (terakhir 4.5b Item Anak Tipe B, 3 Oktober 2026).
-Sisanya: 4.5c Pemakaian master sungguhan, 4.6 QR Aset & Titik Masuk Scan, 4.7 Integration Test
-Fase 4, dan 4.8 Phase Gate Fase 4 yang menutup milestone M3.
+Checkpoint Phase 4 yang selesai: 4.1 sampai 4.6 (terakhir 4.6 QR Aset & Titik Masuk Scan, 7 Oktober 2026).
+Sisanya: 4.7 Integration Test Fase 4 dan 4.8 Phase Gate Fase 4 yang menutup milestone M3.
 
 ## In Scope
 
