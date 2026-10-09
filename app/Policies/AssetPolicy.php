@@ -5,6 +5,7 @@ namespace App\Policies;
 use App\Models\Asset;
 use App\Models\User;
 use App\Support\Assets\AssetEditor;
+use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetStatusChanger;
 use App\Support\Authorization\AbilityResolver;
 
@@ -73,5 +74,19 @@ class AssetPolicy
     public function manageChildItems(User $user, Asset $asset): bool
     {
         return $this->abilityResolver->has($user, 'asset.child-item.manage');
+    }
+
+    /**
+     * Memindahkan aset secara permanen (SCR-F02, checkpoint 5.1a): cukup
+     * kapabilitas `asset.move` (Admin, Inventaris, Sie Sarpras; PRD-10),
+     * diperiksa di sini karena Policy diputuskan sebelum Gate::after
+     * (ADR-0003). Aset milik tenant lain sudah 404 oleh binding rute. Aturan
+     * bisnis -- status yang mengunci transaksi, sedang dipinjam, PO aktif,
+     * tujuan tidak sah -- ditegakkan {@see AssetMover} sebagai galat validasi
+     * 422, bukan di sini (403), sama dengan Ubah Status dan Edit Aset (G-20).
+     */
+    public function move(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'asset.move');
     }
 }

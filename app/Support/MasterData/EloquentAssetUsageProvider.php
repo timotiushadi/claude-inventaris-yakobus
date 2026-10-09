@@ -161,11 +161,15 @@ class EloquentAssetUsageProvider implements AssetUsageProvider
             'partners' => [UsageSource::direct(Asset::class, 'mitra_id')],
             'donors' => [UsageSource::direct(Asset::class, 'donor_id')],
 
-            // Pemakainya belum punya tabel: Alasan Pemindahan dan Peminjam
-            // menunggu Fase 5 (Pemindahan & Peminjaman), Jenis Pekerjaan
+            // Nol eksplisit yang sah: satu-satunya pemakai adalah riwayat
+            // asset_transfers yang tidak menahan buang (G-73).
+            'master_transfer_reasons' => [],
+
+            // Pemakainya belum punya tabel: Peminjam menunggu 5.4a (hanya
+            // peminjaman yang masih berjalan menahan, G-73), Jenis Pekerjaan
             // menunggu Fase 6 (Pemeliharaan). Daftar kosong = nol eksplisit;
             // tambahkan jalurnya saat tabel pemakainya lahir.
-            'master_transfer_reasons', 'borrowers', 'master_work_types' => [],
+            'borrowers', 'master_work_types' => [],
 
             default => throw new LogicException(
                 "Pemakai aset untuk master [{$masterTable}] belum didaftarkan di EloquentAssetUsageProvider. "

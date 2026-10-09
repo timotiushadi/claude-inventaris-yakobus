@@ -1206,6 +1206,15 @@ return [
         ],
     ],
 
+    // SCR-F02 Pemindahan Aset Permanen (checkpoint 5.1a, issue #158). Baru pesan
+    // sisi server; teks layarnya menyusul di 5.1b.
+    'asset_transfer' => [
+        'flash' => [
+            'saved' => 'Aset berhasil dipindahkan.',
+            'stale_location' => 'Lokasi aset sudah berubah, kemungkinan dipindahkan orang lain. Periksa lokasi terbaru lalu ulangi.',
+        ],
+    ],
+
     // SCR-C11 Edit Aset (checkpoint 4.4b). Teks mengikuti rancangan Figma
     // (Default, Dibatasi, Galat Validasi, Data Diubah Orang Lain) yang disetujui pemilik proyek.
     'asset_edit' => [

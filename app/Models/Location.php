@@ -178,6 +178,18 @@ class Location extends Model implements MasterRecord
     }
 
     /**
+     * Ruangan placeholder "Tidak Diketahui" (DD-44, BR-159, G-74): Ruangan
+     * mana pun yang induknya Lokasi Utama berkode {@see self::CODE_UNKNOWN}.
+     * Ruangan biasa yang kebetulan berkode 99 di bawah Lokasi Utama lain
+     * BUKAN placeholder. Dipakai aturan pemindahan; {@see self::isUnknownPlaceholder()}
+     * (hanya melihat kode baris sendiri) tetap untuk tampilan lama.
+     */
+    public function isUnknownPlaceholderRoom(): bool
+    {
+        return $this->isRoom() && $this->parent?->code === self::CODE_UNKNOWN;
+    }
+
+    /**
      * Saran kode sub-lokasi berikutnya di bawah satu Lokasi Utama --
      * kelipatan sepuluh pertama yang belum dipakai (FR-03, SCR-E04). Boleh
      * diubah petugas; ini hanya nilai awal yang ditampilkan form.

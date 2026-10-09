@@ -230,7 +230,7 @@ trait RunsConcurrentWorker
         $this->extraConnections = [];
     }
 
-    private function canObserveLockWaits(): bool
+    protected function canObserveLockWaits(): bool
     {
         $probe = $this->extraConnection('mysql_probe');
 

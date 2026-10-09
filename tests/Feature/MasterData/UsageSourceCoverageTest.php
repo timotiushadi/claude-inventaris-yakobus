@@ -48,6 +48,12 @@ class UsageSourceCoverageTest extends TestCase
         // memakai IsMasterData dan Location::isUsedByOtherMasters() tidak memeriksanya, jadi
         // keduanya tidak menahan buang; diperlakukan sepola riwayat G-46 (dikonfirmasi pemilik,
         // 8 Oktober 2026). Utang: relasi location() keduanya belum withTrashed() (ROADMAP).
+        // Riwayat pemindahan tidak menahan buang Ruangan maupun Alasan Pemindahan (G-73):
+        // relasinya memakai withTrashed(). Sebaliknya aset yang masih berada di Ruangan
+        // tetap menahan lewat assets.location_id.
+        'asset_transfers.from_location_id' => 'Riwayat pemindahan tidak menahan buang Ruangan (G-73).',
+        'asset_transfers.to_location_id' => 'Riwayat pemindahan tidak menahan buang Ruangan (G-73).',
+        'asset_transfers.master_transfer_reason_id' => 'Riwayat pemindahan tidak menahan buang Alasan Pemindahan (G-73).',
         'location_characteristics.location_id' => 'Karakteristik ruangan adalah data turunan Ruangan, tidak menahan buang (sepola G-46).',
         'location_characteristic_histories.location_id' => 'Riwayat karakteristik ruangan tidak menahan buang (sepola G-46).',
     ];

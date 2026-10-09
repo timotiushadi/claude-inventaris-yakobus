@@ -152,7 +152,7 @@ Ringkasan per area — nomor DD dipertahankan untuk traceability ke dokumen sumb
 
 ### Pemindahan & Peminjaman (DD-28–DD-33)
 
-- `asset_transfers` diperluas: jenis (permanen/sementara), penanda periode audit + penaut, penanda baris pembatalan (DD-28).
+- `asset_transfers` diperluas: jenis (permanen/massal, G-78) dan penaut kelompok, penanda periode audit + penaut, penanda baris pembatalan (DD-28).
 - `asset_loans`: aset, peminjam, tanggal pinjam & rencana kembali, tanggal kembali aktual, pengembali, status keterlambatan (DD-29).
 - `borrowers` (tabel bertenant — peminjaman umumnya lokal) (DD-30).
 - `master_transfer_reasons` (tabel bertenant) (DD-31).
