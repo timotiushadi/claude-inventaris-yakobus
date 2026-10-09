@@ -6,6 +6,7 @@ use App\Enums\TaxGroup;
 use App\Models\MasterCategory;
 use App\Models\MasterUnit;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use RuntimeException;
 
 /**
  * Bawaan: Kategori Induk lengkap. {@see sub()} membuat Sub-kategori yang
@@ -22,7 +23,8 @@ class MasterCategoryFactory extends Factory
     {
         return [
             'parent_id' => null,
-            'code' => str_pad((string) (fake()->unique()->numberBetween(1, 99) * 10), 3, '0', STR_PAD_LEFT),
+            // Closure: Sub-kategori menimpa kode jadi null, sehingga kode tidak terpakai sia-sia.
+            'code' => fn (): string => $this->freeParentCode(),
             'name' => fake()->unique()->words(2, true),
             'master_unit_id' => MasterUnit::factory(),
             'requires_photo' => false,
@@ -32,6 +34,31 @@ class MasterCategoryFactory extends Factory
             'needs_maintenance_schedule' => false,
             'is_active' => true,
         ];
+    }
+
+    /**
+     * Kode Kategori Induk acak (010-990, kelipatan 10, BR-03) yang belum dipakai
+     * baris mana pun, termasuk baris yang sudah dibuang: kolom `code` UNIQUE dan
+     * seeder sudah mengisi 010-140, jadi kode yang sepenuhnya acak kadang
+     * menabrak dan membuat test gagal secara acak.
+     */
+    private function freeParentCode(): string
+    {
+        $taken = MasterCategory::withTrashed()->whereNotNull('code')->pluck('code')->all();
+
+        $free = [];
+        for ($tens = 1; $tens <= 99; $tens++) {
+            $code = str_pad((string) ($tens * 10), 3, '0', STR_PAD_LEFT);
+            if (! in_array($code, $taken, true)) {
+                $free[] = $code;
+            }
+        }
+
+        if ($free === []) {
+            throw new RuntimeException('Seluruh kode Kategori Induk 010-990 sudah terpakai.');
+        }
+
+        return fake()->unique()->randomElement($free);
     }
 
     public function sub(MasterCategory $parent): static
