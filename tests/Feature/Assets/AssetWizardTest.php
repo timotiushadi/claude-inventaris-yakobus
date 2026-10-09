@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\CapturesLogRecords;
 use Tests\TestCase;
 
 /**
@@ -37,7 +38,7 @@ use Tests\TestCase;
  */
 class AssetWizardTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, CapturesLogRecords, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -291,6 +292,29 @@ class AssetWizardTest extends TestCase
             ->assertSessionHas('inertia.flash_data.toast.message', __('ui.asset_finalize.flash.already_finalized'));
 
         $this->assertSame(0, Asset::query()->count());
+    }
+
+    public function test_an_already_finalized_draft_is_logged_as_info_and_never_as_an_error(): void
+    {
+        $this->asInventaris()->post(route('assets.drafts.store'), $this->completeInput());
+        $draftId = $this->onlyDraft()->id;
+
+        AssetDraft::retrieved(function (AssetDraft $retrieved): void {
+            DB::table('asset_drafts')->where('id', $retrieved->id)->delete();
+        });
+
+        $logs = $this->captureLogRecords();
+
+        $this->asInventaris()
+            ->post(route('assets.drafts.finalize.store', $draftId))
+            ->assertRedirect(route('assets.drafts.index'));
+
+        $this->assertFalse($logs->hasErrorRecords());
+        $this->assertFalse($logs->hasCriticalRecords());
+        $this->assertFalse($logs->hasEmergencyRecords());
+        $this->assertCount(1, $logs->getRecords());
+        $this->assertTrue($logs->hasInfoThatContains($draftId));
+        $this->assertSame(AssetDraftException::REASON_ALREADY_FINALIZED, $logs->getRecords()[0]->context['reason']);
     }
 
     public function test_a_second_finalize_request_asking_for_json_gets_409(): void

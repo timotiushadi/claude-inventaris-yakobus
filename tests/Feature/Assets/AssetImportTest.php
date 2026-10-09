@@ -4,6 +4,7 @@ namespace Tests\Feature\Assets;
 
 use App\Enums\CustomFieldType;
 use App\Enums\TaxGroup;
+use App\Exceptions\AssetImportException;
 use App\Models\Asset;
 use App\Models\AssetNumberCounter;
 use App\Models\CategoryCustomField;
@@ -29,6 +30,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\CapturesLogRecords;
 use Tests\TestCase;
 
 /**
@@ -39,7 +41,7 @@ use Tests\TestCase;
  */
 class AssetImportTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, CapturesLogRecords, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -290,6 +292,31 @@ class AssetImportTest extends TestCase
         $this->assertSame(1, ImportBatch::query()->count());
         $this->assertSame(0, (int) AssetNumberCounter::query()->sum('last_number'));
         $this->assertFalse(Storage::disk('local')->exists($folder));
+    }
+
+    public function test_an_already_confirmed_session_is_logged_as_info_and_never_as_an_error(): void
+    {
+        $file = $this->fileWithRows([$this->passingRow(), $this->passingRow()]);
+        $session = $this->asAdmin()->post(route('assets.import.upload'), ['file' => $file])->json('session');
+        $this->asAdmin()->post(route('assets.import.validate', $session), ['mapping' => []])->assertOk();
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        ImportBatch::query()->create([
+            'session_id' => $session, 'filename' => 'impor.xlsx', 'executed_by' => $this->admin->id,
+            'rows_ok' => 2, 'rows_failed' => 0, 'failure_report' => null,
+        ]);
+
+        $logs = $this->captureLogRecords();
+
+        $this->asAdmin()->post(route('assets.import.confirm', $session))
+            ->assertRedirect(route('assets.import.index'));
+
+        $this->assertFalse($logs->hasErrorRecords());
+        $this->assertFalse($logs->hasCriticalRecords());
+        $this->assertFalse($logs->hasEmergencyRecords());
+        $this->assertCount(1, $logs->getRecords());
+        $this->assertTrue($logs->hasInfoThatContains($session));
+        $this->assertSame(AssetImportException::REASON_ALREADY_CONFIRMED, $logs->getRecords()[0]->context['reason']);
     }
 
     public function test_confirming_with_nothing_passed_is_refused_and_creates_no_batch(): void
