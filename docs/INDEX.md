@@ -33,29 +33,31 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 4 — Asset Core & Acquisition (Group C), berjalan
+Phase 5 — Movement & Loan (Group F), berikutnya; Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
-> _(Diperbarui 5 Oktober 2026, issue #140.)_ Teks bagian ini sebelumnya menulis "Phase 2 — Group A+B"
-> dan "Semua Group C dan setelahnya belum boleh diimplementasikan"; keduanya usang (konflik C26,
-> `docs/CONTEXT_VALIDATION_CONFLICTS.md`). Status kemajuan terkini selalu dibaca dari
-> `docs/ROADMAP.md` §20B dan §24, bukan dari berkas ini.
+> _(Diperbarui 8 Oktober 2026, issue #152.)_ Sebelumnya (5 Oktober 2026, issue #140) bagian ini menulis
+> "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
+> (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 belum punya daftar
+> checkpoint kerja (belum ada `docs/ROADMAP.md` §20C); langkah pertamanya adalah sesi perencanaan
+> bersama pemilik proyek (`docs/handoff/2026-10-08-fase-5-kickoff.md`). Status kemajuan terkini selalu
+> dibaca dari `docs/ROADMAP.md` §20B dan §24, bukan dari berkas ini. Riwayat: teks "Phase 2 — Group A+B"
+> dan "Semua Group C dan setelahnya belum boleh diimplementasikan" usang sejak konflik C26,
+> `docs/CONTEXT_VALIDATION_CONFLICTS.md`.
 
-Phase 0, 1, 2 (Group A+B), dan 3 (Master Data Foundation) sudah tertutup lewat Gate masing-masing.
-Checkpoint Phase 4 yang selesai: 4.1 sampai 4.6 (terakhir 4.6 QR Aset & Titik Masuk Scan, 7 Oktober 2026).
-Sisanya: 4.7 Integration Test Fase 4 dan 4.8 Phase Gate Fase 4 yang menutup milestone M3.
+Phase 0, 1, 2 (Group A+B), 3 (Master Data Foundation), dan 4 (Asset Core & Acquisition, checkpoint 4.1 sampai 4.8)
+sudah tertutup lewat Gate masing-masing.
 
 ## In Scope
 
-- Layar Group C yang masuk checkpoint Phase 4 yang sedang berjalan, menurut `docs/ROADMAP.md` §20B
-  (kolom "Layar" per checkpoint)
-- Layar Group A+B yang sudah dibangun di Phase 2 (SCR-A01 sampai SCR-A07, Desktop dan Mobile
-  Application Shell, SCR-B01 Dashboard Tenant Aktif, SCR-B02 Tugas Saya) tetap dipelihara
+- Layar Group F (Pemindahan & Peminjaman) yang masuk checkpoint Phase 5 setelah checkpoint-nya direncanakan dan
+  disetujui, menurut `docs/ROADMAP.md` (§20C bila sudah ada)
+- Layar Group A+B (Phase 2), Group L dan E (Phase 3), serta Group C (Phase 4: Aset, Detail, Edit, Item Anak, Scan)
+  yang sudah dibangun tetap dipelihara
 
 ## Deferred
 
-Urutan kerja mengikuti `docs/ROADMAP.md` §20-§20B dan Gate tiap fase. Layar Group C yang berada
-dalam lingkup checkpoint yang sedang berjalan boleh dibangun; layar milik fase atau checkpoint
-yang belum tiba (mis. SCR-J06 Pelepasan Komponen di Fase 8) belum boleh diimplementasikan
+Urutan kerja mengikuti `docs/ROADMAP.md` §20-§20B (dan §20C bila sudah ada) serta Gate tiap fase. Layar milik fase atau
+checkpoint yang belum tiba (mis. SCR-J06 Pelepasan Komponen di Fase 8) belum boleh diimplementasikan
 sebagai kode sampai checkpoint-nya dijadwalkan.
 
 > _(Ditambahkan 22 September 2026.)_ **Gerbang di atas mengikat implementasi kode**, bukan penggambaran layar di Figma. Program penggambaran spesifikasi UI/UX (dokumen `docs/design/`) berjalan sebagai jalur terpisah dari checkpoint backend `docs/ROADMAP.md` §20 — sama seperti Grup M yang sudah digambar lebih dulu lewat mandat UI_BLUEPRINT.md §11.1. Keputusan pemilik projek 22 September 2026: lanjutkan menggambar grup lain di Figma sebelum backend mencapai fase tersebut. Ini bukan pelonggaran gerbang kode — layar di luar lingkup checkpoint yang berjalan tetap **tidak boleh diimplementasikan sebagai kode** sampai checkpoint backend-nya tiba; yang berjalan lebih dulu hanya dokumen desainnya.

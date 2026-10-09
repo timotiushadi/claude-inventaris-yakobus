@@ -440,7 +440,7 @@ Tepat 7 baris seed. Penambahan role di luar lingkup sistem (FR-21 Batasan).
 | `group_name`  | VARCHAR(50)  | Pengelompokan untuk UI kelola role                                             |
 | `description` | VARCHAR(255) |                                                                                |
 
-~30 baris untuk mulai. **Bukan ratusan, dan bukan ID screen** (ADR-0003).
+~30 baris untuk mulai (angka awal Agustus 2026; **sejarah**, sudah dilampaui -- sejak 16 September 2026 target dan seed-nya 57 baris, lihat paragraf berikut). **Bukan ratusan, dan bukan ID screen** (ADR-0003).
 
 _(baru 16 Sep 2026)_ Target setelah matriks PRD-10 diperluas: **57 baris** — 36 kapabilitas tindakan asal, 6 kapabilitas tindakan baru, dan 15 kapabilitas lihat per modul. Seed-nya dikerjakan terpisah dari perubahan dokumen ini.
 
@@ -627,7 +627,7 @@ Urutan wajib mengikuti arah FK:
 7. user_tenant_role_events  (FK: users, tenants, roles, users AS actor)
 ```
 
-Seeder yang menyertainya: 3 tenant · 7 role · ~30 permission · pemetaan `role_permissions` dari matriks kewenangan `docs/prd/10-multi-tenant-user-akses.md`.
+Seeder yang menyertainya: 3 tenant · 7 role · ~30 permission _(angka awal; sejarah -- seed sekarang 57 permission / 180 `role_permissions`, lihat §6.4)_ · pemetaan `role_permissions` dari matriks kewenangan `docs/prd/10-multi-tenant-user-akses.md`.
 
 **Test yang ditulis lebih dulu** (ADR-0001: _"Isolasi kini harus diuji, bukan diasumsikan"_):
 
@@ -675,4 +675,4 @@ Keduanya sudah dianalisis penuh di §7 — saat groupnya dikerjakan, tinggal dip
 
 ---
 
-_Disusun 28 Agustus 2026 dari MRD v9.5 §7.1–7.2, PRD 01–13, dan ADR-0001/0002/0003/0006. Status keputusan diperbarui 6 September 2026 mengikuti ADR-0007. Belum menghasilkan migration apa pun di luar daftar §6._
+_Disusun 28 Agustus 2026 dari MRD v9.5 §7.1–7.2, PRD 01–13, dan ADR-0001/0002/0003/0006. Status keputusan diperbarui 6 September 2026 mengikuti ADR-0007. Pada saat disusun belum menghasilkan migration apa pun di luar daftar §6. Diperbarui 8 Oktober 2026: dokumen ini sudah dipakai sejak Fase 2 dan kini mencakup migrasi sampai akhir Fase 4 (tabel aset, riwayat status, Item Anak, impor, stiker, penghitung nomor, dll.; rincian di §4 dan di `docs/ROADMAP.md` §20-§20B); daftar §6 hanya cakupan Phase 2._
