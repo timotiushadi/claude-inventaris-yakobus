@@ -324,10 +324,12 @@ erDiagram
 
 | Tabel             | Kolom kunci                                                                                                                                                                                                                         | Dasar                     |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `asset_transfers` | `asset_id`, `from_location_id`, `to_location_id`, `transfer_type` (permanen\|sementara), `master_transfer_reason_id`, `during_audit_period` + `stock_opname_period_id`, **`is_cancellation`** + `cancels_transfer_id`, `created_by` | **DD-28**, BR-142, BR-143 |
+| `asset_transfers` | `tenant_id`, `asset_id`, `from_location_id`, `to_location_id`, **`kind`** (permanen\|massal) + **`transfer_batch_id`** (G-78), `master_transfer_reason_id`, `during_audit_period` + `stock_opname_period_id` (tanpa FK sampai Fase 7), **`is_cancellation`** + `cancels_transfer_id` (UNIQUE ditambah di 5.2), `created_by`, `created_at` (tanpa `updated_at`) | **DD-28**, BR-142, BR-143 |
 | `asset_loans`     | `asset_id`, `borrower_id`, `loan_date`, `planned_return_date`, `actual_return_date`, `returned_by_name`, `is_overdue`                                                                                                               | **DD-29**, BR-133–135     |
 
 > Koreksi pemindahan keliru = **baris pembatalan baru** (`is_cancellation = 1` menunjuk baris asal), bukan `DELETE` (BR-143).
+
+> **Catatan 5.1a (9 Oktober 2026, issue #158; G-78, G-104, G-105).** `asset_transfers` sudah ada (migrasi `2026_10_09_010001`), hanya-tambah (`AppendOnly`, S-04). Menyimpang dari DD-28: `kind` (permanen\|massal) menggantikan `transfer_type` (permanen\|sementara), karena bentuk sementara adalah Peminjaman dan hidup di `asset_loans`; `transfer_batch_id` mengelompokkan satu proses massal (5.3) dan sengaja tanpa FK/indeks; `tenant_id` ditambahkan (ADR-0001). Tanpa kolom `note`: alasan hanya dari master (BR-141). `stock_opname_period_id` TANPA kunci asing sampai `stock_opname_periods` lahir di Fase 7 (G-71). `cancels_transfer_id` nullable dengan FK RESTRICT ke tabelnya sendiri; UNIQUE-nya (penjaga tepat-sekali koreksi, G-70) ditambahkan di checkpoint 5.2. Seluruh kunci asing RESTRICT; kolom `from_location_id`, `to_location_id`, `master_transfer_reason_id` tidak menahan buang master (G-73). `assets.location_id` hanya ditulis `AssetMover` (G-72).
 
 ### 5.2 Purchase Order & pemeliharaan
 

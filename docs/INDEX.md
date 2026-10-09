@@ -33,13 +33,13 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 selesai 9 Oktober 2026); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 dan 5.1a selesai 9 Oktober 2026); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
 > _(Diperbarui 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
 > "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
 > (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 kini punya daftar
-> checkpoint kerja di `docs/ROADMAP.md` §20C (5.0 selesai 9 Oktober 2026, dokumen saja; berikutnya 5.1a;
+> checkpoint kerja di `docs/ROADMAP.md` §20C (5.0 selesai 9 Oktober 2026, dokumen saja; 5.1a selesai 9 Oktober 2026; berikutnya 5.1b;
 > serah-terima `docs/handoff/2026-10-08-fase-5-kickoff.md`). Status kemajuan terkini selalu
 > dibaca dari `docs/ROADMAP.md` §20C dan §24, bukan dari berkas ini. Riwayat: teks "Phase 2 — Group A+B"
 > dan "Semua Group C dan setelahnya belum boleh diimplementasikan" usang sejak konflik C26,
