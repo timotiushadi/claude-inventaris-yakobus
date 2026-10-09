@@ -12,13 +12,15 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
  * Riwayat pemindahan aset, hanya-tambah (BR-20, BR-130, BR-140, BR-142,
  * BR-143, DD-28, S-04), checkpoint 5.1a. Satu baris per pemindahan; baris
- * pembatalan (`is_cancellation`) menunjuk baris asal lewat
- * `cancels_transfer_id` dan baru dipakai di 5.2.
+ * pembatalan (`is_cancellation`, checkpoint 5.2) menunjuk baris asal lewat
+ * `cancels_transfer_id`; UNIQUE-nya menjamin satu baris asal paling banyak satu
+ * pembatalan (G-70), dan hanya `AssetMover::cancelTransfer()` yang menulisnya.
  *
  * Penulis satu-satunya adalah {@see AssetMover}, yang menulis baris ini dan
  * memperbarui `assets.location_id` dalam satu transaksi (G-72). `kind` dan
@@ -44,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property bool $during_audit_period BR-142
  * @property string|null $stock_opname_period_id tanpa kunci asing sampai Fase 7 (G-71)
  * @property bool $is_cancellation BR-143
- * @property string|null $cancels_transfer_id baris asal yang dibatalkan (5.2)
+ * @property string|null $cancels_transfer_id baris asal yang dibatalkan; UNIQUE (5.2)
  * @property string $created_by
  * @property Carbon $created_at
  * @property-read Asset $asset
@@ -52,6 +54,8 @@ use Illuminate\Support\Carbon;
  * @property-read Location $toLocation
  * @property-read TransferReason $reason
  * @property-read User $creator
+ * @property-read AssetTransfer|null $cancellation baris pembatalan atas baris ini, bila sudah dibatalkan
+ * @property-read AssetTransfer|null $cancelledTransfer baris asal yang dibatalkan baris ini (hanya baris pembatalan)
  */
 #[Fillable([
     'asset_id', 'from_location_id', 'to_location_id', 'master_transfer_reason_id', 'kind', 'transfer_batch_id',
@@ -119,5 +123,25 @@ class AssetTransfer extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Baris pembatalan atas baris ini; null bila belum dibatalkan (BR-143).
+     *
+     * @return HasOne<AssetTransfer, $this>
+     */
+    public function cancellation(): HasOne
+    {
+        return $this->hasOne(self::class, 'cancels_transfer_id');
+    }
+
+    /**
+     * Baris asal yang dibatalkan oleh baris ini; null untuk baris biasa.
+     *
+     * @return BelongsTo<AssetTransfer, $this>
+     */
+    public function cancelledTransfer(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'cancels_transfer_id');
     }
 }

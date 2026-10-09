@@ -13,7 +13,10 @@ use App\Models\User;
 use App\Support\Assets\AssetMover;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\MasterStatusSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -144,5 +147,47 @@ class AssetTransferModelTest extends TestCase
         $this->assertSame($reason->id, $transfer->reason->id);
         $this->assertTrue($transfer->reason->trashed());
         $this->assertSame($to->id, $transfer->toLocation->id);
+    }
+
+    public function test_a_cancellation_row_links_to_its_origin_in_both_directions(): void
+    {
+        $origin = $this->transfer();
+        $cancellation = AssetTransfer::factory()->create([
+            'asset_id' => $origin->asset_id,
+            'is_cancellation' => true,
+            'cancels_transfer_id' => $origin->id,
+        ]);
+
+        $this->assertSame($cancellation->id, $origin->cancellation->id);
+        $this->assertSame($origin->id, $cancellation->cancelledTransfer->id);
+        $this->assertNull($origin->cancelledTransfer);
+        $this->assertNull($cancellation->cancellation);
+    }
+
+    public function test_an_origin_row_can_be_cancelled_by_at_most_one_row(): void
+    {
+        $origin = $this->transfer();
+        AssetTransfer::factory()->count(2)->create(['asset_id' => $origin->asset_id]);
+        AssetTransfer::factory()->create([
+            'asset_id' => $origin->asset_id,
+            'is_cancellation' => true,
+            'cancels_transfer_id' => $origin->id,
+        ]);
+
+        $duplicate = AssetTransfer::query()->where('cancels_transfer_id', $origin->id)->firstOrFail()->getAttributes();
+        $duplicate['id'] = (string) Str::uuid7();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        DB::table('asset_transfers')->insert($duplicate);
+    }
+
+    public function test_many_rows_without_a_cancelled_origin_are_allowed(): void
+    {
+        AssetTransfer::factory()->count(3)->create([
+            'asset_id' => Asset::factory()->create(['tenant_id' => $this->tenant->id])->id,
+        ]);
+
+        $this->assertSame(3, AssetTransfer::query()->whereNull('cancels_transfer_id')->count());
     }
 }
