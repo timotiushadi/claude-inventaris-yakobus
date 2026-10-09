@@ -33,14 +33,15 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berikutnya; Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 selesai 9 Oktober 2026); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
-> _(Diperbarui 8 Oktober 2026, issue #152.)_ Sebelumnya (5 Oktober 2026, issue #140) bagian ini menulis
+> _(Diperbarui 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
+> "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
 > "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
-> (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 belum punya daftar
-> checkpoint kerja (belum ada `docs/ROADMAP.md` §20C); langkah pertamanya adalah sesi perencanaan
-> bersama pemilik proyek (`docs/handoff/2026-10-08-fase-5-kickoff.md`). Status kemajuan terkini selalu
-> dibaca dari `docs/ROADMAP.md` §20B dan §24, bukan dari berkas ini. Riwayat: teks "Phase 2 — Group A+B"
+> (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 kini punya daftar
+> checkpoint kerja di `docs/ROADMAP.md` §20C (5.0 selesai 9 Oktober 2026, dokumen saja; berikutnya 5.1a;
+> serah-terima `docs/handoff/2026-10-08-fase-5-kickoff.md`). Status kemajuan terkini selalu
+> dibaca dari `docs/ROADMAP.md` §20C dan §24, bukan dari berkas ini. Riwayat: teks "Phase 2 — Group A+B"
 > dan "Semua Group C dan setelahnya belum boleh diimplementasikan" usang sejak konflik C26,
 > `docs/CONTEXT_VALIDATION_CONFLICTS.md`.
 
@@ -49,14 +50,14 @@ sudah tertutup lewat Gate masing-masing.
 
 ## In Scope
 
-- Layar Group F (Pemindahan & Peminjaman) yang masuk checkpoint Phase 5 setelah checkpoint-nya direncanakan dan
-  disetujui, menurut `docs/ROADMAP.md` (§20C bila sudah ada)
+- Layar Group F (Pemindahan & Peminjaman) yang masuk checkpoint Phase 5 menurut `docs/ROADMAP.md` §20C, sesuai
+  urutan checkpoint di sana (mis. SCR-F11/F08/F12/F13 baru setelah C30 diputuskan dan checkpoint 5.5 tiba)
 - Layar Group A+B (Phase 2), Group L dan E (Phase 3), serta Group C (Phase 4: Aset, Detail, Edit, Item Anak, Scan)
   yang sudah dibangun tetap dipelihara
 
 ## Deferred
 
-Urutan kerja mengikuti `docs/ROADMAP.md` §20-§20B (dan §20C bila sudah ada) serta Gate tiap fase. Layar milik fase atau
+Urutan kerja mengikuti `docs/ROADMAP.md` §20-§20C serta Gate tiap fase. Layar milik fase atau
 checkpoint yang belum tiba (mis. SCR-J06 Pelepasan Komponen di Fase 8) belum boleh diimplementasikan
 sebagai kode sampai checkpoint-nya dijadwalkan.
 

@@ -5,7 +5,7 @@
 **Fase yang divalidasi:** Phase 2 — Group A+B
 **Hasil gate saat laporan ini ditulis:** BLOCKED
 **Status saat ini (28 Agustus 2026, setelah tindak lanjut):** **C1–C13 seluruhnya ditutup** — lihat §Status Penyelesaian di bawah. Gate tidak lagi blocking.
-**Pembaruan 8 Oktober 2026 (Phase Gate Fase 4):** register terus dipakai sejak Fase 3; sampai C30. Yang OPEN: C19, C21, C22, C23, C24, C25, **C30** (WAJIB diputuskan sebelum checkpoint 5.6). C18 Closed sementara; C28 dan C29 tercatat dengan tafsir pemilik proyek (PRD/MRD belum diubah).
+**Pembaruan 8 Oktober 2026 (Phase Gate Fase 4):** register terus dipakai sejak Fase 3; sampai C30. Yang OPEN: C19, C21, C22, C23, C24, C25, **C30** (WAJIB diputuskan sebelum checkpoint 5.5 -- dikoreksi 9 Oktober 2026, sebelumnya "5.6"). C18 Closed sementara; C28 dan C29 tercatat dengan tafsir pemilik proyek (PRD/MRD belum diubah).
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
 
@@ -44,9 +44,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C27 | Minor    | **Closed — 8 Oktober 2026** | Blueprint SCR-D02/ST-P4 "tenant lain -> SCR-A06 (403)" lawan kode 404 sejak 3.3b. Jalur pemindai: pesan netral (G-53). Akses langsung `qr.rooms.show` tenant lain: **404**, keputusan pemilik 8 Oktober 2026 (G-68); Blueprint SCR-D02 dan ST-P4 disamakan |
 | C28 | Minor    | **Tercatat — tafsir pemilik (G-14)** | PRD-03 FR-06 dan UI Blueprint SCR-C10 menulis stiker ±2×2 cm; kode memakai 3/4/5 cm (bawaan 4×4) atas keputusan pemilik 26 September 2026 (G-14). PRD/MRD dan Blueprint belum diubah. Ukuran cetak nyata di kertas belum tercatat sebagai uji lapangan (dicatat di Gate Fase 4) |
 | C29 | Minor    | **Tercatat — tafsir pemilik (G-15)** | PRD-05 BR-130 "Stiker QR sekali seumur hidup, tidak dicetak ulang" lawan G-15: cetak ulang tidak diblokir dan setiap cetak dicatat di `asset_sticker_prints`. Tafsir pemilik: BR-130 hanya penegas, bukan larangan teknis. PRD/MRD belum diubah |
-| C30 | Major    | **OPEN — WAJIB diputuskan sebelum checkpoint 5.6** | ADR-0001 ("hibah antar tenant = update `tenant_id` pada baris yang sama") lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru; baris asal diarsipkan "Dihibahkan"); terkait Isu D-04 di `database-schema.md` §7 |
+| C30 | Major    | **OPEN — WAJIB diputuskan sebelum checkpoint 5.5** (dikoreksi 9 Oktober 2026; sebelumnya "5.6") | ADR-0001 ("hibah antar tenant = update `tenant_id` pada baris yang sama") lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru; baris asal diarsipkan "Dihibahkan"); terkait Isu D-04 di `database-schema.md` §7, yang juga berselisih dengan PRD-05/SCR-F11 soal ruangan teks lawan FK (lihat catatan di entri C30). Usul opsi A ada di `docs/ROADMAP.md` §20C G-88, **belum diputuskan** |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik dan C30 OPEN (8 Oktober 2026, checkpoint 4.8 Phase Gate Fase 4).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik dan C30 OPEN (8 Oktober 2026, checkpoint 4.8 Phase Gate Fase 4; batas waktunya dikoreksi 9 Oktober 2026 menjadi sebelum 5.5).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -568,7 +568,7 @@ Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada kompo
 
 ## C30 — ADR-0001 (Hibah = Update `tenant_id`) Lawan PRD-05 FR-10 / Terima Hibah (Nomor Baru di Tenant Tujuan)
 
-**Tingkat:** Major · **Ditemukan:** 8 Oktober 2026, Phase Gate Fase 4 (kaitan Isu D-04) · **Status:** **OPEN -- WAJIB diputuskan sebelum checkpoint 5.6 (Hibah Antar Tenant)**
+**Tingkat:** Major · **Ditemukan:** 8 Oktober 2026, Phase Gate Fase 4 (kaitan Isu D-04) · **Status:** **OPEN -- WAJIB diputuskan sebelum checkpoint 5.5 (Buku Perpindahan Antar Tenant)** _(dikoreksi 9 Oktober 2026, issue #154: sebelumnya "sebelum 5.6"; bentuk tabel Buku dibuat di 5.5, jadi keputusan tidak boleh menunggu 5.6)_
 
 | Sumber | Pernyataan |
 | ------ | ---------- |
@@ -577,6 +577,12 @@ Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada kompo
 | `docs/architecture/database-schema.md` §7 Isu D-04 | Mempertahankan tabel buku perpindahan dengan status berjenjang (Diajukan -> Ditutup di Asal -> Terbit di Tujuan -> Selesai); tidak menyelesaikan pertanyaan di atas |
 
 Dua bacaan itu tidak dapat sekaligus benar: satu baris yang berpindah tenant tidak dapat bernomor baru, dan baris asal tidak dapat menjadi arsip "Dihibahkan" di tenant asal. Pilihan menyentuh penomoran aset dan isolasi tenant (ADR-0001), jadi diputuskan pemilik proyek (dengan penilaian `arsitek-opus`), **bukan** diputuskan sepihak oleh pelaksana. Kode Fase 4 sudah memuat `assets.origin_asset_number` (DD-32) dan `assets.acquisition_source` bertipe ENUM `pembelian|donasi` yang perlu diubah bila jalur PRD-05 dipilih (lihat handoff `docs/handoff/2026-10-08-fase-5-kickoff.md`).
+
+**Catatan 9 Oktober 2026 (checkpoint 5.0, `docs/ROADMAP.md` §20C):**
+
+- **Belum diputuskan.** Usul `arsitek-opus` (G-88): opsi A -- hibah = aset baru di tenant tujuan (nomor baru, `origin_asset_number` tertaut), aset asal tetap sebagai arsip berstatus Dihibahkan; dicatat sebagai ADR-0012 yang **menegaskan** ADR-0001 (bukan membuka ulang keputusan satu database). Opsi B (ubah `tenant_id` pada baris yang sama) ditolak oleh usul karena bertentangan dengan BR-61, BR-12, BR-145, PRD-05, PRD-02, dan UI Blueprint SCR-F13. Keputusan ada di pemilik; bila ADR-0012 ditulis, ia menyentuh penomoran aset dan isolasi tenant. Butir turunan yang menunggu: G-89 sampai G-97 di `docs/ROADMAP.md` §20C (bentuk Buku, arti Tertahan, langkah Buku, jalan batal hibah, saat Dihibahkan dipasang, tempat BA Hibah, komponen/foto, dashboard, dan aturan uang aset hasil hibah).
+- **Selisih terkait (Isu D-04), dicatat di sini, status OPEN.** `database-schema.md` §7 D-04 menyarankan kolom ruangan di Buku Perpindahan menjadi FK biasa ("sebaiknya jadi FK"), sedangkan `database-schema.md` §5.6, PRD-05 (§Pemindahan Antar Tenant: "ruangan asal/tujuan (disalin sebagai teks, bukan rujukan lintas DB)"), dan SCR-F11 menyatakan teks. Usul (G-89): ruangan tetap teks cuplikan saat kejadian ditambah kolom id per sisi; **belum diputuskan**. Terpisah dari itu, `docs/architecture/overview.md` baris 87 menyebut Buku "tabel transaksi yang sengaja tidak dipisah per tenant" sementara `database-schema.md` §5.6 memberinya kelas "Bersama" dan baris 93 membatasi penulis tabel bersama pada Admin; default G-83 mengikuti `overview.md` dan merapikan kalimat `database-schema.md` saat 5.5, tetapi dokumen tidak menyatakan eksplisit apakah pembatasan Admin berlaku untuk Buku.
+- **Akibat bagi jadwal.** Checkpoint 5.1a sampai 5.4b tidak bergantung pada C30 dan dapat berjalan; 5.5, 5.6a, 5.6b tidak boleh dimulai sebelum C30 diputuskan (5.6b juga menunggu aturan nilai perolehan hibah, G-97).
 
 ---
 

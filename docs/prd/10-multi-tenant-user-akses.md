@@ -124,7 +124,7 @@ Aturan bacanya:
 | --- | --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
 | `asset.view` | Daftar Aset, Detail Aset, Item Anak Tipe A & B, Riwayat Status Aset | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `location.view` | Lokasi Utama, Ruangan, Detail Ruangan, Riwayat Perubahan Ruangan, QR Ruangan, Halaman QR Ruangan | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `movement.view` | Riwayat Pemindahan, Daftar Peminjaman Aktif | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `movement.view` | Riwayat Pemindahan, Daftar Peminjaman Aktif, Buku Perpindahan Antar Tenant _(SCR-F11, baru 9 Okt 2026)_ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `maintenance.view` | Jadwal Pemeliharaan Aset, Rekomendasi Rutin, Daftar PO, Detail PO, Cetak PO, Draft Konfirmasi Pemeliharaan | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | `po.payment.view` | Pembayaran & Invoice PO | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 | `vendor.crosscheck.view` | Hasil Crosscheck Sesi Vendor | ✓ | ✓ | ✓ | – | – | – | – |
@@ -168,7 +168,7 @@ Catatan:
 
 ## Perubahan dari MRD v9.5
 
-Dicatat 16 September 2026 (baris 8 ditambahkan 24 September 2026, Fase 3). Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
+Dicatat 16 September 2026 (baris 8 ditambahkan 24 September 2026, Fase 3; baris 9 ditambahkan 9 Oktober 2026, Fase 5). Keputusan diambil pemilik proyek sebelum sesi 8 audit UI Blueprint, dan tercatat lengkap di `docs/design/AUDIT_UIB.md` §8. Baris yang berubah diberi tanda _(baru/diubah 16 Sep 2026)_ di tempatnya.
 
 | No | Bagian | Bunyi MRD v9.5 yang digantikan atau dilengkapi | Bunyi sekarang | Dasar keputusan |
 | --- | --- | --- | --- | --- |
@@ -180,3 +180,4 @@ Dicatat 16 September 2026 (baris 8 ditambahkan 24 September 2026, Fase 3). Keput
 | 6 | Jangkauan Admin pada Layar Pengguna & Akses | BR-167: "Satu sesi pengguna memiliki SATU tenant aktif; seluruh query di-scope ke tenant aktif tersebut". Catatan Section 8: tidak ada kewenangan yang menembus batas tenant secara otomatis | Layar Pengguna & Akses dikecualikan: Admin melihat seluruh akun; mengelola role di tenant mana pun tempat ia sendiri memegang role Admin, diperiksa terhadap tenant sasaran; menonaktifkan akun hanya bila ia Admin di seluruh tenant pengguna itu. Prinsip "hak lahir hanya dari baris eksplisit" tidak berubah | H-46 (Admin melihat seluruh pengguna dan memberi role di tenant lain), dengan pembatasan yang dipilih pemilik proyek 16 September 2026; menjawab temuan U-75. Klarifikasi di ADR-0003 |
 | 7 | Penulis tabel bersama | BR-179: kewenangan menulis tabel Central wajib ditetapkan per tabel | Seluruh tabel bersama hanya ditulis Admin, dengan pembatasan per tabel bila ada; pelaku, tenant asal, dan waktu tampil di riwayat | H-46 (penulis tabel bersama), menjawab temuan U-76 |
 | 8 | Kata sandi awal akun buatan Admin | PRD-10 dan FR-21 tidak mengatur bagaimana akun yang dibuat Admin mendapat kata sandi pertamanya | _(baru 24 Sep 2026)_ Admin mengisi kata sandi sementara saat membuat akun di layar Form Pengguna. Pengguna wajib menggantinya saat masuk pertama; sebelum diganti, semua layar selain Ubah Kata Sandi dan Keluar dialihkan ke Ubah Kata Sandi. Penanda wajib-ganti dihapus begitu kata sandi berhasil diganti | K-4 (keputusan pemilik proyek 24 September 2026, `docs/ROADMAP.md` §20A); menutup celah yang ditemukan saat perencanaan Fase 3. Konsekuensi teknis: kolom penanda baru di tabel `users` lewat migration baru pada checkpoint 3.8 |
+| 9 | Kapabilitas lihat: layar Buku Perpindahan Antar Tenant | Tabel kapabilitas lihat tidak menyebut SCR-F11; UI Blueprint §7 menandainya † (AC-08) menunggu penambahan di PRD-10 | _(baru 9 Okt 2026)_ SCR-F11 dibuka oleh `movement.view` (ketujuh role, baca saja), ditambahkan pada kolom "Layar yang dibukanya". Tanpa kapabilitas baru: matriks seed tetap 57 permission / 180 `role_permissions` | AC-08 (keputusan pemilik proyek 17 September 2026), pemetaan layar ke kapabilitas G-77 di `docs/ROADMAP.md` §20C |
