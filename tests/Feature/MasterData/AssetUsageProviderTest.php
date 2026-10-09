@@ -9,6 +9,7 @@ use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
 use App\Models\AssetNumberCounter;
 use App\Models\AssetStatusHistory;
+use App\Models\AssetTransfer;
 use App\Models\CategoryCustomField;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\IsMasterData;
@@ -143,11 +144,21 @@ class AssetUsageProviderTest extends TestCase
 
     public function test_masters_without_a_user_table_yet_answer_an_explicit_zero(): void
     {
-        foreach (['master_transfer_reasons', 'borrowers', 'master_work_types'] as $table) {
+        foreach (['borrowers', 'master_work_types'] as $table) {
             $this->assertSame([], $this->provider()->countsInActiveTenant($table));
             $this->assertSame(0, $this->provider()->countInActiveTenant($table, 'id-apa-saja'));
             $this->assertFalse($this->provider()->isUsedInAnyTenant($table, 'id-apa-saja'));
         }
+    }
+
+    public function test_transfer_reasons_used_only_by_transfer_history_count_zero(): void
+    {
+        // Nol eksplisit yang sah (G-73): pemakainya hanya riwayat asset_transfers.
+        $transfer = AssetTransfer::factory()->create(['asset_id' => $this->assetOf($this->sy)->id]);
+
+        $this->assertSame([], $this->provider()->countsInActiveTenant('master_transfer_reasons'));
+        $this->assertSame(0, $this->provider()->countInActiveTenant('master_transfer_reasons', $transfer->master_transfer_reason_id));
+        $this->assertFalse($this->provider()->isUsedInAnyTenant('master_transfer_reasons', $transfer->master_transfer_reason_id));
     }
 
     public function test_active_tenant_counts_throw_without_an_active_tenant_but_the_any_tenant_check_does_not(): void

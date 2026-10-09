@@ -7,6 +7,7 @@ use App\Exceptions\AssetNumberException;
 use App\Exceptions\AssetStatusException;
 use App\Models\Concerns\BelongsToTenant;
 use App\Support\Assets\AssetImportProcessor;
+use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetStatusChanger;
 use Closure;
 use Database\Factories\AssetFactory;
@@ -32,9 +33,9 @@ use Illuminate\Support\Carbon;
  * transaksi resmi (BR-19). Penjaganya dipasang di checkpoint 4.4a: mengubah
  * kolom di {@see self::GUARDED_COLUMNS} langsung lewat model ditolak di event
  * `updating`, kecuali di dalam {@see self::unlocking()} yang hanya dipanggil
- * proses resminya. Status: {@see AssetStatusChanger}.
- * Lokasi dan nilai buku belum punya proses (Pemindahan, Penyusutan), jadi
- * untuk sementara tidak ada yang boleh mengubahnya setelah aset terbit.
+ * proses resminya. Status: {@see AssetStatusChanger}. Lokasi: {@see AssetMover}
+ * (checkpoint 5.1a). Nilai buku belum punya proses (Penyusutan), jadi untuk
+ * sementara tidak ada yang boleh mengubahnya setelah aset terbit.
  *
  * @property string $id
  * @property string $tenant_id
@@ -84,6 +85,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, AssetPhoto> $photos
  * @property-read Collection<int, AssetCustomFieldValue> $customFieldValues
  * @property-read Collection<int, AssetStatusHistory> $statusHistories
+ * @property-read Collection<int, AssetTransfer> $transfers
  * @property-read Collection<int, AssetChildItem> $childItems
  * @property-read Collection<int, AssetChildItemHistory> $childItemHistories
  */
@@ -148,7 +150,7 @@ class Asset extends Model
      * Membuka kunci kolom terjaga selama `$callback` berjalan (BR-19).
      *
      * Hanya untuk proses transaksi resmi pemilik kolom itu: perubahan status
-     * oleh `AssetStatusChanger`, pemindahan oleh proses Pemindahan, nilai buku
+     * oleh `AssetStatusChanger`, pemindahan oleh `AssetMover`, nilai buku
      * oleh proses Penyusutan. Kode lain tidak boleh memanggilnya.
      *
      * @template TReturn
@@ -268,6 +270,16 @@ class Asset extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(AssetStatusHistory::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Riwayat pemindahan, terbaru di atas (SCR-F01, tab Riwayat Pemindahan).
+     *
+     * @return HasMany<AssetTransfer, $this>
+     */
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(AssetTransfer::class)->latest('created_at')->latest('id');
     }
 
     /**
