@@ -44,9 +44,18 @@ class MovementHistoryQuery
     {
         $query = AssetTransfer::query()
             ->with([
-                'asset:id,asset_number,master_item_id',
+                // Kolom aset dan Ruangan asal ikut dimuat untuk petunjuk koreksi
+                // (`AssetMover::correctionBlockingReason()`); `asset.transfers` dibatasi satu
+                // baris per aset, memakai urutan relasi yang sama dengan penulis, jadi itulah
+                // pemindahan "terbaru" tanpa kueri per baris.
+                'asset:id,tenant_id,asset_number,master_item_id,master_status_id,location_id,is_on_loan',
                 'asset.item:id,name',
-                'fromLocation:id,room_number,name',
+                'asset.status:id,mengunci_transaksi',
+                'asset.transfers' => fn ($relation) => $relation->select(['id', 'asset_id', 'created_at'])->limit(1),
+                'fromLocation:id,tenant_id,parent_id,level,is_active,deleted_at,room_number,name',
+                'fromLocation.parent:id,code',
+                'cancellation:id,cancels_transfer_id,created_at',
+                'cancelledTransfer:id,created_at',
                 'toLocation:id,room_number,name',
                 'reason:id,name',
                 'creator:id,name',

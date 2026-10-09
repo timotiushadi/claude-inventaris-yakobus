@@ -40,11 +40,20 @@ class AssetTransferOptions
             ->values()
             ->all();
 
-        $reasons = TransferReason::query()->active()->orderBy('name')->get()
+        return ['rooms' => $rooms, 'reasons' => $this->reasons()];
+    }
+
+    /**
+     * Alasan Pemindahan yang boleh dipilih (aktif, belum dibuang, tenant konteks). Satu
+     * predikat untuk dialog Pindahkan dan dialog Koreksi (BR-141).
+     *
+     * @return array<int, array{id: string, name: string}>
+     */
+    public function reasons(): array
+    {
+        return TransferReason::query()->active()->orderBy('name')->get()
             ->map(fn (TransferReason $reason): array => ['id' => $reason->id, 'name' => $reason->name])
             ->values()
             ->all();
-
-        return ['rooms' => $rooms, 'reasons' => $reasons];
     }
 }

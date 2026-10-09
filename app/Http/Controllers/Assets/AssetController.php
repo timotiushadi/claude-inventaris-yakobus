@@ -178,15 +178,16 @@ class AssetController extends Controller
     /**
      * Riwayat pemindahan aset ini, SEMUA baris terbaru di atas (hanya-tambah, BR-20).
      * Ruangan asal/tujuan dan Alasan yang kelak dibuang tetap tampil (relasi
-     * `withTrashed`, G-73). Penanda periode audit dan pembatalan ikut dikirim tetapi
-     * baru dirender di 5.2 dan Fase 7.
+     * `withTrashed`, G-73). Penanda periode audit ikut dikirim tetapi
+     * baru dirender di Fase 7; penanda koreksi (`is_cancellation`, `cancels`, `cancelled_at`)
+     * dirender sejak 5.2.
      *
      * @return array<int, array<string, mixed>>
      */
     protected function transfers(Asset $asset): array
     {
         return $asset->transfers()
-            ->with(['fromLocation:id,room_number,name', 'toLocation:id,room_number,name', 'reason:id,name', 'creator:id,name'])
+            ->with(['fromLocation:id,room_number,name', 'toLocation:id,room_number,name', 'reason:id,name', 'creator:id,name', 'cancellation:id,cancels_transfer_id,created_at', 'cancelledTransfer:id,created_at'])
             ->get()
             ->map(fn (AssetTransfer $transfer): array => [
                 'id' => $transfer->id,
@@ -198,6 +199,12 @@ class AssetController extends Controller
                 'actor' => $transfer->creator->name,
                 'during_audit_period' => $transfer->during_audit_period,
                 'is_cancellation' => $transfer->is_cancellation,
+                // Penanda koreksi saja: tombol Koreksi hanya di SCR-F01, tidak pernah di linimasa tab ini.
+                'cancels' => $transfer->cancelledTransfer === null ? null : [
+                    'id' => $transfer->cancelledTransfer->id,
+                    'occurred_at' => $transfer->cancelledTransfer->created_at->toIso8601String(),
+                ],
+                'cancelled_at' => $transfer->cancellation?->created_at->toIso8601String(),
             ])->values()->all();
     }
 

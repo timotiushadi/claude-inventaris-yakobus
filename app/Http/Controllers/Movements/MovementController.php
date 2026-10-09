@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Movements;
 
+use App\Exceptions\AssetTransferException;
 use App\Http\Controllers\Controller;
 use App\Models\AssetTransfer;
+use App\Support\Assets\AssetMover;
+use App\Support\Assets\AssetTransferOptions;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Movements\MovementHistoryQuery;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +26,8 @@ class MovementController extends Controller
     public function __construct(
         protected MovementHistoryQuery $query,
         protected AbilityResolver $abilities,
+        protected AssetMover $mover,
+        protected AssetTransferOptions $options,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -30,6 +35,7 @@ class MovementController extends Controller
         // Query string bukan formulir: nilai tak valid diabaikan, bukan galat.
         $filters = Validator::make($request->query(), MovementHistoryQuery::rules())->valid();
         $user = $request->user();
+        $canCorrect = $this->abilities->has($user, 'asset.move');
         $rows = $this->query->paginate($filters);
 
         // Halaman di luar jangkauan (mis. ?page=99) bukan "tidak ada hasil":
@@ -40,7 +46,7 @@ class MovementController extends Controller
 
         return Inertia::render('movements/index', [
             'movements' => [
-                'data' => $rows->getCollection()->map(fn (AssetTransfer $transfer): array => $this->row($transfer))->values()->all(),
+                'data' => $rows->getCollection()->map(fn (AssetTransfer $transfer): array => $this->row($transfer, $canCorrect))->values()->all(),
                 'current_page' => $rows->currentPage(),
                 'last_page' => $rows->lastPage(),
                 'per_page' => $rows->perPage(),
@@ -52,6 +58,8 @@ class MovementController extends Controller
             ],
             'filters' => array_filter(array_intersect_key($filters, array_flip(['from', 'to'])), fn (mixed $value): bool => filled($value)),
             'has_any' => AssetTransfer::query()->exists(),
+            // Pilihan Alasan dialog Koreksi (SCR-F09): hanya bagi pemegang `asset.move` (S-01).
+            'correction_options' => $canCorrect ? ['reasons' => $this->options->reasons()] : null,
             'can' => [
                 'move_cta' => $this->abilities->has($user, 'asset.move') && $this->abilities->has($user, 'asset.scan-qr'),
                 'view_asset' => $this->abilities->has($user, 'asset.view'),
@@ -60,13 +68,26 @@ class MovementController extends Controller
     }
 
     /**
-     * Baris riwayat. `during_audit_period` dan `is_cancellation` ikut dikirim
-     * tetapi baru dirender di 5.2 dan Fase 7.
+     * Baris riwayat. `during_audit_period` ikut dikirim tetapi baru dirender di Fase 7.
+     *
+     * Koreksi (SCR-F09, checkpoint 5.2): `cancels` (baris pembatalan menunjuk asalnya) dan
+     * `cancelled_at` (baris asal yang sudah dibatalkan) menjadi penanda; `correction` hanya
+     * terisi untuk pemegang `asset.move` pada baris biasa yang belum dibatalkan (S-01), dengan
+     * `blocked_reason` dari aturan tunggal {@see AssetMover::correctionBlockingReason()} --
+     * hanya petunjuk tanpa kunci; yang menentukan tetap pembatalan itu sendiri.
      *
      * @return array<string, mixed>
      */
-    protected function row(AssetTransfer $transfer): array
+    protected function row(AssetTransfer $transfer, bool $canCorrect): array
     {
+        $cancelledBy = $transfer->cancellation;
+        $correction = null;
+
+        if ($canCorrect && ! $transfer->is_cancellation && $cancelledBy === null) {
+            $blocked = $this->mover->correctionBlockingReason($transfer, $transfer->asset, $transfer->asset->transfers->first());
+            $correction = ['blocked_reason' => $blocked === null ? null : AssetTransferException::messageFor($blocked)];
+        }
+
         return [
             'id' => $transfer->id,
             'type' => 'transfer',
@@ -83,6 +104,12 @@ class MovementController extends Controller
             'actor' => $transfer->creator->name,
             'during_audit_period' => $transfer->during_audit_period,
             'is_cancellation' => $transfer->is_cancellation,
+            'cancels' => $transfer->cancelledTransfer === null ? null : [
+                'id' => $transfer->cancelledTransfer->id,
+                'occurred_at' => $transfer->cancelledTransfer->created_at->toIso8601String(),
+            ],
+            'cancelled_at' => $cancelledBy?->created_at->toIso8601String(),
+            'correction' => $correction,
         ];
     }
 }
