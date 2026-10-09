@@ -1,6 +1,10 @@
 # Handoff — Kickoff Fase 5 (Movement & Loan)
 
-**STATUS: FINAL — bahan sesi perencanaan Fase 5.** Dokumen ini BUKAN rencana checkpoint. Belum ada `docs/ROADMAP.md` §20C; langkah pertama Fase 5 adalah sesi perencanaan bersama pemilik proyek (pola §20A dan §20B), dengan `arsitek-opus` menyusun rencana dan C30 dibawa sebagai keputusan pertama.
+**STATUS: FINAL — bahan sesi perencanaan Fase 5.** Dokumen ini BUKAN rencana checkpoint.
+
+> **Pembaruan 9 Oktober 2026 (checkpoint 5.0, issue #154):** rencana checkpoint kerja **sudah dibuat** di `docs/ROADMAP.md` §20C (5.0 sampai 5.9; keputusan G-69 dst.). Dokumen ini tetap dipertahankan sebagai bahan asal; teks di bawahnya tidak diubah kecuali dua koreksi bertanda **(dikoreksi 9 Oktober 2026)**. **Koreksi utama: C30 harus diputuskan SEBELUM checkpoint 5.5 (bukan sebelum 5.6),** karena bentuk tabel Buku Perpindahan Antar Tenant dibuat di 5.5. Penomoran "5.x" di bawah ini adalah penomoran isi §10; urutan kerja memakai penomoran §20C.
+
+Teks asli (8 Oktober 2026): Belum ada `docs/ROADMAP.md` §20C; langkah pertama Fase 5 adalah sesi perencanaan bersama pemilik proyek (pola §20A dan §20B), dengan `arsitek-opus` menyusun rencana dan C30 dibawa sebagai keputusan pertama.
 
 Tanggal: 8 Oktober 2026
 Untuk: sesi Claude yang merencanakan lalu menjalankan Fase 5 (Pemindahan Permanen, Pemindahan Massal, Peminjaman, Pengembalian, Pinjam dan Hibah Antar Tenant; `docs/ROADMAP.md` §10, PRD-05, UI Blueprint Grup F).
@@ -41,7 +45,7 @@ Sesi Fase 5 menyentuh aset, jadi tiga kelompok ini wajib diingat:
 
 ## 4. HARUS diputuskan sebelum atau di awal Fase 5
 
-1. **C30 / Isu D-04 — hibah antar tenant**: ADR-0001 (hibah = update `tenant_id` pada baris yang sama) lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru, baris asal diarsipkan "Dihibahkan"). **Wajib diputuskan sebelum checkpoint 5.6**, idealnya di sesi perencanaan agar checkpoint 5.5/5.6 tidak dirancang di atas asumsi yang salah. Menyentuh penomoran aset dan isolasi tenant: `arsitek-opus` menilai, pemilik memutuskan. Jangan mengarang aturan.
+1. **C30 / Isu D-04 — hibah antar tenant**: ADR-0001 (hibah = update `tenant_id` pada baris yang sama) lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru, baris asal diarsipkan "Dihibahkan"). **Wajib diputuskan sebelum checkpoint 5.6** _(dikoreksi 9 Oktober 2026: sebelum checkpoint kerja 5.5, `docs/ROADMAP.md` §20C G-88)_, idealnya di sesi perencanaan agar checkpoint 5.5/5.6 tidak dirancang di atas asumsi yang salah. Menyentuh penomoran aset dan isolasi tenant: `arsitek-opus` menilai, pemilik memutuskan. Jangan mengarang aturan.
 2. **C24** (penanda `mengunci_transaksi`/`wajib_diaudit` pada komponen Tipe B): harus dijawab sebelum Fase 5 menyentuh komponen, mis. bila pemindahan atau peminjaman perlu memeriksa status komponen.
 3. **Apakah riwayat pemindahan menahan buang Ruangan dan Alasan Pemindahan?** Sepola G-46 (riwayat tidak menahan), tetapi ini keputusan pemilik. Penjaga G-64 memaksa pilihan itu begitu FK `asset_transfers.*` ke master lahir: kolomnya harus didaftarkan di `sources()` ATAU masuk daftar pengecualian bernama beralasan.
 4. Sumber kebenaran yang memenangkan BR-130 ("stiker sekali seumur hidup") bila pemindahan memicu pertanyaan cetak ulang stiker: C29 sudah mencatat tafsir pemilik (cetak ulang tidak diblokir).
