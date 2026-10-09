@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Http\Controllers\DashboardController;
 use App\Models\Tenant;
 use App\Support\Dashboard\DashboardComposer;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use ReflectionClassConstant;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
 
@@ -184,6 +186,28 @@ class DashboardControllerTest extends TestCase
         $agResponse->assertInertia(fn (Assert $page) => $page
             ->where('dashboard.banners.pendingTenantTransfers', null)
         );
+    }
+
+    /**
+     * Sejak 5.1b `movements.index` ada (Riwayat Pemindahan), tetapi blok
+     * peminjaman aktif dan pita Tertahan bukan miliknya: keduanya diarahkan ke
+     * rute masa depan dan tetap tersembunyi lewat `Route::has()` sampai layarnya lahir.
+     */
+    public function test_loan_and_tertahan_links_do_not_point_to_the_transfer_history(): void
+    {
+        $detailRoutes = (new ReflectionClassConstant(DashboardController::class, 'DETAIL_ROUTES'))->getValue();
+
+        $this->assertSame('loans.index', $detailRoutes['active_loans']);
+        $this->assertSame('transfer-ledger.index', $detailRoutes['tertahan_banner']);
+        $this->assertNotContains('movements.index', $detailRoutes);
+
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', []));
+
+        $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('dashboard'))
+            ->assertInertia(fn (Assert $page) => $page->where('dashboard.banners.pendingTenantTransfers.href', null));
     }
 
     public function test_bendahara_level1_carries_the_value_summary_not_a_queue(): void

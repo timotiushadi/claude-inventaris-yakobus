@@ -241,6 +241,45 @@ class ScanTest extends TestCase
                 ->where('result.change_status_blocked_reason', null));
     }
 
+    public function test_the_card_carries_the_four_transfer_fields_for_a_mover(): void
+    {
+        $asset = $this->asset();
+        $target = $this->room();
+
+        $this->actingAsRole('inventaris')->get(route('scan.assets.show', $asset))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('result.location_id', $asset->location_id)
+                ->where('result.can.move', true)
+                ->where('result.move_blocked_reason', null)
+                ->has('result.transfer_options.rooms', 1)
+                ->where('result.transfer_options.rooms.0.id', $target->id)
+                ->has('result.transfer_options.reasons', 0));
+    }
+
+    public function test_the_auditor_cannot_move_from_the_card_and_gets_no_options(): void
+    {
+        $asset = $this->asset();
+
+        $this->actingAsRole('auditor')->get(route('scan.assets.show', $asset))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('result.location_id', $asset->location_id)
+                ->where('result.can.move', false)
+                ->where('result.move_blocked_reason', null)
+                ->where('result.transfer_options', null));
+    }
+
+    public function test_an_asset_on_loan_shows_the_blocked_reason_on_the_card(): void
+    {
+        $asset = $this->asset();
+        $asset->forceFill(['is_on_loan' => true])->saveQuietly();
+
+        $this->actingAsRole('sarpras')->get(route('scan.assets.show', $asset))->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('result.can.move', true)
+                ->where('result.move_blocked_reason', __('validation.custom.asset_transfer.on_loan'))
+                ->where('result.transfer_options', null));
+    }
+
     public function test_the_card_carries_the_primary_photo_url_and_both_categories(): void
     {
         Storage::fake('public');

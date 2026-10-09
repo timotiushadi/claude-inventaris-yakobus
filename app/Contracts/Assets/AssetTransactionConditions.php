@@ -19,14 +19,19 @@ use App\Support\Assets\PendingModuleTransactionConditions;
 interface AssetTransactionConditions
 {
     /**
-     * Apakah aset berada dalam Purchase Order aktif (BR-137)? Dipanggil SETELAH
-     * baris aset dikunci, supaya jawabannya tidak basi terhadap pemindahan lain.
+     * Apakah aset berada dalam Purchase Order aktif (BR-137)? Dipanggil di dalam
+     * transaksi pada baris yang sudah terkunci (`AssetMover::moveOne()`), DAN di
+     * luar transaksi tanpa kunci sebagai petunjuk (`AssetMover::blockingReason()`
+     * dari Detail Aset dan kartu scan). Implementasi WAJIB baca-saja: tanpa kunci
+     * dan tanpa efek samping.
      */
     public function isInActivePurchaseOrder(Asset $asset): bool;
 
     /**
      * Id Periode Stock Opname yang sedang berjalan di tenant itu (BR-142), atau
-     * null bila tidak ada periode berjalan atau modulnya belum ada.
+     * null bila tidak ada periode berjalan atau modulnya belum ada. Bila dipanggil
+     * di luar transaksi, aturan yang sama berlaku: baca-saja, tanpa kunci, tanpa
+     * efek samping.
      */
     public function runningAuditPeriodId(string $tenantId): ?string;
 }

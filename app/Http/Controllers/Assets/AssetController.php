@@ -9,9 +9,11 @@ use App\Models\AssetChildItem;
 use App\Models\AssetChildItemHistory;
 use App\Models\AssetDraft;
 use App\Models\AssetStatusHistory;
+use App\Models\AssetTransfer;
 use App\Models\MasterStatus;
 use App\Models\MasterUnit;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\ChildItems\DueStatus;
 use App\Support\Assets\PieceCounter;
@@ -36,7 +38,8 @@ use Inertia\Response;
  * Tab Detail mengikuti kapabilitas lihat modul pemiliknya (PRD-10): Pemindahan
  * `movement.view`, Pemeliharaan dan Jadwal `maintenance.view`, Penyusutan
  * `depreciation.view`. Server mengirim penanda `can.*` dan daftar tab yang
- * boleh dilihat; tombol tindakan fase lain (Pindahkan, Pinjamkan, Ganti,
+ * boleh dilihat; tombol Pindahkan (`can.move`, 5.1b) dikirim bersama alasan terhalang
+ * dan pilihan tujuannya; tombol tindakan fase lain (Pinjamkan, Ganti,
  * Hapus, Ekspor) belum dikirim sama sekali. Tombol Edit (`can.edit`, 4.4b)
  * dikirim bila `AssetPolicy::update` mengizinkan dan rute `assets.edit` ada.
  * Ini layar baca: nilai buku tidak pernah dapat diubah dari sini (BR-19).
@@ -54,6 +57,7 @@ class AssetController extends Controller
         protected AbilityResolver $abilities,
         protected DueStatus $dueStatus,
         protected PieceCounter $pieceCounter,
+        protected AssetTransferPayload $transferPayload,
     ) {}
 
     public function index(Request $request): Response
@@ -101,6 +105,7 @@ class AssetController extends Controller
         $childItemsLocked = $canManageChildItems && $asset->status->isOwnedByProcess();
         $componentsB = $this->componentsB($asset);
         $viewMovement = $this->abilities->has($user, 'movement.view');
+        $transfer = $this->transferPayload->for($user, $asset);
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
 
@@ -153,6 +158,11 @@ class AssetController extends Controller
                 'counted_parent' => $asset->status->dihitung_aset_aktif,
                 'pieces' => $this->pieceCounter->forAsset($asset, $componentsB),
             ],
+            // Pemindahan (5.1b): aksi Pindahkan (SCR-F02, dialog) dan tab Riwayat Pemindahan, semua baris (G-115, G-116).
+            // Riwayat hanya bagi pemegang `movement.view`; `asset.view` saja tidak cukup.
+            'move_blocked_reason' => $transfer['move_blocked_reason'],
+            'transfer_options' => $transfer['transfer_options'],
+            'transfers' => $viewMovement ? $this->transfers($asset) : [],
             'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
             'can' => [
                 'change_status' => $canChangeStatus,
@@ -160,8 +170,35 @@ class AssetController extends Controller
                 'print_sticker' => $this->abilities->has($user, 'asset.manage'),
                 // Tombol Edit (SCR-C11, 4.4b): cukup wewenang Policy; rutenya sudah ada.
                 'edit' => $user->can('update', $asset),
+                'move' => $transfer['can_move'],
             ],
         ]);
+    }
+
+    /**
+     * Riwayat pemindahan aset ini, SEMUA baris terbaru di atas (hanya-tambah, BR-20).
+     * Ruangan asal/tujuan dan Alasan yang kelak dibuang tetap tampil (relasi
+     * `withTrashed`, G-73). Penanda periode audit dan pembatalan ikut dikirim tetapi
+     * baru dirender di 5.2 dan Fase 7.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function transfers(Asset $asset): array
+    {
+        return $asset->transfers()
+            ->with(['fromLocation:id,room_number,name', 'toLocation:id,room_number,name', 'reason:id,name', 'creator:id,name'])
+            ->get()
+            ->map(fn (AssetTransfer $transfer): array => [
+                'id' => $transfer->id,
+                'created_at' => $transfer->created_at->toIso8601String(),
+                'kind' => $transfer->kind->value,
+                'from_room' => "{$transfer->fromLocation->room_number} · {$transfer->fromLocation->name}",
+                'to_room' => "{$transfer->toLocation->room_number} · {$transfer->toLocation->name}",
+                'reason' => $transfer->reason->name,
+                'actor' => $transfer->creator->name,
+                'during_audit_period' => $transfer->during_audit_period,
+                'is_cancellation' => $transfer->is_cancellation,
+            ])->values()->all();
     }
 
     /**
@@ -344,6 +381,7 @@ class AssetController extends Controller
             'asset_number' => $asset->asset_number,
             'name' => $asset->item->name,
             'name_note' => $asset->name_note,
+            'location_id' => $asset->location_id,
             'brand' => $asset->brand,
             'model_type' => $asset->model_type,
             'serial_number' => $asset->serial_number,

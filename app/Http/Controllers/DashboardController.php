@@ -45,12 +45,16 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /**
+     * Peminjaman aktif dan pita Tertahan menuju rute masa depan (`loans.index` di 5.4,
+     * `transfer-ledger.index` di 5.5); keduanya tersembunyi lewat `Route::has()` sampai
+     * layarnya ada. `movements.index` (Riwayat Pemindahan, 5.1b) BUKAN tujuannya.
+     *
      * @var array<string, string>
      */
     private const DETAIL_ROUTES = [
         'action_queue' => 'tasks.index',
         'stock_opname_progress' => 'audits.index',
-        'active_loans' => 'movements.index',
+        'active_loans' => 'loans.index',
         'asset_statistics' => 'assets.index',
         'asset_counts' => 'assets.index',
         'child_item_due_dates' => 'assets.index',
@@ -58,7 +62,7 @@ class DashboardController extends Controller
         'procurement_status' => 'maintenance.index',
         'maintenance_queue' => 'maintenance.index',
         'notifications' => 'notifications.index',
-        'tertahan_banner' => 'movements.index',
+        'tertahan_banner' => 'transfer-ledger.index',
     ];
 
     public function __construct(

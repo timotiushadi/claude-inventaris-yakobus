@@ -15,6 +15,8 @@ use App\Models\Asset;
  * BR-142) untuk {@see self::runningAuditPeriodId()}. Begitu tabelnya lahir,
  * method terkait WAJIB diganti implementasi sungguhan; test penjaga
  * `AssetTransactionConditionsGuardTest` akan gagal sampai itu dilakukan.
+ * Implementasi sungguhan juga wajib baca-saja (tanpa kunci, tanpa efek samping):
+ * kontraknya dipanggil di luar transaksi sebagai petunjuk di Detail Aset.
  */
 class PendingModuleTransactionConditions implements AssetTransactionConditions
 {

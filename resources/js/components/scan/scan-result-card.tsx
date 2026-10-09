@@ -4,6 +4,8 @@ import { useEffect, useRef } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
+import type { TransferOptions } from '@/components/assets/asset-transfer-dialog';
+import { AssetTransferTrigger } from '@/components/assets/asset-transfer-trigger';
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
@@ -14,6 +16,7 @@ import { index as scanIndex } from '@/routes/scan';
 
 export type ScanResult = {
     id: string;
+    location_id: string;
     asset_number: string;
     name: string;
     category: string;
@@ -22,16 +25,19 @@ export type ScanResult = {
     status: AssetStatus;
     is_on_loan: boolean;
     photo_url: string | null;
-    can: { view_detail: boolean; change_status: boolean };
+    can: { view_detail: boolean; change_status: boolean; move: boolean };
     changeable_statuses: ChangeableStatus[];
     change_status_blocked_reason: string | null;
+    move_blocked_reason: string | null;
+    transfer_options: TransferOptions | null;
 };
 
 /**
  * Kartu ringkas hasil baca aset (SCR-D01, checkpoint 4.6, G-50). Aksi yang
- * dirender hanya Lihat Detail dan Ubah Status; Pindahkan, Pinjamkan, Sesi
- * Audit, dan Keranjang Pemindahan Massal belum dirender karena modulnya
- * belum ada. Wewenang dan keadaan terkunci datang dari server.
+ * dirender Lihat Detail, Ubah Status, dan Pindahkan (SCR-F02, 5.1b: dialog
+ * yang sama dengan Detail Aset; setelah pindah pengguna mendarat di Detail Aset);
+ * Pinjamkan, Sesi Audit, dan Keranjang Pemindahan Massal belum dirender karena
+ * modulnya belum ada. Wewenang dan keadaan terkunci datang dari server.
  */
 export function ScanResultCard({ result }: { result: ScanResult }) {
     const t = useTranslation();
@@ -118,6 +124,19 @@ export function ScanResultCard({ result }: { result: ScanResult }) {
                         status: result.status,
                     }}
                     statuses={result.changeable_statuses}
+                />
+
+                <AssetTransferTrigger
+                    allowed={result.can.move}
+                    blockedReason={result.move_blocked_reason}
+                    asset={{
+                        id: result.id,
+                        asset_number: result.asset_number,
+                        location_id: result.location_id,
+                        room: result.room,
+                        main_location: result.main_location,
+                    }}
+                    options={result.transfer_options}
                 />
 
                 <Button variant="outline" asChild className="min-h-11">

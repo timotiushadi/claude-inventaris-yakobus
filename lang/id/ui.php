@@ -1113,9 +1113,10 @@ return [
             'depreciation_history' => 'Riwayat Penyusutan',
             'files' => 'Foto & Dokumen',
         ],
+        'movement_empty' => 'Belum ada pemindahan tercatat untuk aset ini. Pemindahan baru muncul di sini begitu aset dipindahkan.',
+        'movement_empty_readonly' => 'Belum ada pemindahan tercatat untuk aset ini. Pemindahan dicatat oleh peran yang berwenang.',
         'placeholder' => [
             'schedule' => 'Belum ada jadwal pemeliharaan. Aset tanpa jadwal tidak muncul sebagai rekomendasi pemeliharaan; jadwal dapat diisi setelah fitur Pemeliharaan tersedia.',
-            'movement_history' => 'Belum ada catatan pemindahan. Riwayat terisi setelah fitur Pemindahan tersedia.',
             'maintenance_history' => 'Belum ada catatan pemeliharaan. Riwayat terisi setelah fitur Pemeliharaan tersedia.',
             'depreciation_history' => 'Belum ada catatan penyusutan. Riwayat terisi setelah fitur Penyusutan tersedia.',
         ],
@@ -1206,13 +1207,79 @@ return [
         ],
     ],
 
-    // SCR-F02 Pemindahan Aset Permanen (checkpoint 5.1a, issue #158). Baru pesan
-    // sisi server; teks layarnya menyusul di 5.1b.
+    // SCR-F02 Pemindahan Aset Permanen (checkpoint 5.1a, issue #158; layar 5.1b,
+    // issue #160). Diwujudkan sebagai dialog di Detail Aset dan kartu scan.
     'asset_transfer' => [
+        'trigger' => 'Pindahkan',
+        'title' => 'Pindahkan Aset — :number',
+        'subtitle' => 'Pemindahan permanen ke Ruangan lain.',
+        'current_location' => 'Lokasi Saat Ini',
+        'destination' => 'Ruangan Tujuan',
+        'destination_placeholder' => 'Pilih Ruangan tujuan',
+        'destination_search' => [
+            'placeholder' => 'Cari Ruangan atau Lokasi Utama...',
+            'empty' => 'Ruangan tidak ditemukan.',
+            'empty_detail' => '0 Ruangan',
+            'hint' => 'Gulir untuk Ruangan lainnya (:count Ruangan)',
+            'results' => ':count hasil',
+            'selected' => 'Tujuan: :room',
+        ],
+        'reason' => 'Alasan Pemindahan',
+        'reason_placeholder' => 'Pilih alasan',
+        'notice' => [
+            'title' => 'Yang perlu diketahui',
+            'number_unchanged' => 'Nomor aset tidak berubah.',
+            'components_follow' => 'Item Anak Tipe B ikut berpindah bersama aset.',
+            'division_unchanged' => 'Divisi Pengelola tetap.',
+        ],
+        'error_title' => 'Pemindahan belum dapat disimpan',
+        'no_destination' => 'Belum ada Ruangan aktif lain yang dapat dijadikan tujuan. Tambahkan Ruangan lebih dulu di menu Lokasi.',
+        'no_reason' => 'Belum ada Alasan Pemindahan yang aktif. Minta Admin menambahkannya di Master Data.',
+        'close' => 'Tutup',
+        'cancel' => 'Batal',
+        'save' => 'Pindahkan',
+        'saving' => 'Memindahkan…',
         'flash' => [
             'saved' => 'Aset berhasil dipindahkan.',
             'stale_location' => 'Lokasi aset sudah berubah, kemungkinan dipindahkan orang lain. Periksa lokasi terbaru lalu ulangi.',
         ],
+    ],
+
+    // SCR-F01 Riwayat Pemindahan dan tab Riwayat Pemindahan di Detail Aset (checkpoint 5.1b, issue #160).
+    'movement_history' => [
+        'title' => 'Riwayat Pemindahan',
+        'append_only' => 'Riwayat hanya bertambah. Baris yang sudah tercatat tidak dapat diubah atau dihapus.',
+        'caption' => 'Daftar pemindahan aset, terbaru di atas',
+        'columns' => [
+            'date' => 'Tanggal',
+            'asset' => 'Aset',
+            'route' => 'Asal → Tujuan',
+            'reason' => 'Alasan',
+            'actor' => 'Pelaku',
+            'kind' => 'Bentuk',
+        ],
+        'kind' => [
+            'permanen' => 'Permanen',
+            'massal' => 'Massal',
+        ],
+        'transition' => ':from → :to',
+        'by' => 'oleh :name',
+        'filters' => [
+            'from' => 'Dari tanggal',
+            'to' => 'Sampai tanggal',
+            'note' => 'Tanggal menurut waktu WIB.',
+            'apply' => 'Terapkan',
+            'reset' => 'Atur Ulang Filter',
+        ],
+        'range' => ':from–:to dari :total pemindahan',
+        'page' => 'Halaman :page dari :last',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'empty' => 'Belum ada pemindahan tercatat. Setiap pemindahan aset akan tercatat di sini; mulai dengan Pindahkan Aset.',
+        'empty_readonly' => 'Belum ada pemindahan tercatat di tenant ini. Pemindahan dicatat oleh Admin, Inventaris, atau Sie Sarpras.',
+        'no_results' => 'Tidak ada pemindahan pada rentang tanggal ini. Ubah tanggal, atau atur ulang filter.',
+        'move_cta' => 'Pindahkan Aset',
+        'move_cta_hint' => 'Pindai QR aset yang akan dipindahkan, lalu pilih Pindahkan pada kartunya.',
     ],
 
     // SCR-C11 Edit Aset (checkpoint 4.4b). Teks mengikuti rancangan Figma

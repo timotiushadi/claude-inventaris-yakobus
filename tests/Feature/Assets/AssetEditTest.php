@@ -16,7 +16,10 @@ use App\Models\MasterStatus;
 use App\Models\Partner;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\TransferReason;
+use App\Models\User;
 use App\Support\Assets\AssetEditor;
+use App\Support\Assets\AssetMover;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\MasterStatusSeeder;
 use Database\Seeders\PermissionSeeder;
@@ -684,6 +687,25 @@ class AssetEditTest extends TestCase
     }
 
     // -- Edit bersamaan dan jejak ---------------------------------------------
+
+    public function test_a_form_opened_before_a_transfer_is_rejected_as_changed_by_someone_else(): void
+    {
+        $asset = $this->makeAsset();
+        $payload = $this->payload($asset, ['brand' => 'Dari Form Lama']);
+
+        // Pemindahan menaikkan updated_at aset (5.1b): form Edit yang terbuka basi, dan itu benar.
+        Carbon::setTestNow('2026-09-30 10:05:00');
+        $other = Location::factory()->room(Location::factory()->create(['tenant_id' => $this->tenant->id]))->create();
+        $reason = TransferReason::factory()->create(['tenant_id' => $this->tenant->id]);
+        app(TenantContext::class)->set($this->tenant);
+        app(AssetMover::class)->move($this->reload($asset), $other->id, $reason->id, $this->room->id, User::factory()->create());
+
+        $response = $this->submit($asset, $payload);
+
+        $response->assertUnprocessable()->assertJsonValidationErrors('updated_at');
+        $this->assertSame(__('validation.custom.asset.stale'), $response->json('errors.updated_at.0'));
+        $this->assertSame('Lama', $this->reload($asset)->brand);
+    }
 
     public function test_a_stale_form_is_rejected_with_a_reload_message(): void
     {
