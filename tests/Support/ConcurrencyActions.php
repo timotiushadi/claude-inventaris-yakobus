@@ -6,6 +6,7 @@ use App\Http\Controllers\Assets\AssetImportController;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
 use App\Models\AssetDraft;
+use App\Models\AssetTransfer;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
 use App\Models\User;
@@ -19,6 +20,8 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -55,6 +58,8 @@ final class ConcurrencyActions
             'child_status' => self::childStatus($params),
             'import_confirm' => self::importConfirm($params),
             'move' => self::move($params),
+            'cancel_transfer' => self::cancelTransfer($params),
+            'insert_cancellation_raw' => self::insertCancellationRaw($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
         };
     }
@@ -138,6 +143,71 @@ final class ConcurrencyActions
         );
 
         return ['transfer_id' => $transfer->id, 'from' => $transfer->from_location_id, 'to' => $transfer->to_location_id];
+    }
+
+    /**
+     * Seperti AssetTransferCancellationController: aset dan baris dimuat dulu
+     * (route binding, bisa basi), baru AssetMover mengunci aset dan menilai ulang.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function cancelTransfer(array $params): array
+    {
+        $asset = Asset::query()->findOrFail($params['asset_id']);
+        $transfer = $asset->transfers()->whereKey($params['transfer_id'])->firstOrFail();
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $cancellation = app(AssetMover::class)->cancelTransfer(
+            $transfer,
+            (string) $params['reason_id'],
+            $by,
+            (bool) ($params['confirmed'] ?? false),
+        );
+
+        return ['cancellation_id' => $cancellation->id, 'from' => $cancellation->from_location_id, 'to' => $cancellation->to_location_id];
+    }
+
+    /**
+     * INSERT baris pembatalan langsung lewat DB::table, MELANGKAHI kunci aset dan seluruh
+     * aturan: dipakai untuk membuktikan UNIQUE `cancels_transfer_id` sebagai penjaga terakhir.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function insertCancellationRaw(array $params): array
+    {
+        $id = (string) Str::uuid7();
+
+        DB::table('asset_transfers')->insert(self::rawCancellationRow($id, $params));
+
+        return ['cancellation_id' => $id];
+    }
+
+    /**
+     * Baris pembatalan mentah untuk uji UNIQUE (dipakai juga oleh penahan di test).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public static function rawCancellationRow(string $id, array $params): array
+    {
+        $origin = AssetTransfer::query()->withoutGlobalScopes()->findOrFail($params['transfer_id']);
+
+        return [
+            'id' => $id,
+            'tenant_id' => $origin->tenant_id,
+            'asset_id' => $origin->asset_id,
+            'from_location_id' => $origin->to_location_id,
+            'to_location_id' => $origin->from_location_id,
+            'master_transfer_reason_id' => $origin->master_transfer_reason_id,
+            'kind' => $origin->kind->value,
+            'during_audit_period' => 0,
+            'is_cancellation' => 1,
+            'cancels_transfer_id' => $origin->id,
+            'created_by' => $origin->created_by,
+            'created_at' => now(),
+        ];
     }
 
     /**
