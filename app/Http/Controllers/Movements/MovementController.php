@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Controllers\Movements;
+
+use App\Http\Controllers\Controller;
+use App\Models\AssetTransfer;
+use App\Support\Authorization\AbilityResolver;
+use App\Support\Movements\MovementHistoryQuery;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * SCR-F01 Riwayat Pemindahan (`movement_history`), checkpoint 5.1b. Layar baca:
+ * tanpa rute tulis, ubah, atau hapus (BR-20, S-04). Wewenang `movement.view`
+ * di rute. Baru memuat pemindahan permanen (`type = transfer`); peminjaman (5.4)
+ * dan hibah antar tenant (5.5) menambah jenis barisnya sendiri (G-78).
+ */
+class MovementController extends Controller
+{
+    public function __construct(
+        protected MovementHistoryQuery $query,
+        protected AbilityResolver $abilities,
+    ) {}
+
+    public function index(Request $request): Response|RedirectResponse
+    {
+        // Query string bukan formulir: nilai tak valid diabaikan, bukan galat.
+        $filters = Validator::make($request->query(), MovementHistoryQuery::rules())->valid();
+        $user = $request->user();
+        $rows = $this->query->paginate($filters);
+
+        // Halaman di luar jangkauan (mis. ?page=99) bukan "tidak ada hasil":
+        // arahkan ke halaman terakhir supaya layar tidak menuduh ada filter.
+        if ($rows->total() > 0 && $rows->isEmpty() && $rows->currentPage() > $rows->lastPage()) {
+            return redirect()->to($request->fullUrlWithQuery(['page' => $rows->lastPage()]));
+        }
+
+        return Inertia::render('movements/index', [
+            'movements' => [
+                'data' => $rows->getCollection()->map(fn (AssetTransfer $transfer): array => $this->row($transfer))->values()->all(),
+                'current_page' => $rows->currentPage(),
+                'last_page' => $rows->lastPage(),
+                'per_page' => $rows->perPage(),
+                'total' => $rows->total(),
+                'from' => $rows->firstItem(),
+                'to' => $rows->lastItem(),
+                'prev_url' => $rows->previousPageUrl(),
+                'next_url' => $rows->nextPageUrl(),
+            ],
+            'filters' => array_filter(array_intersect_key($filters, array_flip(['from', 'to'])), fn (mixed $value): bool => filled($value)),
+            'has_any' => AssetTransfer::query()->exists(),
+            'can' => [
+                'move_cta' => $this->abilities->has($user, 'asset.move') && $this->abilities->has($user, 'asset.scan-qr'),
+                'view_asset' => $this->abilities->has($user, 'asset.view'),
+            ],
+        ]);
+    }
+
+    /**
+     * Baris riwayat. `during_audit_period` dan `is_cancellation` ikut dikirim
+     * tetapi baru dirender di 5.2 dan Fase 7.
+     *
+     * @return array<string, mixed>
+     */
+    protected function row(AssetTransfer $transfer): array
+    {
+        return [
+            'id' => $transfer->id,
+            'type' => 'transfer',
+            'kind' => $transfer->kind->value,
+            'occurred_at' => $transfer->created_at->toIso8601String(),
+            'asset' => [
+                'id' => $transfer->asset->id,
+                'asset_number' => $transfer->asset->asset_number,
+                'name' => $transfer->asset->item->name,
+            ],
+            'from_room' => "{$transfer->fromLocation->room_number} · {$transfer->fromLocation->name}",
+            'to_room' => "{$transfer->toLocation->room_number} · {$transfer->toLocation->name}",
+            'reason' => $transfer->reason->name,
+            'actor' => $transfer->creator->name,
+            'during_audit_period' => $transfer->during_audit_period,
+            'is_cancellation' => $transfer->is_cancellation,
+        ];
+    }
+}

@@ -30,6 +30,7 @@ use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
+use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Scan\ScanController;
@@ -306,6 +307,13 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/', [ScanController::class, 'resolve'])->name('resolve');
         Route::get('assets/{asset}', [ScanController::class, 'show'])->name('assets.show')->whereUuid('asset');
     });
+
+    // SCR-F01 Riwayat Pemindahan (checkpoint 5.1b): layar baca, dibatasi
+    // `movement.view`. Tanpa rute tulis, ubah, atau hapus (BR-20, S-04);
+    // pemindahan ditambah lewat `assets.transfers.store`.
+    Route::get('movements', [MovementController::class, 'index'])
+        ->name('movements.index')
+        ->middleware(['tenant', 'can:movement.view']);
 
     // Menu "Lokasi" (Grup E, checkpoint 3.6) -- di luar prefix master-data:
     // SCR-E01/E02/E04 dilihat seluruh role (can:location.view), menambah

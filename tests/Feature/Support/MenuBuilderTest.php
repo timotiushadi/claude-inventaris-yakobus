@@ -72,6 +72,20 @@ class MenuBuilderTest extends TestCase
         $this->assertNotContains('scan', array_column(app(MenuBuilder::class)->build($nonHolder), 'key'));
     }
 
+    public function test_movement_appears_for_holders_of_movement_view_only(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $holder = $this->userWithRole($tenant, $this->roleWith('romo', ['movement.view']));
+        $nonHolder = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'asset.view']));
+
+        $menu = app(MenuBuilder::class)->build($holder);
+        $this->assertContains('movement', array_column($menu, 'key'));
+        $this->assertSame(route('movements.index', absolute: false), $menu[array_search('movement', array_column($menu, 'key'), true)]['href']);
+        $this->assertNotContains('movement', array_column(app(MenuBuilder::class)->build($nonHolder), 'key'));
+    }
+
     public function test_menu_items_carry_a_resolvable_href(): void
     {
         $tenant = Tenant::factory()->create();
