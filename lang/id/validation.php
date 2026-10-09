@@ -164,6 +164,14 @@ return [
             'same_location' => 'Aset sudah berada di Ruangan ini. Pilih Ruangan tujuan yang berbeda.',
             'reason_unavailable' => 'Alasan pemindahan belum dipilih, tidak aktif, atau sudah dibuang. Pilih alasan lain.',
             'audit_confirmation_required' => 'Periode Stock Opname sedang berjalan. Pemindahan harus dikonfirmasi lebih dulu.',
+            // Koreksi Pemindahan (SCR-F09, checkpoint 5.2). Hanya `already_cancelled` yang cadangan (muncul bila
+            // dua koreksi berlomba); `transfer_not_latest` dipakai sebagai alasan tombol nonaktif
+            // lewat `messageFor`. Konflik di layar memakai toast `ui.movement_correction.flash.*`.
+            'cancellation_not_correctable' => 'Baris pembatalan tidak dapat dikoreksi lagi. Bila aset perlu dipindah, lakukan pemindahan baru.',
+            'transfer_not_latest' => 'Hanya pemindahan terbaru aset yang dapat dikoreksi, dan pemindahan ini bukan lagi yang terbaru.',
+            'already_cancelled' => 'Pemindahan ini sudah dikoreksi sebelumnya.',
+            'origin_unavailable' => 'Ruangan asal pemindahan ini sudah tidak aktif atau sudah dibuang, jadi aset tidak dapat dikembalikan ke sana. Lakukan pemindahan baru ke Ruangan lain.',
+            'origin_placeholder' => 'Ruangan asal pemindahan ini adalah "Tidak Diketahui", jadi aset tidak dapat dikembalikan ke sana. Lakukan pemindahan baru ke Ruangan yang sebenarnya.',
             'rejected' => 'Pemindahan ditolak. Muat ulang halaman lalu coba lagi.',
         ],
         'invoice' => [
