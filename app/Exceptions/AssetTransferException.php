@@ -2,6 +2,8 @@
 
 namespace App\Exceptions;
 
+use App\Models\Asset;
+use App\Models\MasterStatus;
 use DomainException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
@@ -97,6 +99,35 @@ class AssetTransferException extends DomainException
     public static function auditConfirmationRequired(string $assetId): self
     {
         return new self("Periode Stock Opname sedang berjalan; pemindahan aset [{$assetId}] wajib dikonfirmasi lebih dulu (BR-142).", self::REASON_AUDIT_CONFIRMATION_REQUIRED, $assetId);
+    }
+
+    /**
+     * Pengecualian untuk salah satu alasan larangan dari `AssetMover::blockingReason()`.
+     * Nama status dibaca (tanpa kunci) hanya saat alasannya status terkunci, supaya
+     * pesan log memuat nama aslinya; kueri ini hanya jalan ketika larangan terjadi.
+     */
+    public static function forBlockingReason(string $reason, Asset $asset): self
+    {
+        $assetId = (string) $asset->getKey();
+
+        return match ($reason) {
+            self::REASON_STATUS_LOCKED => self::statusLocked(
+                $assetId,
+                (string) (MasterStatus::withTrashed()->whereKey($asset->master_status_id)->value('name') ?? 'tidak diketahui'),
+            ),
+            self::REASON_ON_LOAN => self::onLoan($assetId),
+            self::REASON_IN_ACTIVE_PURCHASE_ORDER => self::inActivePurchaseOrder($assetId),
+            default => new self("Alasan larangan [{$reason}] tidak dikenal untuk aset [{$assetId}].", null, $assetId),
+        };
+    }
+
+    /**
+     * Teks untuk pengguna dari satu alasan; sama persis dengan pesan galat 422,
+     * dipakai layar yang menampilkan alasan sebelum pengguna mencoba.
+     */
+    public static function messageFor(string $reason): string
+    {
+        return __("validation.custom.asset_transfer.{$reason}");
     }
 
     /**

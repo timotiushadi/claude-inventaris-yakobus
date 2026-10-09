@@ -363,6 +363,58 @@ class AssetMoverTest extends TestCase
         $this->assertRejected($asset, AssetTransferException::REASON_IN_ACTIVE_PURCHASE_ORDER, fn () => $this->move($asset));
     }
 
+    public function test_blocking_reason_is_null_for_a_normal_asset_and_matches_every_rejection_of_move(): void
+    {
+        $this->assertNull($this->mover()->blockingReason($this->asset()));
+
+        $locking = MasterStatus::factory()->create(['mengunci_transaksi' => true, 'is_system' => false]);
+        $cases = [
+            AssetTransferException::REASON_STATUS_LOCKED => $this->asset(['master_status_id' => $locking->id]),
+            AssetTransferException::REASON_ON_LOAN => $this->asset(['is_on_loan' => true]),
+        ];
+
+        foreach ($cases as $reason => $asset) {
+            $this->assertSame($reason, $this->mover()->blockingReason($asset));
+            $this->assertRejected($asset, $reason, fn () => $this->move($asset));
+        }
+    }
+
+    public function test_blocking_reason_reports_the_purchase_order_reason_like_move(): void
+    {
+        $this->app->bind(AssetTransactionConditions::class, fn () => new class implements AssetTransactionConditions
+        {
+            public function isInActivePurchaseOrder(Asset $asset): bool
+            {
+                return true;
+            }
+
+            public function runningAuditPeriodId(string $tenantId): ?string
+            {
+                return null;
+            }
+        });
+        $asset = $this->asset();
+
+        $this->assertSame(AssetTransferException::REASON_IN_ACTIVE_PURCHASE_ORDER, $this->mover()->blockingReason($asset));
+        $this->assertRejected($asset, AssetTransferException::REASON_IN_ACTIVE_PURCHASE_ORDER, fn () => $this->move($asset));
+    }
+
+    public function test_a_locking_status_wins_over_being_on_loan(): void
+    {
+        $asset = $this->asset(['is_on_loan' => true], 'DALAM_PROSES_PENGHAPUSAN');
+
+        $this->assertSame(AssetTransferException::REASON_STATUS_LOCKED, $this->mover()->blockingReason($asset));
+        $this->assertRejected($asset, AssetTransferException::REASON_STATUS_LOCKED, fn () => $this->move($asset));
+    }
+
+    public function test_the_screen_text_of_a_reason_is_the_same_as_the_validation_message(): void
+    {
+        $this->assertSame(
+            __('validation.custom.asset_transfer.on_loan'),
+            AssetTransferException::messageFor(AssetTransferException::REASON_ON_LOAN),
+        );
+    }
+
     public function test_a_running_audit_period_needs_confirmation_and_marks_the_history_row(): void
     {
         $periodId = (string) Str::uuid();

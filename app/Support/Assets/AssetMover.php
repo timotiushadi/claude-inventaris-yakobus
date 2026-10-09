@@ -69,6 +69,36 @@ class AssetMover
     }
 
     /**
+     * Alasan larangan pindah yang berlaku untuk aset ini, atau null bila boleh
+     * (BR-137, BR-138, G-72, G-76). Satu-satunya sumber aturan larangan: dipakai
+     * {@see self::moveOne()} pada baris yang SUDAH terkunci, dan dipakai Detail Aset
+     * serta kartu scan TANPA kunci sebagai petunjuk saja (hasilnya bisa basi; yang
+     * menentukan tetap pemindahan itu sendiri). Urutan: status mengunci, sedang
+     * dipinjam, PO aktif. Penanda `mengunci_transaksi` dibaca langsung, bukan lewat
+     * `isOwnedByProcess()`, karena status buatan Admin yang mengunci juga melarang.
+     *
+     * @return string|null salah satu `AssetTransferException::REASON_*`
+     */
+    public function blockingReason(Asset $asset): ?string
+    {
+        $status = MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+
+        if ($status->mengunci_transaksi) {
+            return AssetTransferException::REASON_STATUS_LOCKED;
+        }
+
+        if ($asset->is_on_loan) {
+            return AssetTransferException::REASON_ON_LOAN;
+        }
+
+        if ($this->conditions->isInActivePurchaseOrder($asset)) {
+            return AssetTransferException::REASON_IN_ACTIVE_PURCHASE_ORDER;
+        }
+
+        return null;
+    }
+
+    /**
      * Inti pemindahan satu aset; dipakai ulang Pemindahan Massal di 5.3
      * (`kind = massal` dan `transfer_batch_id`).
      *
@@ -93,18 +123,10 @@ class AssetMover
                 throw AssetTransferException::staleLocation($locked->id, $expectedLocationId, $locked->location_id);
             }
 
-            $status = MasterStatus::withTrashed()->findOrFail($locked->master_status_id);
+            $blocking = $this->blockingReason($locked);
 
-            if ($status->mengunci_transaksi) {
-                throw AssetTransferException::statusLocked($locked->id, $status->name);
-            }
-
-            if ($locked->is_on_loan) {
-                throw AssetTransferException::onLoan($locked->id);
-            }
-
-            if ($this->conditions->isInActivePurchaseOrder($locked)) {
-                throw AssetTransferException::inActivePurchaseOrder($locked->id);
+            if ($blocking !== null) {
+                throw AssetTransferException::forBlockingReason($blocking, $locked);
             }
 
             /** @var Location|null $to */
