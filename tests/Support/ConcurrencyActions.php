@@ -10,6 +10,7 @@ use App\Models\MasterCategory;
 use App\Models\MasterStatus;
 use App\Models\User;
 use App\Support\Assets\AssetFinalizer;
+use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetNumberIssuer;
 use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\ChildItems\ChildItemSettler;
@@ -53,6 +54,7 @@ final class ConcurrencyActions
             'settle' => self::settle($params),
             'child_status' => self::childStatus($params),
             'import_confirm' => self::importConfirm($params),
+            'move' => self::move($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
         };
     }
@@ -112,6 +114,30 @@ final class ConcurrencyActions
         $history = app(AssetStatusChanger::class)->changeManually($asset, $target, $by, (string) ($params['note'] ?? 'uji konkurensi'));
 
         return ['history_id' => $history->id, 'from' => $history->from_status_id, 'to' => $history->to_status_id];
+    }
+
+    /**
+     * Seperti AssetTransferController: aset dimuat dulu (route binding, bisa
+     * basi), baru AssetMover mengunci barisnya dan membandingkan lokasi.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function move(array $params): array
+    {
+        $asset = Asset::query()->findOrFail($params['asset_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $transfer = app(AssetMover::class)->move(
+            $asset,
+            (string) $params['to_location_id'],
+            (string) $params['reason_id'],
+            (string) $params['expected_location_id'],
+            $by,
+            (bool) ($params['confirmed'] ?? false),
+        );
+
+        return ['transfer_id' => $transfer->id, 'from' => $transfer->from_location_id, 'to' => $transfer->to_location_id];
     }
 
     /**
