@@ -5,6 +5,7 @@
 **Fase yang divalidasi:** Phase 2 — Group A+B
 **Hasil gate saat laporan ini ditulis:** BLOCKED
 **Status saat ini (28 Agustus 2026, setelah tindak lanjut):** **C1–C13 seluruhnya ditutup** — lihat §Status Penyelesaian di bawah. Gate tidak lagi blocking.
+**Pembaruan 8 Oktober 2026 (Phase Gate Fase 4):** register terus dipakai sejak Fase 3; sampai C30. Yang OPEN: C19, C21, C22, C23, C24, C25, **C30** (WAJIB diputuskan sebelum checkpoint 5.6). C18 Closed sementara; C28 dan C29 tercatat dengan tafsir pemilik proyek (PRD/MRD belum diubah).
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
 
@@ -31,7 +32,7 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C15 | Minor    | **Closed — 24 September 2026** | Keputusan 3.2-A1, 3.2-B1, 3.2-C1 pemilik proyek (`docs/ROADMAP.md` §20A); skema diperbarui di `database-schema.md` §3 |
 | C16 | Minor    | **Closed — 24 September 2026** | Keputusan 3.3-A1 pemilik proyek: kode Kategori Induk wajib kelipatan 10; kalimat slot 011-019 di PRD-01 dicoret |
 | C17 | Minor    | **Closed — 29 September 2026** | Keputusan pemilik proyek (checkpoint 4.4a, G-20): badge status tetap tiga kelompok (aktif, terkunci, keluar); kelompok keempat "Aktif — perlu perhatian" di FOUNDATION §4 tidak dibangun. Jalur sah kelompok keempat: penanda perilaku baru + perubahan PRD-02 |
-| C18 | Major    | **Closed sementara — 30 September 2026** | Keputusan pemilik proyek (checkpoint 4.4b, G-23): nilai uang baca-saja di Edit Aset sampai Fase 8; Fase 8 wajib membuka kembali. Dua butir terbuka dicatat di entri C18 |
+| C18 | Major    | **Closed sementara — 30 September 2026** | Keputusan pemilik proyek (checkpoint 4.4b, G-23): nilai uang baca-saja di Edit Aset sampai Fase 9 (Penyusutan); Fase 9 wajib membuka kembali. Dua butir terbuka dicatat di entri C18 |
 | C19 | Major    | **OPEN** | BR-159 ("via edit manual") lawan BR-19 untuk pelengkapan lokasi "Tidak Diketahui"; Ruangan tetap terkunci di 4.4b; wajib diputuskan sebelum migrasi data |
 | C20 | Minor    | **Closed — 3 Oktober 2026** | Keputusan pemilik proyek (checkpoint 4.5a): pengaturan CC email SCR-C12 / PRD-06 FR-07 tidak ada di Figma maupun skema; ditunda ke Fase 10 bersama email pengingat jatuh tempo Item Anak Tipe A |
 | C21 | Minor    | **OPEN** | Bentuk berbingkai-ber-ikon DueMarker "Lewat" mirip chip Kanal 2 "terlambat" (FOUNDATION K-06); bentuk disetujui pemilik di Figma dan tidak diubah, pembeda dicatat di FOUNDATION §4 |
@@ -41,8 +42,11 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C25 | Minor    | **OPEN** | BR-68 (komponen rusak permanen -> status "Dihapus") lawan keputusan pemilik G-38 ("Dihapus" hanya lewat SCR-J06 yang belum dijadwalkan); celah sampai J06 ada |
 | C26 | Minor    | **Closed — 5 Oktober 2026** | `docs/INDEX.md` §Current Development Phase diperbarui lewat issue #140: Phase 4 berjalan; gerbang "Semua Group C ... belum boleh" diganti aturan urutan kerja mengikuti ROADMAP §20-§20B |
 | C27 | Minor    | **Closed — 8 Oktober 2026** | Blueprint SCR-D02/ST-P4 "tenant lain -> SCR-A06 (403)" lawan kode 404 sejak 3.3b. Jalur pemindai: pesan netral (G-53). Akses langsung `qr.rooms.show` tenant lain: **404**, keputusan pemilik 8 Oktober 2026 (G-68); Blueprint SCR-D02 dan ST-P4 disamakan |
+| C28 | Minor    | **Tercatat — tafsir pemilik (G-14)** | PRD-03 FR-06 dan UI Blueprint SCR-C10 menulis stiker ±2×2 cm; kode memakai 3/4/5 cm (bawaan 4×4) atas keputusan pemilik 26 September 2026 (G-14). PRD/MRD dan Blueprint belum diubah. Ukuran cetak nyata di kertas belum tercatat sebagai uji lapangan (dicatat di Gate Fase 4) |
+| C29 | Minor    | **Tercatat — tafsir pemilik (G-15)** | PRD-05 BR-130 "Stiker QR sekali seumur hidup, tidak dicetak ulang" lawan G-15: cetak ulang tidak diblokir dan setiap cetak dicatat di `asset_sticker_prints`. Tafsir pemilik: BR-130 hanya penegas, bukan larangan teknis. PRD/MRD belum diubah |
+| C30 | Major    | **OPEN — WAJIB diputuskan sebelum checkpoint 5.6** | ADR-0001 ("hibah antar tenant = update `tenant_id` pada baris yang sama") lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru; baris asal diarsipkan "Dihibahkan"); terkait Isu D-04 di `database-schema.md` §7 |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik dan C30 OPEN (8 Oktober 2026, checkpoint 4.8 Phase Gate Fase 4).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -100,7 +104,7 @@ Ditemukan lewat Environment Validation Gate (28 Agustus 2026), bukan bagian dari
 | C15 | Minor        | Layar master Kata Kunci dan Referensi Kelompok Pajak tanpa tabel di skema; status tanpa kunci tetap padahal namanya boleh diubah | Tabel dan kolom harus diputuskan sebelum 3.2 |
 | C16 | Minor        | PRD-01: kode Kategori Induk "kelipatan 10" (BR-162) bertentangan dengan "slot 011-019 dicadangkan" | Validasi kode kategori harus memilih salah satu |
 | C17 | Minor        | FOUNDATION §4 menuntut kelompok badge keempat "Aktif — perlu perhatian" (Rusak Ringan/Berat), padahal kelompok wajib diturunkan dari tiga penanda perilaku dan Baik/Rusak Ringan/Rusak Berat berpenanda identik (PRD-02) | Jumlah kelompok `StatusBadge` |
-| C18 | Major        | SCR-C11 menuntut nilai uang dapat diubah dengan hitung ulang nilai buku seketika, padahal hitung ulang baru ada di Fase 8 dan BR-19/BR-171/BR-172 melarang nilai buku berubah di luar proses resmi | Nilai uang di Edit Aset 4.4b |
+| C18 | Major        | SCR-C11 menuntut nilai uang dapat diubah dengan hitung ulang nilai buku seketika, padahal hitung ulang baru ada di Fase 9 dan BR-19/BR-171/BR-172 melarang nilai buku berubah di luar proses resmi | Nilai uang di Edit Aset 4.4b |
 | C19 | Major        | BR-159 MRD v9.5 (lokasi "Tidak Diketahui" dilengkapi via edit manual) lawan BR-19 (lokasi hanya lewat proses resmi; PRD-12 menulis ulang tanpa "via edit") | Siapa yang melengkapi lokasi sebelum migrasi data |
 
 ---
@@ -386,7 +390,7 @@ Ketiga penanda tidak dapat membedakan Baik dari Rusak Ringan/Berat, jadi kelompo
 
 ## C18 — Nilai Baca-Saja di Edit Aset Lawan SCR-C11, ST-P2, NFR-14, dan ROADMAP
 
-**Tingkat:** Major · **Ditemukan:** 30 September 2026, perencanaan dan review checkpoint 4.4b · **Status:** Closed (sementara sampai Fase 8; Fase 8 wajib membuka kembali)
+**Tingkat:** Major · **Ditemukan:** 30 September 2026, perencanaan dan review checkpoint 4.4b · **Status:** Closed (sementara sampai Fase 9; Fase 9 wajib membuka kembali)
 
 | Sumber | Pernyataan |
 | ------ | ---------- |
@@ -396,9 +400,9 @@ Ketiga penanda tidak dapat membedakan Baik dari Rusak Ringan/Berat, jadi kelompo
 | `docs/prd/04-traceability-siklus-hidup.md` BR-19 | Kolom lokasi, status, dan nilai buku hanya berubah lewat proses transaksi resmi |
 | BR-105, BR-171, BR-172 | Nilai buku tidak boleh keliru; perubahan atas aset lama hanya lewat penerapan ulang klasifikasi |
 
-Hitung ulang nilai buku baru ada di Fase 8 (penyusutan). Sebelum itu, mengubah nilai uang di Edit Aset berarti nilai buku tersimpan menjadi tidak sesuai.
+Hitung ulang nilai buku baru ada di Fase 9 (Penyusutan). Sebelum itu, mengubah nilai uang di Edit Aset berarti nilai buku tersimpan menjadi tidak sesuai.
 
-**Keputusan (pemilik proyek, 30 September 2026):** harga perolehan, biaya lain-lain, nilai perolehan, umur ekonomis, kelompok pajak, dan kedua nilai buku tampil **baca-saja** dengan keterangan sampai hitung ulang nilai buku ada. PRD tidak dilanggar (BR-19, BR-171/BR-172, BR-105/NFR-14 tetap terpenuhi karena nilai tidak dapat diubah). UI_BLUEPRINT tidak diubah. **Fase 8 wajib membuka kembali field ini.** Rujukan: G-23 di `docs/ROADMAP.md`. Dokumen yang perlu disinkronkan kelak: `docs/design/UI_BLUEPRINT.md` SCR-C11 (baris 438 dan kaitannya) dan bagian 4.4b di `docs/ROADMAP.md`.
+**Keputusan (pemilik proyek, 30 September 2026):** harga perolehan, biaya lain-lain, nilai perolehan, umur ekonomis, kelompok pajak, dan kedua nilai buku tampil **baca-saja** dengan keterangan sampai hitung ulang nilai buku ada. PRD tidak dilanggar (BR-19, BR-171/BR-172, BR-105/NFR-14 tetap terpenuhi karena nilai tidak dapat diubah). UI_BLUEPRINT tidak diubah. **Fase 9 wajib membuka kembali field ini.** Rujukan: G-23 di `docs/ROADMAP.md`. Dokumen yang perlu disinkronkan kelak: `docs/design/UI_BLUEPRINT.md` SCR-C11 (baris 438 dan kaitannya) dan bagian 4.4b di `docs/ROADMAP.md`.
 
 **Butir terbuka (dokumen diam, tidak dijawab di sini):**
 
@@ -532,6 +536,47 @@ Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada kompo
 **Keputusan pemilik (7 Oktober 2026), hanya untuk jalur pemindai:** ruangan tak sah (tenant lain, terbuang, atau Lokasi Utama) = pesan netral "tidak ditemukan" di pemindai (G-53), bukan SCR-A06/403.
 
 **Ditutup 8 Oktober 2026 (checkpoint 4.7a, G-68):** keputusan pemilik -- akses langsung `qr.rooms.show` ke ruangan milik tenant lain menghasilkan **404** (akibat query scope ADR-0001 + konvensi 3.3b), bukan SCR-A06/403. Keputusan berlaku untuk SEMUA layar detail yang memakai ST-P4 (SCR-C03, D02, E03, G06, M05): objek milik tenant lain = 404/SCR-A07. Kode tidak berubah; UI Blueprint SCR-D02 dan pola ST-P4 disamakan dengan kode. Terbukti oleh `tests/Feature/Integration/Fase4IntegrationTest.php` (T3).
+
+---
+
+## C28 — Ukuran Stiker QR: PRD-03 dan Blueprint (±2×2 cm) Lawan Kode (3/4/5 cm)
+
+**Tingkat:** Minor · **Ditemukan:** 26 September 2026, checkpoint 4.2c (dicatat resmi 8 Oktober 2026, Phase Gate Fase 4) · **Status:** Tercatat -- tafsir pemilik proyek (G-14)
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/03-perolehan-aset.md` FR-06 | Bentuk fisik stiker cetak ±2×2 cm, ditempel di aset |
+| `docs/design/UI_BLUEPRINT.md` SCR-C10 | "Menyiapkan stiker ±2×2 cm" |
+| `docs/ROADMAP.md` G-14 (keputusan pemilik, 26 September 2026) | Ukuran dapat dipilih 3×3, 4×4 (bawaan), atau 5×5 cm, karena isi stiker (nomor aset, tanggal perolehan, divisi, lokasi, ruangan, nama) tidak muat terbaca di 2×2 cm |
+
+**Keadaan sementara:** kode mengikuti G-14. PRD-03, MRD v9.5, dan UI Blueprint **belum diubah**. Ukuran cetak nyata di kertas (3/4/5 cm) belum tercatat sebagai uji fisik. Bila G-14 dianggap requirement resmi, PRD-03 FR-06 dan Blueprint SCR-C10 perlu disamakan (DoD §21 traceability).
+
+---
+
+## C29 — BR-130 "Stiker QR Sekali Seumur Hidup, Tidak Dicetak Ulang" Lawan Cetak Ulang yang Tidak Diblokir
+
+**Tingkat:** Minor · **Ditemukan:** 26 September 2026, checkpoint 4.2c (dicatat resmi 8 Oktober 2026, Phase Gate Fase 4) · **Status:** Tercatat -- tafsir pemilik proyek (G-15)
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/05-pemindahan-aset.md` BR-130 | Nomor aset tidak berubah saat pindah. Stiker QR sekali seumur hidup, tidak dicetak ulang |
+| `docs/ROADMAP.md` G-15 (keputusan pemilik, 26 September 2026) | Setiap penekanan tombol Cetak dicatat di `asset_sticker_prints` (hanya-tambah); cetak ulang **tidak diblokir**; BR-130 hanya penegas. Bukan penanda "sudah ditempel" |
+
+**Keadaan sementara:** kode mengikuti G-15 (stiker rusak atau hilang harus dapat dicetak ulang tanpa mengubah nomor). PRD-05 BR-130 **belum diubah**. Perlu penegasan di PRD bila G-15 dianggap requirement resmi.
+
+---
+
+## C30 — ADR-0001 (Hibah = Update `tenant_id`) Lawan PRD-05 FR-10 / Terima Hibah (Nomor Baru di Tenant Tujuan)
+
+**Tingkat:** Major · **Ditemukan:** 8 Oktober 2026, Phase Gate Fase 4 (kaitan Isu D-04) · **Status:** **OPEN -- WAJIB diputuskan sebelum checkpoint 5.6 (Hibah Antar Tenant)**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/adr/0001-single-database-tenant-isolation.md` (§Konsekuensi, ±baris 66-68) | BR-175/DD-50 "kini terpenuhi by construction": memindahkan kepemilikan aset lintas tenant adalah update `tenant_id` pada baris yang sama |
+| `docs/prd/05-pemindahan-aset.md` FR-10, BR-144-146, BR-154, §Terima Hibah di Tenant Tujuan | Hibah: aset asal berstatus "Dihibahkan" dan riwayatnya tetap di asal sebagai arsip; tenant tujuan mencatat **aset baru** lewat Input Tunggal (nomor aset lama tertaut, sumber perolehan = Hibah Antar Tenant) dan menerbitkan nomor baru |
+| `docs/architecture/database-schema.md` §7 Isu D-04 | Mempertahankan tabel buku perpindahan dengan status berjenjang (Diajukan -> Ditutup di Asal -> Terbit di Tujuan -> Selesai); tidak menyelesaikan pertanyaan di atas |
+
+Dua bacaan itu tidak dapat sekaligus benar: satu baris yang berpindah tenant tidak dapat bernomor baru, dan baris asal tidak dapat menjadi arsip "Dihibahkan" di tenant asal. Pilihan menyentuh penomoran aset dan isolasi tenant (ADR-0001), jadi diputuskan pemilik proyek (dengan penilaian `arsitek-opus`), **bukan** diputuskan sepihak oleh pelaksana. Kode Fase 4 sudah memuat `assets.origin_asset_number` (DD-32) dan `assets.acquisition_source` bertipe ENUM `pembelian|donasi` yang perlu diubah bila jalur PRD-05 dipilih (lihat handoff `docs/handoff/2026-10-08-fase-5-kickoff.md`).
 
 ---
 

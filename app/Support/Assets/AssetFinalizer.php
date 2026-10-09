@@ -28,7 +28,7 @@ use Illuminate\Validation\ValidationException;
  * meninggalkan file yang sudah berpindah.
  *
  * Nilai buku sementara sama dengan nilai perolehan; penghitungnya lahir di
- * Fase 8 (batas cakupan Fase 4 butir 2).
+ * Fase 9 (batas cakupan Fase 4 butir 2).
  */
 class AssetFinalizer
 {

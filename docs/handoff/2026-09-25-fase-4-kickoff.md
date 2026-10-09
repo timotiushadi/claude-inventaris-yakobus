@@ -1,6 +1,6 @@
 # Handoff — Kickoff Fase 4 (Asset Core & Acquisition)
 
-**STATUS: DRAFT — menunggu konfirmasi pemilik proyek.** Belum di-commit/push ke `main`. Rencana checkpoint di §2, enam batas cakupan di §3, dan keputusan Gemini di §3A perlu dibaca dan disetujui/dikoreksi dulu sebelum dokumen ini (dan `docs/ROADMAP.md` §20B) resmi ditulis ke repo.
+**STATUS: FINAL — dieksekusi; Fase 4 tertutup 8 Oktober 2026 (lihat `docs/ROADMAP.md` §9).** Teks di bawah dipertahankan sebagai rencana awal 25 September 2026; kemajuan sebenarnya dicatat di `docs/ROADMAP.md` §20B. Koreksi nomor fase 8 Oktober 2026: Penyusutan = Fase 9 dan Ekspor = Fase 10 (draf awal menulis Fase 8 dan Fase 11).
 
 Tanggal: 25 September 2026
 Untuk: sesi Claude terpisah yang menjalankan Fase 4, checkpoint 4.1 sampai 4.8.
@@ -39,9 +39,9 @@ Ini bukan kelalaian, tapi batas cakupan yang saya tentukan supaya 8 checkpoint t
 | # | Hal | Kenapa ditunda | Diusulkan masuk fase |
 | - | --- | --- | --- |
 | 1 | **Jadwal Pemeliharaan per-aset** (interval servis rutin di layar Detail Aset) | Menurut dokumen, pola jadwal ini dipakai bersama modul Pemeliharaan yang belum dibangun (tabel kerja `master_work_types` di Fase 3 sengaja juga belum punya layar, alasan sama) | Fase Pemeliharaan |
-| 2 | **Hitung ulang nilai buku otomatis** saat Edit Aset mengubah nilai/umur ekonomis | Mesin penyusutan belum ada (itu Fase 8). Fase 4 cukup tampilkan nilai buku = nilai perolehan dulu | Fase 8 Penyusutan |
+| 2 | **Hitung ulang nilai buku otomatis** saat Edit Aset mengubah nilai/umur ekonomis | Mesin penyusutan belum ada (itu Fase 9). Fase 4 cukup tampilkan nilai buku = nilai perolehan dulu | Fase 9 Penyusutan |
 | 3 | **Kirim email pengingat jatuh tempo** Item Anak Tipe A (STNK dsb.) | Pengaturan kanal notifikasi baru diputuskan nanti (sudah dicatat di dokumen skema). Fase 4 cukup hitung & simpan tanggal jatuh tempo, belum kirim | Fase 10 |
-| 4 | **Tombol "Pindahkan Massal" dan "Ekspor"** di Daftar Aset | Menuju layar yang belum ada (Pemindahan = Fase 5, Ekspor = Fase 11 Dashboard/Laporan) | Muncul aktif begitu fase tujuan lahir |
+| 4 | **Tombol "Pindahkan Massal" dan "Ekspor"** di Daftar Aset | Menuju layar yang belum ada (Pemindahan = Fase 5, Ekspor = Fase 10 Dashboard/Laporan) | Muncul aktif begitu fase tujuan lahir |
 | 5 | **3 dari 9 tab Detail Aset**: Riwayat Pemindahan, Riwayat Pemeliharaan, Riwayat Penyusutan | Datanya belum ada — tabnya tetap dibuat tapi kosong dengan keterangan, bukan dihilangkan (pola yang sama dipakai di checkpoint 3.6/3.7 untuk tab yang datanya belum ada) | Terisi otomatis saat fase masing-masing lahir |
 | 6 | **Tabel `asset_maintenance_schedules`** disebut di dokumen skema (`database-schema.md` §4) tapi bukan bagian daftar isi Fase 4 di ROADMAP §9 | Sama seperti poin 1 — bagian dari modul Pemeliharaan | Fase Pemeliharaan |
 
