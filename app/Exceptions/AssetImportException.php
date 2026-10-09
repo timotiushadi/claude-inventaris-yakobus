@@ -6,6 +6,7 @@ use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 /**
@@ -31,12 +32,16 @@ class AssetImportException extends DomainException
     }
 
     /**
-     * Dobel klik yang sudah ditangani dengan benar bukan galat, jadi tidak
-     * perlu masuk log galat.
+     * Dobel klik yang sudah ditangani dengan benar bukan galat. Dicatat satu
+     * baris tingkat INFO, lalu `true` dikembalikan: di Laravel `true` berarti
+     * "sudah ditangani, jangan catat lagi", sedangkan `false` justru
+     * melanjutkan ke pencatatan bawaan sebagai galat.
      */
     public function report(): bool
     {
-        return false;
+        Log::info($this->getMessage(), ['reason' => $this->reason]);
+
+        return true;
     }
 
     /**
