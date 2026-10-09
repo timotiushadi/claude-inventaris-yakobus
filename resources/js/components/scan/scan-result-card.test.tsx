@@ -38,8 +38,31 @@ vi.mock('@/components/assets/asset-status-change-trigger', () => ({
         ) : null,
 }));
 
+vi.mock('@/components/assets/asset-transfer-trigger', () => ({
+    AssetTransferTrigger: ({
+        allowed,
+        blockedReason,
+        asset,
+    }: {
+        allowed: boolean;
+        blockedReason: string | null;
+        asset: { location_id: string };
+    }) =>
+        allowed ? (
+            <button
+                type="button"
+                aria-disabled={blockedReason !== null}
+                data-testid="transfer-trigger"
+            >
+                {asset.location_id}
+                {blockedReason && <span>{blockedReason}</span>}
+            </button>
+        ) : null,
+}));
+
 const base: ScanResult = {
     id: 'a1',
+    location_id: 'loc-1',
     asset_number: 'SY-070-000015-2026',
     name: 'Kursi Lipat',
     category: 'Perabot › Kursi',
@@ -53,9 +76,11 @@ const base: ScanResult = {
     },
     is_on_loan: false,
     photo_url: null,
-    can: { view_detail: true, change_status: true },
+    can: { view_detail: true, change_status: true, move: true },
     changeable_statuses: [],
     change_status_blocked_reason: null,
+    move_blocked_reason: null,
+    transfer_options: { rooms: [], reasons: [] },
 };
 
 describe('ScanResultCard', () => {
@@ -98,7 +123,11 @@ describe('ScanResultCard', () => {
             <ScanResultCard
                 result={{
                     ...base,
-                    can: { view_detail: true, change_status: false },
+                    can: {
+                        view_detail: true,
+                        change_status: false,
+                        move: true,
+                    },
                 }}
             />,
         );
@@ -122,17 +151,50 @@ describe('ScanResultCard', () => {
         expect(screen.getByText('Status dikunci proses.')).toBeTruthy();
     });
 
+    it('merender Pindahkan hanya bila can.move dan meneruskan lokasi terkini', () => {
+        const { rerender } = render(<ScanResultCard result={base} />);
+        expect(screen.getByTestId('transfer-trigger')).toHaveTextContent(
+            'loc-1',
+        );
+
+        rerender(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    can: {
+                        view_detail: true,
+                        change_status: true,
+                        move: false,
+                    },
+                    transfer_options: null,
+                }}
+            />,
+        );
+        expect(screen.queryByTestId('transfer-trigger')).toBeNull();
+    });
+
+    it('meneruskan alasan terhalang ke tombol Pindahkan', () => {
+        render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    move_blocked_reason: 'Aset sedang dipinjam.',
+                    transfer_options: null,
+                }}
+            />,
+        );
+
+        expect(screen.getByTestId('transfer-trigger')).toHaveAttribute(
+            'aria-disabled',
+            'true',
+        );
+        expect(screen.getByText('Aset sedang dipinjam.')).toBeTruthy();
+    });
+
     it('tidak merender aksi modul yang belum ada', () => {
         render(<ScanResultCard result={base} />);
 
-        for (const label of [
-            /pindah/i,
-            /pinjam/i,
-            /audit/i,
-            /keranjang/i,
-            /move/i,
-            /lend/i,
-        ]) {
+        for (const label of [/pinjam/i, /audit/i, /keranjang/i, /lend/i]) {
             expect(screen.queryByRole('button', { name: label })).toBeNull();
             expect(screen.queryByRole('link', { name: label })).toBeNull();
         }

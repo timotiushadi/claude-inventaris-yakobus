@@ -9,6 +9,10 @@ import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
 import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
 import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
+import type { TransferOptions } from '@/components/assets/asset-transfer-dialog';
+import { AssetTransferTimeline } from '@/components/assets/asset-transfer-timeline';
+import type { TransferEntry } from '@/components/assets/asset-transfer-timeline';
+import { AssetTransferTrigger } from '@/components/assets/asset-transfer-trigger';
 import { ChildItemsATab } from '@/components/assets/child-items/child-items-a-tab';
 import { ChildItemsBTab } from '@/components/assets/child-items/child-items-b-tab';
 import type {
@@ -32,6 +36,7 @@ type Asset = {
     asset_number: string;
     name: string;
     name_note: string | null;
+    location_id: string;
     brand: string | null;
     model_type: string | null;
     serial_number: string | null;
@@ -74,17 +79,20 @@ type Props = {
     child_item_status_history: ComponentStatusHistoryEntry[];
     piece_count: PieceCount;
     child_item_b_options: ChildItemBOptions | null;
+    move_blocked_reason: string | null;
+    transfer_options: TransferOptions | null;
+    transfers: TransferEntry[];
     can: {
         change_status: boolean;
         manage_child_items: boolean;
         print_sticker: boolean;
         edit: boolean;
+        move: boolean;
     };
 };
 
 const PLACEHOLDER_TABS = [
     'schedule',
-    'movement_history',
     'maintenance_history',
     'depreciation_history',
 ];
@@ -116,7 +124,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  *
  * Tab yang dikirim server mengikuti kapabilitas lihat modulnya; tab fitur
  * fase lain tampil kosong berketerangan. Tombol yang belum punya fiturnya
- * (Pindahkan, Pinjamkan, Ganti, Hapus) tidak dirender; Edit (SCR-C11, 4.4b) hanya dirender bila `can.edit`. Tombol Ubah
+ * (Pinjamkan, Ganti, Hapus) tidak dirender; Pindahkan (SCR-F02, 5.1b) membuka
+ * `AssetTransferDialog` dan tab Riwayat Pemindahan memuat semua baris dari
+ * server; Edit (SCR-C11, 4.4b) hanya dirender bila `can.edit`. Tombol Ubah
  * Status (SCR-C16, issue #125) membuka `AssetStatusChangeDialog`: tidak ada
  * tanpa `can.change_status`, nonaktif beralasan bila aset dipegang proses.
  */
@@ -133,6 +143,9 @@ export default function AssetsShow({
     child_item_status_history: childItemStatusHistory,
     piece_count: pieceCount,
     child_item_b_options: childItemBOptions,
+    move_blocked_reason: moveBlockedReason,
+    transfer_options: transferOptions,
+    transfers,
     can,
 }: Props) {
     const t = useTranslation();
@@ -244,6 +257,19 @@ export default function AssetsShow({
                         blockedReason={blockedReason}
                         asset={asset}
                         statuses={changeableStatuses}
+                    />
+
+                    <AssetTransferTrigger
+                        allowed={can.move}
+                        blockedReason={moveBlockedReason}
+                        asset={{
+                            id: asset.id,
+                            asset_number: asset.asset_number,
+                            location_id: asset.location_id,
+                            room: asset.room,
+                            main_location: asset.main_location,
+                        }}
+                        options={transferOptions}
                     />
 
                     {can.edit && (
@@ -502,6 +528,13 @@ export default function AssetsShow({
                         <AssetStatusTimeline
                             history={statusHistory}
                             recordedAt={asset.created_at}
+                        />
+                    )}
+
+                    {tab === 'movement_history' && (
+                        <AssetTransferTimeline
+                            transfers={transfers}
+                            canMove={can.move}
                         />
                     )}
 

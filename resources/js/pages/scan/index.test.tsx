@@ -62,6 +62,7 @@ describe('pages/scan/index', () => {
             <ScanIndex
                 result={{
                     id: 'a1',
+                    location_id: 'loc-1',
                     asset_number: 'SY-070-000015-2026',
                     name: 'Kursi Lipat',
                     category: 'Perabot › Kursi',
@@ -75,9 +76,15 @@ describe('pages/scan/index', () => {
                     },
                     is_on_loan: false,
                     photo_url: null,
-                    can: { view_detail: true, change_status: false },
+                    can: {
+                        view_detail: true,
+                        change_status: false,
+                        move: false,
+                    },
                     changeable_statuses: [],
                     change_status_blocked_reason: null,
+                    move_blocked_reason: null,
+                    transfer_options: null,
                 }}
             />,
         );

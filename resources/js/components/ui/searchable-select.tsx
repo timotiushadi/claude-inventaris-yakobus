@@ -51,6 +51,10 @@ type Props = {
     onChange: (value: string) => void;
     texts: SearchableSelectTexts;
     className?: string;
+    /** Penanda galat isian (aria-invalid) dan garis tepi tebal pada tombol. */
+    invalid?: boolean;
+    /** Id elemen pesan galat; dihubungkan ke tombol lewat aria-describedby. */
+    describedBy?: string;
 };
 
 /**
@@ -70,6 +74,8 @@ export function SearchableSelect({
     onChange,
     texts,
     className,
+    invalid,
+    describedBy,
 }: Props) {
     const listId = useId();
     const optionId = (index: number) => `${listId}-option-${index}`;
@@ -200,8 +206,11 @@ export function SearchableSelect({
                     id={id}
                     type="button"
                     onKeyDown={onTriggerKeyDown}
+                    aria-invalid={invalid ? true : undefined}
+                    aria-describedby={describedBy}
                     className={cn(
                         'bg-surface border-divider hover:bg-ink/[0.07] flex h-11 w-full items-center justify-between gap-2 border px-3 text-left text-[13px] md:h-9',
+                        invalid && 'border-destructive border-2',
                         className,
                     )}
                 >

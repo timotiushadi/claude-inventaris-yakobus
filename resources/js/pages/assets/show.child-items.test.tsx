@@ -37,6 +37,7 @@ const asset = {
     asset_number: 'SY-0102-001',
     name: 'Mobil Operasional',
     name_note: null,
+    location_id: 'loc-1',
     brand: null,
     model_type: null,
     serial_number: null,
@@ -162,11 +163,15 @@ const renderShow = (
                       }
                     : null
             }
+            move_blocked_reason={null}
+            transfer_options={null}
+            transfers={[]}
             can={{
                 change_status: false,
                 manage_child_items: manage,
                 print_sticker: false,
                 edit: false,
+                move: false,
             }}
         />,
     );
