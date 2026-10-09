@@ -18,6 +18,8 @@ const entry = (overrides: Partial<TransferEntry> = {}): TransferEntry => ({
     actor: 'Petugas Satu',
     during_audit_period: false,
     is_cancellation: false,
+    cancels: null,
+    cancelled_at: null,
     ...overrides,
 });
 
@@ -58,20 +60,66 @@ describe('AssetTransferTimeline', () => {
         expect(screen.getByText(/Alasan Lama/)).toBeInTheDocument();
     });
 
-    it('penanda periode audit dan pembatalan belum dirender', () => {
+    it('penanda periode audit belum dirender', () => {
         render(
             <AssetTransferTimeline
-                transfers={[
-                    entry({ during_audit_period: true, is_cancellation: true }),
-                ]}
+                transfers={[entry({ during_audit_period: true })]}
                 canMove
             />,
         );
 
         expect(screen.queryByText(/audit/i)).toBeNull();
-        expect(screen.queryByText(/cancel|batal/i)).toBeNull();
     });
 
+    it('baris pembatalan diberi penanda teks dan menyebut baris yang dibatalkan, tanpa tombol', () => {
+        render(
+            <AssetTransferTimeline
+                transfers={[
+                    entry({
+                        id: 'c1',
+                        is_cancellation: true,
+                        cancels: {
+                            id: 't1',
+                            occurred_at: '2026-10-09T08:00:00+00:00',
+                        },
+                    }),
+                ]}
+                canMove
+            />,
+        );
+
+        expect(
+            screen.getByText('movement_history.cancellation_badge'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                /movement_history\.cancels \{"date":"9 Oktober 2026 pukul 15[.:]00"\}/,
+            ),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('baris yang sudah dibatalkan dicoret dan diberi penanda teks, tanpa tombol Koreksi', () => {
+        render(
+            <AssetTransferTimeline
+                transfers={[
+                    entry({ cancelled_at: '2026-10-09T09:00:00+00:00' }),
+                ]}
+                canMove
+            />,
+        );
+
+        expect(
+            screen.getByText('movement_history.cancelled_badge'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'movement_history.transition {"from":"0102 · Aula","to":"0103 · Sakristi"}',
+            ),
+        ).toHaveClass('line-through');
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(screen.queryByText('movement_correction.trigger')).toBeNull();
+    });
     it('keadaan kosong punya dua varian menurut wewenang pindah', () => {
         const { rerender } = render(
             <AssetTransferTimeline transfers={[]} canMove />,

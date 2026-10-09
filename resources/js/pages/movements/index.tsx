@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
+import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { MovementTable } from '@/components/movements/movement-table';
 import type { MovementRow } from '@/components/movements/movement-table';
 import { Button } from '@/components/ui/button';
@@ -27,13 +28,16 @@ type Props = {
     /** Ada riwayat sama sekali di tenant ini (ST-P1: beda dengan hasil filter kosong). */
     has_any: boolean;
     can: { move_cta: boolean; view_asset: boolean };
+    /** Pilihan Alasan dialog Koreksi (SCR-F09); null tanpa wewenang `asset.move`. */
+    correction_options: CorrectionOptions | null;
 };
 
 /**
  * SCR-F01 Riwayat Pemindahan (`movement_history`), checkpoint 5.1b. Pola
  * ST-P1, mengikuti Daftar Aset: penyaringan dan paginasi dijalankan server
  * (`MovementHistoryQuery`); halaman hanya mengirim rentang tanggal WIB lewat
- * query string. Layar baca: tanpa tombol ubah atau hapus (BR-20, S-04). Tombol
+ * query string. Layar baca: tanpa tombol ubah atau hapus (BR-20, S-04); satu-satunya
+ * tombol per baris adalah Koreksi (5.2, `correction_options`). Tombol
  * Pindahkan Aset (`can.move_cta`) menuju pemindai, tempat aset dipilih dan
  * dialog pemindahan dibuka dari kartunya.
  */
@@ -42,6 +46,7 @@ export default function MovementsIndex({
     filters,
     has_any: hasAny,
     can,
+    correction_options: correctionOptions,
 }: Props) {
     const t = useTranslation();
     const [from, setFrom] = useState(filters.from ?? '');
@@ -174,6 +179,7 @@ export default function MovementsIndex({
                         <MovementTable
                             rows={movements.data}
                             canViewAsset={can.view_asset}
+                            correctionOptions={correctionOptions}
                         />
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">

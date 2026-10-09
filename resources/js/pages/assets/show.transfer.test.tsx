@@ -88,6 +88,8 @@ const transfer = {
     actor: 'Petugas Satu',
     during_audit_period: false,
     is_cancellation: false,
+    cancels: null,
+    cancelled_at: null,
 };
 
 const renderShow = (

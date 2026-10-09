@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Movements;
 
+use App\Contracts\Assets\AssetTransactionConditions;
+use App\Exceptions\AssetTransferException;
 use App\Models\Asset;
 use App\Models\AssetTransfer;
 use App\Models\Location;
+use App\Models\MasterStatus;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\TransferReason;
 use App\Models\User;
+use App\Support\Assets\AssetMover;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\MasterStatusSeeder;
 use Database\Seeders\PermissionSeeder;
@@ -161,6 +165,8 @@ class MovementHistoryTest extends TestCase
         $actor = User::factory()->create(['name' => 'Petugas Satu']);
         Carbon::setTestNow('2026-10-09 10:00:00');
         $transfer = $this->transfer($world, ['created_by' => $actor->id]);
+        // Aset berada di tujuan baris ini, jadi koreksinya tidak terhalang.
+        DB::table('assets')->where('id', $world['asset']->id)->update(['location_id' => $world['to']->id]);
 
         $this->actingAsRole('inventaris')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('movements.data.0', [
@@ -179,6 +185,9 @@ class MovementHistoryTest extends TestCase
                 'actor' => 'Petugas Satu',
                 'during_audit_period' => false,
                 'is_cancellation' => false,
+                'cancels' => null,
+                'cancelled_at' => null,
+                'correction' => ['blocked_reason' => null],
             ])
             ->where('has_any', true)
             ->where('filters', [])
@@ -316,5 +325,208 @@ class MovementHistoryTest extends TestCase
             ->unique()->values()->all();
 
         $this->assertEqualsCanonicalizing(['GET', 'HEAD'], $verbs);
+    }
+
+    /**
+     * @param  array{asset: Asset, from: Location, to: Location, reason: TransferReason}  $world
+     */
+    private function realMove(array $world): AssetTransfer
+    {
+        Carbon::setTestNow(Carbon::now()->addMinute());
+
+        return app(AssetMover::class)->move($world['asset'], $world['to']->id, $world['reason']->id, $world['asset']->fresh()->location_id, User::factory()->create());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rowOf(AssetTransfer $transfer, string $role = 'admin'): array
+    {
+        $props = $this->actingAsRole($role)->get(route('movements.index'))->assertOk()->viewData('page')['props'];
+
+        return collect($props['movements']['data'])->firstWhere('id', $transfer->id);
+    }
+
+    public function test_correction_and_its_options_are_only_sent_to_holders_of_asset_move(): void
+    {
+        $world = $this->world();
+        $transfer = $this->realMove($world);
+
+        foreach (['admin', 'inventaris', 'sarpras'] as $role) {
+            $this->assertSame(['blocked_reason' => null], $this->rowOf($transfer, $role)['correction'], $role);
+        }
+
+        foreach (['bendahara', 'sekretariat', 'romo', 'auditor'] as $role) {
+            $this->assertNull($this->rowOf($transfer, $role)['correction'], $role);
+            $this->actingAsRole($role)->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page->where('correction_options', null));
+        }
+    }
+
+    public function test_correction_options_list_only_active_reasons_of_the_tenant(): void
+    {
+        $world = $this->world();
+        $this->realMove($world);
+        $inactive = TransferReason::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Nonaktif', 'is_active' => false]);
+        $foreign = TransferReason::factory()->create(['tenant_id' => $this->other->id, 'name' => 'Milik Tenant Lain']);
+
+        $this->actingAsRole('admin')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+            ->where('correction_options.reasons', function ($reasons) use ($world, $inactive, $foreign): bool {
+                $ids = collect($reasons)->pluck('id')->all();
+
+                $this->assertSame([$world['reason']->id], $ids);
+                $this->assertNotContains($inactive->id, $ids);
+                $this->assertNotContains($foreign->id, $ids);
+                $this->assertSame(['id', 'name'], array_keys((array) $reasons[0]));
+
+                return true;
+            }));
+    }
+
+    public function test_the_origin_row_and_the_cancellation_row_mark_each_other_and_have_no_correction(): void
+    {
+        $world = $this->world();
+        $transfer = $this->realMove($world);
+        Carbon::setTestNow(Carbon::now()->addMinute());
+        $cancellation = app(AssetMover::class)->cancelTransfer($transfer, $world['reason']->id, User::factory()->create());
+
+        $origin = $this->rowOf($transfer);
+        $this->assertSame($cancellation->created_at->toIso8601String(), $origin['cancelled_at']);
+        $this->assertNull($origin['cancels']);
+        $this->assertNull($origin['correction'], 'Baris yang sudah dibatalkan memakai penanda, bukan tombol.');
+        $this->assertFalse($origin['is_cancellation']);
+
+        $row = $this->rowOf($cancellation);
+        $this->assertTrue($row['is_cancellation']);
+        $this->assertSame(['id' => $transfer->id, 'occurred_at' => $transfer->created_at->toIso8601String()], $row['cancels']);
+        $this->assertNull($row['cancelled_at']);
+        $this->assertNull($row['correction'], 'Pembatalan atas pembatalan dilarang.');
+    }
+
+    public function test_only_the_latest_row_of_an_asset_is_offered_and_older_rows_explain_why(): void
+    {
+        $world = $this->world();
+        $first = $this->realMove($world);
+        $back = $this->room($world['to']->parent, 'Ruang Ketiga');
+        $second = $this->realMove([...$world, 'to' => $back]);
+
+        $this->assertSame(['blocked_reason' => null], $this->rowOf($second)['correction']);
+        $this->assertSame(
+            ['blocked_reason' => AssetTransferException::messageFor(AssetTransferException::REASON_TRANSFER_NOT_LATEST)],
+            $this->rowOf($first)['correction'],
+        );
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function correctionScenarios(): array
+    {
+        return [
+            'boleh' => ['allowed'],
+            'status mengunci' => ['locked'],
+            'dipinjam' => ['on_loan'],
+            'asal nonaktif' => ['origin_inactive'],
+            'asal dibuang' => ['origin_discarded'],
+            'asal placeholder' => ['origin_placeholder'],
+            'PO aktif' => ['in_po'],
+            'penjaga lokasi' => ['location_guard'],
+            'bukan terbaru' => ['not_latest'],
+            'sudah dibatalkan' => ['already_cancelled'],
+            'baris pembatalan' => ['cancellation_row'],
+        ];
+    }
+
+    private function bindActivePurchaseOrder(): void
+    {
+        $this->app->bind(AssetTransactionConditions::class, fn () => new class implements AssetTransactionConditions
+        {
+            public function isInActivePurchaseOrder(Asset $asset): bool
+            {
+                return true;
+            }
+
+            public function runningAuditPeriodId(string $tenantId): ?string
+            {
+                return null;
+            }
+        });
+    }
+
+    /**
+     * TES KESEPAKATAN: `correction.blocked_reason === null` jika dan hanya jika
+     * `cancelTransfer` berhasil; baris tanpa `correction` (sudah dibatalkan atau
+     * baris pembatalan) selalu ditolak penulis.
+     */
+    #[DataProvider('correctionScenarios')]
+    public function test_the_hint_agrees_with_the_writer(string $scenario): void
+    {
+        $world = $this->world();
+        $transfer = $this->realMove($world);
+        $locking = MasterStatus::factory()->create(['mengunci_transaksi' => true, 'is_system' => false]);
+        $user = User::factory()->create();
+
+        match ($scenario) {
+            'locked' => DB::table('assets')->where('id', $world['asset']->id)->update(['master_status_id' => $locking->id]),
+            'on_loan' => DB::table('assets')->where('id', $world['asset']->id)->update(['is_on_loan' => true]),
+            'origin_inactive' => DB::table('locations')->where('id', $world['from']->id)->update(['is_active' => false]),
+            'origin_discarded' => DB::table('locations')->where('id', $world['from']->id)->update(['deleted_at' => now()]),
+            'origin_placeholder' => DB::table('locations')->where('id', $world['from']->parent_id)->update(['code' => Location::CODE_UNKNOWN]),
+            'in_po' => $this->bindActivePurchaseOrder(),
+            'location_guard' => DB::table('assets')->where('id', $world['asset']->id)->update(['location_id' => $this->room($world['to']->parent, 'Ruang Lain')->id]),
+            'not_latest' => $this->realMove([...$world, 'to' => $this->room($world['to']->parent, 'Ruang Ketiga')]),
+            'already_cancelled' => app(AssetMover::class)->cancelTransfer($transfer, $world['reason']->id, $user),
+            'cancellation_row' => $transfer = app(AssetMover::class)->cancelTransfer($transfer, $world['reason']->id, $user),
+            default => null,
+        };
+
+        // Dipecahkan SESUDAH skenario: kondisi transaksi (mis. PO aktif) dibaca konstruktor.
+        $mover = app(AssetMover::class);
+        $correction = $this->rowOf($transfer)['correction'];
+
+        try {
+            $mover->cancelTransfer(AssetTransfer::query()->findOrFail($transfer->id), $world['reason']->id, $user);
+            $succeeded = true;
+        } catch (AssetTransferException) {
+            $succeeded = false;
+        }
+
+        if (in_array($scenario, ['already_cancelled', 'cancellation_row'], true)) {
+            $this->assertNull($correction);
+            $this->assertFalse($succeeded);
+
+            return;
+        }
+
+        $this->assertNotNull($correction);
+        $this->assertSame($succeeded, $correction['blocked_reason'] === null);
+        $this->assertSame($scenario === 'allowed', $succeeded);
+    }
+
+    public function test_the_query_count_with_correction_does_not_grow_with_the_number_of_rows(): void
+    {
+        $count = function (): int {
+            $this->actingAsRole('admin');
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->get(route('movements.index'))->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+
+        // Satu pasang pembatalan sejak awal supaya kedua pemuatan penanda sudah ikut terhitung.
+        $first = $this->world();
+        app(AssetMover::class)->cancelTransfer($this->realMove($first), $first['reason']->id, User::factory()->create());
+        $one = $count();
+
+        for ($i = 0; $i < 9; $i++) {
+            $world = $this->world();
+            $transfer = $this->realMove($world);
+
+            if ($i % 3 === 0) {
+                app(AssetMover::class)->cancelTransfer($transfer, $world['reason']->id, User::factory()->create());
+            }
+        }
+
+        $this->assertSame($one, $count(), 'Penanda dan petunjuk koreksi tidak menambah kueri per baris.');
     }
 }

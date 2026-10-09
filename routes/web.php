@@ -11,6 +11,7 @@ use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Assets\AssetStatusController;
 use App\Http\Controllers\Assets\AssetStickerController;
+use App\Http\Controllers\Assets\AssetTransferCancellationController;
 use App\Http\Controllers\Assets\AssetTransferController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
@@ -257,6 +258,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('{asset}/transfers', [AssetTransferController::class, 'store'])
             ->name('transfers.store')
             ->whereUuid('asset')
+            ->middleware('can:move,asset');
+
+        // SCR-F09 Koreksi Pemindahan (checkpoint 5.2, BR-143, G-84): menambah baris
+        // pembatalan, bukan mengubah baris lama (S-04). `scopeBindings()`: baris milik
+        // aset lain di URL = 404; wewenang sama dengan memindah (`asset.move`).
+        Route::post('{asset}/transfers/{transfer}/cancellation', [AssetTransferCancellationController::class, 'store'])
+            ->name('transfers.cancellation.store')
+            ->whereUuid(['asset', 'transfer'])
+            ->scopeBindings()
             ->middleware('can:move,asset');
 
         // SCR-C11 Edit Aset (checkpoint 4.4b): AssetPolicy::update memeriksa

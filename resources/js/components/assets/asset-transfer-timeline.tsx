@@ -1,10 +1,12 @@
 import { formatDateTimeWib } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 
 /**
  * Satu baris riwayat pemindahan di tab Detail Aset (`transfers` dari server).
- * `during_audit_period` dan `is_cancellation` ikut dikirim tetapi baru
- * dirender di 5.2 dan Fase 7.
+ * `during_audit_period` ikut dikirim tetapi baru dirender di Fase 7. Penanda
+ * koreksi (5.2): `is_cancellation` + `cancels` pada baris pembatalan,
+ * `cancelled_at` pada baris asal yang sudah dibatalkan.
  */
 export type TransferEntry = {
     id: string;
@@ -16,11 +18,15 @@ export type TransferEntry = {
     actor: string;
     during_audit_period: boolean;
     is_cancellation: boolean;
+    cancels: { id: string; occurred_at: string } | null;
+    cancelled_at: string | null;
 };
 
 /**
  * Linimasa Riwayat Pemindahan (tab SCR-C03, checkpoint 5.1b), hanya-tambah
- * (BR-20, S-04): tanpa tombol, tanpa ikon pensil, tanpa menu tiga titik.
+ * (BR-20, S-04): tanpa tombol, tanpa ikon pensil, tanpa menu tiga titik. Sejak 5.2
+ * hanya menampilkan PENANDA koreksi; tombol Koreksi hanya ada di SCR-F01
+ * (FOUNDATION §8: tidak ada tombol di baris linimasa).
  * Terbaru di atas; server mengirim SEMUA baris. Nama Ruangan dan Alasan yang
  * kelak dibuang tetap tampil karena server membacanya apa adanya (G-73).
  * Keadaan kosong dua varian: pemegang `can.move` diarahkan ke tombol Pindahkan,
@@ -64,12 +70,44 @@ export function AssetTransferTimeline({
                                     {formatDateTimeWib(entry.created_at)}
                                 </time>
                             </p>
-                            <p className="text-foreground text-sm font-bold">
+                            <p
+                                className={cn(
+                                    'text-foreground text-sm font-bold',
+                                    entry.cancelled_at &&
+                                        'text-muted-foreground line-through',
+                                )}
+                            >
                                 {t('movement_history.transition', {
                                     from: entry.from_room,
                                     to: entry.to_room,
                                 })}
                             </p>
+                            {entry.cancels && (
+                                <p className="text-foreground text-xs">
+                                    <span className="border-foreground mr-1.5 border px-1.5 font-bold">
+                                        {t(
+                                            'movement_history.cancellation_badge',
+                                        )}
+                                    </span>
+                                    {t('movement_history.cancels', {
+                                        date: formatDateTimeWib(
+                                            entry.cancels.occurred_at,
+                                        ),
+                                    })}
+                                </p>
+                            )}
+                            {entry.cancelled_at && (
+                                <p className="text-foreground text-xs">
+                                    <span className="border-foreground mr-1.5 border px-1.5 font-bold">
+                                        {t('movement_history.cancelled_badge')}
+                                    </span>
+                                    {t('movement_history.cancelled_at', {
+                                        date: formatDateTimeWib(
+                                            entry.cancelled_at,
+                                        ),
+                                    })}
+                                </p>
+                            )}
                             <p className="text-foreground text-[13px]">
                                 {entry.reason}
                                 {' · '}

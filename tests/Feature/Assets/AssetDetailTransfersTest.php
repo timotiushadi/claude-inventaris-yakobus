@@ -291,6 +291,8 @@ class AssetDetailTransfersTest extends TestCase
                     'actor' => 'Petugas Satu',
                     'during_audit_period' => false,
                     'is_cancellation' => false,
+                    'cancels' => null,
+                    'cancelled_at' => null,
                 ], $rows->firstWhere('id', $second->id));
                 $this->assertSame("{$from->room_number} · {$from->name}", $rows->firstWhere('id', $first->id)['from_room']);
                 $this->assertGreaterThan(
@@ -326,5 +328,36 @@ class AssetDetailTransfersTest extends TestCase
 
         $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
             ->where('transfers', fn ($rows): bool => collect($rows)->pluck('id')->all() === [$own->id]));
+    }
+
+    public function test_the_tab_marks_cancelled_and_cancelling_rows_but_never_carries_a_correction_action(): void
+    {
+        $asset = $this->asset();
+        $to = $this->room();
+        $reason = TransferReason::factory()->create(['tenant_id' => $this->tenant->id]);
+        $mover = app(AssetMover::class);
+        $user = User::factory()->create();
+        $transfer = $mover->move($asset, $to->id, $reason->id, $asset->location_id, $user);
+        Carbon::setTestNow(Carbon::now()->addMinute());
+        $cancellation = $mover->cancelTransfer($transfer, $reason->id, $user);
+
+        $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
+            ->where('transfers', function ($rows) use ($transfer, $cancellation): bool {
+                $rows = collect($rows);
+                $origin = $rows->firstWhere('id', $transfer->id);
+                $row = $rows->firstWhere('id', $cancellation->id);
+
+                $this->assertSame($cancellation->created_at->toIso8601String(), $origin['cancelled_at']);
+                $this->assertNull($origin['cancels']);
+                $this->assertTrue($row['is_cancellation']);
+                $this->assertSame(['id' => $transfer->id, 'occurred_at' => $transfer->created_at->toIso8601String()], $row['cancels']);
+                $this->assertNull($row['cancelled_at']);
+
+                foreach ($rows as $each) {
+                    $this->assertArrayNotHasKey('correction', $each, 'Tombol Koreksi hanya di SCR-F01.');
+                }
+
+                return true;
+            }));
     }
 }

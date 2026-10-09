@@ -44,6 +44,9 @@ const row = (overrides: Record<string, unknown> = {}) => ({
     actor: 'Petugas Satu',
     during_audit_period: false,
     is_cancellation: false,
+    cancels: null,
+    cancelled_at: null,
+    correction: null,
     ...overrides,
 });
 
@@ -62,6 +65,7 @@ const page = (props: Partial<Parameters<typeof MovementsIndex>[0]> = {}) => (
         filters={{}}
         has_any
         can={{ move_cta: true, view_asset: true }}
+        correction_options={null}
         {...props}
     />
 );

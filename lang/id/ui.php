@@ -1245,6 +1245,34 @@ return [
         ],
     ],
 
+    // SCR-F09 Koreksi Pemindahan (checkpoint 5.2, issue #162).
+    'movement_correction' => [
+        'trigger' => 'Koreksi',
+        'trigger_label' => 'Koreksi pemindahan aset :number tanggal :date',
+        'title' => 'Koreksi Pemindahan — :number',
+        'subtitle' => 'Membatalkan pemindahan terbaru aset ini dan mengembalikannya ke Ruangan asal.',
+        'summary' => 'Pemindahan yang dikoreksi',
+        'returns_to' => 'Aset akan dikembalikan ke :room',
+        'reason' => 'Alasan Koreksi',
+        'reason_placeholder' => 'Pilih alasan',
+        'notice' => [
+            'title' => 'Yang perlu diketahui',
+            'append_only' => 'Sistem membuat baris pembatalan; riwayat lama tidak dihapus.',
+            'number_unchanged' => 'Nomor aset dan Divisi Pengelola tidak berubah.',
+        ],
+        'error_title' => 'Koreksi belum dapat disimpan',
+        'no_reason' => 'Belum ada Alasan Pemindahan yang aktif. Minta Admin menambahkannya di Master Data.',
+        'close' => 'Tutup',
+        'cancel' => 'Batal',
+        'save' => 'Koreksi Pemindahan',
+        'saving' => 'Mengoreksi…',
+        'flash' => [
+            'saved' => 'Pemindahan berhasil dikoreksi. Aset dikembalikan ke Ruangan asal.',
+            'not_latest' => 'Pemindahan ini bukan lagi yang terbaru untuk aset tersebut, jadi tidak dapat dikoreksi. Periksa riwayat terbaru.',
+            'already_cancelled' => 'Pemindahan ini sudah dikoreksi sebelumnya. Periksa riwayat terbaru.',
+        ],
+    ],
+
     // SCR-F01 Riwayat Pemindahan dan tab Riwayat Pemindahan di Detail Aset (checkpoint 5.1b, issue #160).
     'movement_history' => [
         'title' => 'Riwayat Pemindahan',
@@ -1257,7 +1285,12 @@ return [
             'reason' => 'Alasan',
             'actor' => 'Pelaku',
             'kind' => 'Bentuk',
+            'actions' => 'Aksi',
         ],
+        'cancellation_badge' => 'Pembatalan',
+        'cancels' => 'Membatalkan pemindahan :date',
+        'cancelled_badge' => 'Dibatalkan',
+        'cancelled_at' => 'Dibatalkan pada :date',
         'kind' => [
             'permanen' => 'Permanen',
             'massal' => 'Massal',
