@@ -151,6 +151,21 @@ return [
             'cost_invalid' => 'Biaya harus berupa angka nol atau lebih dengan paling banyak dua angka di belakang koma.',
             'rejected' => 'Perubahan Item Anak ditolak. Muat ulang halaman lalu coba lagi.',
         ],
+        // Pemindahan Aset Permanen (SCR-F02, checkpoint 5.1a); dipilih lewat AssetTransferException::reason.
+        // `stale_location` dan `rejected` dicadangkan: layar memakai toast `ui.asset_transfer.flash.stale_location`
+        // dan `rejected` hanya jatuhan `translationKey()` bila `reason` kosong (salah jalur kode).
+        'asset_transfer' => [
+            'stale_location' => 'Lokasi aset sudah berubah, kemungkinan dipindahkan orang lain. Periksa lokasi terbaru lalu ulangi.',
+            'status_locked' => 'Aset berstatus yang mengunci transaksi, jadi tidak dapat dipindahkan.',
+            'on_loan' => 'Aset sedang dipinjam, jadi tidak dapat dipindahkan. Selesaikan pengembaliannya lebih dulu.',
+            'in_active_purchase_order' => 'Aset sedang berada dalam Purchase Order yang masih berjalan, jadi tidak dapat dipindahkan.',
+            'destination_unavailable' => 'Ruangan tujuan belum dipilih, tidak aktif, atau sudah dibuang. Pilih Ruangan lain yang aktif.',
+            'destination_placeholder' => 'Ruangan "Tidak Diketahui" bukan tujuan pemindahan. Pilih Ruangan yang sebenarnya.',
+            'same_location' => 'Aset sudah berada di Ruangan ini. Pilih Ruangan tujuan yang berbeda.',
+            'reason_unavailable' => 'Alasan pemindahan belum dipilih, tidak aktif, atau sudah dibuang. Pilih alasan lain.',
+            'audit_confirmation_required' => 'Periode Stock Opname sedang berjalan. Pemindahan harus dikonfirmasi lebih dulu.',
+            'rejected' => 'Pemindahan ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
         'invoice' => [
             'file_missing' => 'Berkas invoice tidak ditemukan. Unggah ulang.',
             'no_asset_line' => 'Pilih minimal satu baris untuk dijadikan aset.',
@@ -213,6 +228,10 @@ return [
         'acquired_month' => 'Bulan perolehan',
         'acquired_year' => 'Tahun perolehan',
         'location_id' => 'Ruangan',
+        'to_location_id' => 'Ruangan tujuan',
+        'master_transfer_reason_id' => 'Alasan pemindahan',
+        'expected_location_id' => 'Lokasi saat ini',
+        'audit_period_confirmed' => 'Konfirmasi pemindahan saat Periode Audit',
         'division_id' => 'Divisi Pengelola',
         'unit_type' => 'Bentuk barang',
         'purchase_price' => 'Harga barang',

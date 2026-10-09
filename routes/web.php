@@ -11,6 +11,7 @@ use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Assets\AssetStatusController;
 use App\Http\Controllers\Assets\AssetStickerController;
+use App\Http\Controllers\Assets\AssetTransferController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocationCharacteristicController;
@@ -248,6 +249,14 @@ Route::middleware(['auth'])->group(function () {
             ->name('status.store')
             ->whereUuid('asset')
             ->middleware('can:changeStatus,asset');
+
+        // SCR-F02 Pemindahan Aset Permanen (checkpoint 5.1a): AssetPolicy::move
+        // memeriksa `asset.move` sendiri. Riwayat pemindahan hanya ditambah lewat
+        // rute ini; tanpa rute ubah/hapus (BR-20, BR-143, S-04).
+        Route::post('{asset}/transfers', [AssetTransferController::class, 'store'])
+            ->name('transfers.store')
+            ->whereUuid('asset')
+            ->middleware('can:move,asset');
 
         // SCR-C11 Edit Aset (checkpoint 4.4b): AssetPolicy::update memeriksa
         // `asset.manage` sendiri. POST, bukan PUT: form berisi unggahan foto
