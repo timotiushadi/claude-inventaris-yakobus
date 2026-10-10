@@ -173,6 +173,8 @@ return [
             'origin_unavailable' => 'Ruangan asal pemindahan ini sudah tidak aktif atau sudah dibuang, jadi aset tidak dapat dikembalikan ke sana. Lakukan pemindahan baru ke Ruangan lain.',
             'origin_placeholder' => 'Ruangan asal pemindahan ini adalah "Tidak Diketahui", jadi aset tidak dapat dikembalikan ke sana. Lakukan pemindahan baru ke Ruangan yang sebenarnya.',
             'rejected' => 'Pemindahan ditolak. Muat ulang halaman lalu coba lagi.',
+            // Pemindahan Massal (SCR-F03, 5.3): sengaja netral, tidak membedakan "tidak ada" dari "tenant lain".
+            'asset_unavailable' => 'Aset tidak ditemukan.',
         ],
         'invoice' => [
             'file_missing' => 'Berkas invoice tidak ditemukan. Unggah ulang.',

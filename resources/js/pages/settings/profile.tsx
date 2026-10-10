@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import { useTranslation } from '@/lib/translations';
 import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
 import { logout } from '@/routes';
@@ -161,6 +162,7 @@ export default function Profile({ tenants }: Props) {
                     <Link
                         href={logout()}
                         as="button"
+                        onClick={clearAllMoveCarts}
                         className="text-accent-700 text-h4 font-semibold hover:underline"
                         data-test="profile-logout-button"
                     >

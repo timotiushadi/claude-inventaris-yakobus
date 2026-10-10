@@ -16,7 +16,9 @@ use App\Support\Assets\AssetNumberIssuer;
 use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\ChildItems\ChildItemSettler;
 use App\Support\Assets\ChildItems\ChildItemStatusChanger;
+use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Tenancy\TenantContext;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,10 +56,12 @@ final class ConcurrencyActions
             'issue_number' => self::issueNumber($params),
             'finalize_draft' => self::finalizeDraft($params),
             'change_status' => self::changeStatus($params),
+            'edit_status' => self::editStatus($params),
             'settle' => self::settle($params),
             'child_status' => self::childStatus($params),
             'import_confirm' => self::importConfirm($params),
             'move' => self::move($params),
+            'move_many' => self::moveMany($params),
             'cancel_transfer' => self::cancelTransfer($params),
             'insert_cancellation_raw' => self::insertCancellationRaw($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
@@ -107,6 +111,23 @@ final class ConcurrencyActions
     }
 
     /**
+     * Seperti StatusController::update(): Admin mengubah baris master status (mis. penanda
+     * `mengunci_transaksi`) lewat model, tanpa mengunci tabel lain. Dibungkus
+     * {@see ConcurrencyFailure::attempt()} -- jalur yang sama dengan controller (G-134 butir 9):
+     * kegagalan proses dikembalikan sebagai `process_failure`, galat lain dilempar apa adanya.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function editStatus(array $params): array
+    {
+        $status = MasterStatus::query()->findOrFail($params['status_id']);
+        $saved = ConcurrencyFailure::attempt('status.update', ['status_id' => $status->id], fn () => $status->update((array) $params['attributes']));
+
+        return ['status_id' => $status->id, 'process_failure' => ! $saved];
+    }
+
+    /**
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
@@ -143,6 +164,41 @@ final class ConcurrencyActions
         );
 
         return ['transfer_id' => $transfer->id, 'from' => $transfer->from_location_id, 'to' => $transfer->to_location_id];
+    }
+
+    /**
+     * Seperti BulkTransferController: `AssetMover::moveMany()` memuat asetnya sendiri (pembacaan
+     * awal tanpa kunci), lalu mengunci terurut. `lock_wait_timeout` (detik) menurunkan batas tunggu
+     * kunci sesi ini (M20). Kegagalan proses (deadlock / batas tunggu kunci) dikembalikan sebagai
+     * `process_failure`, persis cabang yang ditangkap controller; galat lain dilempar apa adanya.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function moveMany(array $params): array
+    {
+        $by = User::query()->findOrFail($params['user_id']);
+
+        if (isset($params['lock_wait_timeout'])) {
+            DB::statement('SET SESSION innodb_lock_wait_timeout = '.(int) $params['lock_wait_timeout']);
+        }
+
+        try {
+            $result = app(AssetMover::class)->moveMany((array) $params['items'], $by, (bool) ($params['confirmed'] ?? false));
+        } catch (DeadlockException|QueryException $e) {
+            if (! ConcurrencyFailure::detects($e)) {
+                throw $e;
+            }
+
+            return ['process_failure' => true, 'exception' => $e::class, 'message' => $e->getMessage()];
+        }
+
+        return [
+            'process_failure' => false,
+            'batch_id' => $result->batchId,
+            'moved' => array_map(fn (AssetTransfer $transfer): string => $transfer->asset_id, $result->moved),
+            'rejected' => $result->rejected,
+        ];
     }
 
     /**

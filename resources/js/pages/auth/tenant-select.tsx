@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
 import { useTranslation } from '@/lib/translations';
 import { logout } from '@/routes';
@@ -41,6 +42,7 @@ export default function TenantSelect({ tenants, auth }: Props) {
                 <Link
                     href={logout()}
                     as="button"
+                    onClick={clearAllMoveCarts}
                     className="text-[13px] hover:underline"
                 >
                     {t('tenant_select.logout')}
@@ -80,7 +82,7 @@ export default function TenantSelect({ tenants, auth }: Props) {
                                 </p>
                             </div>
                         </div>
-                        <Form {...store.form()}>
+                        <Form {...store.form()} onSuccess={clearAllMoveCarts}>
                             {({ processing }) => (
                                 <>
                                     <input

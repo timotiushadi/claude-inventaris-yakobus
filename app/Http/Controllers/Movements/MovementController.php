@@ -56,13 +56,15 @@ class MovementController extends Controller
                 'prev_url' => $rows->previousPageUrl(),
                 'next_url' => $rows->nextPageUrl(),
             ],
-            'filters' => array_filter(array_intersect_key($filters, array_flip(['from', 'to'])), fn (mixed $value): bool => filled($value)),
+            'filters' => array_filter(array_intersect_key($filters, array_flip(['from', 'to', 'kind'])), fn (mixed $value): bool => filled($value)),
             'has_any' => AssetTransfer::query()->exists(),
             // Pilihan Alasan dialog Koreksi (SCR-F09): hanya bagi pemegang `asset.move` (S-01).
             'correction_options' => $canCorrect ? ['reasons' => $this->options->reasons()] : null,
             'can' => [
                 'move_cta' => $this->abilities->has($user, 'asset.move') && $this->abilities->has($user, 'asset.scan-qr'),
                 'view_asset' => $this->abilities->has($user, 'asset.view'),
+                // Tombol Pemindahan Massal (5.3): cukup `asset.move`; keranjang bisa diisi dari Daftar Aset tanpa scan.
+                'move' => $this->abilities->has($user, 'asset.move'),
             ],
         ]);
     }

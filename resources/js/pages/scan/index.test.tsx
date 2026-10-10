@@ -10,7 +10,12 @@ const page = vi.hoisted(() => ({
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
     router: { post: vi.fn() },
-    usePage: () => ({ props: { errors: page.errors } }),
+    usePage: () => ({
+        props: {
+            errors: page.errors,
+            auth: { user: { id: 7 }, active_tenant: { id: 'sy' } },
+        },
+    }),
     Link: ({
         href,
         children,

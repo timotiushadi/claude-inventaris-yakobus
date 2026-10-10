@@ -2,15 +2,18 @@ import { Head, Link, router } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { toast } from 'sonner';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
+import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
 import { AssetTable } from '@/components/assets/asset-table';
 import type { AssetRow, SortColumn } from '@/components/assets/asset-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+import { useMoveCart } from '@/hooks/use-move-cart';
 import { useTranslation } from '@/lib/translations';
 
 type Option = { id: string; label: string };
@@ -60,7 +63,7 @@ type Props = {
     };
     has_any_asset: boolean;
     draft_count: number | null;
-    can: { create: boolean; print_sticker: boolean };
+    can: { create: boolean; print_sticker: boolean; move_bulk: boolean };
 };
 
 const selectClass =
@@ -106,8 +109,11 @@ function FilterSelect({
  * Pencarian, filter, urutan, dan paginasi dijalankan di server
  * (`AssetListQuery`); halaman ini hanya mengirim parameter lewat query
  * string. Filter tersimpan di URL sehingga dapat dibagikan dan bertahan saat
- * halaman dimuat ulang. Tombol Pindahkan Massal dan Ekspor menyusul bersama
- * fitur pemiliknya dan tidak dirender sekarang.
+ * halaman dimuat ulang. Pilih-banyak (per halaman) membuka bar aksi: Cetak
+ * Stiker (`can.print_sticker`) dan Pindahkan Massal (`can.move_bulk`, 5.3):
+ * pilihan ditambahkan ke keranjang (`useMoveCart`, lintas halaman) lalu
+ * pengguna dibawa ke SCR-F03. Tombol Ekspor menyusul bersama fitur pemiliknya
+ * dan tidak dirender sekarang.
  */
 export default function AssetsIndex({
     assets,
@@ -118,6 +124,7 @@ export default function AssetsIndex({
     can,
 }: Props) {
     const t = useTranslation();
+    const cart = useMoveCart();
     const [search, setSearch] = useState(filters.q ?? '');
     const [selected, setSelected] = useState<string[]>([]);
     const [yearFrom, setYearFrom] = useState(filters.year_from ?? '');
@@ -185,6 +192,24 @@ export default function AssetsIndex({
                 ? current.filter((id) => !ids.includes(id))
                 : [...new Set([...current, ...ids])],
         );
+    };
+
+    const moveBulk = () => {
+        const result = cart.add(selected);
+
+        if (result.overflow > 0) {
+            toast.info(
+                t('asset_list.move_bulk_overflow', {
+                    count: result.overflow,
+                    max: cart.max,
+                }),
+            );
+        }
+
+        // Isi keranjang sesudah penambahan (urutan dan batas sama dengan `add`).
+        const ids = [...new Set([...cart.ids, ...selected])].slice(0, cart.max);
+
+        router.get(BulkTransferController.create().url, { ids });
     };
 
     const stickerUrl = `${AssetStickerController.index().url}?${selected
@@ -422,28 +447,46 @@ export default function AssetsIndex({
                     </div>
                 </details>
 
-                {selected.length > 0 && can.print_sticker && (
-                    <div className="bg-surface flex flex-wrap items-center gap-3 px-3 py-2.5">
-                        <span className="text-sm font-bold">
-                            {t('asset_list.selected_count', {
-                                count: selected.length,
-                            })}
-                        </span>
-                        <Button asChild size="sm">
-                            <Link href={stickerUrl}>
-                                {t('asset_list.print_sticker')}
-                            </Link>
-                        </Button>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setSelected([])}
-                        >
-                            {t('asset_list.clear_selection')}
-                        </Button>
-                    </div>
-                )}
+                {selected.length > 0 &&
+                    (can.print_sticker || can.move_bulk) && (
+                        <div className="bg-surface flex flex-wrap items-center gap-3 px-3 py-2.5">
+                            <span className="text-sm font-bold">
+                                {t('asset_list.selected_count', {
+                                    count: selected.length,
+                                })}
+                            </span>
+                            {can.print_sticker && (
+                                <Button
+                                    asChild
+                                    size="sm"
+                                    className="h-11 md:h-8"
+                                >
+                                    <Link href={stickerUrl}>
+                                        {t('asset_list.print_sticker')}
+                                    </Link>
+                                </Button>
+                            )}
+                            {can.move_bulk && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    className="h-11 md:h-8"
+                                    onClick={moveBulk}
+                                >
+                                    {t('asset_list.move_bulk')}
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-11 md:h-8"
+                                onClick={() => setSelected([])}
+                            >
+                                {t('asset_list.clear_selection')}
+                            </Button>
+                        </div>
+                    )}
 
                 {assets.data.length === 0 ? (
                     <p className="text-foreground py-8 text-center text-sm">
@@ -457,7 +500,7 @@ export default function AssetsIndex({
                     <>
                         <AssetTable
                             rows={assets.data}
-                            selectable={can.print_sticker}
+                            selectable={can.print_sticker || can.move_bulk}
                             selectedIds={selected}
                             onToggle={toggle}
                             onTogglePage={togglePage}

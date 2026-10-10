@@ -2,9 +2,11 @@
 
 namespace App\Support\Movements;
 
+use App\Enums\AssetTransferKind;
 use App\Models\AssetTransfer;
 use App\Support\Assets\FiscalCalendar;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 /**
  * Pembacaan Riwayat Pemindahan (SCR-F01, checkpoint 5.1b): terbaru di atas
@@ -17,6 +19,9 @@ use Illuminate\Pagination\LengthAwarePaginator;
  * termasuk), BUKAN Periode Stock Opname. Batasnya diubah ke UTC karena
  * `created_at` tersimpan UTC: 23.30 WIB tanggal 9 masuk filter tanggal 9,
  * sedangkan 00.30 WIB tanggal 10 (masih tanggal 9 UTC) tidak.
+ *
+ * Filter `kind` (Bentuk: permanen/massal, checkpoint 5.3, G-117) menyaring kolom `kind`. Tidak ada
+ * saringan atau tautan per `transfer_batch_id`: pemindahan satu kali massal tampil sebagai baris biasa.
  */
 class MovementHistoryQuery
 {
@@ -32,6 +37,7 @@ class MovementHistoryQuery
         return [
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d'],
+            'kind' => ['nullable', Rule::enum(AssetTransferKind::class)],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
@@ -69,6 +75,10 @@ class MovementHistoryQuery
 
         if (filled($filters['to'] ?? null)) {
             $query->where('created_at', '<=', FiscalCalendar::parseDate($filters['to'])->endOfDay()->utc());
+        }
+
+        if (filled($filters['kind'] ?? null)) {
+            $query->where('kind', $filters['kind']);
         }
 
         return $query->paginate(self::PER_PAGE)->withQueryString();

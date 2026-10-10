@@ -11,8 +11,11 @@ use App\Models\Location;
 use App\Models\MasterStatus;
 use App\Models\TransferReason;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Satu-satunya penulis `assets.location_id` dan riwayat pemindahan
@@ -23,10 +26,23 @@ use Illuminate\Support\Facades\DB;
  * (koreksi pemindahan, BR-143, G-84); aturannya satu: {@see self::correctionBlockingReason()}.
  *
  * Dalam satu transaksi (tanpa retry) dan dengan urutan kunci baku (G-70) --
- * aset (eksklusif) -> Ruangan tujuan (bersama) -> Alasan Pemindahan (bersama):
+ * aset (eksklusif) -> baris status aset (bersama) -> Ruangan tujuan (bersama) ->
+ * Alasan Pemindahan (bersama). Koreksi ({@see self::cancelTransfer()}) menyisipkan
+ * baris pemindahan terbaru (eksklusif) dan Ruangan asal (bersama) sebelum status:
+ * aset -> pemindahan terbaru -> Ruangan asal -> status -> Alasan. Urutan terurut
+ * mencegah deadlock ANTAR PENULIS ASET (semuanya mengunci aset lebih dulu, terurut).
+ * Ia TIDAK menjamin bebas siklus secara mutlak: kunci bersama pada status/Ruangan/Alasan
+ * yang diambil per aset dapat membentuk siklus bila dua batch beririsan berjalan bersamaan
+ * dengan edit Admin yang meminta kunci eksklusif pada baris yang sama (antrean InnoDB:
+ * permintaan kunci bersama baru mengantre di belakang permintaan eksklusif yang menunggu).
+ * Akibatnya InnoDB mendeteksi siklus dan membatalkan satu korban (galat 1213); data
+ * tetap utuh. Lihat ROADMAP G-128 dan G-134 (hasil pengamatan test M23).
  *
  *  1. Baris aset dikunci (`lockForUpdate`); semua pembacaan sesudahnya dari baris
- *     terkunci itu, bukan dari instans pemanggil yang bisa basi.
+ *     terkunci itu, bukan dari instans pemanggil yang bisa basi. Baris status aset
+ *     dibaca BERKUNCI BERSAMA pada jalur ini (menutup G-106): di dalam batch, snapshot
+ *     REPEATABLE READ sudah terbentuk sejak aset pertama, sehingga status yang dibuat atau
+ *     diubah Admin sesudahnya tidak terlihat oleh bacaan biasa.
  *  2. `expected_location_id` dibandingkan PALING AWAL dengan lokasi terkini; beda =
  *     `stale_location` (G-70 butir 3), apa pun larangan lainnya.
  *  3. Larangan dibaca dari penanda `mengunci_transaksi` langsung -- BUKAN
@@ -49,6 +65,9 @@ use Illuminate\Support\Facades\DB;
  */
 class AssetMover
 {
+    /** Paling banyak aset dalam satu Pemindahan Massal (G-79, sepola BR-157). */
+    public const MAX_BULK_ASSETS = 100;
+
     public function __construct(
         protected AssetTransactionConditions $conditions,
     ) {}
@@ -72,6 +91,115 @@ class AssetMover
     }
 
     /**
+     * Pemindahan Massal (SCR-F03, checkpoint 5.3, BR-136, G-79): satu transaksi untuk
+     * seluruh batch, tiap aset lewat {@see self::moveOne()} (`kind = massal`, satu
+     * `transfer_batch_id`). Alasan dan Ruangan tujuan PER ASET.
+     *
+     *  - Aset dikunci TERURUT menurut id huruf kecil (`SORT_STRING`), sehingga dua batch
+     *    tumpang-tindih tidak saling menunggu melingkar pada baris ASET. Aturan bagi setiap
+     *    penulis banyak aset di Fase 5+: wajib mengunci urut id huruf kecil dengan `SORT_STRING`;
+     *    urutan PHP yang sama di semua penulis aset mencegah deadlock antar penulis aset (bukan
+     *    urutan indeks), tetapi bukan jaminan mutlak: lihat catatan kunci bersama di atas.
+     *    Urutan tulis riwayat = urutan itu juga.
+     *  - Penolakan per aset (`AssetTransferException` ber-alasan) hanya membatalkan aset itu:
+     *    `moveOne()` membuka transaksi bersarang yang menjadi savepoint. Pengecualian lain
+     *    (kueri gagal, deadlock, galat tak terduga) TIDAK ditangkap: seluruh batch dibatalkan.
+     *  - Id yang tak terlihat di tenant aktif (tidak ada ATAU milik tenant lain) ditolak per aset
+     *    dengan `asset_unavailable`, dibaca tanpa kunci di luar transaksi; tak ada yang dikunci.
+     *  - Lebih dari {@see self::MAX_BULK_ASSETS} item atau id ganda = `InvalidArgumentException`
+     *    (salah jalur kode; FormRequest menolak lebih dulu dengan 422).
+     *
+     * SYARAT PEMANGGIL: jangan dipanggil di dalam transaksi luar yang sudah membaca sebelum kunci
+     * aset (snapshot REPEATABLE READ terbentuk pada pembacaan pertama). Di dalam batch, snapshot itu
+     * terbentuk pada pembacaan biasa pertama sesudah aset pertama dikunci, jadi pembacaan yang
+     * menentukan keputusan harus berkunci: baris status kini dibaca dengan kunci bersama (G-106
+     * ditutup untuk status). Catatan Fase 6/7: kueri {@see AssetTransactionConditions} kelak harus
+     * pembacaan berkunci, atau dibaca sekali sebelum loop.
+     *
+     * @param  list<array{asset_id: string, to_location_id: string, master_transfer_reason_id: string, expected_location_id: string}>  $items
+     * @param  bool  $auditPeriodConfirmed  satu konfirmasi untuk seluruh batch
+     *
+     * @throws InvalidArgumentException
+     */
+    public function moveMany(array $items, User $by, bool $auditPeriodConfirmed = false): BulkTransferResult
+    {
+        if (count($items) > self::MAX_BULK_ASSETS) {
+            throw new InvalidArgumentException('Pemindahan Massal melebihi '.self::MAX_BULK_ASSETS.' aset per permintaan.');
+        }
+
+        /** @var array<string, array{asset_id: string, to_location_id: string, master_transfer_reason_id: string, expected_location_id: string}> $byId */
+        $byId = [];
+
+        foreach ($items as $item) {
+            $id = strtolower($item['asset_id']);
+
+            if (isset($byId[$id])) {
+                throw new InvalidArgumentException("Aset [{$id}] muncul lebih dari sekali dalam satu Pemindahan Massal.");
+            }
+
+            $byId[$id] = [...$item, 'asset_id' => $id];
+        }
+
+        ksort($byId, SORT_STRING);
+
+        // Pembacaan awal tanpa kunci (TenantScope): hanya memisahkan id yang tak terlihat.
+        /** @var Collection<string, Asset> $visible */
+        $visible = Asset::query()->whereKey(array_keys($byId))->get()->keyBy('id');
+
+        /** @var array<string, string> $rejected */
+        $rejected = [];
+
+        foreach (array_keys($byId) as $id) {
+            if (! $visible->has($id)) {
+                $exception = AssetTransferException::assetUnavailable($id);
+                report($exception);
+                $rejected[$id] = AssetTransferException::REASON_ASSET_UNAVAILABLE;
+            }
+        }
+
+        $batchId = (string) Str::uuid7();
+
+        /** @var list<AssetTransfer> $moved */
+        $moved = DB::transaction(function () use ($byId, $visible, $by, $auditPeriodConfirmed, $batchId, &$rejected): array {
+            $moved = [];
+
+            foreach ($byId as $id => $item) {
+                $asset = $visible->get($id);
+
+                if ($asset === null) {
+                    continue;
+                }
+
+                try {
+                    $moved[] = $this->moveOne(
+                        $asset,
+                        $item['to_location_id'],
+                        $item['master_transfer_reason_id'],
+                        $item['expected_location_id'],
+                        $by,
+                        $auditPeriodConfirmed,
+                        AssetTransferKind::Massal,
+                        $batchId,
+                    );
+                } catch (AssetTransferException $e) {
+                    if ($e->reason === null) {
+                        throw $e;
+                    }
+
+                    report($e);
+                    $rejected[$id] = $e->reason;
+                }
+            }
+
+            return $moved;
+        }, 1);
+
+        ksort($rejected, SORT_STRING);
+
+        return new BulkTransferResult($moved === [] ? null : $batchId, $moved, $rejected);
+    }
+
+    /**
      * Alasan larangan pindah yang berlaku untuk aset ini, atau null bila boleh
      * (BR-137, BR-138, G-72, G-76). Satu-satunya sumber aturan larangan: dipakai
      * {@see self::moveOne()} pada baris yang SUDAH terkunci, dan dipakai Detail Aset
@@ -80,15 +208,22 @@ class AssetMover
      * dipinjam, PO aktif. Penanda `mengunci_transaksi` dibaca langsung, bukan lewat
      * `isOwnedByProcess()`, karena status buatan Admin yang mengunci juga melarang.
      *
+     * @param  bool  $lockStatus  true hanya di jalur berkunci (aset sudah dikunci eksklusif): baris
+     *                            `master_statuses` dibaca dengan kunci bersama sehingga selalu terkini
+     *                            walau snapshot transaksi sudah terbentuk; relasi yang dimuat diabaikan
      * @return string|null salah satu `AssetTransferException::REASON_*`
      */
-    public function blockingReason(Asset $asset): ?string
+    public function blockingReason(Asset $asset, bool $lockStatus = false): ?string
     {
-        // Status yang sudah dimuat (daftar F01, satu kueri untuk banyak baris) dipakai ulang;
-        // jalur terkunci memegang baris segar tanpa relasi, jadi membaca sendiri.
-        $status = $asset->relationLoaded('status')
-            ? $asset->status
-            : MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+        // Jalur tanpa kunci memakai status yang sudah dimuat (daftar F01, satu kueri untuk banyak
+        // baris); jalur terkunci selalu membaca baris terkini dengan kunci bersama.
+        if ($lockStatus) {
+            $status = MasterStatus::withTrashed()->whereKey($asset->master_status_id)->sharedLock()->firstOrFail();
+        } else {
+            $status = $asset->relationLoaded('status')
+                ? $asset->status
+                : MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+        }
 
         if ($status->mengunci_transaksi) {
             return AssetTransferException::REASON_STATUS_LOCKED;
@@ -130,7 +265,7 @@ class AssetMover
                 throw AssetTransferException::staleLocation($locked->id, $expectedLocationId, $locked->location_id);
             }
 
-            $blocking = $this->blockingReason($locked);
+            $blocking = $this->blockingReason($locked, lockStatus: true);
 
             if ($blocking !== null) {
                 throw AssetTransferException::forBlockingReason($blocking, $locked);
@@ -197,7 +332,7 @@ class AssetMover
      *
      * Dalam satu transaksi dengan urutan kunci baku (G-70) -- aset (eksklusif) ->
      * baris pemindahan terbaru aset (eksklusif, lewat kunci utama) -> Ruangan asal
-     * (bersama) -> Alasan (bersama). Aturan penolakan satu-satunya ada di {@see self::correctionBlockingReason()};
+     * (bersama) -> baris status aset (bersama) -> Alasan (bersama). Aturan penolakan satu-satunya ada di {@see self::correctionBlockingReason()};
      * UNIQUE `cancels_transfer_id` hanya lapis terakhir bila kunci aset terlewat.
      * Isi baris pembatalan: `kind` disalin dari baris asal, `from` = lokasi aset
      * sekarang (= `to` baris asal), `to` = `from` baris asal, `transfer_batch_id`
@@ -208,7 +343,9 @@ class AssetMover
      * aset diambil PERTAMA dan snapshot REPEATABLE READ baru terbentuk setelahnya. Karena itu
      * method ini TIDAK boleh dipanggil di dalam transaksi luar yang sudah melakukan pembacaan
      * sebelum kunci aset; bila dilanggar, urutan T1 R1->R2, T2 R2->R3, T3 R3->R2 bisa lolos
-     * dari semua penjaga. (Berbeda dengan `moveOne`, yang aman di transaksi luar.)
+     * dari semua penjaga. (`moveOne` juga tidak sepenuhnya aman di transaksi luar: ia dipakai
+     * {@see self::moveMany()} yang membentuk snapshot batch; baris status kini dibaca berkunci,
+     * selebihnya mengikuti syarat pemanggil di sana.)
      *
      * @throws AssetTransferException
      */
@@ -232,7 +369,7 @@ class AssetMover
             $transfer->setRelation('fromLocation', $this->lockRoom($locked->tenant_id, $transfer->from_location_id));
             $transfer->unsetRelation('cancellation');
 
-            $blocking = $this->correctionBlockingReason($transfer, $locked, $latest);
+            $blocking = $this->correctionBlockingReason($transfer, $locked, $latest, lockStatus: true);
 
             if ($blocking !== null) {
                 throw AssetTransferException::forCorrectionReason($blocking, $locked, $transfer->id);
@@ -322,9 +459,10 @@ class AssetMover
      * jalur terkunci memasangnya dari bacaan berkunci bersama sebelum memanggil ini.
      *
      * @param  AssetTransfer|null  $latest  pemindahan terbaru aset ini (baris pertama `Asset::transfers()`)
+     * @param  bool  $lockStatus  true hanya di jalur berkunci, lihat {@see self::blockingReason()}
      * @return string|null salah satu `AssetTransferException::REASON_*`
      */
-    public function correctionBlockingReason(AssetTransfer $transfer, Asset $asset, ?AssetTransfer $latest): ?string
+    public function correctionBlockingReason(AssetTransfer $transfer, Asset $asset, ?AssetTransfer $latest, bool $lockStatus = false): ?string
     {
         if ($transfer->is_cancellation) {
             return AssetTransferException::REASON_CANCELLATION_NOT_CORRECTABLE;
@@ -344,7 +482,7 @@ class AssetMover
             return AssetTransferException::REASON_TRANSFER_NOT_LATEST;
         }
 
-        $blocking = $this->blockingReason($asset);
+        $blocking = $this->blockingReason($asset, $lockStatus);
 
         if ($blocking !== null) {
             return $blocking;

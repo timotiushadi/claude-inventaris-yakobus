@@ -62,6 +62,9 @@ class AssetTransferException extends DomainException
 
     public const REASON_ORIGIN_PLACEHOLDER = 'origin_placeholder';
 
+    /** Hanya Pemindahan Massal (5.3): id tidak ada ATAU milik tenant lain, pesannya sengaja identik. */
+    public const REASON_ASSET_UNAVAILABLE = 'asset_unavailable';
+
     /**
      * Penolakan yang berupa konflik data basi, bukan isian salah (409 / toast info).
      */
@@ -85,6 +88,15 @@ class AssetTransferException extends DomainException
     public static function staleLocation(string $assetId, string $expected, string $actual): self
     {
         return new self("Lokasi aset [{$assetId}] yang dilihat pemanggil [{$expected}] bukan lokasi terkini [{$actual}]; kemungkinan sudah dipindahkan oleh permintaan lain.", self::REASON_STALE_LOCATION, $assetId);
+    }
+
+    /**
+     * Aset tidak terlihat di tenant aktif (tidak ada atau milik tenant lain). Id yang
+     * dilaporkan hanya id yang dikirim pemanggil; tidak ada petunjuk mana dari keduanya.
+     */
+    public static function assetUnavailable(string $assetId): self
+    {
+        return new self("Aset [{$assetId}] tidak ditemukan di tenant ini.", self::REASON_ASSET_UNAVAILABLE, $assetId);
     }
 
     public static function statusLocked(string $assetId, string $statusName): self

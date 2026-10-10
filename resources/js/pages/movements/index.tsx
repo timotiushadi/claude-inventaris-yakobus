@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
 import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { MovementTable } from '@/components/movements/movement-table';
@@ -8,10 +9,16 @@ import type { MovementRow } from '@/components/movements/movement-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useMoveCart } from '@/hooks/use-move-cart';
 import { useTranslation } from '@/lib/translations';
 import { index as scanIndex } from '@/routes/scan';
 
-type Filters = { from?: string; to?: string };
+type Filters = { from?: string; to?: string; kind?: string };
+
+const KINDS = ['permanen', 'massal'] as const;
+
+const selectClass =
+    'bg-surface border-divider text-foreground focus-visible:border-primary h-11 w-full border px-2.5 text-sm md:h-9';
 
 type Props = {
     movements: {
@@ -27,7 +34,7 @@ type Props = {
     filters: Filters;
     /** Ada riwayat sama sekali di tenant ini (ST-P1: beda dengan hasil filter kosong). */
     has_any: boolean;
-    can: { move_cta: boolean; view_asset: boolean };
+    can: { move_cta: boolean; view_asset: boolean; move: boolean };
     /** Pilihan Alasan dialog Koreksi (SCR-F09); null tanpa wewenang `asset.move`. */
     correction_options: CorrectionOptions | null;
 };
@@ -39,7 +46,9 @@ type Props = {
  * query string. Layar baca: tanpa tombol ubah atau hapus (BR-20, S-04); satu-satunya
  * tombol per baris adalah Koreksi (5.2, `correction_options`). Tombol
  * Pindahkan Aset (`can.move_cta`) menuju pemindai, tempat aset dipilih dan
- * dialog pemindahan dibuka dari kartunya.
+ * dialog pemindahan dibuka dari kartunya. Tombol Pemindahan Massal (`can.move`,
+ * 5.3) membuka SCR-F03 dengan isi keranjang; filter Bentuk (`kind`) hanya
+ * menyaring permanen/massal, tanpa saringan per batch (G-125).
  */
 export default function MovementsIndex({
     movements,
@@ -49,9 +58,11 @@ export default function MovementsIndex({
     correction_options: correctionOptions,
 }: Props) {
     const t = useTranslation();
+    const cart = useMoveCart();
     const [from, setFrom] = useState(filters.from ?? '');
     const [to, setTo] = useState(filters.to ?? '');
-    const hasFilter = Boolean(filters.from || filters.to);
+    const [kind, setKind] = useState(filters.kind ?? '');
+    const hasFilter = Boolean(filters.from || filters.to || filters.kind);
 
     const visit = (next: Filters) => {
         const params = Object.fromEntries(
@@ -67,12 +78,13 @@ export default function MovementsIndex({
 
     const apply = (event: FormEvent) => {
         event.preventDefault();
-        visit({ from, to });
+        visit({ from, to, kind });
     };
 
     const reset = () => {
         setFrom('');
         setTo('');
+        setKind('');
         visit({});
     };
 
@@ -85,18 +97,39 @@ export default function MovementsIndex({
                     <h1 className="text-h5 text-foreground font-extrabold">
                         {t('movement_history.title')}
                     </h1>
-                    {can.move_cta && (
-                        <div className="grid max-w-64 justify-items-start gap-1">
-                            <Button asChild className="min-h-11">
-                                <Link href={scanIndex()}>
-                                    {t('movement_history.move_cta')}
+                    <div className="flex flex-wrap items-start gap-2">
+                        {can.move && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="min-h-11"
+                            >
+                                <Link
+                                    href={BulkTransferController.create({
+                                        query: { ids: cart.ids },
+                                    })}
+                                >
+                                    {cart.count > 0
+                                        ? t('movement_history.bulk_cta_count', {
+                                              count: cart.count,
+                                          })
+                                        : t('movement_history.bulk_cta')}
                                 </Link>
                             </Button>
-                            <p className="text-foreground text-xs">
-                                {t('movement_history.move_cta_hint')}
-                            </p>
-                        </div>
-                    )}
+                        )}
+                        {can.move_cta && (
+                            <div className="grid max-w-64 justify-items-start gap-1">
+                                <Button asChild className="min-h-11">
+                                    <Link href={scanIndex()}>
+                                        {t('movement_history.move_cta')}
+                                    </Link>
+                                </Button>
+                                <p className="text-foreground text-xs">
+                                    {t('movement_history.move_cta_hint')}
+                                </p>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
@@ -134,6 +167,28 @@ export default function MovementsIndex({
                                 min={from || undefined}
                                 onChange={(event) => setTo(event.target.value)}
                             />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="movement-kind">
+                                {t('movement_history.filters.kind')}
+                            </Label>
+                            <select
+                                id="movement-kind"
+                                value={kind}
+                                onChange={(event) =>
+                                    setKind(event.target.value)
+                                }
+                                className={selectClass}
+                            >
+                                <option value="">
+                                    {t('movement_history.filters.kind_all')}
+                                </option>
+                                {KINDS.map((value) => (
+                                    <option key={value} value={value}>
+                                        {t(`movement_history.kind.${value}`)}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
                         <Button type="submit" className="h-11 md:h-9">
                             {t('movement_history.filters.apply')}

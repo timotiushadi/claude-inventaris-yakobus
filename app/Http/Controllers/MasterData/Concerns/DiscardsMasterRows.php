@@ -4,6 +4,8 @@ namespace App\Http\Controllers\MasterData\Concerns;
 
 use App\Actions\MasterData\DiscardMasterRecords;
 use App\Contracts\MasterData\MasterRecord;
+use App\Support\Concurrency\ConcurrencyFailure;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Inertia\Inertia;
 
@@ -41,6 +43,24 @@ trait DiscardsMasterRows
                 'names' => $names,
             ]),
         ]);
+    }
+
+    /**
+     * Jalankan tulisan master; bila gagal karena deadlock / batas tunggu kunci (mis. menunggu kunci
+     * milik transaksi Pemindahan Massal, G-134 butir 9) kirim toast "coba lagi" dan kembalikan false
+     * -- bukan 500. Perubahan sudah dibatalkan seluruhnya oleh InnoDB.
+     *
+     * @param  array<string, mixed>  $context
+     */
+    protected function guardedWrite(string $action, array $context, Closure $write): bool
+    {
+        if (ConcurrencyFailure::attempt($action, $context, $write)) {
+            return true;
+        }
+
+        Inertia::flash('toast', ['type' => 'error', 'message' => __('ui.master_data.flash.concurrency_retry')]);
+
+        return false;
     }
 
     protected function flashSaved(): void
