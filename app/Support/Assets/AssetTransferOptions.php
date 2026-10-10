@@ -24,10 +24,21 @@ class AssetTransferOptions
      */
     public function for(Asset $asset): array
     {
-        $rooms = Location::query()
+        return ['rooms' => $this->rooms($asset->location_id), 'reasons' => $this->reasons()];
+    }
+
+    /**
+     * Ruangan yang boleh dituju. `$exceptLocationId` mengecualikan lokasi sekarang (satu aset);
+     * Pemindahan Massal (SCR-F03, 5.3) memanggil dengan null karena aset berasal dari banyak Ruangan.
+     *
+     * @return array<int, array{id: string, label: string, main_location: string|null}>
+     */
+    public function rooms(?string $exceptLocationId): array
+    {
+        return Location::query()
             ->where('level', Location::LEVEL_RUANGAN)
             ->where('is_active', true)
-            ->whereKeyNot($asset->location_id)
+            ->when($exceptLocationId !== null, fn ($query) => $query->whereKeyNot($exceptLocationId))
             ->with('parent')
             ->orderBy('room_number')
             ->get()
@@ -39,8 +50,6 @@ class AssetTransferOptions
             ])
             ->values()
             ->all();
-
-        return ['rooms' => $rooms, 'reasons' => $this->reasons()];
     }
 
     /**

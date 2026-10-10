@@ -405,7 +405,7 @@ class AssetTransferCancellationTest extends TestCase
         // sehingga hanya UNIQUE `cancels_transfer_id` yang tersisa sebagai penjaga.
         $blind = new class(app(AssetTransactionConditions::class)) extends AssetMover
         {
-            public function correctionBlockingReason(AssetTransfer $transfer, Asset $asset, ?AssetTransfer $latest): ?string
+            public function correctionBlockingReason(AssetTransfer $transfer, Asset $asset, ?AssetTransfer $latest, bool $lockStatus = false): ?string
             {
                 return null;
             }
