@@ -267,6 +267,8 @@ class AssetListTest extends TestCase
         $this->actingAsRole($role)->get(route('assets.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('can.create', $writer)
             ->where('can.print_sticker', $writer)
+            // asset.move dipegang kelompok role yang sama dengan asset.manage (Admin, Inventaris, Sie Sarpras).
+            ->where('can.move_bulk', $writer)
         );
     }
 

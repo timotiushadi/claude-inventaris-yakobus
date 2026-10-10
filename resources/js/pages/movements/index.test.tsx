@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import MovementsIndex from './index';
 
 const inertia = vi.hoisted(() => ({
@@ -16,6 +17,9 @@ vi.mock('@inertiajs/react', () => ({
         href: string | { url: string };
         children: ReactNode;
     }) => <a href={typeof href === 'string' ? href : href.url}>{children}</a>,
+    usePage: () => ({
+        props: { auth: { user: { id: 7 }, active_tenant: { id: 'sy' } } },
+    }),
     router: {
         get: (url: string, params: unknown, options: unknown) => {
             inertia.gets.push({ url, params, options });
@@ -64,7 +68,7 @@ const page = (props: Partial<Parameters<typeof MovementsIndex>[0]> = {}) => (
         }}
         filters={{}}
         has_any
-        can={{ move_cta: true, view_asset: true }}
+        can={{ move_cta: true, view_asset: true, move: true }}
         correction_options={null}
         {...props}
     />
@@ -83,6 +87,8 @@ const empty = {
 
 beforeEach(() => {
     inertia.gets = [];
+    clearAllMoveCarts();
+    window.sessionStorage.clear();
 });
 
 describe('Riwayat Pemindahan (SCR-F01)', () => {
@@ -119,7 +125,9 @@ describe('Riwayat Pemindahan (SCR-F01)', () => {
         expect(links).toEqual(['/assets/a1', '/assets/a1']);
         unmount();
 
-        render(page({ can: { move_cta: true, view_asset: false } }));
+        render(
+            page({ can: { move_cta: true, view_asset: false, move: true } }),
+        );
         expect(
             screen.queryByRole('link', { name: /SY-070-000015-2026/ }),
         ).toBeNull();
@@ -146,7 +154,7 @@ describe('Riwayat Pemindahan (SCR-F01)', () => {
             page({
                 movements: empty,
                 has_any: false,
-                can: { move_cta: false, view_asset: true },
+                can: { move_cta: false, view_asset: true, move: false },
             }),
         );
 
@@ -246,5 +254,73 @@ describe('Riwayat Pemindahan (SCR-F01)', () => {
             expect(screen.queryByRole('button', { name: label })).toBeNull();
             expect(screen.queryByRole('link', { name: label })).toBeNull();
         }
+    });
+
+    it('filter Bentuk mengirim kind bersama tanggal dan ikut diatur ulang', () => {
+        render(page({ filters: { kind: 'massal' } }));
+
+        const select = screen.getByLabelText(
+            'movement_history.filters.kind',
+        ) as HTMLSelectElement;
+
+        expect(select.value).toBe('massal');
+        expect(
+            within(select).getByText('movement_history.filters.kind_all'),
+        ).toBeInTheDocument();
+
+        fireEvent.change(select, { target: { value: 'permanen' } });
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'movement_history.filters.apply',
+            }),
+        );
+
+        expect(inertia.gets[0].params).toEqual({ kind: 'permanen' });
+        expect(inertia.gets[0].options).toMatchObject({ preserveState: true });
+
+        fireEvent.click(
+            screen.getAllByRole('button', {
+                name: 'movement_history.filters.reset',
+            })[0],
+        );
+
+        expect(inertia.gets[1].params).toEqual({});
+        expect(select.value).toBe('');
+    });
+
+    it('tombol Pemindahan Massal membawa isi keranjang dan jumlahnya', () => {
+        window.sessionStorage.setItem(
+            'inventaris.move-cart.v1:sy:7',
+            JSON.stringify({
+                v: 1,
+                ids: ['00000000-0000-4000-8000-000000000001'],
+            }),
+        );
+        render(page());
+
+        expect(
+            screen.getByRole('link', {
+                name: 'movement_history.bulk_cta_count {"count":1}',
+            }),
+        ).toHaveAttribute(
+            'href',
+            '/movements/bulk?ids%5B%5D=00000000-0000-4000-8000-000000000001',
+        );
+    });
+
+    it('keranjang kosong: tombol tanpa jumlah; tanpa wewenang pindah: tidak dirender', () => {
+        const { unmount } = render(page());
+
+        expect(
+            screen.getByRole('link', { name: 'movement_history.bulk_cta' }),
+        ).toHaveAttribute('href', '/movements/bulk');
+        unmount();
+
+        render(
+            page({ can: { move_cta: false, view_asset: true, move: false } }),
+        );
+        expect(
+            screen.queryByRole('link', { name: /movement_history.bulk_cta/ }),
+        ).toBeNull();
     });
 });

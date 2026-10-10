@@ -199,12 +199,14 @@ class MovementHistoryTest extends TestCase
     {
         $this->actingAsRole('auditor')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('can.move_cta', false)
+            ->where('can.move', false)
             ->where('can.view_asset', true));
 
         $moveOnly = $this->userWithRole($this->tenant, $this->roleWith('uji-pindah', ['movement.view', 'asset.move']));
         $this->actingAs($moveOnly)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
             ->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('can.move_cta', false)
+            ->where('can.move', true)
             ->where('can.view_asset', false));
     }
 
@@ -293,6 +295,29 @@ class MovementHistoryTest extends TestCase
             ->assertOk()->assertInertia(fn (Assert $page) => $page->has('movements.data', 1)->where('filters', []));
     }
 
+    public function test_the_kind_filter_keeps_only_that_form_and_is_echoed_back(): void
+    {
+        $world = $this->world();
+        $permanent = $this->transfer($world, ['kind' => 'permanen', 'created_at' => '2026-10-09 10:00:00']);
+        $bulk = $this->transfer($world, ['kind' => 'massal', 'created_at' => '2026-10-09 11:00:00']);
+
+        $visit = fn (array $query) => $this->actingAsRole('admin')->get(route('movements.index', $query));
+        $ids = fn (array $query): array => collect($visit($query)->viewData('page')['props']['movements']['data'])->pluck('id')->all();
+
+        $this->assertSame([$bulk->id], $ids(['kind' => 'massal']));
+        $this->assertSame([$permanent->id], $ids(['kind' => 'permanen']));
+        $this->assertSame([$bulk->id, $permanent->id], $ids([]));
+        $visit(['kind' => 'massal'])->assertInertia(fn (Assert $page) => $page->where('filters', ['kind' => 'massal'])->where('movements.total', 1));
+    }
+
+    public function test_an_unknown_kind_is_ignored(): void
+    {
+        $this->transfer($this->world());
+
+        $this->actingAsRole('admin')->get(route('movements.index', ['kind' => 'sementara']))
+            ->assertOk()->assertInertia(fn (Assert $page) => $page->has('movements.data', 1)->where('filters', []));
+    }
+
     public function test_the_query_count_does_not_grow_with_the_number_of_rows(): void
     {
         $world = $this->world();
@@ -319,12 +344,15 @@ class MovementHistoryTest extends TestCase
 
     public function test_there_is_no_route_to_change_or_delete_movements(): void
     {
-        $verbs = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route): bool => str_starts_with($route->uri(), 'movements'))
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(fn ($route): bool => str_starts_with($route->uri(), 'movements'));
+
+        // Pemindahan Massal (5.3) hanya MENAMBAH riwayat lewat `POST movements/bulk`; selebihnya baca saja.
+        $verbs = $routes->reject(fn ($route): bool => $route->uri() === 'movements/bulk' && in_array('POST', $route->methods(), true))
             ->flatMap(fn ($route) => $route->methods())
             ->unique()->values()->all();
 
         $this->assertEqualsCanonicalizing(['GET', 'HEAD'], $verbs);
+        $this->assertEqualsCanonicalizing(['GET', 'HEAD', 'POST'], $routes->flatMap(fn ($route) => $route->methods())->unique()->values()->all());
     }
 
     /**

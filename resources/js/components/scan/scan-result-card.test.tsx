@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import { ScanResultCard } from './scan-result-card';
 import type { ScanResult } from './scan-result-card';
 
@@ -12,10 +13,14 @@ vi.mock('@inertiajs/react', () => ({
         href: string | { url: string };
         children: ReactNode;
     }) => <a href={typeof href === 'string' ? href : href.url}>{children}</a>,
+    usePage: () => ({
+        props: { auth: { user: { id: 7 }, active_tenant: { id: 'sy' } } },
+    }),
 }));
 
 vi.mock('@/lib/translations', () => ({
-    useTranslation: () => (key: string) => key,
+    useTranslation: () => (key: string, replacements?: object) =>
+        replacements ? `${key} ${JSON.stringify(replacements)}` : key,
 }));
 
 vi.mock('@/components/assets/asset-status-change-trigger', () => ({
@@ -82,6 +87,13 @@ const base: ScanResult = {
     move_blocked_reason: null,
     transfer_options: { rooms: [], reasons: [] },
 };
+
+const CART_ID = '00000000-0000-4000-8000-000000000001';
+
+beforeEach(() => {
+    clearAllMoveCarts();
+    window.sessionStorage.clear();
+});
 
 describe('ScanResultCard', () => {
     it('menampilkan ringkasan aset dan tautan Lihat Detail', () => {
@@ -188,15 +200,120 @@ describe('ScanResultCard', () => {
             'aria-disabled',
             'true',
         );
-        expect(screen.getByText('Aset sedang dipinjam.')).toBeTruthy();
+        expect(
+            screen.getAllByText('Aset sedang dipinjam.').length,
+        ).toBeGreaterThan(0);
     });
 
     it('tidak merender aksi modul yang belum ada', () => {
         render(<ScanResultCard result={base} />);
 
-        for (const label of [/pinjam/i, /audit/i, /keranjang/i, /lend/i]) {
+        for (const label of [/pinjam/i, /audit/i, /lend/i]) {
             expect(screen.queryByRole('button', { name: label })).toBeNull();
             expect(screen.queryByRole('link', { name: label })).toBeNull();
         }
+    });
+
+    describe('Keranjang Pemindahan Massal (add_to_bulk_move)', () => {
+        const cartCard = (overrides: Partial<ScanResult> = {}) => (
+            <ScanResultCard result={{ ...base, id: CART_ID, ...overrides }} />
+        );
+
+        it('tidak merender tombol keranjang tanpa wewenang pindah', () => {
+            render(
+                cartCard({
+                    can: {
+                        view_detail: true,
+                        change_status: true,
+                        move: false,
+                    },
+                }),
+            );
+
+            expect(screen.queryByText('asset_scan.cart.add')).toBeNull();
+        });
+
+        it('menambahkan aset ke keranjang lalu menampilkan hitungan dan tautan', () => {
+            render(cartCard());
+
+            fireEvent.click(screen.getByText('asset_scan.cart.add'));
+
+            expect(
+                screen.getByText(
+                    'asset_scan.cart.in_cart {"count":1,"max":100}',
+                ),
+            ).toBeTruthy();
+            expect(
+                screen.getByRole('link', { name: 'asset_scan.cart.open' }),
+            ).toHaveAttribute('href', `/movements/bulk?ids%5B%5D=${CART_ID}`);
+            expect(
+                JSON.parse(
+                    window.sessionStorage.getItem(
+                        'inventaris.move-cart.v1:sy:7',
+                    ) ?? '',
+                ).ids,
+            ).toEqual([CART_ID]);
+        });
+
+        it('menampilkan "Sudah di keranjang" dan dapat mengeluarkannya kembali', () => {
+            window.sessionStorage.setItem(
+                'inventaris.move-cart.v1:sy:7',
+                JSON.stringify({ v: 1, ids: [CART_ID] }),
+            );
+            render(cartCard());
+
+            expect(screen.getByText('asset_scan.cart.already')).toBeTruthy();
+
+            fireEvent.click(screen.getByText('asset_scan.cart.remove'));
+
+            expect(screen.getByText('asset_scan.cart.add')).toBeTruthy();
+            expect(
+                window.sessionStorage.getItem('inventaris.move-cart.v1:sy:7'),
+            ).toBeNull();
+        });
+
+        it('nonaktif beralasan bila aset terhalang dan tidak menambah', () => {
+            render(
+                cartCard({
+                    move_blocked_reason: 'Aset sedang dipinjam.',
+                    transfer_options: null,
+                }),
+            );
+
+            const button = screen.getByRole('button', {
+                name: 'asset_scan.cart.add',
+            });
+
+            expect(button).toHaveAttribute('aria-disabled', 'true');
+            expect(button).toHaveAccessibleDescription('Aset sedang dipinjam.');
+
+            fireEvent.click(button);
+
+            expect(
+                window.sessionStorage.getItem('inventaris.move-cart.v1:sy:7'),
+            ).toBeNull();
+        });
+
+        it('memberi tahu bila keranjang sudah penuh', () => {
+            window.sessionStorage.setItem(
+                'inventaris.move-cart.v1:sy:7',
+                JSON.stringify({
+                    v: 1,
+                    ids: Array.from(
+                        { length: 100 },
+                        (_, index) =>
+                            `00000000-0000-4000-8000-${String(index + 10).padStart(12, '0')}`,
+                    ),
+                }),
+            );
+            render(cartCard());
+
+            fireEvent.click(screen.getByText('asset_scan.cart.add'));
+
+            expect(
+                screen.getByText('asset_scan.cart.full {"max":100}'),
+            ).toBeTruthy();
+            expect(screen.getByText('asset_scan.cart.add')).toBeTruthy();
+        });
     });
 });

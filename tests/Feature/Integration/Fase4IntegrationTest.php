@@ -921,7 +921,7 @@ class Fase4IntegrationTest extends TestCase
 
         // Daftar: tombol Catat/Stiker mengikuti asset.manage.
         $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
-            ->where('can.create', $manages)->where('can.print_sticker', $manages));
+            ->where('can.create', $manages)->where('can.print_sticker', $manages)->where('can.move_bulk', $manages));
 
         // Menu Scan ada hanya bagi pemegang asset.scan-qr.
         $menu = array_column($this->props($this->get(route('dashboard')))['shell']['menu'], 'key');

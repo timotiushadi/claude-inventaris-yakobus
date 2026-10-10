@@ -87,6 +87,8 @@ class AssetController extends Controller
             'can' => [
                 'create' => $this->abilities->has($user, 'asset.manage'),
                 'print_sticker' => $this->abilities->has($user, 'asset.manage'),
+                // Tombol Pindahkan Massal (SCR-C01 move_bulk, 5.3): pemegang `asset.move`, tidak dirender bagi yang lain (S-01).
+                'move_bulk' => $this->abilities->has($user, 'asset.move'),
             ],
         ]);
     }
