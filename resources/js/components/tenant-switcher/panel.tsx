@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import { TENANT_CODE_CLASS } from '@/lib/tenant-colors';
 import { useTranslation } from '@/lib/translations';
 import { store } from '@/routes/tenant/selection';
@@ -126,7 +127,11 @@ export function TenantSwitcherPanel({
                     </AlertDialogCancel>
                     <Form
                         {...store.form()}
-                        onSuccess={() => handleOpenChange(false)}
+                        onSuccess={() => {
+                            // Keranjang Pemindahan Massal dibuang saat ganti tenant (G-129).
+                            clearAllMoveCarts();
+                            handleOpenChange(false);
+                        }}
                     >
                         {({ processing }) => (
                             <>

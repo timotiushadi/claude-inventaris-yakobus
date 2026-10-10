@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/sheet';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import { useTranslation } from '@/lib/translations';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
@@ -40,6 +41,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
     const handleLogout = () => {
         onOpenChange(false);
         cleanup();
+        clearAllMoveCarts();
         router.flushAll();
     };
 
