@@ -51,23 +51,42 @@ class StatusController extends Controller
 
     public function store(SaveStatusRequest $request): RedirectResponse
     {
-        MasterStatus::query()->create([...$request->validated(), 'is_system' => false, 'is_active' => true]);
-        $this->flashSaved();
+        $saved = $this->guardedWrite(
+            'status.store',
+            ['name' => $request->validated('name')],
+            fn () => MasterStatus::query()->create([...$request->validated(), 'is_system' => false, 'is_active' => true]),
+        );
 
-        return to_route('master-data.statuses.index');
+        return $this->finish($saved, saved: true);
     }
 
     public function update(SaveStatusRequest $request, MasterStatus $status): RedirectResponse
     {
-        $status->update($request->validated());
-        $this->flashSaved();
+        $saved = $this->guardedWrite('status.update', ['status_id' => $status->id], fn () => $status->update($request->validated()));
 
-        return to_route('master-data.statuses.index');
+        return $this->finish($saved, saved: true);
     }
 
     public function destroy(DiscardMasterRequest $request): RedirectResponse
     {
-        $this->discardAndFlash(MasterStatus::class, $request->ids(), 'name');
+        $ids = $request->ids();
+        $done = $this->guardedWrite('status.destroy', ['status_ids' => $ids], fn () => $this->discardAndFlash(MasterStatus::class, $ids, 'name'));
+
+        return $this->finish($done);
+    }
+
+    /**
+     * Gagal karena kegagalan proses: kembali ke halaman asal dengan toast galat (tanpa 500).
+     */
+    private function finish(bool $done, bool $saved = false): RedirectResponse
+    {
+        if (! $done) {
+            return back(303, fallback: route('master-data.statuses.index'));
+        }
+
+        if ($saved) {
+            $this->flashSaved();
+        }
 
         return to_route('master-data.statuses.index');
     }

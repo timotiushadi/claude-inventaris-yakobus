@@ -10,10 +10,14 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\MasterStatusSeeder;
+use Illuminate\Database\DeadlockException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PDOException;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\Concerns\BuildsUsageWorld;
+use Tests\Concerns\CapturesLogRecords;
 use Tests\TestCase;
 
 /**
@@ -24,7 +28,7 @@ use Tests\TestCase;
  */
 class StatusMasterTest extends TestCase
 {
-    use BuildsTenantRoles, BuildsUsageWorld, RefreshDatabase;
+    use BuildsTenantRoles, BuildsUsageWorld, CapturesLogRecords, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -131,6 +135,48 @@ class StatusMasterTest extends TestCase
 
         $this->assertSame(['BAIK', 'Baik / Layak Pakai'], [$baik->fresh()?->code, $baik->fresh()?->name]);
         $this->assertSame($baik->id, MasterStatus::query()->where('code', MasterStatus::INITIAL_CODE)->sole()->id);
+    }
+
+    public function test_a_deadlock_on_update_store_and_destroy_answers_with_a_retry_toast_not_a_500(): void
+    {
+        $logs = $this->captureLogRecords();
+        $custom = MasterStatus::factory()->create(['name' => 'Kustom', 'is_system' => false]);
+        $payload = ['name' => 'Kustom Baru', 'dihitung_aset_aktif' => '1', 'wajib_diaudit' => '0', 'mengunci_transaksi' => '0'];
+
+        MasterStatus::updating(fn () => throw new DeadlockException('Deadlock found when trying to get lock'));
+        MasterStatus::creating(fn () => throw new DeadlockException('Deadlock found when trying to get lock'));
+        MasterStatus::deleting(fn () => throw new DeadlockException('Deadlock found when trying to get lock'));
+
+        $responses = [
+            $this->as($this->admin)->put(route('master-data.statuses.update', $custom), $payload),
+            $this->as($this->admin)->post(route('master-data.statuses.store'), [...$payload, 'name' => 'Status Lain']),
+            $this->as($this->admin)->delete(route('master-data.statuses.destroy'), ['ids' => [$custom->id]]),
+        ];
+
+        foreach ($responses as $response) {
+            $response->assertStatus(303)
+                ->assertSessionHas('inertia.flash_data.toast.type', 'error')
+                ->assertSessionHas('inertia.flash_data.toast.message', __('ui.master_data.flash.concurrency_retry'));
+        }
+
+        $this->assertSame('Kustom', $custom->fresh()?->name);
+        $this->assertNull($custom->fresh()?->deleted_at);
+        $this->assertFalse(MasterStatus::query()->where('name', 'Status Lain')->exists());
+        $this->assertCount(3, array_filter($logs->getRecords(), fn ($record): bool => $record->level->name === 'Warning'));
+        $this->assertTrue($logs->hasWarningThatContains('Penulisan master dibatalkan'));
+        $this->assertFalse($logs->hasErrorRecords());
+    }
+
+    public function test_a_non_concurrency_query_exception_on_update_is_still_thrown(): void
+    {
+        $custom = MasterStatus::factory()->create(['name' => 'Kustom', 'is_system' => false]);
+
+        MasterStatus::updating(fn () => throw new QueryException('mysql', 'update `master_statuses`', [], new PDOException('Syntax error', 42000)));
+
+        $this->withoutExceptionHandling();
+        $this->expectException(QueryException::class);
+
+        $this->as($this->admin)->put(route('master-data.statuses.update', $custom), ['name' => 'Kustom Baru', 'dihitung_aset_aktif' => '1', 'wajib_diaudit' => '0', 'mengunci_transaksi' => '0']);
     }
 
     public function test_built_in_flags_and_active_state_are_locked(): void
