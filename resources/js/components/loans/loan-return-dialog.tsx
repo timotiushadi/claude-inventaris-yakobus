@@ -151,7 +151,7 @@ function ReturnForm({
         form.post(
             AssetLoanReturnController.store({
                 asset: assetId,
-                loan: seen.id,
+                loan: String(seen.id),
             }).url,
             {
                 preserveScroll: true,

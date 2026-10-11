@@ -37,7 +37,7 @@ class MovementHistoryUnionMySqlTest extends TestCase
     {
         $user = $this->userWithRole($tenant, Role::query()->where('code', 'admin')->firstOrFail());
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
+        return $this->withoutVite()->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
     }
 
     public function test_the_union_paginates_filters_and_isolates_tenants_on_mysql(): void
