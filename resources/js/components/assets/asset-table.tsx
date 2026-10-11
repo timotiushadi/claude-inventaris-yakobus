@@ -27,6 +27,8 @@ export type AssetRow = {
     division: string;
     status: AssetStatus;
     is_on_loan: boolean;
+    /** Peminjaman terbuka sudah lewat rencana kembali (dari server, `LoanTiming`). */
+    loan_overdue?: boolean;
     imported_without_photo: boolean;
     unit_type: string;
     book_value_accounting: string | null;
@@ -93,9 +95,16 @@ function Markers({ row }: { row: AssetRow }) {
     return (
         <div className="grid justify-items-start gap-1.5">
             <StatusBadge status={row.status} />
-            {(row.is_on_loan || row.imported_without_photo) && (
+            {(row.is_on_loan ||
+                row.loan_overdue ||
+                row.imported_without_photo) && (
                 <div className="flex flex-wrap gap-1.5">
-                    {row.is_on_loan && <ConditionChip kind="on_loan" />}
+                    {(row.is_on_loan || row.loan_overdue) && (
+                        <ConditionChip
+                            kind="on_loan"
+                            variant={row.loan_overdue ? 'overdue' : undefined}
+                        />
+                    )}
                     {row.imported_without_photo && (
                         <ConditionChip kind="imported_without_photo" />
                     )}

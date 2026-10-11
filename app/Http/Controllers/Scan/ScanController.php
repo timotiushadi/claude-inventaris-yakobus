@@ -6,6 +6,7 @@ use App\Enums\ScanCodeKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Scan\ResolveScanRequest;
 use App\Models\Asset;
+use App\Support\Assets\AssetLoanPayload;
 use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\StatusBadgePayload;
@@ -34,6 +35,7 @@ class ScanController extends Controller
     public function __construct(
         protected ScanCodeResolver $resolver,
         protected AssetTransferPayload $transferPayload,
+        protected AssetLoanPayload $loanPayload,
     ) {}
 
     public function index(): Response
@@ -70,6 +72,7 @@ class ScanController extends Controller
         $blocked = $canChangeStatus && $asset->status->isOwnedByProcess();
         $primary = $asset->photos->firstWhere('is_primary', true);
         $transfer = $this->transferPayload->for($user, $asset);
+        $loan = $this->loanPayload->for($user, $asset);
 
         return Inertia::render('scan/index', [
             'result' => [
@@ -87,11 +90,16 @@ class ScanController extends Controller
                     'view_detail' => $user->can('view', $asset),
                     'change_status' => $canChangeStatus,
                     'move' => $transfer['can_move'],
+                    'lend' => $loan['can_lend'],
+                    'return_loan' => $loan['can_return'],
                 ],
                 'changeable_statuses' => ! $blocked && $canChangeStatus ? ChangeableStatuses::for($asset) : [],
                 'change_status_blocked_reason' => $blocked ? __('validation.custom.status_id.owned_by_process_source') : null,
                 'move_blocked_reason' => $transfer['move_blocked_reason'],
                 'transfer_options' => $transfer['transfer_options'],
+                'current_loan' => $loan['current_loan'],
+                'lend_blocked_reason' => $loan['lend_blocked_reason'],
+                'loan_options' => $loan['loan_options'],
             ],
         ]);
     }

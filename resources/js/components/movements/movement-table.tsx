@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
+import { LoanDue } from '@/components/loans/loan-due';
+import type { LoanBorrower, LoanStateValue } from '@/components/loans/types';
 import { MovementCorrectionDialog } from '@/components/movements/movement-correction-dialog';
 import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { Button } from '@/components/ui/button';
@@ -12,35 +14,54 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { formatDateTimeWib } from '@/lib/format';
+import { formatCalendarDate, formatDateTimeWib } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 
 /**
- * Baris Riwayat Pemindahan (SCR-F01). `type` membedakan jenis baris: baru
- * `transfer`; peminjaman (5.4) dan hibah antar tenant (5.5) menambah jenisnya
- * sendiri. `during_audit_period` ikut dikirim tetapi baru dirender di Fase 7.
- * Koreksi (5.2): `cancels` menandai baris pembatalan, `cancelled_at` menandai
- * baris asal yang sudah dibatalkan, dan `correction` terisi hanya bagi pemegang
- * `asset.move` pada baris biasa yang belum dibatalkan (S-01): `blocked_reason`
- * terisi = tombol tampil nonaktif beralasan.
+ * Baris Riwayat Pemindahan (SCR-F01) adalah gabungan terdiskriminasi menurut
+ * `type` (checkpoint 5.4b): `transfer` (pemindahan) dan `loan` (peminjaman,
+ * satu baris per peminjaman, tanpa Ruangan dan tanpa Koreksi). Hibah antar
+ * tenant (5.5) menambah jenisnya sendiri. Semuanya berbagi kolom dasar.
  */
-export type MovementRow = {
+type BaseRow = {
     id: string;
-    type: string;
     kind: string;
     occurred_at: string;
     asset: { id: string; asset_number: string; name: string };
+    actor: string;
+};
+
+/**
+ * Baris pemindahan. `during_audit_period` ikut dikirim tetapi baru dirender di
+ * Fase 7. Koreksi (5.2): `cancels` menandai baris pembatalan, `cancelled_at`
+ * menandai baris asal yang sudah dibatalkan, dan `correction` terisi hanya bagi
+ * pemegang `asset.move` pada baris biasa yang belum dibatalkan (S-01):
+ * `blocked_reason` terisi = tombol tampil nonaktif beralasan.
+ */
+export type TransferRow = BaseRow & {
+    type: 'transfer';
     from_room: string;
     to_room: string;
     reason: string;
-    actor: string;
     during_audit_period: boolean;
     is_cancellation: boolean;
     cancels: { id: string; occurred_at: string } | null;
     cancelled_at: string | null;
     correction: { blocked_reason: string | null } | null;
 };
+
+/** Baris peminjaman: hanya nama dan instansi Peminjam; keadaan dari server. */
+export type LoanRow = BaseRow & {
+    type: 'loan';
+    borrower: LoanBorrower;
+    loan_date: string;
+    planned_return_date: string;
+    actual_return_date: string | null;
+    state: LoanStateValue;
+};
+
+export type MovementRow = TransferRow | LoanRow;
 
 type Props = {
     rows: MovementRow[];
@@ -83,7 +104,7 @@ function AssetCell({
  * "Pembatalan" dan menyebut baris yang dibatalkan; baris asal yang sudah
  * dibatalkan diberi label "Dibatalkan" beserta waktunya.
  */
-function CorrectionMarker({ row }: { row: MovementRow }) {
+function CorrectionMarker({ row }: { row: TransferRow }) {
     const t = useTranslation();
 
     if (row.cancels) {
@@ -119,7 +140,7 @@ function CorrectionMarker({ row }: { row: MovementRow }) {
     return null;
 }
 
-function Route({ row }: { row: MovementRow }) {
+function Route({ row }: { row: TransferRow }) {
     const t = useTranslation();
 
     return (
@@ -139,6 +160,53 @@ function Route({ row }: { row: MovementRow }) {
     );
 }
 
+/** Ringkasan Peminjam satu baris peminjaman (mengisi kolom Asal → Tujuan di desktop). */
+function LoanBorrowerText({ row }: { row: LoanRow }) {
+    const t = useTranslation();
+
+    return (
+        <>
+            {t('movement_history.loan.borrower', {
+                name: row.borrower.name,
+                institution: row.borrower.institution,
+            })}
+        </>
+    );
+}
+
+/**
+ * Tanggal pinjam, rencana kembali, dan tanggal kembali (kalender murni, tanpa
+ * pergeseran zona waktu), disusul keadaan sebagai teks (bukan hanya warna).
+ */
+function LoanDetails({ row }: { row: LoanRow }) {
+    const t = useTranslation();
+
+    return (
+        <span className="grid gap-1">
+            <span>
+                {t('movement_history.loan.loan_date', {
+                    date: formatCalendarDate(row.loan_date),
+                })}
+                {' · '}
+                {t('movement_history.loan.planned', {
+                    date: formatCalendarDate(row.planned_return_date),
+                })}
+                {' · '}
+                {row.actual_return_date
+                    ? t('movement_history.loan.returned_on', {
+                          date: formatCalendarDate(row.actual_return_date),
+                      })
+                    : t('movement_history.loan.not_returned')}
+            </span>
+            <LoanDue
+                state={row.state}
+                daysOverdue={null}
+                daysRemaining={null}
+            />
+        </span>
+    );
+}
+
 /**
  * Tombol Koreksi satu baris (SCR-F09). Tanpa `correction` tidak ada di DOM.
  * Terhalang aturan bisnis = tampil nonaktif dengan alasan terlihat; memakai
@@ -150,8 +218,8 @@ function CorrectionButton({
     row,
     onOpen,
 }: {
-    row: MovementRow;
-    onOpen: (row: MovementRow) => void;
+    row: TransferRow;
+    onOpen: (row: TransferRow) => void;
 }) {
     const t = useTranslation();
     const blockedId = useId();
@@ -195,8 +263,9 @@ function CorrectionButton({
  * Tabel Riwayat Pemindahan (SCR-F01), hanya-tambah (BR-20, S-04). Di desktop
  * berupa tabel; di ponsel menjadi kartu vertikal, tidak pernah tabel yang
  * digulir menyamping (FOUNDATION §7). Tanpa tombol ubah, hapus, atau menu
- * tiga titik; satu-satunya tombol adalah Koreksi (5.2), hanya pada baris yang
- * membawa `correction`. Tanggal diformat WIB.
+ * tiga titik; satu-satunya tombol adalah Koreksi (5.2), hanya pada baris
+ * pemindahan yang membawa `correction`. Baris peminjaman (5.4b) tidak punya
+ * Ruangan dan tidak pernah punya tombol Koreksi. Tanggal diformat WIB.
  */
 export function MovementTable({
     rows,
@@ -205,9 +274,10 @@ export function MovementTable({
 }: Props) {
     const t = useTranslation();
     // Baris yang dikoreksi dibekukan saat tombol ditekan (ringkasan dialog tidak ikut berubah).
-    const [target, setTarget] = useState<MovementRow | null>(null);
+    const [target, setTarget] = useState<TransferRow | null>(null);
     const showActions =
-        correctionOptions !== null && rows.some((row) => row.correction);
+        correctionOptions !== null &&
+        rows.some((row) => row.type === 'transfer' && row.correction);
 
     return (
         <>
@@ -258,7 +328,7 @@ export function MovementTable({
                     </TableHeader>
                     <TableBody>
                         {rows.map((row) => (
-                            <TableRow key={row.id}>
+                            <TableRow key={`${row.type}-${row.id}`}>
                                 <TableCell className="whitespace-nowrap">
                                     <time dateTime={row.occurred_at}>
                                         {formatDateTimeWib(row.occurred_at)}
@@ -271,19 +341,31 @@ export function MovementTable({
                                     />
                                 </TableCell>
                                 <TableCell>
-                                    <Route row={row} />
+                                    {row.type === 'loan' ? (
+                                        <LoanBorrowerText row={row} />
+                                    ) : (
+                                        <Route row={row} />
+                                    )}
                                 </TableCell>
-                                <TableCell>{row.reason}</TableCell>
+                                <TableCell>
+                                    {row.type === 'loan' ? (
+                                        <LoanDetails row={row} />
+                                    ) : (
+                                        row.reason
+                                    )}
+                                </TableCell>
                                 <TableCell>{row.actor}</TableCell>
                                 <TableCell>
                                     {t(`movement_history.kind.${row.kind}`)}
                                 </TableCell>
                                 {showActions && (
                                     <TableCell>
-                                        <CorrectionButton
-                                            row={row}
-                                            onOpen={setTarget}
-                                        />
+                                        {row.type === 'transfer' && (
+                                            <CorrectionButton
+                                                row={row}
+                                                onOpen={setTarget}
+                                            />
+                                        )}
                                     </TableCell>
                                 )}
                             </TableRow>
@@ -295,16 +377,29 @@ export function MovementTable({
             <ul className="grid gap-3 md:hidden">
                 {rows.map((row) => (
                     <li
-                        key={row.id}
+                        key={`${row.type}-${row.id}`}
                         className="border-divider grid gap-1.5 border p-3"
                     >
                         <AssetCell row={row} canViewAsset={canViewAsset} />
                         <p className="text-foreground text-[13px] font-bold">
-                            <Route row={row} />
+                            {row.type === 'loan' ? (
+                                <LoanBorrowerText row={row} />
+                            ) : (
+                                <Route row={row} />
+                            )}
                         </p>
+                        {row.type === 'loan' && (
+                            <div className="text-foreground text-[13px]">
+                                <LoanDetails row={row} />
+                            </div>
+                        )}
                         <p className="text-foreground text-[13px]">
-                            {row.reason}
-                            {' · '}
+                            {row.type === 'transfer' && (
+                                <>
+                                    {row.reason}
+                                    {' · '}
+                                </>
+                            )}
                             {t('movement_history.by', { name: row.actor })}
                             {' · '}
                             {t(`movement_history.kind.${row.kind}`)}
@@ -314,7 +409,7 @@ export function MovementTable({
                                 {formatDateTimeWib(row.occurred_at)}
                             </time>
                         </p>
-                        {showActions && (
+                        {showActions && row.type === 'transfer' && (
                             <CorrectionButton row={row} onOpen={setTarget} />
                         )}
                     </li>

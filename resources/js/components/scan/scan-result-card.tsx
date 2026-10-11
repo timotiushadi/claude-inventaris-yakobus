@@ -4,12 +4,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
 import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
+import { AssetLoanTrigger } from '@/components/assets/asset-loan-trigger';
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
 import type { TransferOptions } from '@/components/assets/asset-transfer-dialog';
 import { AssetTransferTrigger } from '@/components/assets/asset-transfer-trigger';
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
+import type { CurrentLoan, LoanOptions } from '@/components/loans/types';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { Button } from '@/components/ui/button';
 import { useMoveCart } from '@/hooks/use-move-cart';
@@ -27,11 +29,20 @@ export type ScanResult = {
     status: AssetStatus;
     is_on_loan: boolean;
     photo_url: string | null;
-    can: { view_detail: boolean; change_status: boolean; move: boolean };
+    can: {
+        view_detail: boolean;
+        change_status: boolean;
+        move: boolean;
+        lend: boolean;
+        return_loan: boolean;
+    };
     changeable_statuses: ChangeableStatus[];
     change_status_blocked_reason: string | null;
     move_blocked_reason: string | null;
     transfer_options: TransferOptions | null;
+    current_loan: CurrentLoan | null;
+    lend_blocked_reason: string | null;
+    loan_options: LoanOptions | null;
 };
 
 /**
@@ -39,7 +50,9 @@ export type ScanResult = {
  * dirender Lihat Detail, Ubah Status, Pindahkan (SCR-F02, 5.1b: dialog
  * yang sama dengan Detail Aset; setelah pindah pengguna mendarat di Detail Aset),
  * dan Tambahkan ke Keranjang Pemindahan Massal (`add_to_bulk_move`, 5.3, G-50
- * lunas); Pinjamkan dan Sesi Audit belum dirender karena modulnya belum ada.
+ * lunas), serta Pinjamkan/Catat Pengembalian (SCR-F04/F06, 5.4b: dialog yang sama
+ * dengan Detail Aset, dibaca dari `current_loan`); Sesi Audit belum dirender karena
+ * modulnya belum ada.
  * Wewenang dan keadaan terkunci datang dari server.
  */
 export function ScanResultCard({ result }: { result: ScanResult }) {
@@ -102,7 +115,17 @@ export function ScanResultCard({ result }: { result: ScanResult }) {
                     </h2>
                     <div className="grid justify-items-start gap-1.5">
                         <StatusBadge status={result.status} />
-                        {result.is_on_loan && <ConditionChip kind="on_loan" />}
+                        {(result.is_on_loan ||
+                            result.current_loan !== null) && (
+                            <ConditionChip
+                                kind="on_loan"
+                                variant={
+                                    result.current_loan?.state === 'overdue'
+                                        ? 'overdue'
+                                        : undefined
+                                }
+                            />
+                        )}
                     </div>
                 </div>
             </div>
@@ -157,6 +180,20 @@ export function ScanResultCard({ result }: { result: ScanResult }) {
                         main_location: result.main_location,
                     }}
                     options={result.transfer_options}
+                />
+
+                <AssetLoanTrigger
+                    allowed={result.can.lend}
+                    blockedReason={result.lend_blocked_reason}
+                    currentLoan={result.current_loan}
+                    canReturn={result.can.return_loan}
+                    asset={{
+                        id: result.id,
+                        asset_number: result.asset_number,
+                        room: result.room,
+                        main_location: result.main_location,
+                    }}
+                    options={result.loan_options}
                 />
 
                 {result.can.move &&

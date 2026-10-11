@@ -34,6 +34,7 @@ use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Movements\BulkTransferController;
+use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
@@ -276,8 +277,7 @@ Route::middleware(['auth'])->group(function () {
         // kapabilitas `asset.loan.record`, diperiksa AssetPolicy::recordLoan sendiri.
         // Baris peminjaman hanya ditambah dan kolom pengembaliannya diisi sekali;
         // tanpa rute ubah/hapus (BR-20, S-04). `scopeBindings()`: peminjaman milik
-        // aset lain/tenant lain di URL = 404. Sengaja tanpa nama `loans.index`
-        // (dasbor memeriksa Route::has; tersambung di 5.4b).
+        // aset lain/tenant lain di URL = 404. Daftar aktif ada di `loans.index` (5.4b, di luar prefix ini).
         Route::post('{asset}/loans', [AssetLoanController::class, 'store'])
             ->name('loans.store')
             ->whereUuid('asset')
@@ -342,6 +342,13 @@ Route::middleware(['auth'])->group(function () {
     // pemindahan ditambah lewat `assets.transfers.store`.
     Route::get('movements', [MovementController::class, 'index'])
         ->name('movements.index')
+        ->middleware(['tenant', 'can:movement.view']);
+
+    // SCR-F05 Daftar Peminjaman Aktif (checkpoint 5.4b): layar baca, dibatasi `movement.view`,
+    // DI LUAR prefix assets. Nama `loans.index` dipatok DashboardController::DETAIL_ROUTES.
+    // Tanpa rute tulis, ubah, atau hapus (BR-20, S-04).
+    Route::get('loans', [LoanController::class, 'index'])
+        ->name('loans.index')
         ->middleware(['tenant', 'can:movement.view']);
 
     // SCR-F03 Pemindahan Massal (checkpoint 5.3, BR-136, BR-157): `asset.move` di rute, setara

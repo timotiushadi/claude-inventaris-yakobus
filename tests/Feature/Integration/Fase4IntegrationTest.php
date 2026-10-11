@@ -466,7 +466,7 @@ class Fase4IntegrationTest extends TestCase
             ->where('draft_count', 0));
         $detail = $this->get(route('assets.show', $asset->id))->assertOk();
         $this->assertSame($number, $this->props($detail)['asset']['asset_number']);
-        $this->assertSame(['change_status' => true, 'manage_child_items' => true, 'print_sticker' => true, 'edit' => true, 'move' => true], $this->props($detail)['can']);
+        $this->assertSame(['change_status' => true, 'manage_child_items' => true, 'print_sticker' => true, 'edit' => true, 'move' => true, 'lend' => true, 'return_loan' => true], $this->props($detail)['can']);
         $check('index+show');
 
         // BR-122: draft massal yang menggantung tidak menambah daftar maupun hitungan per biji.
@@ -917,6 +917,9 @@ class Fase4IntegrationTest extends TestCase
             'edit' => $manages,
             // asset.move dipegang kelompok role yang sama dengan asset.manage (Admin, Inventaris, Sie Sarpras).
             'move' => $manages,
+            // asset.loan.record: kelompok role yang sama (Admin, Inventaris, Sie Sarpras), 5.4b.
+            'lend' => $manages,
+            'return_loan' => $manages,
         ], $this->props($detail)['can'], "can.* Detail untuk role {$roleCode}");
 
         // Daftar: tombol Catat/Stiker mengikuti asset.manage.

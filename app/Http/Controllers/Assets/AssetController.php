@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Assets;
 
 use App\Enums\ChildItemType;
+use App\Enums\LoanState;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -13,9 +14,11 @@ use App\Models\AssetTransfer;
 use App\Models\MasterStatus;
 use App\Models\MasterUnit;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\AssetLoanPayload;
 use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\ChildItems\DueStatus;
+use App\Support\Assets\Loans\LoanTiming;
 use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
@@ -39,8 +42,9 @@ use Inertia\Response;
  * `movement.view`, Pemeliharaan dan Jadwal `maintenance.view`, Penyusutan
  * `depreciation.view`. Server mengirim penanda `can.*` dan daftar tab yang
  * boleh dilihat; tombol Pindahkan (`can.move`, 5.1b) dikirim bersama alasan terhalang
- * dan pilihan tujuannya; tombol tindakan fase lain (Pinjamkan, Ganti,
- * Hapus, Ekspor) belum dikirim sama sekali. Tombol Edit (`can.edit`, 4.4b)
+ * dan pilihan tujuannya; tombol Pinjamkan/Kembalikan (`can.lend`, `can.return_loan`, 5.4b)
+ * ikut dikirim dengan peminjaman terbuka dan riwayat peminjaman; tombol tindakan fase lain
+ * (Ganti, Hapus, Ekspor) belum dikirim sama sekali. Tombol Edit (`can.edit`, 4.4b)
  * dikirim bila `AssetPolicy::update` mengizinkan dan rute `assets.edit` ada.
  * Ini layar baca: nilai buku tidak pernah dapat diubah dari sini (BR-19).
  */
@@ -58,6 +62,8 @@ class AssetController extends Controller
         protected DueStatus $dueStatus,
         protected PieceCounter $pieceCounter,
         protected AssetTransferPayload $transferPayload,
+        protected AssetLoanPayload $loanPayload,
+        protected LoanTiming $loanTiming,
     ) {}
 
     public function index(Request $request): Response
@@ -108,6 +114,7 @@ class AssetController extends Controller
         $componentsB = $this->componentsB($asset);
         $viewMovement = $this->abilities->has($user, 'movement.view');
         $transfer = $this->transferPayload->for($user, $asset);
+        $loan = $this->loanPayload->for($user, $asset);
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
 
@@ -165,6 +172,13 @@ class AssetController extends Controller
             'move_blocked_reason' => $transfer['move_blocked_reason'],
             'transfer_options' => $transfer['transfer_options'],
             'transfers' => $viewMovement ? $this->transfers($asset) : [],
+            // Peminjaman (5.4b): peminjaman terbuka (bagi `movement.view` atau `asset.loan.record`),
+            // alasan terhalang dan pilihan Peminjam bagi yang berwenang, serta Riwayat Peminjaman
+            // (bagian di tab Riwayat Pemindahan, hanya bagi `movement.view`).
+            'current_loan' => $loan['current_loan'],
+            'lend_blocked_reason' => $loan['lend_blocked_reason'],
+            'loan_options' => $loan['loan_options'],
+            'loans' => $viewMovement ? $this->loanPayload->history($asset) : [],
             'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
             'can' => [
                 'change_status' => $canChangeStatus,
@@ -173,6 +187,8 @@ class AssetController extends Controller
                 // Tombol Edit (SCR-C11, 4.4b): cukup wewenang Policy; rutenya sudah ada.
                 'edit' => $user->can('update', $asset),
                 'move' => $transfer['can_move'],
+                'lend' => $loan['can_lend'],
+                'return_loan' => $loan['can_return'],
             ],
         ]);
     }
@@ -371,6 +387,9 @@ class AssetController extends Controller
             'division' => $asset->division->name,
             'status' => $this->statusPayload($asset->status),
             'is_on_loan' => $asset->is_on_loan,
+            // Chip "Terlambat" (PRD-02): dari peminjaman terbuka, bukan dari penanda; satu kueri eager.
+            'loan_overdue' => $asset->openLoan !== null
+                && $this->loanTiming->evaluate($asset->openLoan)->state === LoanState::Overdue,
             'imported_without_photo' => $asset->imported_without_photo,
             'unit_type' => $asset->unit_type,
             'book_value_accounting' => $asset->book_value_accounting,

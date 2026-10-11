@@ -402,12 +402,14 @@ export default function AssetsIndex({
                             label={t('asset_list.filters.condition')}
                             value={filters.condition ?? ''}
                             all={t('asset_list.filters.all')}
-                            options={['on_loan', 'imported_without_photo'].map(
-                                (id) => ({
-                                    id,
-                                    label: t(`condition_chip.${id}`),
-                                }),
-                            )}
+                            options={[
+                                'on_loan',
+                                'on_loan_overdue',
+                                'imported_without_photo',
+                            ].map((id) => ({
+                                id,
+                                label: t(`condition_chip.${id}`),
+                            }))}
                             onChange={(value) => change({ condition: value })}
                         />
                         <div className="grid gap-1.5">

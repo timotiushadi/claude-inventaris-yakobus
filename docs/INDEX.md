@@ -33,9 +33,9 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4a selesai, terakhir 5.4a Peminjaman & Pengembalian -- backend pada 11 Oktober 2026; berikutnya 5.4b layar peminjaman dan pengembalian; rujuk `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, terakhir 5.4b Layar Peminjaman & Pengembalian pada 11 Oktober 2026; berikutnya 5.5 Buku Perpindahan & Pinjam Antar Tenant, yang menunggu pemilik memutuskan C30/G-88; rujuk `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
-> _(Diperbarui 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
+> _(Diperbarui 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
 > "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
 > (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 kini punya daftar

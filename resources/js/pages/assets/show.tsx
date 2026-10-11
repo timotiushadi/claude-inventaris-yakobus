@@ -5,6 +5,8 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetEditController from '@/actions/App/Http/Controllers/Assets/AssetEditController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
+import { AssetLoanHistory } from '@/components/assets/asset-loan-history';
+import { AssetLoanTrigger } from '@/components/assets/asset-loan-trigger';
 import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
 import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
@@ -26,6 +28,11 @@ import type {
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
+import type {
+    CurrentLoan,
+    LoanHistoryEntry,
+    LoanOptions,
+} from '@/components/loans/types';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { Button } from '@/components/ui/button';
 import { formatRupiah } from '@/lib/format';
@@ -82,12 +89,18 @@ type Props = {
     move_blocked_reason: string | null;
     transfer_options: TransferOptions | null;
     transfers: TransferEntry[];
+    current_loan: CurrentLoan | null;
+    lend_blocked_reason: string | null;
+    loan_options: LoanOptions | null;
+    loans: LoanHistoryEntry[];
     can: {
         change_status: boolean;
         manage_child_items: boolean;
         print_sticker: boolean;
         edit: boolean;
         move: boolean;
+        lend: boolean;
+        return_loan: boolean;
     };
 };
 
@@ -124,11 +137,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  *
  * Tab yang dikirim server mengikuti kapabilitas lihat modulnya; tab fitur
  * fase lain tampil kosong berketerangan. Tombol yang belum punya fiturnya
- * (Pinjamkan, Ganti, Hapus) tidak dirender; Pindahkan (SCR-F02, 5.1b) membuka
+ * (Ganti, Hapus) tidak dirender; Pindahkan (SCR-F02, 5.1b) membuka
  * `AssetTransferDialog` dan tab Riwayat Pemindahan memuat semua baris dari
  * server; Edit (SCR-C11, 4.4b) hanya dirender bila `can.edit`. Tombol Ubah
  * Status (SCR-C16, issue #125) membuka `AssetStatusChangeDialog`: tidak ada
  * tanpa `can.change_status`, nonaktif beralasan bila aset dipegang proses.
+ * Pinjamkan/Catat Pengembalian (SCR-F04/F06, 5.4b) lewat `AssetLoanTrigger`, dibaca dari
+ * `current_loan` (bukan `is_on_loan`); Riwayat Peminjaman adalah bagian di tab Riwayat
+ * Pemindahan, bukan tab baru.
  */
 export default function AssetsShow({
     asset,
@@ -146,6 +162,10 @@ export default function AssetsShow({
     move_blocked_reason: moveBlockedReason,
     transfer_options: transferOptions,
     transfers,
+    current_loan: currentLoan,
+    lend_blocked_reason: lendBlockedReason,
+    loan_options: loanOptions,
+    loans,
     can,
 }: Props) {
     const t = useTranslation();
@@ -239,10 +259,19 @@ export default function AssetsShow({
                         <div className="grid justify-items-start gap-1.5">
                             <StatusBadge status={asset.status} />
                             {(asset.is_on_loan ||
+                                currentLoan !== null ||
                                 asset.imported_without_photo) && (
                                 <div className="flex flex-wrap gap-1.5">
-                                    {asset.is_on_loan && (
-                                        <ConditionChip kind="on_loan" />
+                                    {(asset.is_on_loan ||
+                                        currentLoan !== null) && (
+                                        <ConditionChip
+                                            kind="on_loan"
+                                            variant={
+                                                currentLoan?.state === 'overdue'
+                                                    ? 'overdue'
+                                                    : undefined
+                                            }
+                                        />
                                     )}
                                     {asset.imported_without_photo && (
                                         <ConditionChip kind="imported_without_photo" />
@@ -270,6 +299,20 @@ export default function AssetsShow({
                             main_location: asset.main_location,
                         }}
                         options={transferOptions}
+                    />
+
+                    <AssetLoanTrigger
+                        allowed={can.lend}
+                        blockedReason={lendBlockedReason}
+                        currentLoan={currentLoan}
+                        canReturn={can.return_loan}
+                        asset={{
+                            id: asset.id,
+                            asset_number: asset.asset_number,
+                            room: asset.room,
+                            main_location: asset.main_location,
+                        }}
+                        options={loanOptions}
                     />
 
                     {can.edit && (
@@ -532,10 +575,13 @@ export default function AssetsShow({
                     )}
 
                     {tab === 'movement_history' && (
-                        <AssetTransferTimeline
-                            transfers={transfers}
-                            canMove={can.move}
-                        />
+                        <div className="grid gap-6">
+                            <AssetTransferTimeline
+                                transfers={transfers}
+                                canMove={can.move}
+                            />
+                            <AssetLoanHistory loans={loans} />
+                        </div>
                     )}
 
                     {tab === 'files' && (

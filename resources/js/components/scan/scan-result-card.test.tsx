@@ -81,11 +81,20 @@ const base: ScanResult = {
     },
     is_on_loan: false,
     photo_url: null,
-    can: { view_detail: true, change_status: true, move: true },
+    can: {
+        view_detail: true,
+        change_status: true,
+        move: true,
+        lend: false,
+        return_loan: false,
+    },
     changeable_statuses: [],
     change_status_blocked_reason: null,
     move_blocked_reason: null,
     transfer_options: { rooms: [], reasons: [] },
+    current_loan: null,
+    lend_blocked_reason: null,
+    loan_options: null,
 };
 
 const CART_ID = '00000000-0000-4000-8000-000000000001';
@@ -139,6 +148,8 @@ describe('ScanResultCard', () => {
                         view_detail: true,
                         change_status: false,
                         move: true,
+                        lend: false,
+                        return_loan: false,
                     },
                 }}
             />,
@@ -177,6 +188,8 @@ describe('ScanResultCard', () => {
                         view_detail: true,
                         change_status: true,
                         move: false,
+                        lend: false,
+                        return_loan: false,
                     },
                     transfer_options: null,
                 }}
@@ -226,6 +239,8 @@ describe('ScanResultCard', () => {
                         view_detail: true,
                         change_status: true,
                         move: false,
+                        lend: false,
+                        return_loan: false,
                     },
                 }),
             );
@@ -315,5 +330,101 @@ describe('ScanResultCard', () => {
             ).toBeTruthy();
             expect(screen.getByText('asset_scan.cart.add')).toBeTruthy();
         });
+    });
+});
+
+describe('ScanResultCard peminjaman (5.4b)', () => {
+    const openLoan = {
+        id: 'l1',
+        borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+        loan_date: '2026-10-01',
+        planned_return_date: '2026-10-05',
+        note: null,
+        state: 'running' as const,
+        days_overdue: null,
+        days_remaining: 2,
+    };
+
+    it('Pinjamkan hanya bagi pemegang wewenang dan tidak ada bila sudah dipinjam', () => {
+        const { rerender } = render(<ScanResultCard result={base} />);
+        expect(
+            screen.queryByRole('button', { name: 'asset_loan.trigger' }),
+        ).toBeNull();
+
+        rerender(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    can: { ...base.can, lend: true, return_loan: true },
+                    loan_options: { borrowers: [] },
+                }}
+            />,
+        );
+        expect(
+            screen.getByRole('button', { name: 'asset_loan.trigger' }),
+        ).toBeTruthy();
+
+        rerender(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    can: { ...base.can, lend: true, return_loan: true },
+                    current_loan: openLoan,
+                }}
+            />,
+        );
+        expect(
+            screen.queryByRole('button', { name: 'asset_loan.trigger' }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'asset_loan.return_trigger' }),
+        ).toBeTruthy();
+    });
+
+    it('keadaan macet: Pinjamkan nonaktif beralasan dan tanpa tombol Kembalikan', () => {
+        render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    is_on_loan: true,
+                    can: { ...base.can, lend: true, return_loan: true },
+                    lend_blocked_reason:
+                        'Aset ini sudah tercatat sedang dipinjam.',
+                }}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: 'asset_loan.trigger' }),
+        ).toHaveAttribute('aria-disabled', 'true');
+        expect(
+            screen.getByText('Aset ini sudah tercatat sedang dipinjam.'),
+        ).toBeTruthy();
+        expect(
+            screen.queryByRole('button', { name: 'asset_loan.return_trigger' }),
+        ).toBeNull();
+    });
+
+    it('peminjaman terlambat memberi chip varian terlambat', () => {
+        const { container } = render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    is_on_loan: true,
+                    current_loan: {
+                        ...openLoan,
+                        state: 'overdue',
+                        days_overdue: 4,
+                        days_remaining: null,
+                    },
+                }}
+            />,
+        );
+
+        expect(
+            container.querySelector(
+                '[data-condition="on_loan"][data-variant="overdue"]',
+            ),
+        ).not.toBeNull();
     });
 });

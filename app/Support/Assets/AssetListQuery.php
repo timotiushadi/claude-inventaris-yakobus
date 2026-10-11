@@ -3,6 +3,7 @@
 namespace App\Support\Assets;
 
 use App\Models\Asset;
+use App\Models\AssetLoan;
 use App\Models\Division;
 use App\Models\Location;
 use App\Models\MasterCategory;
@@ -33,6 +34,9 @@ class AssetListQuery
 
     public const CONDITION_ON_LOAN = 'on_loan';
 
+    /** Sedang dipinjam DAN terlambat (5.4b, BR-135); dibaca dari peminjaman terbuka, bukan dari `is_on_loan`. */
+    public const CONDITION_ON_LOAN_OVERDUE = 'on_loan_overdue';
+
     public const CONDITION_IMPORTED_WITHOUT_PHOTO = 'imported_without_photo';
 
     /** @var list<string> */
@@ -55,7 +59,7 @@ class AssetListQuery
             'status' => ['nullable', 'string', 'max:36'],
             'source' => ['nullable', Rule::in([Asset::ACQUISITION_PEMBELIAN, Asset::ACQUISITION_DONASI])],
             'unit' => ['nullable', Rule::in([Asset::UNIT_BENDA_SENDIRI, Asset::UNIT_WADAH_SET])],
-            'condition' => ['nullable', Rule::in([self::CONDITION_ON_LOAN, self::CONDITION_IMPORTED_WITHOUT_PHOTO])],
+            'condition' => ['nullable', Rule::in([self::CONDITION_ON_LOAN, self::CONDITION_ON_LOAN_OVERDUE, self::CONDITION_IMPORTED_WITHOUT_PHOTO])],
             'year_from' => ['nullable', 'integer', 'between:1950,2100'],
             'year_to' => ['nullable', 'integer', 'between:1950,2100'],
             'sort' => ['nullable', Rule::in(self::SORTS)],
@@ -78,6 +82,8 @@ class AssetListQuery
                 'division',
                 'status',
                 'photos' => fn ($photos) => $photos->where('is_primary', true),
+                // Chip "Terlambat" (5.4b): satu kueri tambahan untuk seluruh halaman.
+                'openLoan:id,asset_id,planned_return_date,actual_return_date',
             ]);
 
         $this->applyFilters($query, $filters);
@@ -153,6 +159,7 @@ class AssetListQuery
 
         match ($filters['condition'] ?? null) {
             self::CONDITION_ON_LOAN => $query->where('assets.is_on_loan', true),
+            self::CONDITION_ON_LOAN_OVERDUE => $query->whereIn('assets.id', AssetLoan::query()->overdue(FiscalCalendar::now()->format('Y-m-d'))->select('asset_id')),
             self::CONDITION_IMPORTED_WITHOUT_PHOTO => $query->where('assets.imported_without_photo', true),
             default => null,
         };

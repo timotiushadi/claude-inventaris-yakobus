@@ -91,3 +91,26 @@ describe('AssetTable thumbnail', () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe('AssetTable chip peminjaman', () => {
+    it('loan_overdue memberi chip varian terlambat di desktop dan ponsel', () => {
+        const { container } = renderTable([
+            row({ is_on_loan: true, loan_overdue: true }),
+        ]);
+
+        const chips = container.querySelectorAll(
+            '[data-condition="on_loan"][data-variant="overdue"]',
+        );
+        // Tabel desktop dan kartu ponsel sama-sama merender penanda.
+        expect(chips.length).toBe(2);
+    });
+
+    it('dipinjam yang belum terlambat memakai chip biasa', () => {
+        const { container } = renderTable([row({ is_on_loan: true })]);
+
+        expect(
+            container.querySelectorAll('[data-condition="on_loan"]').length,
+        ).toBe(2);
+        expect(container.querySelector('[data-variant]')).toBeNull();
+    });
+});

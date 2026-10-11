@@ -85,11 +85,16 @@ describe('pages/scan/index', () => {
                         view_detail: true,
                         change_status: false,
                         move: false,
+                        lend: false,
+                        return_loan: false,
                     },
                     changeable_statuses: [],
                     change_status_blocked_reason: null,
                     move_blocked_reason: null,
                     transfer_options: null,
+                    current_loan: null,
+                    lend_blocked_reason: null,
+                    loan_options: null,
                 }}
             />,
         );

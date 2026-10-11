@@ -45,8 +45,8 @@ use Inertia\Response;
 class DashboardController extends Controller
 {
     /**
-     * Peminjaman aktif dan pita Tertahan menuju rute masa depan (`loans.index` di 5.4,
-     * `transfer-ledger.index` di 5.5); keduanya tersembunyi lewat `Route::has()` sampai
+     * Peminjaman aktif dan pita Tertahan menuju rute masa depan (`loans.index` sejak 5.4b,
+     * `transfer-ledger.index` di 5.5); yang belum ada tersembunyi lewat `Route::has()` sampai
      * layarnya ada. `movements.index` (Riwayat Pemindahan, 5.1b) BUKAN tujuannya.
      *
      * @var array<string, string>

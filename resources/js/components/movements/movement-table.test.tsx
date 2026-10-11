@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { MovementTable } from './movement-table';
-import type { MovementRow } from './movement-table';
+import type { LoanRow, TransferRow } from './movement-table';
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({
@@ -26,7 +26,7 @@ vi.mock('@/lib/translations', () => ({
         replacements ? `${key} ${JSON.stringify(replacements)}` : key,
 }));
 
-const row = (overrides: Partial<MovementRow> = {}): MovementRow => ({
+const row = (overrides: Partial<TransferRow> = {}): TransferRow => ({
     id: 'm1',
     type: 'transfer',
     kind: 'permanen',
@@ -187,5 +187,119 @@ describe('MovementTable koreksi (SCR-F01 / SCR-F09)', () => {
             )[0],
         ).toHaveClass('line-through');
         expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
+describe('MovementTable baris peminjaman (5.4b)', () => {
+    const loanRow = (overrides: Partial<LoanRow> = {}): LoanRow => ({
+        id: 'l1',
+        type: 'loan',
+        kind: 'peminjaman',
+        occurred_at: '2026-10-09T08:00:00+00:00',
+        asset: {
+            id: 'a2',
+            asset_number: 'SY-070-000020-2026',
+            name: 'Proyektor',
+        },
+        actor: 'Petugas Dua',
+        borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+        loan_date: '2026-10-01',
+        planned_return_date: '2026-10-05',
+        actual_return_date: null,
+        state: 'overdue',
+        ...overrides,
+    });
+
+    it('menampilkan Peminjam, tanggal kalender murni, keadaan sebagai teks, dan Bentuk Peminjaman', () => {
+        render(<MovementTable rows={[loanRow()]} canViewAsset />);
+
+        const table = screen.getByRole('table');
+
+        expect(
+            within(table).getByText(
+                'movement_history.loan.borrower {"name":"Komunitas Lansia","institution":"Paroki Barat"}',
+            ),
+        ).toBeInTheDocument();
+        expect(
+            within(table).getByText(/movement_history\.loan\.loan_date/),
+        ).toHaveTextContent('1 Oktober 2026');
+        expect(
+            within(table).getByText(/movement_history\.loan\.loan_date/),
+        ).toHaveTextContent('5 Oktober 2026');
+        expect(
+            within(table).getByText(/movement_history\.loan\.loan_date/),
+        ).toHaveTextContent('movement_history.loan.not_returned');
+        expect(
+            within(table).getByText('asset_loan.state.overdue'),
+        ).toBeInTheDocument();
+        expect(
+            within(table).getByText('movement_history.kind.peminjaman'),
+        ).toBeInTheDocument();
+        // Tanpa Ruangan: tidak ada transisi Asal -> Tujuan.
+        expect(
+            within(table).queryByText(/movement_history\.transition/),
+        ).toBeNull();
+    });
+
+    it('peminjaman yang dikembalikan menampilkan tanggal kembali dan keadaan Dikembalikan', () => {
+        render(
+            <MovementTable
+                rows={[
+                    loanRow({
+                        actual_return_date: '2026-10-04',
+                        state: 'returned',
+                    }),
+                ]}
+                canViewAsset
+            />,
+        );
+
+        const table = screen.getByRole('table');
+
+        expect(
+            within(table).getByText(/movement_history\.loan\.loan_date/),
+        ).toHaveTextContent('4 Oktober 2026');
+        expect(
+            within(table).getByText('asset_loan.state.returned'),
+        ).toBeInTheDocument();
+    });
+
+    it('baris peminjaman tidak pernah punya tombol Koreksi, walau baris pemindahan punya', () => {
+        render(
+            <MovementTable
+                rows={[
+                    loanRow(),
+                    row({ id: 'm9', correction: { blocked_reason: null } }),
+                ]}
+                canViewAsset
+                correctionOptions={{
+                    reasons: [{ id: 'p1', name: 'Salah ruangan' }],
+                }}
+            />,
+        );
+
+        // Satu tombol Koreksi di tabel desktop dan satu di kartu ponsel: hanya dari baris pemindahan.
+        expect(
+            screen.getAllByRole('button', {
+                name: /movement_correction\.trigger_label/,
+            }),
+        ).toHaveLength(2);
+        expect(
+            screen.queryByRole('button', {
+                name: /SY-070-000020-2026/,
+            }),
+        ).toBeNull();
+    });
+
+    it('pemindahan dan peminjaman dengan id sama tidak bentrok kunci', () => {
+        render(
+            <MovementTable
+                rows={[row({ id: 'x1' }), loanRow({ id: 'x1' })]}
+                canViewAsset
+            />,
+        );
+
+        expect(screen.getAllByText('Kursi Lipat').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Proyektor').length).toBeGreaterThan(0);
     });
 });
