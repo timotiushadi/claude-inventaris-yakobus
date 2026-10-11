@@ -122,6 +122,10 @@ return [
             'invoice' => 'Dari Invoice',
             'import' => 'Impor Excel',
         ],
+        'movement_menu' => [
+            'history' => 'Riwayat Pemindahan',
+            'loans' => 'Peminjaman Aktif',
+        ],
         'menu_drawer_title' => 'Menu Lainnya',
         'submenu_toggle' => 'Buka atau tutup :label',
     ],
@@ -419,7 +423,7 @@ return [
             'phone' => 'Nomor telepon',
             'address' => 'Alamat',
             'status' => 'Status',
-            'usage' => 'Jml. Pemakaian',
+            'usage' => 'Peminjaman Berjalan',
             'internal_note' => 'Entri "Internal — Tenant [Kode]" dipakai untuk pinjam antar tenant. Seluruh isian wajib diisi.',
             'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin.',
         ],
@@ -1023,6 +1027,10 @@ return [
     // Kanal 2 -- chip kondisi transaksi (PRD-02, daftar tertutup BR-170).
     'condition_chip' => [
         'on_loan' => 'Sedang Dipinjamkan',
+        // Varian terlambat (5.4b): label tampil tetap 'on_loan'; teks ini untuk pembaca layar
+        // dan label pilihan filter Daftar Aset.
+        'on_loan_overdue' => 'Sedang Dipinjamkan — Terlambat',
+        'on_loan_overdue_sr' => 'terlambat dikembalikan',
         'imported_without_photo' => 'Hasil Impor — Foto Belum Lengkap',
     ],
 
@@ -1118,6 +1126,8 @@ return [
         ],
         'movement_empty' => 'Belum ada pemindahan tercatat untuk aset ini. Pemindahan baru muncul di sini begitu aset dipindahkan.',
         'movement_empty_readonly' => 'Belum ada pemindahan tercatat untuk aset ini. Pemindahan dicatat oleh peran yang berwenang.',
+        'loans_title' => 'Riwayat Peminjaman',
+        'loans_empty' => 'Aset ini belum pernah dipinjamkan.',
         'placeholder' => [
             'schedule' => 'Belum ada jadwal pemeliharaan. Aset tanpa jadwal tidak muncul sebagai rekomendasi pemeliharaan; jadwal dapat diisi setelah fitur Pemeliharaan tersedia.',
             'maintenance_history' => 'Belum ada catatan pemeliharaan. Riwayat terisi setelah fitur Pemeliharaan tersedia.',
@@ -1248,9 +1258,81 @@ return [
         ],
     ],
 
-    // Peminjaman dan Pengembalian Aset (checkpoint 5.4a, issue #166): teks backend (flash).
-    // Teks layar (SCR-F04/F05/F06) menyusul di 5.4b.
+    // Peminjaman dan Pengembalian Aset (checkpoint 5.4a, issue #166: teks backend; 5.4b, issue #168:
+    // teks layar SCR-F04 dialog Pinjamkan, SCR-F06 dialog Pengembalian, panel peminjaman berjalan).
     'asset_loan' => [
+        'trigger' => 'Pinjamkan',
+        'return_trigger' => 'Catat Pengembalian',
+        'record' => [
+            'title' => 'Pinjamkan Aset — :number',
+            'subtitle' => 'Catat peminjaman aset kepada pihak lain.',
+            'current_location' => 'Lokasi Saat Ini',
+            'borrower' => 'Peminjam',
+            'borrower_placeholder' => 'Pilih Peminjam',
+            'borrower_search' => [
+                'placeholder' => 'Cari Peminjam atau instansi...',
+                'empty' => 'Peminjam tidak ditemukan.',
+                'empty_detail' => '0 Peminjam',
+                'hint' => 'Gulir untuk Peminjam lainnya (:count Peminjam)',
+                'results' => ':count hasil',
+                'selected' => 'Peminjam: :borrower',
+            ],
+            'loan_date' => 'Tanggal Pinjam',
+            'planned_return_date' => 'Rencana Tanggal Kembali',
+            'note' => 'Catatan (opsional)',
+            'note_hint' => 'Mis. keperluan atau kondisi aset saat dipinjam.',
+            'notice' => [
+                'title' => 'Yang perlu diketahui',
+                'location_unchanged' => 'Lokasi tercatat aset tidak berubah.',
+                'status_unchanged' => 'Status aset tidak berubah.',
+            ],
+            'error_title' => 'Peminjaman belum dapat disimpan',
+            'no_borrower' => 'Belum ada Peminjam aktif. Minta Admin menambahkannya di Master Data, menu Peminjam.',
+            'cancel' => 'Batal',
+            'save' => 'Catat Peminjaman',
+            'saving' => 'Menyimpan…',
+            'close' => 'Tutup',
+        ],
+        'return' => [
+            'title' => 'Catat Pengembalian — :number',
+            'subtitle' => 'Menutup peminjaman yang sedang berjalan.',
+            'summary' => [
+                'title' => 'Peminjaman yang dikembalikan',
+                'borrower' => 'Peminjam',
+                'institution' => 'Instansi',
+                'loan_date' => 'Tanggal pinjam',
+                'planned_return_date' => 'Rencana kembali',
+                'note' => 'Catatan',
+            ],
+            'actual_return_date' => 'Tanggal Kembali',
+            'returned_by_name' => 'Nama Pengembali',
+            'returned_by_name_hint' => 'Nama orang yang menyerahkan aset kembali.',
+            'return_condition_note' => 'Catatan Kondisi (opsional)',
+            'notice' => [
+                'closes' => 'Pengembalian menutup peminjaman ini dan tidak dapat diubah setelah disimpan.',
+            ],
+            'error_title' => 'Pengembalian belum dapat disimpan',
+            'cancel' => 'Batal',
+            'save' => 'Catat Pengembalian',
+            'saving' => 'Menyimpan…',
+        ],
+        'current' => [
+            'title' => 'Sedang Dipinjamkan',
+            'borrower' => 'Peminjam',
+            'institution' => 'Instansi',
+            'loan_date' => 'Tanggal pinjam',
+            'planned_return_date' => 'Rencana kembali',
+            'note' => 'Catatan',
+        ],
+        'state' => [
+            'running' => 'Berjalan',
+            'overdue' => 'Terlambat',
+            'returned' => 'Dikembalikan',
+            'due_today' => 'Jatuh tempo hari ini',
+            'remaining' => 'Sisa :days hari',
+            'overdue_days' => 'Terlambat :days hari',
+            'returned_on' => 'Dikembalikan :date',
+        ],
         'flash' => [
             'recorded' => 'Peminjaman aset berhasil dicatat.',
             'returned' => 'Pengembalian aset berhasil dicatat.',
@@ -1258,6 +1340,44 @@ return [
             'already_returned' => 'Peminjaman ini sudah dikembalikan sebelumnya.',
             'concurrency_retry' => 'Perubahan tidak tersimpan karena data sedang dipakai proses lain. Coba lagi.',
         ],
+    ],
+
+    // SCR-F05 Daftar Peminjaman Aktif (checkpoint 5.4b, issue #168): hanya peminjaman terbuka.
+    'loan_active' => [
+        'title' => 'Peminjaman Aktif',
+        'subtitle' => 'Aset yang sedang dipinjam dan belum dikembalikan. Yang paling mendesak di atas.',
+        'caption' => 'Daftar peminjaman aktif, rencana kembali terlama di atas',
+        'columns' => [
+            'asset' => 'Aset',
+            'borrower' => 'Peminjam',
+            'institution' => 'Instansi',
+            'loan_date' => 'Tanggal pinjam',
+            'planned_return_date' => 'Rencana kembali',
+            'due' => 'Sisa / Terlambat',
+            'actions' => 'Aksi',
+        ],
+        'filters' => [
+            'state' => 'Keadaan',
+            'all' => 'Semua aktif',
+            'overdue' => 'Terlambat',
+            'apply' => 'Terapkan',
+            'reset' => 'Atur Ulang Filter',
+        ],
+        'overdue_banner' => ':count peminjaman sudah melewati tanggal rencana kembali.',
+        'overdue_banner_action' => 'Tampilkan yang terlambat',
+        'empty' => [
+            'none_title' => 'Tidak ada peminjaman aktif',
+            'none_body' => 'Semua aset sudah dikembalikan. Peminjaman baru dicatat lewat tombol Pinjamkan di Detail Aset atau di kartu hasil pindai.',
+            'filtered_title' => 'Tidak ada peminjaman yang cocok',
+            'filtered_body' => 'Tidak ada peminjaman aktif yang cocok dengan filter ini. Ubah filter, atau atur ulang.',
+        ],
+        'count' => ':count peminjaman aktif',
+        'range' => ':from–:to dari :total peminjaman',
+        'page' => 'Halaman :page dari :last',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'return_label' => 'Catat pengembalian aset :number',
+        'history_link' => 'Riwayat Pemindahan',
     ],
 
     // SCR-F09 Koreksi Pemindahan (checkpoint 5.2, issue #162).
@@ -1373,7 +1493,17 @@ return [
         'kind' => [
             'permanen' => 'Permanen',
             'massal' => 'Massal',
+            'peminjaman' => 'Peminjaman',
         ],
+        // Baris peminjaman (SCR-F01, 5.4b): satu baris per peminjaman, tanpa Ruangan dan tanpa Koreksi.
+        'loan' => [
+            'borrower' => 'Dipinjam oleh :name (:institution)',
+            'loan_date' => 'Pinjam :date',
+            'planned' => 'Rencana kembali :date',
+            'returned_on' => 'Dikembalikan :date',
+            'not_returned' => 'Belum dikembalikan',
+        ],
+        'loans_link' => 'Peminjaman Aktif',
         'transition' => ':from → :to',
         'by' => 'oleh :name',
         'filters' => [

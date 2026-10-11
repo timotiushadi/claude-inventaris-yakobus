@@ -166,12 +166,18 @@ const renderShow = (
             move_blocked_reason={null}
             transfer_options={null}
             transfers={[]}
+            current_loan={null}
+            lend_blocked_reason={null}
+            loan_options={null}
+            loans={[]}
             can={{
                 change_status: false,
                 manage_child_items: manage,
                 print_sticker: false,
                 edit: false,
                 move: false,
+                lend: false,
+                return_loan: false,
             }}
         />,
     );

@@ -34,7 +34,7 @@ vi.mock('@/lib/translations', () => ({
 
 const row = (overrides: Record<string, unknown> = {}) => ({
     id: 'm1',
-    type: 'transfer',
+    type: 'transfer' as const,
     kind: 'permanen',
     occurred_at: '2026-10-09T17:30:00+00:00',
     asset: {
@@ -321,6 +321,83 @@ describe('Riwayat Pemindahan (SCR-F01)', () => {
         );
         expect(
             screen.queryByRole('link', { name: /movement_history.bulk_cta/ }),
+        ).toBeNull();
+    });
+});
+
+describe('Riwayat Pemindahan: peminjaman (5.4b)', () => {
+    it('filter Bentuk menawarkan Peminjaman dan mengirimnya sebagai kind=peminjaman', () => {
+        render(page());
+
+        const select = screen.getByLabelText(
+            'movement_history.filters.kind',
+        ) as HTMLSelectElement;
+
+        expect(
+            Array.from(select.options).map((option) => option.value),
+        ).toEqual(['', 'permanen', 'massal', 'peminjaman']);
+
+        fireEvent.change(select, { target: { value: 'peminjaman' } });
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'movement_history.filters.apply',
+            }),
+        );
+
+        expect(inertia.gets[0].params).toEqual({ kind: 'peminjaman' });
+    });
+
+    it('menautkan ke Peminjaman Aktif', () => {
+        render(page());
+
+        expect(
+            screen.getByRole('link', { name: 'movement_history.loans_link' }),
+        ).toHaveAttribute('href', '/loans');
+    });
+
+    it('baris peminjaman berdampingan dengan baris pemindahan tanpa tombol Koreksi', () => {
+        render(
+            page({
+                movements: {
+                    ...empty,
+                    total: 2,
+                    from: 1,
+                    to: 2,
+                    data: [
+                        row(),
+                        {
+                            id: 'l1',
+                            type: 'loan',
+                            kind: 'peminjaman',
+                            occurred_at: '2026-10-09T08:00:00+00:00',
+                            asset: {
+                                id: 'a2',
+                                asset_number: 'SY-070-000020-2026',
+                                name: 'Proyektor',
+                            },
+                            actor: 'Petugas Dua',
+                            borrower: {
+                                name: 'OMK',
+                                institution: 'Paroki SY',
+                            },
+                            loan_date: '2026-10-01',
+                            planned_return_date: '2026-10-05',
+                            actual_return_date: null,
+                            state: 'running',
+                        },
+                    ],
+                },
+            }),
+        );
+
+        const table = screen.getByRole('table');
+
+        expect(within(table).getByText('Proyektor')).toBeInTheDocument();
+        expect(
+            within(table).getByText('movement_history.kind.peminjaman'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /movement_correction/ }),
         ).toBeNull();
     });
 });

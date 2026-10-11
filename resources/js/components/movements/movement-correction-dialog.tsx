@@ -10,7 +10,7 @@ import {
     invalidClass,
 } from '@/components/assets/child-items/form-parts';
 import InputError from '@/components/input-error';
-import type { MovementRow } from '@/components/movements/movement-table';
+import type { TransferRow } from '@/components/movements/movement-table';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -34,7 +34,7 @@ type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** Baris yang dikoreksi; dibekukan oleh pemanggil saat dialog dibuka. */
-    row: MovementRow;
+    row: TransferRow;
     options: CorrectionOptions;
 };
 
@@ -102,7 +102,7 @@ export function MovementCorrectionDialog({
 }
 
 type FormProps = {
-    row: MovementRow;
+    row: TransferRow;
     options: CorrectionOptions;
     processing: boolean;
     setProcessing: (processing: boolean) => void;

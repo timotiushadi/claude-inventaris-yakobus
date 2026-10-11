@@ -198,3 +198,28 @@ describe('Daftar Aset: Pindahkan Massal (SCR-C01 move_bulk)', () => {
         );
     });
 });
+
+describe('Daftar Aset: filter kondisi peminjaman terlambat (5.4b)', () => {
+    it('menawarkan Sedang Dipinjamkan - Terlambat dan mengirimnya sebagai on_loan_overdue', () => {
+        render(page({}));
+
+        const select = screen.getByLabelText(
+            'asset_list.filters.condition',
+        ) as HTMLSelectElement;
+
+        expect(
+            Array.from(select.options).map((option) => option.value),
+        ).toEqual(['', 'on_loan', 'on_loan_overdue', 'imported_without_photo']);
+        expect(
+            screen.getByRole('option', {
+                name: 'condition_chip.on_loan_overdue',
+            }),
+        ).toBeInTheDocument();
+
+        fireEvent.change(select, { target: { value: 'on_loan_overdue' } });
+
+        expect(inertia.gets.at(-1)?.data).toMatchObject({
+            condition: 'on_loan_overdue',
+        });
+    });
+});

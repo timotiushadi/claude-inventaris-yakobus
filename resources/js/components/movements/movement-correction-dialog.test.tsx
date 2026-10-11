@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MovementCorrectionDialog } from './movement-correction-dialog';
 import type { CorrectionOptions } from './movement-correction-dialog';
-import type { MovementRow } from './movement-table';
+import type { TransferRow } from './movement-table';
 
 const inertia = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -40,7 +40,7 @@ vi.mock('@/lib/translations', () => ({
         replacements ? `${key} ${JSON.stringify(replacements)}` : key,
 }));
 
-const row = (overrides: Partial<MovementRow> = {}): MovementRow => ({
+const row = (overrides: Partial<TransferRow> = {}): TransferRow => ({
     id: 't1',
     type: 'transfer',
     kind: 'permanen',
@@ -70,7 +70,7 @@ const options: CorrectionOptions = {
 };
 
 const dialog = (
-    props: { row?: MovementRow; options?: CorrectionOptions } = {},
+    props: { row?: TransferRow; options?: CorrectionOptions } = {},
 ) => (
     <MovementCorrectionDialog
         open

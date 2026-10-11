@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
+import LoanController from '@/actions/App/Http/Controllers/Movements/LoanController';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
 import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { MovementTable } from '@/components/movements/movement-table';
@@ -15,7 +16,7 @@ import { index as scanIndex } from '@/routes/scan';
 
 type Filters = { from?: string; to?: string; kind?: string };
 
-const KINDS = ['permanen', 'massal'] as const;
+const KINDS = ['permanen', 'massal', 'peminjaman'] as const;
 
 const selectClass =
     'bg-surface border-divider text-foreground focus-visible:border-primary h-11 w-full border px-2.5 text-sm md:h-9';
@@ -47,8 +48,10 @@ type Props = {
  * tombol per baris adalah Koreksi (5.2, `correction_options`). Tombol
  * Pindahkan Aset (`can.move_cta`) menuju pemindai, tempat aset dipilih dan
  * dialog pemindahan dibuka dari kartunya. Tombol Pemindahan Massal (`can.move`,
- * 5.3) membuka SCR-F03 dengan isi keranjang; filter Bentuk (`kind`) hanya
- * menyaring permanen/massal, tanpa saringan per batch (G-125).
+ * 5.3) membuka SCR-F03 dengan isi keranjang; filter Bentuk (`kind`) menyaring
+ * permanen/massal/peminjaman, tanpa saringan per batch (G-125). Sejak 5.4b baris
+ * peminjaman (`type = loan`, satu per peminjaman, tanpa Ruangan dan tanpa Koreksi)
+ * ikut tampil, dan tautan Peminjaman Aktif menuju SCR-F05.
  */
 export default function MovementsIndex({
     movements,
@@ -98,6 +101,11 @@ export default function MovementsIndex({
                         {t('movement_history.title')}
                     </h1>
                     <div className="flex flex-wrap items-start gap-2">
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={LoanController.index()}>
+                                {t('movement_history.loans_link')}
+                            </Link>
+                        </Button>
                         {can.move && (
                             <Button
                                 asChild

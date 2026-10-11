@@ -125,12 +125,18 @@ const renderShow = (
                     : null
             }
             transfers={extra.transfers ?? []}
+            current_loan={null}
+            lend_blocked_reason={null}
+            loan_options={null}
+            loans={[]}
             can={{
                 change_status: false,
                 manage_child_items: false,
                 print_sticker: false,
                 edit: false,
                 move: extra.move ?? false,
+                lend: false,
+                return_loan: false,
             }}
         />,
     );
