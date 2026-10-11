@@ -89,4 +89,17 @@ class AssetPolicy
     {
         return $this->abilityResolver->has($user, 'asset.move');
     }
+
+    /**
+     * Mencatat peminjaman dan pengembalian aset (SCR-F04/F05/F06, checkpoint 5.4a):
+     * satu kapabilitas `asset.loan.record` (Admin, Inventaris, Sie Sarpras; PRD-10)
+     * untuk KEDUA aksi, diperiksa di sini karena Policy diputuskan sebelum
+     * Gate::after (ADR-0003). Aset milik tenant lain sudah 404 oleh binding rute.
+     * Aturan bisnis -- sudah dipinjam, status mengunci, PO aktif -- ditegakkan
+     * `AssetLoanRecorder` sebagai 409/422, bukan di sini (403).
+     */
+    public function recordLoan(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'asset.loan.record');
+    }
 }
