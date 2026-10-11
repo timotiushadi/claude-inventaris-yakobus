@@ -6,6 +6,7 @@ use App\Contracts\MasterData\AssetUsageProvider;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
 use App\Models\AssetCustomFieldValue;
+use App\Models\AssetLoan;
 use App\Models\AssetNumberCounter;
 use App\Models\MasterCategory;
 use App\Support\Tenancy\TenantContext;
@@ -165,11 +166,19 @@ class EloquentAssetUsageProvider implements AssetUsageProvider
             // asset_transfers yang tidak menahan buang (G-73).
             'master_transfer_reasons' => [],
 
-            // Pemakainya belum punya tabel: Peminjam menunggu 5.4a (hanya
-            // peminjaman yang masih berjalan menahan, G-73), Jenis Pekerjaan
-            // menunggu Fase 6 (Pemeliharaan). Daftar kosong = nol eksplisit;
-            // tambahkan jalurnya saat tabel pemakainya lahir.
-            'borrowers', 'master_work_types' => [],
+            // Peminjam (checkpoint 5.4a): hanya peminjaman yang masih terbuka
+            // (`actual_return_date` kosong) menahan buang dan menambah angka layar;
+            // yang sudah dikembalikan hanya riwayat (G-73). Celah G-66 tetap:
+            // isInUse lalu discard bisa berlomba dengan pencatatan pinjam; kunci
+            // bersama Peminjam di AssetLoanRecorder tidak menutupnya.
+            'borrowers' => [
+                UsageSource::direct(AssetLoan::class, 'borrower_id', whereNull: ['actual_return_date']),
+            ],
+
+            // Pemakainya belum punya tabel: Jenis Pekerjaan menunggu Fase 6
+            // (Pemeliharaan). Daftar kosong = nol eksplisit; tambahkan jalurnya
+            // saat tabel pemakainya lahir.
+            'master_work_types' => [],
 
             default => throw new LogicException(
                 "Pemakai aset untuk master [{$masterTable}] belum didaftarkan di EloquentAssetUsageProvider. "

@@ -4,9 +4,11 @@ namespace Tests\Feature\MasterData;
 
 use App\Contracts\MasterData\AssetUsageProvider;
 use App\Exceptions\AssetUsageDataSourceException;
+use App\Exceptions\MasterDataDeletionException;
 use App\Exceptions\TenantContextMissingException;
 use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
+use App\Models\AssetLoan;
 use App\Models\AssetNumberCounter;
 use App\Models\AssetStatusHistory;
 use App\Models\AssetTransfer;
@@ -144,11 +146,65 @@ class AssetUsageProviderTest extends TestCase
 
     public function test_masters_without_a_user_table_yet_answer_an_explicit_zero(): void
     {
-        foreach (['borrowers', 'master_work_types'] as $table) {
+        foreach (['master_work_types'] as $table) {
             $this->assertSame([], $this->provider()->countsInActiveTenant($table));
             $this->assertSame(0, $this->provider()->countInActiveTenant($table, 'id-apa-saja'));
             $this->assertFalse($this->provider()->isUsedInAnyTenant($table, 'id-apa-saja'));
         }
+    }
+
+    public function test_an_open_loan_counts_for_the_borrower_and_blocks_discarding_it(): void
+    {
+        $loan = AssetLoan::factory()->create(['asset_id' => $this->assetOf($this->sy)->id]);
+        $borrower = $loan->borrower;
+
+        $this->assertSame([$borrower->id => 1], $this->provider()->countsInActiveTenant('borrowers'));
+        $this->assertSame(1, $this->provider()->countInActiveTenant('borrowers', $borrower->id));
+        $this->assertTrue($this->provider()->isUsedInAnyTenant('borrowers', $borrower->id));
+        $this->assertTrue($borrower->isInUse());
+
+        $this->expectException(MasterDataDeletionException::class);
+
+        $borrower->discard();
+    }
+
+    public function test_a_returned_loan_no_longer_holds_the_borrower(): void
+    {
+        $loan = AssetLoan::factory()->returned()->create(['asset_id' => $this->assetOf($this->sy)->id]);
+        $borrower = $loan->borrower;
+
+        $this->assertSame([], $this->provider()->countsInActiveTenant('borrowers'));
+        $this->assertSame(0, $this->provider()->countInActiveTenant('borrowers', $borrower->id));
+        $this->assertFalse($this->provider()->isUsedInAnyTenant('borrowers', $borrower->id));
+
+        $borrower->discard();
+
+        $this->assertTrue($borrower->fresh()->trashed());
+        $this->assertSame(1, AssetLoan::query()->count(), 'riwayat peminjaman tetap utuh');
+    }
+
+    public function test_the_borrower_count_is_the_number_of_open_loans_only(): void
+    {
+        $first = AssetLoan::factory()->create(['asset_id' => $this->assetOf($this->sy)->id]);
+        $borrower = $first->borrower;
+        AssetLoan::factory()->create(['asset_id' => $this->assetOf($this->sy)->id, 'borrower_id' => $borrower->id]);
+
+        $this->assertSame([$borrower->id => 2], $this->provider()->countsInActiveTenant('borrowers'));
+        $this->assertSame(2, $this->provider()->countInActiveTenant('borrowers', $borrower->id));
+
+        $other = AssetLoan::factory()->create(['asset_id' => $this->assetOf($this->sy)->id]);
+        AssetLoan::factory()->returned()->create(['asset_id' => $this->assetOf($this->sy)->id, 'borrower_id' => $other->borrower_id]);
+
+        $this->assertSame(1, $this->provider()->countInActiveTenant('borrowers', $other->borrower_id));
+    }
+
+    public function test_borrower_counts_never_include_another_tenant(): void
+    {
+        $foreign = AssetLoan::factory()->create(['asset_id' => $this->assetOf($this->jp)->id]);
+        $own = AssetLoan::factory()->create(['asset_id' => $this->assetOf($this->sy)->id]);
+
+        $this->assertSame([$own->borrower_id => 1], $this->provider()->countsInActiveTenant('borrowers'));
+        $this->assertSame(0, $this->provider()->countInActiveTenant('borrowers', $foreign->borrower_id));
     }
 
     public function test_transfer_reasons_used_only_by_transfer_history_count_zero(): void
