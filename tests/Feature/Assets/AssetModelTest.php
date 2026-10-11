@@ -3,6 +3,7 @@
 namespace Tests\Feature\Assets;
 
 use App\Exceptions\AssetNumberException;
+use App\Exceptions\AssetStatusException;
 use App\Exceptions\TenantContextMissingException;
 use App\Models\Asset;
 use App\Models\AssetDraft;
@@ -91,6 +92,31 @@ class AssetModelTest extends TestCase
         $this->expectException(AssetNumberException::class);
 
         $asset->update(['asset_number' => 'SY-999-000001-2026']);
+    }
+
+    public function test_the_on_loan_marker_cannot_be_changed_outside_the_loan_writers(): void
+    {
+        $asset = Asset::factory()->create(['tenant_id' => $this->tenant->id]);
+
+        $this->assertFalse($asset->is_on_loan);
+
+        try {
+            $asset->update(['is_on_loan' => true]);
+            $this->fail('Perubahan langsung is_on_loan seharusnya ditolak (BR-132, DD-33).');
+        } catch (AssetStatusException) {
+            $this->assertFalse($asset->fresh()->is_on_loan);
+        }
+
+        Asset::unlocking(['is_on_loan'], fn () => $asset->update(['is_on_loan' => true]));
+
+        $this->assertTrue($asset->fresh()->is_on_loan);
+    }
+
+    public function test_an_asset_can_still_be_created_with_the_on_loan_marker_false(): void
+    {
+        $asset = Asset::factory()->create(['tenant_id' => $this->tenant->id, 'is_on_loan' => false]);
+
+        $this->assertFalse($asset->fresh()->is_on_loan);
     }
 
     public function test_an_acquisition_date_may_hold_only_a_year(): void

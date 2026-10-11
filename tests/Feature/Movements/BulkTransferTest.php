@@ -159,7 +159,7 @@ class BulkTransferTest extends TestCase
         $a = $this->assets(6);
         $lockedStatus = MasterStatus::query()->where('code', 'DALAM_PROSES_PENGHAPUSAN')->firstOrFail();
         Asset::unlocking(['master_status_id'], fn () => $a[1]->forceFill(['master_status_id' => $lockedStatus->id])->save());
-        $a[3]->forceFill(['is_on_loan' => true])->save();
+        Asset::unlocking(['is_on_loan'], fn () => $a[3]->forceFill(['is_on_loan' => true])->save());
         $inactive = $this->makeRoom();
         $inactive->forceFill(['is_active' => false])->save();
 
@@ -195,7 +195,7 @@ class BulkTransferTest extends TestCase
     public function test_a_rejection_in_the_middle_does_not_undo_the_assets_before_and_after_it(): void
     {
         $a = $this->assets(3);
-        $a[1]->forceFill(['is_on_loan' => true])->save();
+        Asset::unlocking(['is_on_loan'], fn () => $a[1]->forceFill(['is_on_loan' => true])->save());
 
         $result = $this->moveMany($this->items($a));
 
@@ -331,7 +331,7 @@ class BulkTransferTest extends TestCase
     {
         $handler = $this->captureLogRecords();
         $a = $this->assets(2);
-        $a[0]->forceFill(['is_on_loan' => true])->save();
+        Asset::unlocking(['is_on_loan'], fn () => $a[0]->forceFill(['is_on_loan' => true])->save());
 
         $this->moveMany([
             ...$this->items($a),

@@ -265,7 +265,7 @@ class BulkTransferHttpTest extends TestCase
     {
         $a = $this->assets(3);
         usort($a, fn (Asset $x, Asset $y): int => strcmp($x->id, $y->id));
-        $a[1]->forceFill(['is_on_loan' => true])->save();
+        Asset::unlocking(['is_on_loan'], fn () => $a[1]->forceFill(['is_on_loan' => true])->save());
         $to = $this->room();
         $reason = $this->reason();
         $random = strtolower((string) Str::uuid7());
