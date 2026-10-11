@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Model;
  * Sub-kategori). Daftar jalur per master ada di
  * {@see EloquentAssetUsageProvider}.
  *
+ * `whereNull` menyebut kolom pemakai yang harus kosong agar baris dihitung sebagai
+ * pemakaian (mis. peminjaman yang masih terbuka: `actual_return_date` kosong, G-73).
+ *
  * `onScreen = false` berarti jalur itu menahan buang/kunci tetapi tidak
  * menambah angka di layar (mis. penghitung nomor aset, komponen untuk Status).
  */
@@ -20,6 +23,7 @@ final readonly class UsageSource
 {
     /**
      * @param  class-string<Model>  $model
+     * @param  list<string>  $whereNull
      */
     private function __construct(
         public string $model,
@@ -27,16 +31,18 @@ final readonly class UsageSource
         public ?string $viaTable,
         public ?string $viaColumn,
         public bool $onScreen,
+        public array $whereNull = [],
     ) {}
 
     /**
      * Model pemakai menunjuk baris master langsung lewat `$foreignKey`.
      *
      * @param  class-string<Model>  $model
+     * @param  list<string>  $whereNull  kolom model pemakai yang harus kosong agar dihitung
      */
-    public static function direct(string $model, string $foreignKey, bool $onScreen = true): self
+    public static function direct(string $model, string $foreignKey, bool $onScreen = true, array $whereNull = []): self
     {
-        return new self($model, $foreignKey, null, null, $onScreen);
+        return new self($model, $foreignKey, null, null, $onScreen, $whereNull);
     }
 
     /**
@@ -44,10 +50,11 @@ final readonly class UsageSource
      * ditunjuk oleh `$viaColumn` milik tabel perantara itu.
      *
      * @param  class-string<Model>  $model
+     * @param  list<string>  $whereNull  kolom model pemakai yang harus kosong agar dihitung
      */
-    public static function through(string $model, string $foreignKey, string $viaTable, string $viaColumn, bool $onScreen = true): self
+    public static function through(string $model, string $foreignKey, string $viaTable, string $viaColumn, bool $onScreen = true, array $whereNull = []): self
     {
-        return new self($model, $foreignKey, $viaTable, $viaColumn, $onScreen);
+        return new self($model, $foreignKey, $viaTable, $viaColumn, $onScreen, $whereNull);
     }
 
     /**
@@ -65,9 +72,14 @@ final readonly class UsageSource
             $query->withoutGlobalScope(TenantScope::class);
         }
 
+        $own = $query->getModel()->getTable();
+
         if ($this->viaTable !== null) {
-            $own = $query->getModel()->getTable();
             $query->join($this->viaTable, "{$this->viaTable}.id", '=', "{$own}.{$this->foreignKey}");
+        }
+
+        foreach ($this->whereNull as $column) {
+            $query->whereNull("{$own}.{$column}");
         }
 
         return $query;

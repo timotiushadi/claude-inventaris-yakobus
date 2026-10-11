@@ -85,6 +85,22 @@ class AssetPolicyTest extends TestCase
         $this->assertSame($allowed, $user->can('move', $this->assetWithStatus('BAIK')));
     }
 
+    #[DataProvider('roles')]
+    public function test_record_loan_follows_the_capability_of_each_role(string $roleCode, bool $allowed): void
+    {
+        $user = $this->userWithRole($this->tenant, Role::query()->where('code', $roleCode)->firstOrFail());
+
+        $this->assertSame($allowed, $user->can('recordLoan', $this->assetWithStatus('BAIK')));
+    }
+
+    public function test_record_loan_ignores_the_asset_status(): void
+    {
+        $user = $this->userWithRole($this->tenant, Role::query()->where('code', 'admin')->firstOrFail());
+
+        // Larangan status/PO ditegakkan AssetLoanRecorder (422), dan pengembalian selalu boleh (G-86).
+        $this->assertTrue($user->can('recordLoan', $this->assetWithStatus('DIHAPUS')));
+    }
+
     public function test_move_ignores_the_asset_status(): void
     {
         $user = $this->userWithRole($this->tenant, Role::query()->where('code', 'admin')->firstOrFail());

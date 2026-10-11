@@ -215,17 +215,8 @@ class AssetMover
      */
     public function blockingReason(Asset $asset, bool $lockStatus = false): ?string
     {
-        // Jalur tanpa kunci memakai status yang sudah dimuat (daftar F01, satu kueri untuk banyak
-        // baris); jalur terkunci selalu membaca baris terkini dengan kunci bersama.
-        if ($lockStatus) {
-            $status = MasterStatus::withTrashed()->whereKey($asset->master_status_id)->sharedLock()->firstOrFail();
-        } else {
-            $status = $asset->relationLoaded('status')
-                ? $asset->status
-                : MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
-        }
-
-        if ($status->mengunci_transaksi) {
+        // Aturannya satu: TransactionLockingStatus (dipakai juga peminjaman, G-86).
+        if (TransactionLockingStatus::locks($asset, $lockStatus)) {
             return AssetTransferException::REASON_STATUS_LOCKED;
         }
 

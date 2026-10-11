@@ -22,10 +22,10 @@ final class ChildItemRules
     public const NOTE_MAX = 1000;
 
     /** Batas bawah tanggal yang masuk akal; mencegah tahun 0001 dan luapan perhitungan. */
-    public const DATE_AFTER = '1999-12-31';
+    public const DATE_AFTER = FiscalCalendar::DATE_AFTER;
 
     /** Batas atas teknis: tanggal harus sebelum ini, supaya perhitungan interval tidak meluap. */
-    public const DATE_BEFORE = '2100-01-01';
+    public const DATE_BEFORE = FiscalCalendar::DATE_BEFORE;
 
     /** Jumlah komponen Tipe B: bilangan bulat 1 sampai 999 (keputusan 4.5b). */
     public const QUANTITY_MIN = 1;
@@ -47,7 +47,7 @@ final class ChildItemRules
      */
     public static function withinRange(CarbonInterface $date): bool
     {
-        return $date->toDateString() > self::DATE_AFTER && $date->toDateString() < self::DATE_BEFORE;
+        return FiscalCalendar::isWithinSupportedRange($date->toDateString());
     }
 
     /**

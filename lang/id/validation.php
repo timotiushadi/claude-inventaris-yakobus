@@ -176,6 +176,22 @@ return [
             // Pemindahan Massal (SCR-F03, 5.3): sengaja netral, tidak membedakan "tidak ada" dari "tenant lain".
             'asset_unavailable' => 'Aset tidak ditemukan.',
         ],
+        // Peminjaman dan Pengembalian Aset (checkpoint 5.4a); dipilih lewat AssetLoanException::reason.
+        // `already_on_loan` dan `already_returned` berupa konflik (409 / toast info); `rejected` hanya
+        // jatuhan `translationKey()` bila `reason` kosong (salah jalur kode).
+        'asset_loan' => [
+            'already_on_loan' => 'Aset ini sudah tercatat sedang dipinjam. Periksa status peminjaman terbaru.',
+            'already_returned' => 'Peminjaman ini sudah dikembalikan sebelumnya.',
+            'status_locked' => 'Aset berstatus yang mengunci transaksi, jadi tidak dapat dipinjamkan.',
+            'in_active_purchase_order' => 'Aset sedang berada dalam Purchase Order yang masih berjalan, jadi tidak dapat dipinjamkan.',
+            'borrower_unavailable' => 'Peminjam belum dipilih, tidak aktif, atau sudah dibuang. Pilih Peminjam lain.',
+            'loan_date_in_future' => 'Tanggal pinjam tidak boleh melewati hari ini.',
+            'planned_before_loan' => 'Tanggal rencana kembali tidak boleh sebelum tanggal pinjam.',
+            'return_in_future' => 'Tanggal kembali tidak boleh melewati hari ini.',
+            'return_before_loan' => 'Tanggal kembali tidak boleh sebelum tanggal pinjam.',
+            'date_out_of_range' => 'Tanggal harus ada di kalender dan berada antara 1 Januari 2000 sampai 31 Desember 2099.',
+            'rejected' => 'Peminjaman ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
         'invoice' => [
             'file_missing' => 'Berkas invoice tidak ditemukan. Unggah ulang.',
             'no_asset_line' => 'Pilih minimal satu baris untuk dijadikan aset.',
@@ -242,6 +258,12 @@ return [
         'master_transfer_reason_id' => 'Alasan pemindahan',
         'expected_location_id' => 'Lokasi saat ini',
         'audit_period_confirmed' => 'Konfirmasi pemindahan saat Periode Audit',
+        'borrower_id' => 'Peminjam',
+        'loan_date' => 'Tanggal pinjam',
+        'planned_return_date' => 'Tanggal rencana kembali',
+        'actual_return_date' => 'Tanggal kembali',
+        'returned_by_name' => 'Nama pengembali',
+        'return_condition_note' => 'Catatan kondisi saat kembali',
         'division_id' => 'Divisi Pengelola',
         'unit_type' => 'Bentuk barang',
         'purchase_price' => 'Harga barang',

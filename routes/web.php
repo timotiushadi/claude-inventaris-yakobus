@@ -9,6 +9,8 @@ use App\Http\Controllers\Assets\AssetEditController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
+use App\Http\Controllers\Assets\AssetLoanController;
+use App\Http\Controllers\Assets\AssetLoanReturnController;
 use App\Http\Controllers\Assets\AssetStatusController;
 use App\Http\Controllers\Assets\AssetStickerController;
 use App\Http\Controllers\Assets\AssetTransferCancellationController;
@@ -269,6 +271,22 @@ Route::middleware(['auth'])->group(function () {
             ->whereUuid(['asset', 'transfer'])
             ->scopeBindings()
             ->middleware('can:move,asset');
+
+        // SCR-F04 Peminjaman dan SCR-F05/F06 Pengembalian (checkpoint 5.4a): satu
+        // kapabilitas `asset.loan.record`, diperiksa AssetPolicy::recordLoan sendiri.
+        // Baris peminjaman hanya ditambah dan kolom pengembaliannya diisi sekali;
+        // tanpa rute ubah/hapus (BR-20, S-04). `scopeBindings()`: peminjaman milik
+        // aset lain/tenant lain di URL = 404. Sengaja tanpa nama `loans.index`
+        // (dasbor memeriksa Route::has; tersambung di 5.4b).
+        Route::post('{asset}/loans', [AssetLoanController::class, 'store'])
+            ->name('loans.store')
+            ->whereUuid('asset')
+            ->middleware('can:recordLoan,asset');
+        Route::post('{asset}/loans/{loan}/return', [AssetLoanReturnController::class, 'store'])
+            ->name('loans.return.store')
+            ->whereUuid(['asset', 'loan'])
+            ->scopeBindings()
+            ->middleware('can:recordLoan,asset');
 
         // SCR-C11 Edit Aset (checkpoint 4.4b): AssetPolicy::update memeriksa
         // `asset.manage` sendiri. POST, bukan PUT: form berisi unggahan foto

@@ -434,10 +434,15 @@ erDiagram
         char36 borrower_id FK
         date loan_date
         date planned_return_date "wajib - BR-133"
-        date actual_return_date
-        varchar returned_by_name "pihak pengembali - DD-29"
-        tinyint is_overdue "notifikasi multi-recipient - BR-158"
+        text note "opsional saat pinjam - G-87"
+        date actual_return_date "kosong = terbuka; diisi sekali"
+        varchar returned_by_name "pihak pengembali, maks 100 - DD-29"
+        text return_condition_note "opsional saat kembali - G-87"
         char36 created_by FK
+        char36 returned_by FK "pengguna pencatat pengembalian"
+        timestamp created_at
+        timestamp updated_at
+        char36 open_asset_id UK "turunan VIRTUAL: asset_id selama terbuka - G-136"
     }
 
     asset_maintenances {

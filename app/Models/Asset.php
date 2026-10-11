@@ -7,6 +7,8 @@ use App\Exceptions\AssetNumberException;
 use App\Exceptions\AssetStatusException;
 use App\Models\Concerns\BelongsToTenant;
 use App\Support\Assets\AssetImportProcessor;
+use App\Support\Assets\AssetLoanRecorder;
+use App\Support\Assets\AssetLoanReturner;
 use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetStatusChanger;
 use Closure;
@@ -18,6 +20,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -34,8 +37,10 @@ use Illuminate\Support\Carbon;
  * kolom di {@see self::GUARDED_COLUMNS} langsung lewat model ditolak di event
  * `updating`, kecuali di dalam {@see self::unlocking()} yang hanya dipanggil
  * proses resminya. Status: {@see AssetStatusChanger}. Lokasi: {@see AssetMover}
- * (checkpoint 5.1a). Nilai buku belum punya proses (Penyusutan), jadi untuk
- * sementara tidak ada yang boleh mengubahnya setelah aset terbit.
+ * (checkpoint 5.1a). Penanda dipinjam `is_on_loan`: {@see AssetLoanRecorder}
+ * dan {@see AssetLoanReturner} (checkpoint 5.4a). Nilai buku belum punya proses
+ * (Penyusutan), jadi untuk sementara tidak ada yang boleh mengubahnya setelah
+ * aset terbit.
  *
  * @property string $id
  * @property string $tenant_id
@@ -86,6 +91,8 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, AssetCustomFieldValue> $customFieldValues
  * @property-read Collection<int, AssetStatusHistory> $statusHistories
  * @property-read Collection<int, AssetTransfer> $transfers
+ * @property-read Collection<int, AssetLoan> $loans
+ * @property-read AssetLoan|null $openLoan
  * @property-read Collection<int, AssetChildItem> $childItems
  * @property-read Collection<int, AssetChildItemHistory> $childItemHistories
  */
@@ -119,10 +126,14 @@ class Asset extends Model
 
     /**
      * Kolom yang hanya boleh berubah lewat proses transaksi resmi (BR-19).
+     * `is_on_loan` (DD-33, BR-132, checkpoint 5.4a) hanya dinyalakan
+     * `AssetLoanRecorder` dan dimatikan `AssetLoanReturner`; penanda ini terpisah
+     * dari status aset. Penjaganya hanya di `updating`, jadi aset baru (finalisasi,
+     * impor) tetap boleh dibuat dengan `false`.
      *
      * @var list<string>
      */
-    public const GUARDED_COLUMNS = ['master_status_id', 'location_id', 'book_value_accounting', 'book_value_tax'];
+    public const GUARDED_COLUMNS = ['master_status_id', 'location_id', 'book_value_accounting', 'book_value_tax', 'is_on_loan'];
 
     /**
      * Kolom terjaga yang sedang dibuka oleh proses resmi.
@@ -151,7 +162,8 @@ class Asset extends Model
      *
      * Hanya untuk proses transaksi resmi pemilik kolom itu: perubahan status
      * oleh `AssetStatusChanger`, pemindahan oleh `AssetMover`, nilai buku
-     * oleh proses Penyusutan. Kode lain tidak boleh memanggilnya.
+     * oleh proses Penyusutan, `is_on_loan` oleh `AssetLoanRecorder` (menyalakan)
+     * dan `AssetLoanReturner` (mematikan). Kode lain tidak boleh memanggilnya.
      *
      * @template TReturn
      *
@@ -280,6 +292,28 @@ class Asset extends Model
     public function transfers(): HasMany
     {
         return $this->hasMany(AssetTransfer::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Seluruh peminjaman aset, terbaru di atas (5.4a). Nama relasi WAJIB `loans`
+     * (rute berlingkup `scopeBindings` memakainya).
+     *
+     * @return HasMany<AssetLoan, $this>
+     */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(AssetLoan::class)->latest('loan_date')->latest('id');
+    }
+
+    /**
+     * Peminjaman yang masih terbuka (`actual_return_date` kosong); paling banyak
+     * satu, dijaga UNIQUE `open_asset_id` (5.4a).
+     *
+     * @return HasOne<AssetLoan, $this>
+     */
+    public function openLoan(): HasOne
+    {
+        return $this->hasOne(AssetLoan::class)->whereNull('actual_return_date');
     }
 
     /**

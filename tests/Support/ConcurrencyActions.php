@@ -6,11 +6,14 @@ use App\Http\Controllers\Assets\AssetImportController;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
 use App\Models\AssetDraft;
+use App\Models\AssetLoan;
 use App\Models\AssetTransfer;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
 use App\Models\User;
 use App\Support\Assets\AssetFinalizer;
+use App\Support\Assets\AssetLoanRecorder;
+use App\Support\Assets\AssetLoanReturner;
 use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetNumberIssuer;
 use App\Support\Assets\AssetStatusChanger;
@@ -64,6 +67,9 @@ final class ConcurrencyActions
             'move_many' => self::moveMany($params),
             'cancel_transfer' => self::cancelTransfer($params),
             'insert_cancellation_raw' => self::insertCancellationRaw($params),
+            'record_loan' => self::recordLoan($params),
+            'return_loan' => self::returnLoan($params),
+            'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
         };
     }
@@ -263,6 +269,92 @@ final class ConcurrencyActions
             'cancels_transfer_id' => $origin->id,
             'created_by' => $origin->created_by,
             'created_at' => now(),
+        ];
+    }
+
+    /**
+     * Seperti AssetLoanController: aset dimuat dulu (route binding, bisa basi), baru
+     * AssetLoanRecorder mengunci barisnya dan menilai ulang (checkpoint 5.4a).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function recordLoan(array $params): array
+    {
+        $asset = Asset::query()->findOrFail($params['asset_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $loan = app(AssetLoanRecorder::class)->record(
+            $asset,
+            (string) $params['borrower_id'],
+            (string) $params['loan_date'],
+            (string) $params['planned_return_date'],
+            isset($params['note']) ? (string) $params['note'] : null,
+            $by,
+        );
+
+        return ['loan_id' => $loan->id, 'borrower_id' => $loan->borrower_id];
+    }
+
+    /**
+     * Seperti AssetLoanReturnController: baris peminjaman dimuat dulu (route binding,
+     * bisa basi), baru AssetLoanReturner mengunci aset lalu barisnya.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function returnLoan(array $params): array
+    {
+        $loan = AssetLoan::query()->findOrFail($params['loan_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $closed = app(AssetLoanReturner::class)->returnLoan(
+            $loan,
+            (string) $params['actual_return_date'],
+            (string) $params['returned_by_name'],
+            isset($params['return_condition_note']) ? (string) $params['return_condition_note'] : null,
+            $by,
+        );
+
+        return ['loan_id' => $closed->id, 'returned_by_name' => $closed->returned_by_name];
+    }
+
+    /**
+     * INSERT baris peminjaman terbuka langsung lewat DB::table, MELANGKAHI kunci aset dan
+     * seluruh aturan: dipakai untuk membuktikan UNIQUE `open_asset_id` sebagai penjaga terakhir.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function insertOpenLoanRaw(array $params): array
+    {
+        $id = (string) Str::uuid7();
+
+        DB::table('asset_loans')->insert(self::rawOpenLoanRow($id, $params));
+
+        return ['loan_id' => $id];
+    }
+
+    /**
+     * Baris peminjaman terbuka mentah untuk uji UNIQUE (dipakai juga oleh penahan di test).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public static function rawOpenLoanRow(string $id, array $params): array
+    {
+        $asset = Asset::query()->withoutGlobalScopes()->findOrFail($params['asset_id']);
+
+        return [
+            'id' => $id,
+            'tenant_id' => $asset->tenant_id,
+            'asset_id' => $asset->id,
+            'borrower_id' => $params['borrower_id'],
+            'loan_date' => '2026-10-01',
+            'planned_return_date' => '2026-10-15',
+            'created_by' => $params['user_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
         ];
     }
 
