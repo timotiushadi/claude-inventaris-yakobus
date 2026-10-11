@@ -1248,6 +1248,18 @@ return [
         ],
     ],
 
+    // Peminjaman dan Pengembalian Aset (checkpoint 5.4a, issue #166): teks backend (flash).
+    // Teks layar (SCR-F04/F05/F06) menyusul di 5.4b.
+    'asset_loan' => [
+        'flash' => [
+            'recorded' => 'Peminjaman aset berhasil dicatat.',
+            'returned' => 'Pengembalian aset berhasil dicatat.',
+            'already_on_loan' => 'Aset ini sudah tercatat sedang dipinjam. Periksa status peminjaman terbaru.',
+            'already_returned' => 'Peminjaman ini sudah dikembalikan sebelumnya.',
+            'concurrency_retry' => 'Perubahan tidak tersimpan karena data sedang dipakai proses lain. Coba lagi.',
+        ],
+    ],
+
     // SCR-F09 Koreksi Pemindahan (checkpoint 5.2, issue #162).
     'movement_correction' => [
         'trigger' => 'Koreksi',
