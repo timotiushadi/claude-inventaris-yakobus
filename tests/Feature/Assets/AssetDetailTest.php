@@ -397,12 +397,15 @@ class AssetDetailTest extends TestCase
         $asset = $this->asset();
 
         $this->actingAsRole('admin')->get(route('assets.show', $asset))->assertInertia(fn (Assert $page) => $page
-            ->has('can', 5)
+            // Lima tombol lama ditambah Pinjamkan/Kembalikan (5.4b); tidak ada tombol fase lain.
+            ->has('can', 7)
             ->has('can.change_status')
             ->has('can.print_sticker')
             ->has('can.edit')
             ->has('can.manage_child_items')
             ->has('can.move')
+            ->has('can.lend')
+            ->has('can.return_loan')
         );
     }
 }

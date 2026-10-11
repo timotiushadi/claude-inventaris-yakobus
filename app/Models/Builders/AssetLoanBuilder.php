@@ -34,6 +34,31 @@ use Illuminate\Database\Eloquent\Builder;
 class AssetLoanBuilder extends Builder
 {
     /**
+     * Peminjaman yang masih terbuka (`actual_return_date` kosong). Hanya-baca.
+     */
+    public function open(): static
+    {
+        $this->whereNull('actual_return_date');
+
+        return $this;
+    }
+
+    /**
+     * Peminjaman terbuka yang rencana kembalinya sudah lewat (BR-135, G-85):
+     * `planned_return_date` SEBELUM `$todayWib` (`Y-m-d`, hari ini menurut kalender WIB);
+     * rencana sama dengan hari ini belum terlambat. Pembanding `where` biasa dan hanya
+     * `<`, BUKAN `whereDate`, supaya indeks `asset_loans_open_due_index` terpakai dan
+     * hasilnya sama di SQLite (nilai tersimpan `Y-m-d 00:00:00`) dan MySQL (`DATE`).
+     * Kembarannya di sisi baris: `LoanTiming::evaluate()`. Hanya-baca.
+     */
+    public function overdue(string $todayWib): static
+    {
+        $this->open()->where('planned_return_date', '<', $todayWib);
+
+        return $this;
+    }
+
+    /**
      * @param  array<string, mixed>  $values
      */
     public function update(array $values): int

@@ -190,8 +190,10 @@ class DashboardControllerTest extends TestCase
 
     /**
      * Sejak 5.1b `movements.index` ada (Riwayat Pemindahan), tetapi blok
-     * peminjaman aktif dan pita Tertahan bukan miliknya: keduanya diarahkan ke
-     * rute masa depan dan tetap tersembunyi lewat `Route::has()` sampai layarnya lahir.
+     * peminjaman aktif dan pita Tertahan bukan miliknya. Sejak 5.4b `loans.index`
+     * (Daftar Peminjaman Aktif) ada, jadi blok peminjaman aktif bertautan ke `/loans`;
+     * pita Tertahan tetap diarahkan ke rute masa depan (`transfer-ledger.index`, 5.5) dan
+     * tersembunyi lewat `Route::has()` sampai layarnya lahir.
      */
     public function test_loan_and_tertahan_links_do_not_point_to_the_transfer_history(): void
     {
@@ -208,6 +210,35 @@ class DashboardControllerTest extends TestCase
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
             ->get(route('dashboard'))
             ->assertInertia(fn (Assert $page) => $page->where('dashboard.banners.pendingTenantTransfers.href', null));
+    }
+
+    /**
+     * Checkpoint 5.4b: blok peminjaman aktif bertautan ke Daftar Peminjaman Aktif (`/loans`)
+     * bagi Inventaris dan Admin. Blok dikirim sebagai deferred prop, jadi dibaca lewat
+     * partial reload.
+     */
+    public function test_the_active_loans_block_links_to_the_loan_list_for_inventaris_and_admin(): void
+    {
+        $this->assertSame('/loans', route('loans.index', absolute: false));
+
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+
+        foreach (['inventaris', 'admin'] as $roleCode) {
+            $user = $this->userWithRole($tenant, $this->roleWith($roleCode, []));
+            $session = [TenantContext::SESSION_KEY => $tenant->id];
+
+            $version = $this->actingAs($user)->withSession($session)->get(route('dashboard'))->viewData('page')['version'];
+
+            $partial = $this->actingAs($user)->withSession($session)->getJson(route('dashboard'), [
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $version,
+                'X-Inertia-Partial-Component' => 'dashboard',
+                'X-Inertia-Partial-Data' => 'dashboard.blocks.active_loans',
+            ]);
+
+            $partial->assertOk();
+            $this->assertSame('/loans', $partial->json('props.dashboard.blocks.active_loans.detailHref'), $roleCode);
+        }
     }
 
     public function test_bendahara_level1_carries_the_value_summary_not_a_queue(): void

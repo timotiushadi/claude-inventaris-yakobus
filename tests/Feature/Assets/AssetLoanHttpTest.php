@@ -552,17 +552,28 @@ class AssetLoanHttpTest extends TestCase
         $this->assertTrue($logs->hasInfoThatContains($asset->id));
     }
 
-    public function test_there_is_no_route_to_update_or_delete_a_loan_and_no_loans_index_yet(): void
+    public function test_there_is_no_route_to_update_or_delete_a_loan_and_exactly_one_list_route(): void
     {
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route): bool => str_contains($route->uri(), 'loans'));
 
-        $this->assertCount(2, $routes);
+        // Dua rute tulis (catat dan kembalikan) dan satu rute baca (Daftar Peminjaman Aktif, 5.4b).
+        $this->assertCount(3, $routes);
 
-        foreach ($routes as $route) {
-            $this->assertSame(['POST'], $route->methods(), "Rute [{$route->uri()}] hanya boleh POST (BR-20, S-04).");
+        $verbs = $routes->flatMap(fn ($route) => $route->methods())->unique()->values()->all();
+        $this->assertEqualsCanonicalizing(['GET', 'HEAD', 'POST'], $verbs);
+
+        foreach (['PUT', 'PATCH', 'DELETE'] as $verb) {
+            $this->assertNotContains($verb, $verbs, "Tidak boleh ada rute {$verb} untuk peminjaman (BR-20, S-04).");
         }
 
-        $this->assertFalse(Route::has('loans.index'), 'loans.index baru tersambung di 5.4b (dasbor memeriksa Route::has).');
+        $readable = $routes->filter(fn ($route): bool => in_array('GET', $route->methods(), true));
+        $this->assertCount(1, $readable);
+        $this->assertSame('loans.index', $readable->first()->getName());
+        $this->assertTrue(Route::has('loans.index'));
+
+        foreach ($routes->reject(fn ($route): bool => $route->getName() === 'loans.index') as $route) {
+            $this->assertSame(['POST'], $route->methods(), "Rute [{$route->uri()}] hanya boleh POST (BR-20, S-04).");
+        }
     }
 }

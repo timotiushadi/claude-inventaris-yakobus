@@ -180,4 +180,33 @@ class MenuBuilderTest extends TestCase
         $this->assertSame(['list'], array_column($asset['children'], 'key'));
         $this->assertSame(route('assets.index', absolute: false), $asset['href']);
     }
+
+    public function test_the_movement_group_lists_history_then_active_loans(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->set($tenant, remember: false);
+        $user = $this->userWithRole($tenant, $this->roleWith('romo', ['dashboard.view', 'movement.view']));
+
+        $menu = app(MenuBuilder::class)->build($user);
+        $movement = collect($menu)->firstWhere('key', 'movement');
+
+        $this->assertNotNull($movement);
+        $this->assertSame(['history', 'loans'], array_column($movement['children'], 'key'));
+        $this->assertSame(['shell.movement_menu.history', 'shell.movement_menu.loans'], array_column($movement['children'], 'label_key'));
+        $this->assertSame(
+            [route('movements.index', absolute: false), route('loans.index', absolute: false)],
+            array_column($movement['children'], 'href'),
+        );
+        $this->assertSame(route('movements.index', absolute: false), $movement['href']);
+        $this->assertSame('/loans', $movement['children'][1]['href']);
+    }
+
+    public function test_the_movement_group_stays_hidden_without_movement_view(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->set($tenant, remember: false);
+        $user = $this->userWithRole($tenant, $this->roleWith('bendahara', ['dashboard.view', 'asset.view', 'asset.loan.record']));
+
+        $this->assertNotContains('movement', array_column(app(MenuBuilder::class)->build($user), 'key'));
+    }
 }

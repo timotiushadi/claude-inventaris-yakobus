@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Movements;
 
 use App\Exceptions\AssetTransferException;
 use App\Http\Controllers\Controller;
+use App\Models\AssetLoan;
 use App\Models\AssetTransfer;
 use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetTransferOptions;
+use App\Support\Assets\Loans\LoanTiming;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Movements\MovementHistoryQuery;
 use Illuminate\Http\RedirectResponse;
@@ -18,8 +20,9 @@ use Inertia\Response;
 /**
  * SCR-F01 Riwayat Pemindahan (`movement_history`), checkpoint 5.1b. Layar baca:
  * tanpa rute tulis, ubah, atau hapus (BR-20, S-04). Wewenang `movement.view`
- * di rute. Baru memuat pemindahan permanen (`type = transfer`); peminjaman (5.4)
- * dan hibah antar tenant (5.5) menambah jenis barisnya sendiri (G-78).
+ * di rute. Memuat pemindahan (`type = transfer`) dan, sejak 5.4b, peminjaman
+ * (`type = loan`, tanpa ruangan, tanpa koreksi); hibah antar tenant (5.5)
+ * menambah jenis barisnya sendiri (G-78).
  */
 class MovementController extends Controller
 {
@@ -28,6 +31,7 @@ class MovementController extends Controller
         protected AbilityResolver $abilities,
         protected AssetMover $mover,
         protected AssetTransferOptions $options,
+        protected LoanTiming $loanTiming,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -46,7 +50,7 @@ class MovementController extends Controller
 
         return Inertia::render('movements/index', [
             'movements' => [
-                'data' => $rows->getCollection()->map(fn (AssetTransfer $transfer): array => $this->row($transfer, $canCorrect))->values()->all(),
+                'data' => $rows->getCollection()->map(fn (AssetTransfer|AssetLoan $entry): array => $entry instanceof AssetLoan ? $this->loanRow($entry) : $this->row($entry, $canCorrect))->values()->all(),
                 'current_page' => $rows->currentPage(),
                 'last_page' => $rows->lastPage(),
                 'per_page' => $rows->perPage(),
@@ -57,7 +61,7 @@ class MovementController extends Controller
                 'next_url' => $rows->nextPageUrl(),
             ],
             'filters' => array_filter(array_intersect_key($filters, array_flip(['from', 'to', 'kind'])), fn (mixed $value): bool => filled($value)),
-            'has_any' => AssetTransfer::query()->exists(),
+            'has_any' => $this->query->hasAny(),
             // Pilihan Alasan dialog Koreksi (SCR-F09): hanya bagi pemegang `asset.move` (S-01).
             'correction_options' => $canCorrect ? ['reasons' => $this->options->reasons()] : null,
             'can' => [
@@ -67,6 +71,35 @@ class MovementController extends Controller
                 'move' => $this->abilities->has($user, 'asset.move'),
             ],
         ]);
+    }
+
+    /**
+     * Baris peminjaman (5.4b, default arsitek): tanpa ruangan dan tanpa koreksi; telepon dan
+     * alamat Peminjam tidak pernah dikirim.
+     *
+     * @return array<string, mixed>
+     */
+    protected function loanRow(AssetLoan $loan): array
+    {
+        $timing = $this->loanTiming->evaluate($loan);
+
+        return [
+            'id' => $loan->id,
+            'type' => 'loan',
+            'kind' => 'peminjaman',
+            'occurred_at' => $loan->created_at->toIso8601String(),
+            'asset' => [
+                'id' => $loan->asset->id,
+                'asset_number' => $loan->asset->asset_number,
+                'name' => $loan->asset->item->name,
+            ],
+            'borrower' => ['name' => $loan->borrower->name, 'institution' => $loan->borrower->institution],
+            'loan_date' => $loan->loan_date->toDateString(),
+            'planned_return_date' => $loan->planned_return_date->toDateString(),
+            'actual_return_date' => $loan->actual_return_date?->toDateString(),
+            'state' => $timing->state->value,
+            'actor' => $loan->creator->name,
+        ];
     }
 
     /**

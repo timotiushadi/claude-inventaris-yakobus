@@ -45,6 +45,9 @@ use Illuminate\Support\Facades\Route;
  * saringan yang sama; grup muncul bila minimal satu anak lolos, dan `href`
  * grup menuju anak pertama yang lolos. Daftar Aset baru terbuka sendiri
  * begitu rute `assets.index` terdaftar di checkpoint 4.4.
+ *
+ * Grup Pemindahan (checkpoint 5.4b) memakai mekanisme yang sama lewat
+ * {@see self::MOVEMENT_CHILDREN}: Riwayat Pemindahan dan Peminjaman Aktif.
  */
 class MenuBuilder
 {
@@ -63,7 +66,7 @@ class MenuBuilder
         ['key' => 'asset', 'route' => 'assets.index', 'capability' => 'asset.view', 'children' => true],
         ['key' => 'scan', 'route' => 'scan.index', 'capability' => 'asset.scan-qr'],
         ['key' => 'location', 'route' => 'locations.index', 'capability' => 'location.view'],
-        ['key' => 'movement', 'route' => 'movements.index', 'capability' => 'movement.view'],
+        ['key' => 'movement', 'route' => 'movements.index', 'capability' => 'movement.view', 'children' => true],
         ['key' => 'maintenance', 'route' => 'maintenance.index', 'capability' => 'maintenance.view'],
         ['key' => 'audit', 'route' => 'audits.index', 'capability' => 'audit.view'],
         ['key' => 'disposal', 'route' => 'disposals.index', 'capability' => 'disposal.view'],
@@ -85,6 +88,17 @@ class MenuBuilder
         ['key' => 'bulk', 'route' => 'assets.bulk.create', 'capability' => 'asset.manage'],
         ['key' => 'invoice', 'route' => 'assets.invoice.create', 'capability' => 'asset.manage'],
         ['key' => 'import', 'route' => 'assets.import.index', 'capability' => 'asset.import-excel'],
+    ];
+
+    /**
+     * Anak menu grup Pemindahan (checkpoint 5.4b, default arsitek): Riwayat Pemindahan
+     * (SCR-F01) dan Peminjaman Aktif (SCR-F05), keduanya `movement.view`.
+     *
+     * @var list<array{key: string, route: string, capability: string}>
+     */
+    private const MOVEMENT_CHILDREN = [
+        ['key' => 'history', 'route' => 'movements.index', 'capability' => 'movement.view'],
+        ['key' => 'loans', 'route' => 'loans.index', 'capability' => 'movement.view'],
     ];
 
     public function __construct(
@@ -111,7 +125,7 @@ class MenuBuilder
             }
 
             if ($group['children'] ?? false) {
-                $item = $this->assetGroup($user, $group['key']);
+                $item = $this->childGroup($user, $group['key']);
 
                 if ($item !== null) {
                     $items[] = $item;
@@ -162,15 +176,20 @@ class MenuBuilder
     }
 
     /**
-     * Grup Aset: tersembunyi bila tidak satu anak pun lolos saringan.
+     * Grup berdaftar anak tetap (Aset, Pemindahan): tersembunyi bila tidak satu anak pun
+     * lolos saringan. `label_key` mengikuti `shell.{key grup}_menu.{key anak}`.
      *
      * @return array{key: string, href: string, children: list<array{key: string, href: string, label_key: string}>}|null
      */
-    private function assetGroup(User $user, string $key): ?array
+    private function childGroup(User $user, string $key): ?array
     {
+        $definitions = match ($key) {
+            'movement' => self::MOVEMENT_CHILDREN,
+            default => self::ASSET_CHILDREN,
+        };
         $children = [];
 
-        foreach (self::ASSET_CHILDREN as $child) {
+        foreach ($definitions as $child) {
             if (! Route::has($child['route']) || ! $this->abilityResolver->has($user, $child['capability'])) {
                 continue;
             }
@@ -178,7 +197,7 @@ class MenuBuilder
             $children[] = [
                 'key' => $child['key'],
                 'href' => route($child['route'], absolute: false),
-                'label_key' => "shell.asset_menu.{$child['key']}",
+                'label_key' => "shell.{$key}_menu.{$child['key']}",
             ];
         }
 
