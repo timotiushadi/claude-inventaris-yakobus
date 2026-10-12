@@ -191,6 +191,7 @@ return [
             'status_locked' => 'Aset berstatus yang mengunci transaksi, jadi tidak dapat dipinjamkan.',
             'in_active_purchase_order' => 'Aset sedang berada dalam Purchase Order yang masih berjalan, jadi tidak dapat dipinjamkan.',
             'borrower_unavailable' => 'Peminjam belum dipilih, tidak aktif, atau sudah dibuang. Pilih Peminjam lain.',
+            'internal_tenant_inactive' => 'Tenant tujuan Peminjam Internal ini sedang nonaktif; peminjaman tidak dapat dicatat. Pilih Peminjam lain.',
             'loan_date_in_future' => 'Tanggal pinjam tidak boleh melewati hari ini.',
             'planned_before_loan' => 'Tanggal rencana kembali tidak boleh sebelum tanggal pinjam.',
             'return_in_future' => 'Tanggal kembali tidak boleh melewati hari ini.',

@@ -182,6 +182,56 @@ class BorrowerInternalTenantTest extends TestCase
         $borrower = $this->internalBorrower();
 
         $this->as($this->admin)->get(route('master-data.borrowers.index'))
-            ->assertInertia(fn (Assert $page) => $page->where('borrowers.0.internal_tenant_id', $borrower->internal_tenant_id));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('borrowers.0.internal_tenant_id', $borrower->internal_tenant_id)
+                ->where('borrowers.0.internal_tenant', ['code' => 'JP']));
+    }
+
+    public function test_a_plain_row_has_no_internal_tenant_object(): void
+    {
+        $this->plainBorrower();
+
+        $this->as($this->admin)->get(route('master-data.borrowers.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('borrowers.0.internal_tenant', null));
+    }
+
+    public function test_tenant_options_are_active_tenants_other_than_the_active_one_and_only_for_the_manager(): void
+    {
+        $inactive = Tenant::factory()->create(['code' => 'ZZ', 'is_active' => false]);
+        $deleted = Tenant::factory()->create(['code' => 'YY']);
+        $deleted->delete();
+
+        $this->as($this->admin)->get(route('master-data.borrowers.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenant_options', [
+                    ['id' => $this->outsider->id, 'code' => 'AG', 'name' => $this->outsider->name, 'inactive' => false],
+                    ['id' => $this->destination->id, 'code' => 'JP', 'name' => $this->destination->name, 'inactive' => false],
+                ]));
+
+        $this->assertNotContains($inactive->id, collect($this->props($this->admin)['tenant_options'])->pluck('id')->all());
+
+        // Pemegang lihat saja tidak menerima pilihan.
+        $this->as($this->viewer)->get(route('master-data.borrowers.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('canManage', false)->where('tenant_options', null));
+    }
+
+    public function test_an_attached_value_stays_in_the_options_even_when_its_tenant_became_inactive(): void
+    {
+        $this->internalBorrower($this->destination);
+        $this->destination->forceFill(['is_active' => false])->save();
+
+        $options = collect($this->props($this->admin)['tenant_options'])->keyBy('code');
+
+        $this->assertTrue($options['JP']['inactive']);
+        $this->assertFalse($options['AG']['inactive']);
+        $this->assertNotContains($this->origin->id, $options->pluck('id')->all());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function props(User $user): array
+    {
+        return $this->as($user)->get(route('master-data.borrowers.index'))->assertOk()->viewData('page')['props'];
     }
 }

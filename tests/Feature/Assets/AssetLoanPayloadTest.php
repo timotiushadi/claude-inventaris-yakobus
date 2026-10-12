@@ -210,7 +210,7 @@ class AssetLoanPayloadTest extends TestCase
         $asset = $this->asset();
 
         $payload = $this->payloadFor('admin', $asset);
-        $this->assertSame([['id' => $borrower->id, 'name' => $borrower->name, 'institution' => $borrower->institution]], $payload['loan_options']['borrowers']);
+        $this->assertSame([['id' => $borrower->id, 'name' => $borrower->name, 'institution' => $borrower->institution, 'internal_tenant' => null]], $payload['loan_options']['borrowers']);
 
         $loanAsset = $this->asset();
         $this->openLoan($loanAsset, ['borrower_id' => $borrower->id]);
@@ -273,7 +273,7 @@ class AssetLoanPayloadTest extends TestCase
 
         $this->assertSame([
             'id' => $loan->id,
-            'borrower' => ['name' => $loan->borrower->name, 'institution' => $loan->borrower->institution],
+            'borrower' => ['name' => $loan->borrower->name, 'institution' => $loan->borrower->institution, 'internal_tenant' => null],
             'loan_date' => '2026-10-01',
             'planned_return_date' => '2026-10-15',
             'note' => 'Misa',
@@ -373,7 +373,7 @@ class AssetLoanPayloadTest extends TestCase
             ->where('loans.1.returned_by_name', 'Pengembali Uji')
             ->where('loans.1.creator', $returned->creator->name)
             ->where('loans.1.returner', $returned->returner->name)
-            ->where('loans.1.borrower', ['name' => $returned->borrower->name, 'institution' => $returned->borrower->institution]));
+            ->where('loans.1.borrower', ['name' => $returned->borrower->name, 'institution' => $returned->borrower->institution, 'internal_tenant' => null]));
     }
 
     public function test_an_asset_with_a_locked_status_explains_why_it_cannot_be_lent(): void

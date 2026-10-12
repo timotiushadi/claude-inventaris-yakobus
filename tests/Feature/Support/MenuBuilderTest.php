@@ -181,7 +181,7 @@ class MenuBuilderTest extends TestCase
         $this->assertSame(route('assets.index', absolute: false), $asset['href']);
     }
 
-    public function test_the_movement_group_lists_history_then_active_loans(): void
+    public function test_the_movement_group_lists_history_then_active_loans_then_the_ledger(): void
     {
         $tenant = Tenant::factory()->create();
         app(TenantContext::class)->set($tenant, remember: false);
@@ -191,10 +191,14 @@ class MenuBuilderTest extends TestCase
         $movement = collect($menu)->firstWhere('key', 'movement');
 
         $this->assertNotNull($movement);
-        $this->assertSame(['history', 'loans'], array_column($movement['children'], 'key'));
-        $this->assertSame(['shell.movement_menu.history', 'shell.movement_menu.loans'], array_column($movement['children'], 'label_key'));
+        $this->assertSame(['history', 'loans', 'ledger'], array_column($movement['children'], 'key'));
         $this->assertSame(
-            [route('movements.index', absolute: false), route('loans.index', absolute: false)],
+            ['shell.movement_menu.history', 'shell.movement_menu.loans', 'shell.movement_menu.ledger'],
+            array_column($movement['children'], 'label_key'),
+        );
+        $this->assertSame('Buku Antar Tenant', __('ui.shell.movement_menu.ledger'));
+        $this->assertSame(
+            [route('movements.index', absolute: false), route('loans.index', absolute: false), route('transfer-ledger.index', absolute: false)],
             array_column($movement['children'], 'href'),
         );
         $this->assertSame(route('movements.index', absolute: false), $movement['href']);

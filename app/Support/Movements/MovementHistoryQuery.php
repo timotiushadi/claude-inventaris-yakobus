@@ -6,6 +6,7 @@ use App\Enums\AssetTransferKind;
 use App\Models\AssetLoan;
 use App\Models\AssetTransfer;
 use App\Support\Assets\FiscalCalendar;
+use App\Support\Loans\BorrowerSummary;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as BaseBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -170,7 +171,7 @@ class MovementHistoryQuery
             ->with([
                 'asset:id,tenant_id,asset_number,master_item_id',
                 'asset.item:id,name',
-                'borrower:id,name,institution',
+                ...BorrowerSummary::with(),
                 'creator:id,name',
             ])
             ->whereKey($loanIds)

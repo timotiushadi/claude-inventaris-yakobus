@@ -36,6 +36,7 @@ use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Movements\BulkTransferController;
 use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
+use App\Http\Controllers\Movements\TransferLedgerController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Scan\ScanController;
@@ -349,6 +350,13 @@ Route::middleware(['auth'])->group(function () {
     // Tanpa rute tulis, ubah, atau hapus (BR-20, S-04).
     Route::get('loans', [LoanController::class, 'index'])
         ->name('loans.index')
+        ->middleware(['tenant', 'can:movement.view']);
+
+    // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
+    // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok
+    // DashboardController::DETAIL_ROUTES. Tanpa rute tulis, ubah, atau hapus (BR-20, BR-175, S-04).
+    Route::get('transfer-ledger', [TransferLedgerController::class, 'index'])
+        ->name('transfer-ledger.index')
         ->middleware(['tenant', 'can:movement.view']);
 
     // SCR-F03 Pemindahan Massal (checkpoint 5.3, BR-136, BR-157): `asset.move` di rute, setara

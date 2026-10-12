@@ -150,7 +150,7 @@ class MovementHistoryLoansTest extends TestCase
                 'kind' => 'peminjaman',
                 'occurred_at' => '2026-10-09T10:00:00+00:00',
                 'asset' => ['id' => $loan->asset->id, 'asset_number' => $loan->asset->asset_number, 'name' => $loan->asset->item->name],
-                'borrower' => ['name' => $borrower->name, 'institution' => $borrower->institution],
+                'borrower' => ['name' => $borrower->name, 'institution' => $borrower->institution, 'internal_tenant' => null],
                 'loan_date' => '2026-10-01',
                 'planned_return_date' => '2026-10-08',
                 'actual_return_date' => '2026-10-09',

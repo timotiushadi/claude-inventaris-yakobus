@@ -58,6 +58,21 @@ final class TransferLedgerState
     }
 
     /**
+     * Langkah Buku yang BELUM selesai pada baris Tertahan (P3, 5.5b), dari konstanta yang sama
+     * dengan {@see self::isHeld()}: Buku `berjalan` padahal peminjaman sudah ditutup berarti
+     * langkah `dikembalikan` belum tercatat; Buku `selesai` padahal peminjaman masih terbuka
+     * berarti peminjaman masih `berjalan`. Hanya bermakna untuk baris yang Tertahan; null selain itu.
+     */
+    public static function heldStep(InterTenantTransferStatus $status): ?InterTenantTransferStatus
+    {
+        return match (true) {
+            in_array($status, self::EXPECTS_OPEN_LOAN, true) => InterTenantTransferStatus::Dikembalikan,
+            in_array($status, self::EXPECTS_CLOSED_LOAN, true) => InterTenantTransferStatus::Berjalan,
+            default => null,
+        };
+    }
+
+    /**
      * Padanan per baris dari {@see InterTenantTransferBuilder::held()}; peminjaman
      * dibaca tanpa scope tenant (hanya untuk menurunkan satu boolean "peminjaman masih
      * terbuka", tidak pernah dikirim ke layar). Ini DAN `held()` adalah SATU-SATUNYA pembacaan

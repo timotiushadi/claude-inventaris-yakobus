@@ -192,8 +192,8 @@ class DashboardControllerTest extends TestCase
      * Sejak 5.1b `movements.index` ada (Riwayat Pemindahan), tetapi blok
      * peminjaman aktif dan pita Tertahan bukan miliknya. Sejak 5.4b `loans.index`
      * (Daftar Peminjaman Aktif) ada, jadi blok peminjaman aktif bertautan ke `/loans`;
-     * pita Tertahan tetap diarahkan ke rute masa depan (`transfer-ledger.index`, 5.5) dan
-     * tersembunyi lewat `Route::has()` sampai layarnya lahir.
+     * pita Tertahan diarahkan ke `transfer-ledger.index`, yang hidup sejak 5.5b (G-113):
+     * tautannya kini `/transfer-ledger` (tadinya null lewat `Route::has()`).
      */
     public function test_loan_and_tertahan_links_do_not_point_to_the_transfer_history(): void
     {
@@ -209,7 +209,8 @@ class DashboardControllerTest extends TestCase
         $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
             ->get(route('dashboard'))
-            ->assertInertia(fn (Assert $page) => $page->where('dashboard.banners.pendingTenantTransfers.href', null));
+            ->assertInertia(fn (Assert $page) => $page->where('dashboard.banners.pendingTenantTransfers.href', '/transfer-ledger?status=tertahan'));
+        $this->assertSame('/transfer-ledger', route('transfer-ledger.index', absolute: false));
     }
 
     /**
