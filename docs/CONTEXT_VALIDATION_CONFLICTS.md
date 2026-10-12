@@ -6,6 +6,7 @@
 **Hasil gate saat laporan ini ditulis:** BLOCKED
 **Status saat ini (28 Agustus 2026, setelah tindak lanjut):** **C1–C13 seluruhnya ditutup** — lihat §Status Penyelesaian di bawah. Gate tidak lagi blocking.
 **Pembaruan 8 Oktober 2026 (Phase Gate Fase 4):** register terus dipakai sejak Fase 3; sampai C30. Yang OPEN: C19, C21, C22, C23, C24, C25, **C30** (WAJIB diputuskan sebelum checkpoint 5.5 -- dikoreksi 9 Oktober 2026, sebelumnya "5.6"). C18 Closed sementara; C28 dan C29 tercatat dengan tafsir pemilik proyek (PRD/MRD belum diubah).
+**Pembaruan 12 Oktober 2026 (checkpoint 5.5-dok, issue #170):** register sampai C36. **C30 Closed** (keputusan pemilik 12 Oktober 2026, opsi A, [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md)); C31, C32, C34 dicatat dan langsung Closed oleh keputusan yang sama. Yang OPEN: C19, C21, C22, C23, C24, C25, **C36** (wajib diputuskan pemilik sebelum checkpoint 5.5a), **C33 dan C35** (keduanya wajib selesai, termasuk catatan perubahan PRD, sebelum checkpoint 5.6a).
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
 
@@ -44,9 +45,15 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C27 | Minor    | **Closed — 8 Oktober 2026** | Blueprint SCR-D02/ST-P4 "tenant lain -> SCR-A06 (403)" lawan kode 404 sejak 3.3b. Jalur pemindai: pesan netral (G-53). Akses langsung `qr.rooms.show` tenant lain: **404**, keputusan pemilik 8 Oktober 2026 (G-68); Blueprint SCR-D02 dan ST-P4 disamakan |
 | C28 | Minor    | **Tercatat — tafsir pemilik (G-14)** | PRD-03 FR-06 dan UI Blueprint SCR-C10 menulis stiker ±2×2 cm; kode memakai 3/4/5 cm (bawaan 4×4) atas keputusan pemilik 26 September 2026 (G-14). PRD/MRD dan Blueprint belum diubah. Ukuran cetak nyata di kertas belum tercatat sebagai uji lapangan (dicatat di Gate Fase 4) |
 | C29 | Minor    | **Tercatat — tafsir pemilik (G-15)** | PRD-05 BR-130 "Stiker QR sekali seumur hidup, tidak dicetak ulang" lawan G-15: cetak ulang tidak diblokir dan setiap cetak dicatat di `asset_sticker_prints`. Tafsir pemilik: BR-130 hanya penegas, bukan larangan teknis. PRD/MRD belum diubah |
-| C30 | Major    | **OPEN — WAJIB diputuskan sebelum checkpoint 5.5** (dikoreksi 9 Oktober 2026; sebelumnya "5.6") | ADR-0001 ("hibah antar tenant = update `tenant_id` pada baris yang sama") lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru; baris asal diarsipkan "Dihibahkan"); terkait Isu D-04 di `database-schema.md` §7, yang juga berselisih dengan PRD-05/SCR-F11 soal ruangan teks lawan FK (lihat catatan di entri C30). Usul opsi A ada di `docs/ROADMAP.md` §20C G-88, **belum diputuskan** |
+| C30 | Major    | **Closed — keputusan pemilik 12 Oktober 2026** | ADR-0001 ("hibah antar tenant = update `tenant_id` pada baris yang sama") lawan PRD-05 FR-10 / Terima Hibah (tenant tujuan menerbitkan NOMOR BARU sebagai aset baru; baris asal diarsipkan "Dihibahkan"). Diputuskan **opsi A**: hibah = aset baru di tenant tujuan, asal tetap arsip; dicatat di [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md) yang menegaskan ADR-0001 dan menggantikan satu butir Konsekuensinya. Selisih Isu D-04 (ruangan teks lawan FK) ikut ditutup: ruangan tetap teks cuplikan saat kejadian ditambah kolom id per sisi; anjuran FK ditolak |
+| C31 | Minor    | **Closed — 12 Oktober 2026** | Jenis catatan Buku: DD-50 MRD dan `database-schema.md` §5.6 (`pengembalian`) mendaftar tiga jenis (hibah, pinjam, pengembalian), PRD-05 §Pemindahan Antar Tenant dan SCR-F11 hanya dua dengan "Dikembalikan" sebagai langkah. Keputusan pemilik: pengembalian adalah langkah pada catatan Pinjam yang sama, bukan jenis tersendiri (ADR-0012 butir 8) |
+| C32 | Minor    | **Closed — 12 Oktober 2026** | `database-schema.md` §5.6 memberi Buku kelas "Bersama" yang hanya ditulis Admin, sedangkan `overview.md` baris 87 menyebutnya tabel transaksi dan baris 93 membatasi penulis tabel bersama pada Admin. Ditutup ADR-0012 butir 6: Buku tabel transaksi dua sisi, pembatasan "hanya Admin" tidak berlaku |
+| C33 | Major    | **OPEN — wajib selesai sebelum checkpoint 5.6a** | Saat status "Dihibahkan" dipasang pada aset asal: PRD-02 §Kondisi (baris ±76: "Setelah Selesai, aset asal berstatus Dihibahkan") dan UI Blueprint UF-07 (±baris 713: dipasang bersamaan Terbit di Tujuan -> Selesai) lawan keputusan pemilik 12 Oktober 2026 (dipasang saat BA final diunggah, G-93). PRD-02, PRD-05, dan Blueprint belum diubah; wajib disamakan lewat catatan perubahan PRD |
+| C34 | Minor    | **Closed — 12 Oktober 2026** | Keterlihatan tenant tujuan: BR-145/PRD-05 ("tenant tujuan tidak dapat melihat aset" pada Pinjam) lawan SCR-F11 (tenant tujuan melihat baris masuk dengan nomor aset kedua sisi). Keputusan pemilik: tujuan melihat baris Pinjam sebatas cuplikan (nomor aset, uraian, kode tenant lawan) tanpa tautan ke aset; BR-145 tetap (ADR-0012 butir 5) |
+| C35 | Minor    | **OPEN — wajib diputuskan sebelum checkpoint 5.6a** | Status akhir catatan hibah yang dibatalkan: "Dibatalkan" tidak ada di daftar status Hibah PRD-05 (Diajukan, Ditutup di Asal, Terbit di Tujuan, Selesai). Pertanyaan lanjutan P7 atas keputusan batal hibah (G-92) |
+| C36 | Minor    | **OPEN — wajib diputuskan pemilik sebelum checkpoint 5.5a** | Tempat dan penulisan Peminjam "Internal — Tenant [Kode]": MRD BR-155 dan DD-40 menaruhnya di kolom Instansi; keputusan 3.4-C (ROADMAP) dan `TenantMasterSeeder` (baris 74) menaruhnya di nama. Penulisan "—" lawan "--" campur; Admin boleh mengganti nama Peminjam. Default arsitek: backfill memakai `borrowers.internal_tenant_id`, bukan nama (G-162) |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik dan C30 OPEN (8 Oktober 2026, checkpoint 4.8 Phase Gate Fase 4; batas waktunya dikoreksi 9 Oktober 2026 menjadi sebelum 5.5).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 OPEN (12 Oktober 2026, wajib selesai sebelum checkpoint 5.6a); C36 OPEN (12 Oktober 2026, wajib diputuskan pemilik sebelum checkpoint 5.5a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -568,7 +575,7 @@ Dokumen **diam** soal transaksi apa yang dikunci `mengunci_transaksi` pada kompo
 
 ## C30 — ADR-0001 (Hibah = Update `tenant_id`) Lawan PRD-05 FR-10 / Terima Hibah (Nomor Baru di Tenant Tujuan)
 
-**Tingkat:** Major · **Ditemukan:** 8 Oktober 2026, Phase Gate Fase 4 (kaitan Isu D-04) · **Status:** **OPEN -- WAJIB diputuskan sebelum checkpoint 5.5 (Buku Perpindahan Antar Tenant)** _(dikoreksi 9 Oktober 2026, issue #154: sebelumnya "sebelum 5.6"; bentuk tabel Buku dibuat di 5.5, jadi keputusan tidak boleh menunggu 5.6)_
+**Tingkat:** Major · **Ditemukan:** 8 Oktober 2026, Phase Gate Fase 4 (kaitan Isu D-04) · **Status:** **Closed -- keputusan pemilik 12 Oktober 2026 (opsi A, [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md))** _(riwayat: OPEN, sebelumnya WAJIB diputuskan sebelum checkpoint 5.5; dikoreksi 9 Oktober 2026, issue #154, dari "sebelum 5.6" karena bentuk tabel Buku dibuat di 5.5)_
 
 | Sumber | Pernyataan |
 | ------ | ---------- |
@@ -583,6 +590,88 @@ Dua bacaan itu tidak dapat sekaligus benar: satu baris yang berpindah tenant tid
 - **Belum diputuskan.** Usul `arsitek-opus` (G-88): opsi A -- hibah = aset baru di tenant tujuan (nomor baru, `origin_asset_number` tertaut), aset asal tetap sebagai arsip berstatus Dihibahkan; dicatat sebagai ADR-0012 yang **menegaskan** ADR-0001 (bukan membuka ulang keputusan satu database). Opsi B (ubah `tenant_id` pada baris yang sama) ditolak oleh usul karena bertentangan dengan BR-61, BR-12, BR-145, PRD-05, PRD-02, dan UI Blueprint SCR-F13. Keputusan ada di pemilik; bila ADR-0012 ditulis, ia menyentuh penomoran aset dan isolasi tenant. Butir turunan yang menunggu: G-89 sampai G-97 di `docs/ROADMAP.md` §20C (bentuk Buku, arti Tertahan, langkah Buku, jalan batal hibah, saat Dihibahkan dipasang, tempat BA Hibah, komponen/foto, dashboard, dan aturan uang aset hasil hibah).
 - **Selisih terkait (Isu D-04), dicatat di sini, status OPEN.** `database-schema.md` §7 D-04 menyarankan kolom ruangan di Buku Perpindahan menjadi FK biasa ("sebaiknya jadi FK"), sedangkan `database-schema.md` §5.6, PRD-05 (§Pemindahan Antar Tenant: "ruangan asal/tujuan (disalin sebagai teks, bukan rujukan lintas DB)"), dan SCR-F11 menyatakan teks. Usul (G-89): ruangan tetap teks cuplikan saat kejadian ditambah kolom id per sisi; **belum diputuskan**. Terpisah dari itu, `docs/architecture/overview.md` baris 87 menyebut Buku "tabel transaksi yang sengaja tidak dipisah per tenant" sementara `database-schema.md` §5.6 memberinya kelas "Bersama" dan baris 93 membatasi penulis tabel bersama pada Admin; default G-83 mengikuti `overview.md` dan merapikan kalimat `database-schema.md` saat 5.5, tetapi dokumen tidak menyatakan eksplisit apakah pembatasan Admin berlaku untuk Buku.
 - **Akibat bagi jadwal.** Checkpoint 5.1a sampai 5.4b tidak bergantung pada C30 dan dapat berjalan; 5.5, 5.6a, 5.6b tidak boleh dimulai sebelum C30 diputuskan (5.6b juga menunggu aturan nilai perolehan hibah, G-97).
+
+**Penutupan 12 Oktober 2026 (checkpoint 5.5-dok, issue #170) -- KEPUTUSAN PEMILIK:**
+
+- **Opsi A dipilih.** Hibah antar tenant = aset baru di tenant tujuan; nomor baru dari penomoran tenant tujuan, nomor lama tertaut lewat `assets.origin_asset_number`; baris aset asal tidak pernah berganti `tenant_id` dan tetap sebagai arsip berstatus Dihibahkan. Opsi B (ubah `tenant_id`) ditolak. Dicatat di [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md), yang menegaskan ADR-0001 dan menggantikan satu butir Konsekuensinya (Klarifikasi 12 Oktober 2026 di ADR-0001).
+- **Selisih D-04 ikut ditutup.** Ruangan di Buku tetap TEKS cuplikan saat kejadian (`from_room_text`, `to_room_text`), ditambah kolom id per sisi; alasan teks berubah menjadi "jejak resmi yang tidak ikut berubah". Anjuran `database-schema.md` §7 D-04 ("ganti teks jadi FK") ditolak.
+- **Selisih `overview.md` baris 87/93 lawan `database-schema.md` §5.6** ditutup di C32.
+- Butir turunan yang BELUM selesai: aturan nilai/tanggal perolehan/umur ekonomis aset hibah (G-97, rincian terbuka, sebelum 5.6b), C33 dan C35 (sebelum 5.6a).
+
+---
+
+## C31 — Jenis "Pengembalian Pinjam" di DD-50 Lawan Pengembalian sebagai Langkah (PRD-05, SCR-F11)
+
+**Tingkat:** Minor · **Ditemukan:** 12 Oktober 2026, perencanaan checkpoint 5.5 · **Status:** **Closed -- keputusan pemilik 12 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| MRD v9.5 DD-50 dan `docs/architecture/database-schema.md` §5.6 (`type`: hibah\|pinjam\|`pengembalian`) | Tiga jenis catatan Buku, termasuk pengembalian |
+| `docs/prd/05-pemindahan-aset.md` §Pemindahan Antar Tenant dan UI Blueprint SCR-F11 | Dua jenis (Hibah, Pinjam); untuk Pinjam: Diajukan -> Berjalan -> Dikembalikan -> Selesai, jadi Dikembalikan adalah langkah |
+
+**Keputusan pemilik:** pengembalian adalah langkah pada catatan Pinjam yang sama; "Pengembalian Pinjam" TIDAK menjadi jenis tersendiri ([ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md) butir 8). `database-schema.md` §5.6 disamakan (type hanya `pinjam|hibah`); `database-schema.mmd` ikut. DD-50 pada MRD tidak diubah (dokumen sumber beku); ADR berlaku (INDEX.md §Source of Truth Priority).
+
+---
+
+## C32 — Buku sebagai Tabel "Bersama" yang Hanya Ditulis Admin Lawan Tabel Transaksi
+
+**Tingkat:** Minor · **Ditemukan:** 9 Oktober 2026 (dicatat sebagai selisih di C30; didaftarkan sendiri 12 Oktober 2026) · **Status:** **Closed -- ADR-0012 butir 6**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/architecture/database-schema.md` §5.6 (sebelum 12 Okt 2026) | Kelas Buku = "Bersama"; seluruh tabel bersama hanya ditulis Admin |
+| `docs/architecture/overview.md` baris 87 dan 93 | Baris 87: Buku tabel transaksi yang tidak dipisah per tenant; baris 93: penulis tabel data induk bersama hanya Admin |
+
+**Keputusan:** Buku adalah tabel transaksi dua sisi, bukan data induk bersama. Pembatasan "hanya ditulis Admin" tidak berlaku; Buku ditulis hanya oleh satu pintu penulis sebagai akibat tindakan pemegang kapabilitas peminjaman/hibah. Isolasi lewat scope dua sisi (ADR-0012 butir 5), bukan "tanpa `tenant_id`".
+
+---
+
+## C33 — Saat Status "Dihibahkan" Dipasang: PRD-02 dan Blueprint UF-07 Lawan Keputusan Pemilik
+
+**Tingkat:** Major · **Ditemukan:** 12 Oktober 2026, perencanaan checkpoint 5.5 · **Status:** **OPEN -- wajib selesai (termasuk catatan perubahan PRD) sebelum checkpoint 5.6a**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/02-master-status-aset.md` §Kondisi (±baris 76) | "Setelah Selesai, aset asal berstatus 'Dihibahkan'"; status Dihibahkan = "Keluar via hibah, BA final ter-upload" (±baris 19) |
+| `docs/design/UI_BLUEPRINT.md` UF-07 (±baris 713) | Aset asal berstatus Dihibahkan bersamaan catatan Buku Terbit di Tujuan -> Selesai |
+| Keputusan pemilik 12 Oktober 2026 (G-93) | Status dipasang saat BA final diunggah (catatan Buku "Ditutup di Asal"), bukan saat Selesai |
+
+Catatan: baris ±19 PRD-02 ("BA final ter-upload") sejalan dengan keputusan pemilik; yang bentrok adalah kalimat ±76 PRD-02 dan UF-07. Sampai disamakan, kode 5.6a mengikuti keputusan pemilik, bukan PRD-02 baris 76 maupun UF-07. Perlu diputuskan: apa yang terjadi pada "Dalam Proses Hibah Antar Tenant" setelah status Dihibahkan terpasang (kondisi berhenti di BA final atau di Selesai) -- dokumen tidak menjawab.
+
+---
+
+## C34 — Keterlihatan Tenant Tujuan: BR-145 Lawan SCR-F11
+
+**Tingkat:** Minor · **Ditemukan:** 12 Oktober 2026, perencanaan checkpoint 5.5 · **Status:** **Closed -- keputusan pemilik 12 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| BR-145 dan `docs/prd/05-pemindahan-aset.md` (tabel Pemindahan Antar Tenant) | Pada Pinjam, tenant tujuan TIDAK dapat melihat aset |
+| UI Blueprint SCR-F11 | Tenant tujuan melihat baris masuk dengan nomor aset kedua sisi dan kode tenant lawan |
+
+**Keputusan pemilik:** tenant tujuan melihat baris Pinjam sebatas cuplikan (nomor aset, uraian, kode tenant lawan), TANPA tautan ke aset; BR-145 tetap berlaku (tujuan tidak membuka data aset). [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md) butir 5.
+
+---
+
+## C35 — Status Akhir Catatan Hibah yang Dibatalkan
+
+**Tingkat:** Minor · **Ditemukan:** 12 Oktober 2026, perencanaan checkpoint 5.5 (pertanyaan lanjutan P7 atas G-92) · **Status:** **OPEN -- wajib diputuskan sebelum checkpoint 5.6a**
+
+Keputusan pemilik (G-92): batal hibah boleh sebelum status Dihibahkan dipasang dan sesudahnya tidak. PRD-05 hanya mendaftar status Hibah Diajukan, Ditutup di Asal, Terbit di Tujuan, Selesai (dan Tertahan sebagai tampilan); status "Dibatalkan" tidak ada. Belum jelas apa nilai status catatan yang dibatalkan, apakah ia tetap terlihat di kedua tenant, dan bagaimana kondisi "Dalam Proses Hibah Antar Tenant" dilepas. **Dokumen tidak menjawab; jangan diisi sendiri.** Berkaitan dengan C33.
+
+---
+
+## C36 — Tempat dan Penulisan Peminjam "Internal — Tenant [Kode]"
+
+**Tingkat:** Minor · **Ditemukan:** 12 Oktober 2026, review independen checkpoint 5.5-dok · **Status:** **OPEN -- wajib diputuskan pemilik sebelum checkpoint 5.5a**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| MRD v9.5 BR-155 (extracted_requirement.txt ±baris 527) dan DD-40 (±baris 2679) | "Internal — Tenant [Kode]" ada di kolom **Instansi** |
+| `docs/ROADMAP.md` keputusan 3.4-C (±baris 1655; sendiri berlabel "usulan yang perlu konfirmasi lapangan") dan `database/seeders/TenantMasterSeeder.php` baris 74 | Ditaruh di **nama** (instansi = nama tenant) |
+| Penulisan | "—" (em dash) lawan "--" bercampur di dokumen; Admin boleh mengganti nama Peminjam (3.4-C) |
+
+Dokumen tidak menjawab mana yang berlaku. **Default arsitek (BELUM keputusan pemilik):** backfill (G-162) mengisi `borrowers.internal_tenant_id` lebih dulu dari pencocokan nama persis (dan instansi), lalu memilih peminjaman menurut `internal_tenant_id`, bukan nama; entri yang tidak cocok dilaporkan agar Admin mengonfirmasi. Berkaitan dengan G-162, G-164.
 
 ---
 

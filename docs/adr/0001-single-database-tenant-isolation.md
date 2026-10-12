@@ -1,7 +1,7 @@
 # ADR-0001: Single Database, Isolasi Tenant via `tenant_id`
 
 - **Status**: Accepted
-- **Terkait**: AD-04, AD-05, AD-06, AD-07, AD-08 (MRD v9.5 — digantikan), BR-60, BR-175, BR-179, BR-180, BR-181, DD-50, K-01, K-02, FR-13
+- **Terkait**: AD-04, AD-05, AD-06, AD-07, AD-08 (MRD v9.5 — digantikan), BR-60, BR-175, BR-179, BR-180, BR-181, DD-50, K-01, K-02, FR-13, ADR-0012 (menggantikan satu butir Konsekuensi)
 - **Sumber**: Keputusan eksplisit user (28 Agustus 2026), mengonfirmasi rekonstruksi dari `docs/design/DESIGN_HISTORY.md` §6 (sesi design-tool sebelumnya) — menggantikan berkas lama yang menempati nomor ADR-0001 (arsip di [ADR-0005](0005-central-db-write-gateway.md))
 
 ## Context
@@ -66,6 +66,8 @@ tanggung jawab kode aplikasi (query scope + Ability/Gate, lihat
 - BR-175/DD-50 (Pinjam/Hibah Antar Tenant) **kini terpenuhi by construction** —
   memindahkan kepemilikan aset lintas tenant adalah update `tenant_id` pada baris
   yang sama, bukan lagi operasi lintas koneksi database.
+  _(**Digantikan** [ADR-0012](0012-hibah-antar-tenant-dan-buku-dua-sisi.md), 12 Oktober
+  2026: hibah = aset baru di tenant tujuan; lihat Klarifikasi di bawah.)_
 - FR-13 ("satu PO, satu tenant") sebelumnya adalah **konsekuensi paksaan** dari
   AD-04 (PO tidak mungkin lintas database). Di bawah single-DB, ini bukan lagi
   otomatis benar secara struktur — harus ditegakkan sebagai **validation rule**
@@ -98,6 +100,16 @@ di satu tabel", bukan "satu database terpisah yang di-mount".
 Keputusan ini eksplisit dan final untuk fase saat ini. Bila requirement lain
 tampak bertentangan dengannya, **laporkan konfliknya** (lihat pola
 `docs/CONTEXT_VALIDATION_CONFLICTS.md`) — jangan mengubah arsitektur secara diam-diam.
+
+## Klarifikasi 12 Oktober 2026 (checkpoint 5.5-dok, C30)
+
+Butir Konsekuensi di atas yang menyatakan BR-175/DD-50 "kini terpenuhi by construction"
+karena hibah adalah update `tenant_id` pada baris yang sama **digantikan oleh
+[ADR-0012](0012-hibah-antar-tenant-dan-buku-dua-sisi.md)**: hibah antar tenant adalah
+aset baru di tenant tujuan (nomor baru, tertaut lewat `origin_asset_number`), dan baris
+aset asal tidak pernah berganti `tenant_id`. Keputusan inti ADR ini (satu database,
+isolasi lewat `tenant_id` dan query scope) **tidak berubah**; ADR-0012 menegaskannya.
+Butir lain ADR ini tidak berubah.
 
 ## Referensi
 
