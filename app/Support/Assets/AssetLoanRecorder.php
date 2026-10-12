@@ -38,7 +38,9 @@ use Illuminate\Support\Facades\DB;
  *     ({@see self::blockingReason()}). Penanda `mengunci_transaksi` dibaca langsung
  *     ({@see TransactionLockingStatus}), termasuk status buatan Admin.
  *  4. Peminjam: aktif, belum dibuang, di tenant aset; dibaca dengan kunci bersama.
- *     Tidak ada / tenant lain / nonaktif / dibuang menghasilkan pesan yang sama.
+ *     Tidak ada / tenant lain / nonaktif / dibuang menghasilkan pesan yang sama. Peminjam
+ *     Internal yang tenant sasarannya nonaktif/terhapus lunak ditolak dengan alasan
+ *     tersendiri `internal_tenant_inactive` (G-168 butir 1, 5.5b).
  *  5. INSERT. UNIQUE `open_asset_id` adalah lapis terakhir bila kunci aset terlewat;
  *     pelanggarannya dipetakan ke `already_on_loan`, pelanggaran unik lain dilempar ulang.
  *  6. `is_on_loan` dinyalakan di dalam {@see Asset::unlocking()}; `updated_at` aset naik,
@@ -217,6 +219,12 @@ class AssetLoanRecorder
 
         if ($borrower === null || ! $borrower->is_active || $borrower->trashed()) {
             throw AssetLoanException::borrowerUnavailable($locked->id, $borrowerId);
+        }
+
+        // Peminjam Internal yang tenant sasarannya nonaktif/terhapus ditolak (G-168 butir 1).
+        // Tanpa kunci pada baris tenant dan tanpa mengubah urutan kunci; pengembalian tidak memeriksanya.
+        if (! $borrower->hasUsableLoanTarget()) {
+            throw AssetLoanException::internalTenantInactive($locked->id, $borrowerId);
         }
 
         return $borrower;

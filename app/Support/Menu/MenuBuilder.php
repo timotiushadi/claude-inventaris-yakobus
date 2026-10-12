@@ -92,13 +92,15 @@ class MenuBuilder
 
     /**
      * Anak menu grup Pemindahan (checkpoint 5.4b, default arsitek): Riwayat Pemindahan
-     * (SCR-F01) dan Peminjaman Aktif (SCR-F05), keduanya `movement.view`.
+     * (SCR-F01), Peminjaman Aktif (SCR-F05), dan sejak 5.5b Buku Antar Tenant (SCR-F11),
+     * seluruhnya `movement.view`.
      *
      * @var list<array{key: string, route: string, capability: string}>
      */
     private const MOVEMENT_CHILDREN = [
         ['key' => 'history', 'route' => 'movements.index', 'capability' => 'movement.view'],
         ['key' => 'loans', 'route' => 'loans.index', 'capability' => 'movement.view'],
+        ['key' => 'ledger', 'route' => 'transfer-ledger.index', 'capability' => 'movement.view'],
     ];
 
     public function __construct(

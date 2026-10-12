@@ -55,7 +55,11 @@ vi.mock('@/lib/translations', () => ({
 const row = (overrides: Partial<LoanListRow> = {}): LoanListRow => ({
     id: 'l1',
     asset: { id: 'a1', asset_number: 'SY-0102-001', name: 'Kursi Lipat' },
-    borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+    borrower: {
+        name: 'Komunitas Lansia',
+        institution: 'Paroki Barat',
+        internal_tenant: null,
+    },
     loan_date: '2026-10-01',
     planned_return_date: '2026-10-05',
     note: null,
@@ -184,6 +188,44 @@ describe('Daftar Peminjaman Aktif (SCR-F05)', () => {
         ).toBeInTheDocument();
     });
 
+    it('Peminjam Internal ditandai di tabel dan di kartu ponsel; Peminjam biasa tidak', () => {
+        render(
+            page({
+                rows: [
+                    row({
+                        id: 'l2',
+                        borrower: {
+                            name: 'Internal — Tenant KJP',
+                            institution: 'Kapel JP',
+                            internal_tenant: { code: 'KJP' },
+                        },
+                    }),
+                    row({ id: 'l3' }),
+                ],
+            }),
+        );
+
+        const tags = screen.getAllByText(
+            'borrower_internal.tag {"code":"KJP"}',
+        );
+
+        // Satu di tabel desktop, satu di kartu ponsel; baris biasa tidak ditandai.
+        expect(tags).toHaveLength(2);
+        expect(
+            within(screen.getByRole('table')).getAllByText(
+                /borrower_internal.tag/,
+            ),
+        ).toHaveLength(1);
+    });
+
+    it('header memuat tautan ke Buku Antar Tenant', () => {
+        render(page());
+
+        expect(
+            screen.getByRole('link', { name: 'loan_active.ledger_link' }),
+        ).toHaveAttribute('href', '/transfer-ledger');
+    });
+
     it('nomor aset bukan tautan tanpa asset.view', () => {
         render(page({ viewAsset: false }));
 
@@ -291,7 +333,11 @@ describe('Daftar Peminjaman Aktif (SCR-F05)', () => {
             page({
                 rows: [
                     row({
-                        borrower: { name: 'OMK', institution: 'Paroki SY' },
+                        borrower: {
+                            name: 'OMK',
+                            institution: 'Paroki SY',
+                            internal_tenant: null,
+                        },
                     }),
                 ],
             }),

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AssetLoanDialog } from '@/components/assets/asset-loan-dialog';
+import { InternalBorrowerTag } from '@/components/loans/internal-borrower-tag';
 import { LoanDue } from '@/components/loans/loan-due';
 import { LoanReturnDialog } from '@/components/loans/loan-return-dialog';
 import type {
@@ -63,6 +64,12 @@ export function AssetLoanTrigger({
                     <dl className="grid gap-1">
                         <Item label={t('asset_loan.current.borrower')}>
                             {currentLoan.borrower.name}
+                            <InternalBorrowerTag
+                                internalTenant={
+                                    currentLoan.borrower.internal_tenant
+                                }
+                                className="ml-1.5"
+                            />
                         </Item>
                         <Item label={t('asset_loan.current.institution')}>
                             {currentLoan.borrower.institution}

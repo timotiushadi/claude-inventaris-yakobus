@@ -48,7 +48,7 @@ class LoanListQuery
             ->with([
                 'asset:id,tenant_id,asset_number,master_item_id',
                 'asset.item:id,name',
-                'borrower:id,name,institution',
+                ...BorrowerSummary::with(),
             ])
             ->orderBy('planned_return_date')
             ->orderBy('loan_date')

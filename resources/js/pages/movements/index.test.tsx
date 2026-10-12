@@ -355,6 +355,14 @@ describe('Riwayat Pemindahan: peminjaman (5.4b)', () => {
         ).toHaveAttribute('href', '/loans');
     });
 
+    it('menautkan ke Buku Antar Tenant', () => {
+        render(page());
+
+        expect(
+            screen.getByRole('link', { name: 'movement_history.ledger_link' }),
+        ).toHaveAttribute('href', '/transfer-ledger');
+    });
+
     it('baris peminjaman berdampingan dengan baris pemindahan tanpa tombol Koreksi', () => {
         render(
             page({
@@ -379,6 +387,7 @@ describe('Riwayat Pemindahan: peminjaman (5.4b)', () => {
                             borrower: {
                                 name: 'OMK',
                                 institution: 'Paroki SY',
+                                internal_tenant: null,
                             },
                             loan_date: '2026-10-01',
                             planned_return_date: '2026-10-05',

@@ -9,6 +9,7 @@ use App\Models\Borrower;
 use App\Models\User;
 use App\Support\Assets\Loans\LoanTiming;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\Loans\BorrowerSummary;
 
 /**
  * Field aksi Pinjamkan/Kembalikan yang dikirim Detail Aset dan kartu scan
@@ -34,7 +35,7 @@ class AssetLoanPayload
      * selain itu null. `lend_blocked_reason` hanya bila boleh meminjamkan tetapi terhalang;
      * `loan_options` hanya bila boleh meminjamkan, tidak terhalang, dan belum dipinjam.
      *
-     * @return array{can_lend: bool, can_return: bool, current_loan: array<string, mixed>|null, lend_blocked_reason: string|null, loan_options: array{borrowers: array<int, array{id: string, name: string, institution: string}>}|null}
+     * @return array{can_lend: bool, can_return: bool, current_loan: array<string, mixed>|null, lend_blocked_reason: string|null, loan_options: array{borrowers: array<int, array{id: string, name: string, institution: string, internal_tenant: array{code: string}|null}>}|null}
      */
     public function for(User $user, Asset $asset): array
     {
@@ -45,7 +46,7 @@ class AssetLoanPayload
         $open = null;
 
         if ($seesLoan) {
-            $asset->loadMissing('openLoan.borrower:id,name,institution');
+            $asset->loadMissing(BorrowerSummary::with('openLoan.borrower'));
             $open = $asset->openLoan;
         }
 
@@ -69,7 +70,7 @@ class AssetLoanPayload
     public function history(Asset $asset): array
     {
         return $asset->loans()
-            ->with(['borrower:id,name,institution', 'creator:id,name', 'returner:id,name'])
+            ->with([...BorrowerSummary::with(), 'creator:id,name', 'returner:id,name'])
             ->get()
             ->map(function (AssetLoan $loan): array {
                 $timing = $this->timing->evaluate($loan);
@@ -111,26 +112,24 @@ class AssetLoanPayload
     }
 
     /**
-     * @return array{name: string, institution: string}
+     * @return array{name: string, institution: string, internal_tenant: array{code: string}|null}
      */
     protected function borrower(AssetLoan $loan): array
     {
-        return ['name' => $loan->borrower->name, 'institution' => $loan->borrower->institution];
+        return BorrowerSummary::for($loan->borrower);
     }
 
     /**
      * Peminjam yang boleh dipilih: aktif dan belum dibuang di tenant konteks, predikat
-     * setara {@see AssetLoanRecorder::assertBorrowerUsable()}.
+     * setara {@see AssetLoanRecorder::assertBorrowerUsable()}, termasuk saringan tenant
+     * sasaran Peminjam Internal (G-168 butir 1) lewat satu aturan {@see Borrower::scopeUsableAsLoanTarget()}.
      *
-     * @return array<int, array{id: string, name: string, institution: string}>
+     * @return array<int, array{id: string, name: string, institution: string, internal_tenant: array{code: string}|null}>
      */
     protected function borrowers(): array
     {
-        return Borrower::query()->active()->orderBy('name')->get()
-            ->map(fn (Borrower $borrower): array => [
-                'id' => $borrower->id,
-                'name' => $borrower->name,
-                'institution' => $borrower->institution,
-            ])->values()->all();
+        return Borrower::query()->active()->usableAsLoanTarget()->with('internalTenant:id,code')->orderBy('name')->get()
+            ->map(fn (Borrower $borrower): array => ['id' => $borrower->id, ...BorrowerSummary::for($borrower)])
+            ->values()->all();
     }
 }

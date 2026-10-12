@@ -40,6 +40,9 @@ class AssetLoanException extends DomainException
     /** Pesannya identik untuk tidak ada / milik tenant lain / nonaktif / dibuang (ADR-0001). */
     public const REASON_BORROWER_UNAVAILABLE = 'borrower_unavailable';
 
+    /** Peminjam Internal yang tenant sasarannya nonaktif/terhapus lunak (G-168 butir 1); hanya pencatatan, bukan pengembalian. */
+    public const REASON_INTERNAL_TENANT_INACTIVE = 'internal_tenant_inactive';
+
     public const REASON_LOAN_DATE_IN_FUTURE = 'loan_date_in_future';
 
     public const REASON_PLANNED_BEFORE_LOAN = 'planned_before_loan';
@@ -98,6 +101,11 @@ class AssetLoanException extends DomainException
     public static function borrowerUnavailable(string $assetId, string $borrowerId): self
     {
         return new self("Peminjam [{$borrowerId}] untuk aset [{$assetId}] tidak ada, bukan milik tenant aset, nonaktif, atau sudah dibuang (BR-148).", self::REASON_BORROWER_UNAVAILABLE, $assetId);
+    }
+
+    public static function internalTenantInactive(string $assetId, string $borrowerId): self
+    {
+        return new self("Peminjam Internal [{$borrowerId}] untuk aset [{$assetId}] menunjuk tenant sasaran yang nonaktif atau terhapus; peminjaman baru ditolak (G-168 butir 1).", self::REASON_INTERNAL_TENANT_INACTIVE, $assetId);
     }
 
     public static function loanDateInFuture(string $assetId): self
@@ -207,7 +215,7 @@ class AssetLoanException extends DomainException
     public function field(): string
     {
         return match ($this->reason) {
-            self::REASON_BORROWER_UNAVAILABLE => 'borrower_id',
+            self::REASON_BORROWER_UNAVAILABLE, self::REASON_INTERNAL_TENANT_INACTIVE => 'borrower_id',
             self::REASON_LOAN_DATE_IN_FUTURE => 'loan_date',
             self::REASON_PLANNED_BEFORE_LOAN => 'planned_return_date',
             self::REASON_RETURN_IN_FUTURE, self::REASON_RETURN_BEFORE_LOAN => 'actual_return_date',

@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
+import { InternalBorrowerTag } from '@/components/loans/internal-borrower-tag';
 import { LoanDue } from '@/components/loans/loan-due';
 import { LoanReturnDialog } from '@/components/loans/loan-return-dialog';
 import type { LoanBorrower, LoanStateValue } from '@/components/loans/types';
@@ -160,7 +161,15 @@ export function LoanTable({ rows, canViewAsset, canReturn }: Props) {
                                         canViewAsset={canViewAsset}
                                     />
                                 </TableCell>
-                                <TableCell>{row.borrower.name}</TableCell>
+                                <TableCell>
+                                    {row.borrower.name}
+                                    <InternalBorrowerTag
+                                        internalTenant={
+                                            row.borrower.internal_tenant
+                                        }
+                                        className="block"
+                                    />
+                                </TableCell>
                                 <TableCell>
                                     {row.borrower.institution}
                                 </TableCell>
@@ -212,6 +221,10 @@ export function LoanTable({ rows, canViewAsset, canReturn }: Props) {
                                 name: row.borrower.name,
                                 institution: row.borrower.institution,
                             })}
+                            <InternalBorrowerTag
+                                internalTenant={row.borrower.internal_tenant}
+                                className="mt-0.5 block font-normal"
+                            />
                         </p>
                         <p className="text-foreground/70 text-xs">
                             {t('movement_history.loan.loan_date', {

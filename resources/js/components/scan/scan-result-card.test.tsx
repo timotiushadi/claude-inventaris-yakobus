@@ -336,7 +336,11 @@ describe('ScanResultCard', () => {
 describe('ScanResultCard peminjaman (5.4b)', () => {
     const openLoan = {
         id: 'l1',
-        borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+        borrower: {
+            name: 'Komunitas Lansia',
+            institution: 'Paroki Barat',
+            internal_tenant: null,
+        },
         loan_date: '2026-10-01',
         planned_return_date: '2026-10-05',
         note: null,
@@ -403,6 +407,28 @@ describe('ScanResultCard peminjaman (5.4b)', () => {
         expect(
             screen.queryByRole('button', { name: 'asset_loan.return_trigger' }),
         ).toBeNull();
+    });
+
+    it('peminjaman ke Peminjam Internal menandai panel dengan penanda teks sekunder', () => {
+        render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    is_on_loan: true,
+                    current_loan: {
+                        ...openLoan,
+                        borrower: {
+                            ...openLoan.borrower,
+                            internal_tenant: { code: 'KJP' },
+                        },
+                    },
+                }}
+            />,
+        );
+
+        expect(
+            screen.getByText('borrower_internal.tag {"code":"KJP"}'),
+        ).toBeTruthy();
     });
 
     it('peminjaman terlambat memberi chip varian terlambat', () => {

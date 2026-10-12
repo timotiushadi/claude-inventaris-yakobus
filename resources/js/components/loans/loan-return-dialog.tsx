@@ -10,6 +10,7 @@ import {
     invalidClass,
 } from '@/components/assets/child-items/form-parts';
 import InputError from '@/components/input-error';
+import { InternalBorrowerTag } from '@/components/loans/internal-borrower-tag';
 import type { LoanReturnTarget } from '@/components/loans/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -189,6 +190,10 @@ function ReturnForm({
                         label={t('asset_loan.return.summary.borrower')}
                     >
                         {seen.borrower.name}
+                        <InternalBorrowerTag
+                            internalTenant={seen.borrower.internal_tenant}
+                            className="ml-1.5"
+                        />
                     </SummaryItem>
                     <SummaryItem
                         label={t('asset_loan.return.summary.institution')}

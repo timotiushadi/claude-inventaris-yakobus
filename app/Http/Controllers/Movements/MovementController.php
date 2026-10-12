@@ -10,6 +10,7 @@ use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetTransferOptions;
 use App\Support\Assets\Loans\LoanTiming;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\Loans\BorrowerSummary;
 use App\Support\Movements\MovementHistoryQuery;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -93,7 +94,7 @@ class MovementController extends Controller
                 'asset_number' => $loan->asset->asset_number,
                 'name' => $loan->asset->item->name,
             ],
-            'borrower' => ['name' => $loan->borrower->name, 'institution' => $loan->borrower->institution],
+            'borrower' => BorrowerSummary::for($loan->borrower),
             'loan_date' => $loan->loan_date->toDateString(),
             'planned_return_date' => $loan->planned_return_date->toDateString(),
             'actual_return_date' => $loan->actual_return_date?->toDateString(),

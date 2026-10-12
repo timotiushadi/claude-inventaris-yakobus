@@ -87,7 +87,11 @@ const asset = {
 
 const current = (overrides: Partial<CurrentLoan> = {}): CurrentLoan => ({
     id: 'l1',
-    borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+    borrower: {
+        name: 'Komunitas Lansia',
+        institution: 'Paroki Barat',
+        internal_tenant: null,
+    },
     loan_date: '2026-10-01',
     planned_return_date: '2026-10-05',
     note: null,
@@ -101,7 +105,7 @@ const entry = (
     overrides: Partial<LoanHistoryEntry> = {},
 ): LoanHistoryEntry => ({
     id: 'h1',
-    borrower: { name: 'OMK', institution: 'Paroki SY' },
+    borrower: { name: 'OMK', institution: 'Paroki SY', internal_tenant: null },
     loan_date: '2026-09-01',
     planned_return_date: '2026-09-05',
     actual_return_date: '2026-09-04',

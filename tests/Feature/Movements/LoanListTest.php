@@ -217,7 +217,7 @@ class LoanListTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page->where('loans.data.0', [
             'id' => $loan->id,
             'asset' => ['id' => $asset->id, 'asset_number' => $asset->asset_number, 'name' => $asset->item->name],
-            'borrower' => ['name' => $borrower->name, 'institution' => $borrower->institution],
+            'borrower' => ['name' => $borrower->name, 'institution' => $borrower->institution, 'internal_tenant' => null],
             'loan_date' => '2026-10-01',
             'planned_return_date' => '2026-10-08',
             'note' => 'Misa',

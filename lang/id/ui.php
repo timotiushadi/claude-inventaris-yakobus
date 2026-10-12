@@ -125,6 +125,7 @@ return [
         'movement_menu' => [
             'history' => 'Riwayat Pemindahan',
             'loans' => 'Peminjaman Aktif',
+            'ledger' => 'Buku Antar Tenant',
         ],
         'menu_drawer_title' => 'Menu Lainnya',
         'submenu_toggle' => 'Buka atau tutup :label',
@@ -425,6 +426,10 @@ return [
             'status' => 'Status',
             'usage' => 'Peminjaman Berjalan',
             'internal_note' => 'Entri "Internal — Tenant [Kode]" dipakai untuk pinjam antar tenant. Seluruh isian wajib diisi.',
+            'internal_label' => 'Tenant sasaran (Peminjam Internal)',
+            'internal_none' => 'Bukan Internal',
+            'internal_inactive' => 'nonaktif',
+            'internal_hint' => 'Pilih tenant bila Peminjam ini mewakili tenant lain; peminjaman ke Peminjam ini lalu tercatat di Buku Antar Tenant.',
             'view_only_note' => 'Anda hanya dapat melihat daftar ini. Perubahan dilakukan oleh Admin.',
         ],
 
@@ -1333,6 +1338,15 @@ return [
             'overdue_days' => 'Terlambat :days hari',
             'returned_on' => 'Dikembalikan :date',
         ],
+        // Panel penegas di dialog Pinjamkan bila Peminjam bertanda Internal (5.5b, G-163; pola bg-surface).
+        // Tenant tujuan TIDAK membuka data aset (BR-145); konfirmasi fisik terjadi di luar sistem.
+        'internal_notice' => [
+            'title' => 'Peminjam Internal — Tenant :code',
+            'data_stays' => 'Data aset tetap tercatat di tenant ini.',
+            'no_access' => 'Tenant :code tidak membuka data aset ini. Yang terlihat di sana hanya status, nomor perpindahan, nomor aset, uraian, dan tanggal langkah di Buku Antar Tenant.',
+            'physical_confirm' => 'Penyerahan barang dikonfirmasi langsung dengan tenant :code, di luar sistem.',
+            'ledger_created' => 'Catatan Buku Antar Tenant jenis Pinjam ikut diterbitkan.',
+        ],
         'flash' => [
             'recorded' => 'Peminjaman aset berhasil dicatat.',
             'returned' => 'Pengembalian aset berhasil dicatat.',
@@ -1378,6 +1392,83 @@ return [
         'next' => 'Berikutnya',
         'return_label' => 'Catat pengembalian aset :number',
         'history_link' => 'Riwayat Pemindahan',
+        'ledger_link' => 'Buku Antar Tenant',
+    ],
+
+    // Penanda Peminjam Internal di layar peminjaman, Detail Aset, kartu scan, dan Riwayat (5.5b, G-163).
+    'borrower_internal' => [
+        'tag' => 'Internal · :code',
+    ],
+
+    // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012). Layar baca; tiap tenant
+    // hanya melihat sisinya sendiri. Sisi tujuan tidak melihat ruangan asal, catatan, atau pelaku.
+    'transfer_ledger' => [
+        'title' => 'Buku Antar Tenant',
+        'subtitle' => 'Catatan perpindahan dan pinjam antar tenant yang menyangkut tenant ini. Anda hanya melihat sisi tenant ini.',
+        'caption' => 'Buku perpindahan antar tenant, terbaru di atas',
+        'columns' => [
+            'number' => 'Nomor',
+            'type' => 'Jenis',
+            'direction' => 'Arah',
+            'date' => 'Diajukan',
+            'asset' => 'Aset',
+            'room' => 'Ruangan asal',
+            'status' => 'Status',
+            'steps' => 'Langkah',
+            'room_hidden' => 'Tidak ditampilkan untuk tenant tujuan',
+        ],
+        'direction' => [
+            'out' => 'Keluar ke :code',
+            'in' => 'Masuk dari :code',
+        ],
+        'type' => [
+            'pinjam' => 'Pinjam',
+            'hibah' => 'Hibah',
+        ],
+        'status' => [
+            'diajukan' => 'Diajukan',
+            'berjalan' => 'Berjalan',
+            'dikembalikan' => 'Dikembalikan',
+            'ditutup_di_asal' => 'Ditutup di Asal',
+            'terbit_di_tujuan' => 'Terbit di Tujuan',
+            'selesai' => 'Selesai',
+        ],
+        // Teks Tertahan per nilai `held_step` dari server; klien hanya memetakan, tanpa rumus (G-170).
+        'held' => [
+            'dikembalikan' => 'Tertahan: pengembalian belum tercatat di Buku',
+            'berjalan' => 'Tertahan: Buku sudah Selesai, tetapi peminjaman masih berjalan',
+            'generic' => 'Tertahan',
+        ],
+        'step_by' => 'oleh :name',
+        'held_hint' => 'Catatan Buku tidak cocok dengan peminjamannya.',
+        'held_banner' => ':count catatan Tertahan',
+        'held_banner_action' => 'Tampilkan yang Tertahan',
+        'backfilled' => 'Diisi mundur',
+        'filters' => [
+            'type' => 'Jenis',
+            'direction' => 'Arah',
+            'status' => 'Status',
+            'from' => 'Dari tanggal',
+            'to' => 'Sampai tanggal',
+            'all' => 'Semua',
+            'held' => 'Tertahan',
+            'direction_out' => 'Keluar',
+            'direction_in' => 'Masuk',
+            'apply' => 'Terapkan',
+            'reset' => 'Atur Ulang Filter',
+        ],
+        'empty' => [
+            'none_title' => 'Belum ada perpindahan antar tenant',
+            'none_body' => 'Catatan terbit sendiri saat aset dipinjamkan ke Peminjam Internal. Catat peminjaman lewat tombol Pinjamkan di Detail Aset, lalu pilih Peminjam bertanda Internal.',
+            'filtered_title' => 'Tidak ada catatan yang cocok',
+            'filtered_body' => 'Tidak ada catatan Buku yang cocok dengan filter ini. Ubah filter, atau atur ulang.',
+        ],
+        'range' => ':from–:to dari :total catatan',
+        'page' => 'Halaman :page dari :last',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'movements_link' => 'Riwayat Pemindahan',
+        'loans_link' => 'Peminjaman Aktif',
     ],
 
     // SCR-F09 Koreksi Pemindahan (checkpoint 5.2, issue #162).
@@ -1504,6 +1595,7 @@ return [
             'not_returned' => 'Belum dikembalikan',
         ],
         'loans_link' => 'Peminjaman Aktif',
+        'ledger_link' => 'Buku Antar Tenant',
         'transition' => ':from → :to',
         'by' => 'oleh :name',
         'filters' => [

@@ -33,7 +33,7 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) pada 12 Oktober 2026; berikutnya 5.5b (layar SCR-F11); keputusan pemilik 12 Oktober 2026 tentang hibah dan Buku (C33, C35 Closed; G-168) dicatat di `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) dan 5.5b Layar Buku Perpindahan Antar Tenant (issue #176) pada 12 Oktober 2026; berikutnya 5.6a (Hibah Antar Tenant sisi asal); keputusan pemilik 12 Oktober 2026 tentang hibah dan Buku (C33, C35 Closed; G-168) dicatat di `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
 > _(Diperbarui 12 Oktober 2026, issue #174; sebelumnya 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
@@ -51,7 +51,7 @@ sudah tertutup lewat Gate masing-masing.
 ## In Scope
 
 - Layar Group F (Pemindahan & Peminjaman) yang masuk checkpoint Phase 5 menurut `docs/ROADMAP.md` §20C, sesuai
-  urutan checkpoint di sana (mis. SCR-F11 di checkpoint 5.5b; SCR-F08/F12/F13 di 5.6a/5.6b; C30 sudah diputuskan, ADR-0012)
+  urutan checkpoint di sana (mis. SCR-F11 sudah diwujudkan di checkpoint 5.5b; SCR-F08/F12/F13 di 5.6a/5.6b; C30 sudah diputuskan, ADR-0012)
 - Layar Group A+B (Phase 2), Group L dan E (Phase 3), serta Group C (Phase 4: Aset, Detail, Edit, Item Anak, Scan)
   yang sudah dibangun tetap dipelihara
 

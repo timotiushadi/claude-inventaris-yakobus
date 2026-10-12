@@ -87,14 +87,28 @@ const asset: LoanAsset = {
 
 const options: LoanOptions = {
     borrowers: [
-        { id: 'b1', name: 'Komunitas Lansia', institution: 'Paroki Barat' },
-        { id: 'b2', name: 'OMK', institution: 'Paroki SY' },
+        {
+            id: 'b1',
+            name: 'Komunitas Lansia',
+            institution: 'Paroki Barat',
+            internal_tenant: null,
+        },
+        {
+            id: 'b2',
+            name: 'OMK',
+            institution: 'Paroki SY',
+            internal_tenant: null,
+        },
     ],
 };
 
 const currentLoan: CurrentLoan = {
     id: 'l1',
-    borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+    borrower: {
+        name: 'Komunitas Lansia',
+        institution: 'Paroki Barat',
+        internal_tenant: null,
+    },
     loan_date: '2026-10-01',
     planned_return_date: '2026-10-05',
     note: 'Untuk misa',
@@ -320,6 +334,97 @@ describe('AssetLoanDialog', () => {
         ).toBeNull();
         expect(screen.queryByLabelText('borrower')).toBeNull();
     });
+
+    describe('Peminjam Internal (5.5b)', () => {
+        const withInternal: LoanOptions = {
+            borrowers: [
+                ...options.borrowers,
+                {
+                    id: 'b3',
+                    name: 'Internal — Tenant KJP',
+                    institution: 'Kapel JP',
+                    internal_tenant: { code: 'KJP' },
+                },
+            ],
+        };
+
+        it('wilayah aria-live selalu ada; panel penegas bg-surface muncul hanya untuk Peminjam Internal', () => {
+            const { container } = render(dialog({ options: withInternal }));
+            const live = container.ownerDocument.querySelector(
+                '[aria-live="polite"]',
+            ) as HTMLElement;
+
+            expect(live).not.toBeNull();
+            expect(live.children).toHaveLength(0);
+
+            chooseBorrower('b1');
+            expect(live.children).toHaveLength(0);
+
+            chooseBorrower('b3');
+
+            const panel = within(live).getByRole('region', {
+                name: 'asset_loan.internal_notice.title {"code":"KJP"}',
+            });
+
+            expect(panel).toHaveClass('bg-surface');
+            expect(panel.className).not.toMatch(/warning|accent|destructive/);
+
+            for (const key of [
+                'data_stays',
+                'no_access',
+                'physical_confirm',
+                'ledger_created',
+            ]) {
+                expect(
+                    within(panel).getByText(
+                        `asset_loan.internal_notice.${key} {"code":"KJP"}`,
+                    ),
+                ).toBeInTheDocument();
+            }
+
+            // Panel penegas lokasi/status yang lama tetap ada.
+            expect(
+                screen.getByText('asset_loan.record.notice.title'),
+            ).toBeInTheDocument();
+
+            chooseBorrower('b2');
+            expect(live.children).toHaveLength(0);
+        });
+
+        it('opsi memuat penanda Internal dan searchText tetap instansi', () => {
+            render(dialog({ options: withInternal }));
+
+            const option = screen.getByRole('option', {
+                name: /Internal — Tenant KJP/,
+            });
+
+            expect(option).toHaveTextContent(
+                'borrower_internal.tag {"code":"KJP"}',
+            );
+            expect(option).toHaveAttribute('data-search', 'Kapel JP');
+            expect(
+                screen.getByRole('option', { name: /^OMK/ }),
+            ).not.toHaveTextContent('borrower_internal.tag');
+        });
+
+        it('galat tenant sasaran nonaktif tampil pada kolom Peminjam, bukan di kotak form', () => {
+            inertia.errors = {
+                borrower_id:
+                    'Tenant tujuan Peminjam Internal ini sedang nonaktif.',
+            };
+            render(dialog({ options: withInternal }));
+
+            const borrower = screen.getByLabelText('borrower');
+
+            expect(borrower).toHaveAttribute('aria-invalid', 'true');
+            expect(borrower.getAttribute('aria-describedby')).toContain(
+                screen.getByText(
+                    'Tenant tujuan Peminjam Internal ini sedang nonaktif.',
+                ).id,
+            );
+            expect(screen.queryByRole('alert')).toBeNull();
+        });
+    });
 });
 
 describe('AssetLoanTrigger', () => {
@@ -408,6 +513,25 @@ describe('AssetLoanTrigger', () => {
         );
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('peminjaman berjalan ke Peminjam Internal menampilkan penanda teks tanpa garis tepi', () => {
+        render(
+            trigger({
+                currentLoan: {
+                    ...currentLoan,
+                    borrower: {
+                        ...currentLoan.borrower,
+                        internal_tenant: { code: 'KJP' },
+                    },
+                },
+            }),
+        );
+
+        const tag = screen.getByText('borrower_internal.tag {"code":"KJP"}');
+
+        expect(tag).toHaveAttribute('data-internal-borrower', 'KJP');
+        expect(tag.className).not.toMatch(/border|bg-/);
     });
 
     it('peminjaman berjalan tanpa wewenang kembali: hanya panel', () => {

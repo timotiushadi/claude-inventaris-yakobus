@@ -104,7 +104,7 @@ class DashboardController extends Controller
                     ] : null,
                     'pendingTenantTransfers' => $pendingTransfers === [] ? null : [
                         'count' => count($pendingTransfers),
-                        'href' => $this->detailHref('tertahan_banner'),
+                        'href' => $this->detailHref('tertahan_banner', ['status' => 'tertahan']),
                     ],
                 ],
                 'blocks' => $this->deferredBlocks($blockKeys),
@@ -180,7 +180,10 @@ class DashboardController extends Controller
         }, $this->provider->reportShortcuts());
     }
 
-    private function detailHref(string $blockKey): ?string
+    /**
+     * @param  array<string, string>  $query
+     */
+    private function detailHref(string $blockKey, array $query = []): ?string
     {
         $routeName = self::DETAIL_ROUTES[$blockKey] ?? null;
 
@@ -188,6 +191,6 @@ class DashboardController extends Controller
             return null;
         }
 
-        return route($routeName, absolute: false);
+        return route($routeName, $query, absolute: false);
     }
 }
