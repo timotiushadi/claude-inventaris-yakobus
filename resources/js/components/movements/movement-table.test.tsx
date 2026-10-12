@@ -202,7 +202,11 @@ describe('MovementTable baris peminjaman (5.4b)', () => {
             name: 'Proyektor',
         },
         actor: 'Petugas Dua',
-        borrower: { name: 'Komunitas Lansia', institution: 'Paroki Barat' },
+        borrower: {
+            name: 'Komunitas Lansia',
+            institution: 'Paroki Barat',
+            internal_tenant: null,
+        },
         loan_date: '2026-10-01',
         planned_return_date: '2026-10-05',
         actual_return_date: null,
@@ -239,6 +243,40 @@ describe('MovementTable baris peminjaman (5.4b)', () => {
         expect(
             within(table).queryByText(/movement_history\.transition/),
         ).toBeNull();
+    });
+
+    it('peminjaman ke Peminjam Internal tetap baris peminjaman, ditandai teks sekunder tanpa Koreksi', () => {
+        render(
+            <MovementTable
+                rows={[
+                    loanRow({
+                        borrower: {
+                            name: 'Internal — Tenant KJP',
+                            institution: 'Kapel JP',
+                            internal_tenant: { code: 'KJP' },
+                        },
+                    }),
+                ]}
+                canViewAsset
+            />,
+        );
+
+        const table = screen.getByRole('table');
+        const tag = within(table).getByText(
+            'borrower_internal.tag {"code":"KJP"}',
+        );
+
+        expect(tag.className).not.toMatch(/border|bg-/);
+        expect(
+            within(table).getByText('movement_history.kind.peminjaman'),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('Peminjam biasa tidak diberi penanda Internal', () => {
+        render(<MovementTable rows={[loanRow()]} canViewAsset />);
+
+        expect(document.querySelector('[data-internal-borrower]')).toBeNull();
     });
 
     it('peminjaman yang dikembalikan menampilkan tanggal kembali dan keadaan Dikembalikan', () => {

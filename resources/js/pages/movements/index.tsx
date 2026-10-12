@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
 import LoanController from '@/actions/App/Http/Controllers/Movements/LoanController';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
+import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/TransferLedgerController';
 import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { MovementTable } from '@/components/movements/movement-table';
 import type { MovementRow } from '@/components/movements/movement-table';
@@ -104,6 +105,11 @@ export default function MovementsIndex({
                         <Button asChild variant="outline" className="min-h-11">
                             <Link href={LoanController.index()}>
                                 {t('movement_history.loans_link')}
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={TransferLedgerController.index()}>
+                                {t('movement_history.ledger_link')}
                             </Link>
                         </Button>
                         {can.move && (

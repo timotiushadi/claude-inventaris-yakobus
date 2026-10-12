@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import LoanController from '@/actions/App/Http/Controllers/Movements/LoanController';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
+import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/TransferLedgerController';
 import { WarningBanner } from '@/components/dashboard/warning-banner';
 import { LoanTable } from '@/components/loans/loan-table';
 import type { LoanListRow } from '@/components/loans/loan-table';
@@ -95,11 +96,18 @@ export default function LoansIndex({
                             {t('loan_active.subtitle')}
                         </p>
                     </div>
-                    <Button asChild variant="outline" className="min-h-11">
-                        <Link href={MovementController.index()}>
-                            {t('loan_active.history_link')}
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap items-start gap-2">
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={MovementController.index()}>
+                                {t('loan_active.history_link')}
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline" className="min-h-11">
+                            <Link href={TransferLedgerController.index()}>
+                                {t('loan_active.ledger_link')}
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 {overdueCount > 0 && (

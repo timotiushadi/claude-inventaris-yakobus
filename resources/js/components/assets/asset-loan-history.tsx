@@ -1,3 +1,4 @@
+import { InternalBorrowerTag } from '@/components/loans/internal-borrower-tag';
 import { LoanDue } from '@/components/loans/loan-due';
 import type { LoanHistoryEntry } from '@/components/loans/types';
 import { formatCalendarDate } from '@/lib/format';
@@ -38,6 +39,10 @@ export function AssetLoanHistory({ loans }: { loans: LoanHistoryEntry[] }) {
                                     institution: loan.borrower.institution,
                                 })}
                             </p>
+                            <InternalBorrowerTag
+                                internalTenant={loan.borrower.internal_tenant}
+                                className="block"
+                            />
                             <p className="text-foreground text-[13px]">
                                 {t('movement_history.loan.loan_date', {
                                     date: formatCalendarDate(loan.loan_date),

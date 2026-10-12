@@ -128,9 +128,12 @@ function LoanForm({
     const busy = processing || form.processing;
 
     const { borrowers } = options;
-    const borrowerChosen = borrowers.some(
+    const chosenBorrower = borrowers.find(
         (borrower) => borrower.id === data.borrower_id,
     );
+    const borrowerChosen = chosenBorrower !== undefined;
+    // Panel tambahan hanya untuk Peminjam bertanda Internal (G-163).
+    const internalTenant = chosenBorrower?.internal_tenant ?? null;
     const complete =
         borrowerChosen &&
         data.loan_date !== '' &&
@@ -202,7 +205,9 @@ function LoanForm({
                             value={borrowerChosen ? data.borrower_id : ''}
                             options={borrowers.map((borrower) => ({
                                 value: borrower.id,
-                                label: `${borrower.name} · ${borrower.institution}`,
+                                label: borrower.internal_tenant
+                                    ? `${borrower.name} · ${borrower.institution} · ${t('borrower_internal.tag', { code: borrower.internal_tenant.code })}`
+                                    : `${borrower.name} · ${borrower.institution}`,
                                 searchText: borrower.institution,
                             }))}
                             onChange={(value) => setData('borrower_id', value)}
@@ -347,6 +352,42 @@ function LoanForm({
                             message={errors.note}
                         />
                     </Field>
+
+                    {/* Wilayah aria-live selalu ada di DOM supaya pengumuman muncul saat panel Internal dipasang. */}
+                    <div aria-live="polite">
+                        {internalTenant !== null && (
+                            <section
+                                aria-labelledby={id('internal-title')}
+                                className="bg-surface grid gap-1.5 px-3 py-2.5"
+                            >
+                                <h3
+                                    id={id('internal-title')}
+                                    className="text-foreground text-[13px] font-bold"
+                                >
+                                    {t('asset_loan.internal_notice.title', {
+                                        code: internalTenant.code,
+                                    })}
+                                </h3>
+                                <ul className="text-foreground list-disc pl-5 text-[13px]">
+                                    {(
+                                        [
+                                            'data_stays',
+                                            'no_access',
+                                            'physical_confirm',
+                                            'ledger_created',
+                                        ] as const
+                                    ).map((key) => (
+                                        <li key={key}>
+                                            {t(
+                                                `asset_loan.internal_notice.${key}`,
+                                                { code: internalTenant.code },
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                    </div>
 
                     <section
                         aria-labelledby={id('notice-title')}

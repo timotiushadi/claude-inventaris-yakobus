@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
+import { InternalBorrowerTag } from '@/components/loans/internal-borrower-tag';
 import { LoanDue } from '@/components/loans/loan-due';
 import type { LoanBorrower, LoanStateValue } from '@/components/loans/types';
 import { MovementCorrectionDialog } from '@/components/movements/movement-correction-dialog';
@@ -170,6 +171,10 @@ function LoanBorrowerText({ row }: { row: LoanRow }) {
                 name: row.borrower.name,
                 institution: row.borrower.institution,
             })}
+            <InternalBorrowerTag
+                internalTenant={row.borrower.internal_tenant}
+                className="mt-0.5 block font-normal"
+            />
         </>
     );
 }

@@ -1,8 +1,15 @@
 /** Keadaan peminjaman menurut server (`LoanState`); tidak pernah dihitung di klien. */
 export type LoanStateValue = 'running' | 'overdue' | 'returned';
 
-/** Hanya nama dan instansi; telepon dan alamat Peminjam tidak pernah dikirim. */
-export type LoanBorrower = { name: string; institution: string };
+/** Tenant sasaran Peminjam Internal (`BorrowerSummary`); hanya kodenya yang dikirim. */
+export type InternalTenantRef = { code: string };
+
+/** Nama, instansi, dan penanda Internal; telepon dan alamat Peminjam tidak pernah dikirim. */
+export type LoanBorrower = {
+    name: string;
+    institution: string;
+    internal_tenant: InternalTenantRef | null;
+};
 
 /** Peminjaman terbuka (`current_loan` dari `AssetLoanPayload`). */
 export type CurrentLoan = {
@@ -34,7 +41,7 @@ export type LoanHistoryEntry = {
 
 /** `loan_options` dari server; null bila terhalang, sudah dipinjam, atau tanpa wewenang. */
 export type LoanOptions = {
-    borrowers: { id: string; name: string; institution: string }[];
+    borrowers: (LoanBorrower & { id: string })[];
 };
 
 /** Aset yang dipinjamkan, sebagaimana dilihat pengguna saat dialog dibuka. */
