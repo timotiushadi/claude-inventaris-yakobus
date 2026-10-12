@@ -57,27 +57,28 @@ multi-database itu tidak berlaku lagi di bawah ADR-0001 (Isu D-04,
   melihat apa pun; tanpa tenant aktif melempar galat; relasi ke aset sisi lain tidak
   terbaca.
 - **Nilai, tanggal perolehan, dan umur ekonomis aset hibah.** Pemilik memilih "salin dari
-  asal dan lanjutkan umur sisa". _(Rincian diputuskan sementara 13 Oktober 2026, lihat
-  Klarifikasi di bawah: opsi A, dapat diganti ke opsi B lewat konfigurasi; konfirmasi akhir
-  Bendahara ditunggu, tidak memblokir 5.6b.)_ Ini aturan uang (G-97): pelaksana tidak boleh
-  menulis rumus di luar `GiftValuationResolver`.
+  asal dan lanjutkan umur sisa". **Rincian belum diputuskan**: apakah yang disalin nilai
+  perolehan atau nilai buku, dan bagaimana umur sisa dihitung. Ini aturan uang dan wajib
+  dijawab pemilik/Bendahara **sebelum checkpoint 5.6b** (G-97). Pelaksana tidak boleh
+  mengisinya sendiri.
+  _(Diputuskan sementara 12 Okt 2026, lihat Klarifikasi butir d.)_
 - Bentrok dokumen yang tersisa sebelum 5.6a (saat status Dihibahkan dipasang dan status
   akhir catatan hibah yang dibatalkan) dicatat di
-  `docs/CONTEXT_VALIDATION_CONFLICTS.md` sebagai C33 dan C35, **keduanya Closed 13 Oktober
-  2026** (lihat Klarifikasi di bawah).
+  `docs/CONTEXT_VALIDATION_CONFLICTS.md`, bukan diputuskan di ADR ini.
+  _(Ditutup 12 Okt 2026: C33 dan C35 Closed, lihat Klarifikasi butir a dan b.)_
 
-## Klarifikasi 13 Oktober 2026
+## Klarifikasi 12 Oktober 2026 (tahap kedua)
 
-Keputusan pemilik proyek 13 Oktober 2026 (issue #174, ROADMAP §20C G-168). **Tidak mengubah
-keputusan inti** (butir 1 sampai 10 di atas tetap berlaku); hanya melengkapi hal yang
-semula terbuka.
+Keputusan pemilik proyek 12 Oktober 2026 (issue #174, ROADMAP §20C G-168). **Tidak mengubah
+keputusan inti** (butir 1 sampai 10 di atas tetap berlaku, kecuali butir 5 yang diperluas
+pemilik, lihat butir c); selebihnya hanya melengkapi hal yang semula terbuka.
 
 | # | Hal | Klarifikasi |
 | - | --- | --- |
-| a | Status akhir "Dibatalkan" (menutup C35, G-92) | Catatan Buku hibah yang dibatalkan mendapat status akhir **"Dibatalkan"** (string, tanpa migrasi; ditambahkan ke daftar status Buku bersama `diajukan`, `ditutup_di_asal`, `terbit_di_tujuan`, `selesai`, dan enum yang direncanakan di 5.5a/5.6a). Tetap terlihat di **kedua** tenant sebagai riwayat; kondisi "Dalam Proses Hibah Antar Tenant" **dilepas otomatis**; alasan dan pelaku wajib dicatat. Batal hanya sebelum status Dihibahkan terpasang (G-92) |
+| a | Status akhir "Dibatalkan" (menutup C35, G-92) | Catatan Buku hibah yang dibatalkan mendapat status akhir **"Dibatalkan"** (ditambahkan ke daftar status Buku bersama `diajukan`, `ditutup_di_asal`, `terbit_di_tujuan`, `selesai`; enum `InterTenantTransferStatus` sudah ada sejak 5.5a, kasus `Dibatalkan` ditambah di 5.6a; status disimpan sebagai string, tanpa migrasi). Tetap terlihat di **kedua** tenant sebagai riwayat; kondisi "Dalam Proses Hibah Antar Tenant" **dilepas otomatis**; alasan dan pelaku wajib dicatat. Batal hanya sebelum status Dihibahkan terpasang (G-92) |
 | b | Masa kondisi "Dalam Proses" (menutup C33, G-93) | Berlaku **sampai Selesai**, bukan berhenti saat Dihibahkan terpasang. Status Dihibahkan tetap dipasang saat BA final diunggah, sehingga setelah BA final aset asal berstatus Dihibahkan DAN masih berkondisi Dalam Proses sampai tujuan menerima (Terbit di Tujuan -> Selesai). PRD-02 ±baris 76 dan UF-07 ±baris 713 hanya perlu disesuaikan pada waktu status Dihibahkan; isinya belum diubah (utang sinkron dokumen) |
 | c | Keterlihatan tenant tujuan (menyesuaikan butir 5, C34) | Selain cuplikan (nomor aset, uraian, kode tenant lawan), tenant tujuan BOLEH melihat **status Buku, nomor perpindahan, dan tanggal langkah** pada baris Pinjam. Daftar putih tetap: TIDAK ada `from_room_text`, `note`, `from_asset_id`, `asset_loan_id`, nama pelaku; tanpa tautan ke aset (BR-145 tetap) |
-| d | Kebijakan nilai aset hibah (G-97) | **Sementara opsi A**: salin nilai perolehan asli, tanggal perolehan asli, dan umur ekonomis asli dari aset asal; umur sisa dihitung sampai tanggal hibah; berlaku untuk nilai buku akuntansi DAN pajak; nilai buku saat hibah disimpan sebagai catatan pembanding. **Dapat diganti ke opsi B** (nilai buku saat hibah menjadi nilai perolehan baru, tanggal perolehan = tanggal terima, umur ekonomis = sisa umur) tanpa migrasi dan tanpa mengubah pemanggil, lewat satu `GiftValuationPolicy` (`original_cost` \| `book_value`), satu kunci konfigurasi (env `GIFT_VALUATION_POLICY`, default `original_cost`), dan satu resolver tunggal `GiftValuationResolver`. Nama kelas/kunci dan tempat catatan pembanding = default arsitek (belum dikonfirmasi pemilik), ditentukan di 5.6b. Konfirmasi akhir Bendahara ditunggu, tidak memblokir |
+| d | Kebijakan nilai aset hibah (G-97) | **Sementara opsi A**: salin nilai perolehan asli, tanggal perolehan asli, dan umur ekonomis asli dari aset asal; umur sisa dihitung (**tanggal yang dipakai -- unggah BA final, Ditutup di Asal, atau tanggal terima -- tidak dijawab dokumen; ditentukan bersama pemilik/Bendahara di 5.6b**); berlaku untuk nilai buku akuntansi DAN pajak. _Default arsitek (belum dikonfirmasi pemilik):_ nilai buku saat hibah disimpan sebagai catatan pembanding, dan tempat penyimpanannya. Keputusan pemilik yang sah hanya: opsi A sementara (nilai perolehan, tanggal perolehan, dan umur ekonomis asli disalin) + dapat diganti ke B lewat satu kebijakan konfigurasi. **Dapat diganti ke opsi B** (nilai buku saat hibah menjadi nilai perolehan baru, tanggal perolehan = tanggal terima, umur ekonomis = sisa umur) tanpa migrasi dan tanpa mengubah pemanggil, lewat satu `GiftValuationPolicy` (`original_cost` \| `book_value`), satu kunci konfigurasi (env `GIFT_VALUATION_POLICY`, default `original_cost`), dan satu resolver tunggal `GiftValuationResolver`. Nama kelas/kunci = default arsitek (belum dikonfirmasi pemilik), ditentukan di 5.6b. "Tanpa mengubah pemanggil" berarti kode pemanggil tidak berubah, BUKAN berlaku surut; apakah ganti kebijakan berlaku surut dan apakah kebijakan dicatat per aset belum dijawab (G-168 butir 5). Konfirmasi akhir Bendahara ditunggu, tidak memblokir |
 | e | Pinjam ke Peminjam Internal dengan tenant sasaran nonaktif | **Ditolak**; pengembalian tetap selalu boleh (G-86). Diterapkan di 5.5b. Ini keputusan jalur catat pinjam, bukan perubahan bentuk Buku |
 
 ## Do not reopen
