@@ -6,7 +6,7 @@
 **Hasil gate saat laporan ini ditulis:** BLOCKED
 **Status saat ini (28 Agustus 2026, setelah tindak lanjut):** **C1–C13 seluruhnya ditutup** — lihat §Status Penyelesaian di bawah. Gate tidak lagi blocking.
 **Pembaruan 8 Oktober 2026 (Phase Gate Fase 4):** register terus dipakai sejak Fase 3; sampai C30. Yang OPEN: C19, C21, C22, C23, C24, C25, **C30** (WAJIB diputuskan sebelum checkpoint 5.5 -- dikoreksi 9 Oktober 2026, sebelumnya "5.6"). C18 Closed sementara; C28 dan C29 tercatat dengan tafsir pemilik proyek (PRD/MRD belum diubah).
-**Pembaruan 12 Oktober 2026 (checkpoint 5.5-dok, issue #170):** register sampai C36. **C30 Closed** (keputusan pemilik 12 Oktober 2026, opsi A, [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md)); C31, C32, C34 dicatat dan langsung Closed oleh keputusan yang sama. Yang OPEN: C19, C21, C22, C23, C24, C25, **C36** (wajib diputuskan pemilik sebelum checkpoint 5.5a), **C33 dan C35** (keduanya wajib selesai, termasuk catatan perubahan PRD, sebelum checkpoint 5.6a).
+**Pembaruan 12 Oktober 2026 (checkpoint 5.5-dok, issue #170):** register sampai C36. **C30 Closed** (keputusan pemilik 12 Oktober 2026, opsi A, [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md)); C31, C32, C34 dicatat dan langsung Closed oleh keputusan yang sama. Yang OPEN: C19, C21, C22, C23, C24, C25, **C33 dan C35** (keduanya wajib selesai, termasuk catatan perubahan PRD, sebelum checkpoint 5.6a).
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
 
@@ -51,9 +51,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C33 | Major    | **OPEN — wajib selesai sebelum checkpoint 5.6a** | Saat status "Dihibahkan" dipasang pada aset asal: PRD-02 §Kondisi (baris ±76: "Setelah Selesai, aset asal berstatus Dihibahkan") dan UI Blueprint UF-07 (±baris 713: dipasang bersamaan Terbit di Tujuan -> Selesai) lawan keputusan pemilik 12 Oktober 2026 (dipasang saat BA final diunggah, G-93). PRD-02, PRD-05, dan Blueprint belum diubah; wajib disamakan lewat catatan perubahan PRD |
 | C34 | Minor    | **Closed — 12 Oktober 2026** | Keterlihatan tenant tujuan: BR-145/PRD-05 ("tenant tujuan tidak dapat melihat aset" pada Pinjam) lawan SCR-F11 (tenant tujuan melihat baris masuk dengan nomor aset kedua sisi). Keputusan pemilik: tujuan melihat baris Pinjam sebatas cuplikan (nomor aset, uraian, kode tenant lawan) tanpa tautan ke aset; BR-145 tetap (ADR-0012 butir 5) |
 | C35 | Minor    | **OPEN — wajib diputuskan sebelum checkpoint 5.6a** | Status akhir catatan hibah yang dibatalkan: "Dibatalkan" tidak ada di daftar status Hibah PRD-05 (Diajukan, Ditutup di Asal, Terbit di Tujuan, Selesai). Pertanyaan lanjutan P7 atas keputusan batal hibah (G-92) |
-| C36 | Minor    | **OPEN — wajib diputuskan pemilik sebelum checkpoint 5.5a** | Tempat dan penulisan Peminjam "Internal — Tenant [Kode]": MRD BR-155 dan DD-40 menaruhnya di kolom Instansi; keputusan 3.4-C (ROADMAP) dan `TenantMasterSeeder` (baris 74) menaruhnya di nama. Penulisan "—" lawan "--" campur; Admin boleh mengganti nama Peminjam. Default arsitek: backfill memakai `borrowers.internal_tenant_id`, bukan nama (G-162) |
+| C36 | Minor    | **Closed** (keputusan pemilik 12 Oktober 2026, "setuju default": backfill memilih menurut `internal_tenant_id`) | Tempat dan penulisan Peminjam "Internal — Tenant [Kode]": MRD BR-155 dan DD-40 menaruhnya di kolom Instansi; keputusan 3.4-C (ROADMAP) dan `TenantMasterSeeder` (baris 74) menaruhnya di nama. Penulisan "—" lawan "--" campur; Admin boleh mengganti nama Peminjam. Default arsitek: backfill memakai `borrowers.internal_tenant_id`, bukan nama (G-162) |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 OPEN (12 Oktober 2026, wajib selesai sebelum checkpoint 5.6a); C36 OPEN (12 Oktober 2026, wajib diputuskan pemilik sebelum checkpoint 5.5a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 OPEN (12 Oktober 2026, wajib selesai sebelum checkpoint 5.6a); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default").** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -663,7 +663,7 @@ Keputusan pemilik (G-92): batal hibah boleh sebelum status Dihibahkan dipasang d
 
 ## C36 — Tempat dan Penulisan Peminjam "Internal — Tenant [Kode]"
 
-**Tingkat:** Minor · **Ditemukan:** 12 Oktober 2026, review independen checkpoint 5.5-dok · **Status:** **OPEN -- wajib diputuskan pemilik sebelum checkpoint 5.5a**
+**Tingkat:** Minor · **Ditemukan:** 12 Oktober 2026, review independen checkpoint 5.5-dok · **Status:** **Closed** (keputusan pemilik 12 Oktober 2026, "setuju default"; diwujudkan di checkpoint 5.5a, issue #172)
 
 | Sumber | Pernyataan |
 | ------ | ---------- |
@@ -671,7 +671,7 @@ Keputusan pemilik (G-92): batal hibah boleh sebelum status Dihibahkan dipasang d
 | `docs/ROADMAP.md` keputusan 3.4-C (±baris 1655; sendiri berlabel "usulan yang perlu konfirmasi lapangan") dan `database/seeders/TenantMasterSeeder.php` baris 74 | Ditaruh di **nama** (instansi = nama tenant) |
 | Penulisan | "—" (em dash) lawan "--" bercampur di dokumen; Admin boleh mengganti nama Peminjam (3.4-C) |
 
-Dokumen tidak menjawab mana yang berlaku. **Default arsitek (BELUM keputusan pemilik):** backfill (G-162) mengisi `borrowers.internal_tenant_id` lebih dulu dari pencocokan nama persis (dan instansi), lalu memilih peminjaman menurut `internal_tenant_id`, bukan nama; entri yang tidak cocok dilaporkan agar Admin mengonfirmasi. Berkaitan dengan G-162, G-164.
+Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 ("setuju default"):** backfill (G-162) mengisi `borrowers.internal_tenant_id` lebih dulu dari pencocokan NAMA atau INSTANSI persis (kedua bentuk ada di dokumen), lalu memilih peminjaman menurut `internal_tenant_id`, bukan nama; entri yang tidak cocok dilaporkan agar Admin mengonfirmasi. Berkaitan dengan G-162, G-164.
 
 ---
 
