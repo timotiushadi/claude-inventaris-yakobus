@@ -517,6 +517,31 @@ class AssetLoanConcurrencyTest extends TestCase
      */
     public function test_m31_rolling_back_the_loans_migration_and_migrating_again_restores_the_schema(): void
     {
+        $rollBackLedger = function (): int {
+            foreach ([
+                'database/migrations/2026_10_12_091223_create_inter_tenant_transfer_counters_table.php',
+                'database/migrations/2026_10_12_091222_create_inter_tenant_transfer_steps_table.php',
+                'database/migrations/2026_10_12_091221_create_inter_tenant_transfers_table.php',
+                'database/migrations/2026_10_12_091220_add_internal_tenant_id_to_borrowers_table.php',
+            ] as $path) {
+                $result = Artisan::call('migrate:rollback', ['--path' => $path, '--force' => true]);
+
+                if ($result !== 0) {
+                    return $result;
+                }
+            }
+
+            return 0;
+        };
+
+        // Sejak 5.5a tabel Buku (kunci asing `asset_loan_id`) bergantung pada `asset_loans`: keempat
+        // migrasi Buku diturunkan dulu per berkas, dan naik memakai `migrate` penuh supaya keduanya pulih.
+        $rollBackLoans = function () use ($rollBackLedger): int {
+            $ledger = $rollBackLedger();
+
+            return $ledger !== 0 ? $ledger : Artisan::call('migrate:rollback', ['--path' => self::MIGRATION, '--force' => true]);
+        };
+
         $assertSchema = function (): void {
             $this->assertTrue(Schema::hasTable('asset_loans'));
             $indexes = collect(Schema::getIndexes('asset_loans'))->mapWithKeys(fn (array $index): array => [$index['name'] => $index['unique']])->all();
@@ -532,12 +557,12 @@ class AssetLoanConcurrencyTest extends TestCase
         $this->openLoan($asset);
         $this->assertTrue($asset->fresh()->is_on_loan);
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::MIGRATION, '--force' => true]));
+        $this->assertSame(0, $rollBackLoans());
         $this->assertFalse(Schema::hasTable('asset_loans'));
         // down() menurunkan penanda, jadi aset tidak macet tanpa baris peminjaman (G-140 butir 5).
         $this->assertFalse($asset->fresh()->is_on_loan);
 
-        $this->assertSame(0, Artisan::call('migrate', ['--path' => self::MIGRATION, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
         $assertSchema();
         $this->assertSame(0, $this->rowCount('asset_loans'));
 
@@ -545,9 +570,9 @@ class AssetLoanConcurrencyTest extends TestCase
         $this->openLoan($asset);
         $this->assertTrue($asset->fresh()->is_on_loan);
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::MIGRATION, '--force' => true]));
+        $this->assertSame(0, $rollBackLoans());
         $this->assertFalse($asset->fresh()->is_on_loan);
-        $this->assertSame(0, Artisan::call('migrate', ['--path' => self::MIGRATION, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
         $assertSchema();
 
         // Sesudah naik lagi, UNIQUE tetap menjaga atas aset yang sama.

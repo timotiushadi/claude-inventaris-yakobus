@@ -24,7 +24,7 @@ class TenantContextMissingException extends RuntimeException
         return new self(
             "Query pada [{$model}] dijalankan tanpa tenant aktif. Setiap query pada tabel "
             .'bertenant wajib melewati tenant aktif (ADR-0001). Bila pembacaan lintas tenant '
-            .'memang dikehendaki, nyatakan secara sadar lewat TenantContext::runWithout().'
+            .'memang dikehendaki, nyatakan secara sadar lewat TenantContext::runWithout() (tidak berlaku untuk Buku Perpindahan Antar Tenant, ADR-0012 butir 5).'
         );
     }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\MasterData;
 
 use App\Models\Borrower;
+use App\Rules\InternalBorrowerTenant;
 use App\Rules\NoExactDuplicateName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +21,19 @@ class SaveBorrowerRequest extends FormRequest
             if (is_string($this->input($field))) {
                 $tidied[$field] = trim((string) preg_replace('/\s+/u', ' ', $this->input($field)));
             }
+        }
+
+        // Ubah tanpa mengirim penanda Internal = penanda lama dipertahankan (form lama tidak
+        // memuatnya). Dengan begitu aturan Internal tetap diperiksa, mis. mengaktifkan
+        // kembali Peminjam Internal kedua untuk tenant sasaran yang sama.
+        $current = $this->route('borrower');
+
+        if ($current instanceof Borrower && ! $this->has('internal_tenant_id')) {
+            $tidied['internal_tenant_id'] = $current->internal_tenant_id;
+        }
+
+        if ($this->input('internal_tenant_id') === '') {
+            $tidied['internal_tenant_id'] = null;
         }
 
         $this->merge($tidied);
@@ -41,6 +55,13 @@ class SaveBorrowerRequest extends FormRequest
             'phone' => ['required', 'string', 'max:30'],
             'address' => ['required', 'string', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
+            'internal_tenant_id' => [
+                'sometimes', 'nullable', 'string',
+                new InternalBorrowerTenant(
+                    $current instanceof Borrower ? $current : null,
+                    $this->has('is_active') ? $this->boolean('is_active') : ($current instanceof Borrower ? $current->is_active : true),
+                ),
+            ],
         ];
     }
 }

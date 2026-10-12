@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  *
  * @property string $id
  * @property string $tenant_id
+ * @property string|null $internal_tenant_id tenant sasaran bila Peminjam "Internal -- Tenant [Kode]" (BR-155, G-164); validasi di Master Peminjam (5.5a tahap 2)
  * @property string $name
  * @property string $institution
  * @property string $phone
@@ -26,7 +27,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  */
-#[Fillable(['name', 'institution', 'phone', 'address', 'is_active'])]
+#[Fillable(['name', 'institution', 'phone', 'address', 'is_active', 'internal_tenant_id'])]
 class Borrower extends Model implements MasterRecord
 {
     /** @use HasFactory<BorrowerFactory> */

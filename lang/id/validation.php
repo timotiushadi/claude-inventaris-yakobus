@@ -69,6 +69,12 @@ return [
         'borrower_name' => [
             'duplicate' => 'Sudah ada Peminjam dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
         ],
+        'borrower_internal' => [
+            'unknown_tenant' => 'Tenant sasaran Peminjam Internal tidak ditemukan atau tidak aktif.',
+            'own_tenant' => 'Peminjam Internal tidak boleh menunjuk tenant yang sedang aktif; pilih tenant lain.',
+            'already_taken' => 'Sudah ada Peminjam Internal yang aktif untuk tenant sasaran itu.',
+            'has_open_loans' => 'Penanda Internal tidak dapat diubah atau dicabut selama Peminjam ini masih punya peminjaman yang belum dikembalikan.',
+        ],
         'partner_name' => [
             'duplicate' => 'Sudah ada Mitra dengan nama perusahaan yang sama (huruf besar/kecil dan spasi diabaikan).',
         ],

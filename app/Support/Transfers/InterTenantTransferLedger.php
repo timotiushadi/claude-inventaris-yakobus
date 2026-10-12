@@ -1,0 +1,459 @@
+<?php
+
+namespace App\Support\Transfers;
+
+use App\Enums\InterTenantTransferStatus;
+use App\Enums\InterTenantTransferType;
+use App\Exceptions\InterTenantTransferException;
+use App\Models\Asset;
+use App\Models\AssetLoan;
+use App\Models\Borrower;
+use App\Models\InterTenantTransfer;
+use App\Models\InterTenantTransferCounter;
+use App\Models\InterTenantTransferStep;
+use App\Models\User;
+use App\Support\Assets\FiscalCalendar;
+use App\Support\Concurrency\ConcurrencyFailure;
+use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Satu-satunya penulis Buku Perpindahan Antar Tenant `inter_tenant_transfers` beserta
+ * langkah dan penghitung nomornya (ADR-0012 butir 6, 8, 10; G-153, G-158..G-162),
+ * checkpoint 5.5a. Perubahan kolom proses di luar kelas ini ditolak penjaga di
+ * {@see InterTenantTransfer}. Tidak memakai observer/listener: pemanggilnya
+ * (pencatat dan pengembali peminjaman, perintah backfill) memanggilnya langsung di
+ * dalam transaksi mereka sendiri (G-161).
+ *
+ * Hanya Pinjam yang ditulis di sini (Hibah menyusul di 5.6a/5.6b). Hanya peminjaman
+ * ke Peminjam "Internal" (`borrowers.internal_tenant_id` terisi) yang masuk Buku;
+ * Peminjam biasa dijawab `null` tanpa menyentuh tabel.
+ *
+ * Aturan umum:
+ *  - Tenant asal = tenant aktif = tenant aset; tenant tujuan = `internal_tenant_id`
+ *    Peminjam. Tidak pernah menulis atas nama tenant lain (event `creating`).
+ *  - Nomor `{KODE_TENANT_ASAL}-BP-{tahun}-{4 digit}`; tahun diambil dari TANGGAL
+ *    PENCATATAN (hari ini WIB), BUKAN `loan_date` (G-153, G-161), jadi pinjam mundur dan
+ *    backfill tidak melahirkan nomor di tahun lampau. Di atas 9999 per tahun nomor
+ *    melebar jadi lima digit, tidak berhenti.
+ *  - Langkah Pinjam ditulis berpasangan: Diajukan + Berjalan saat peminjaman dicatat,
+ *    Dikembalikan + Selesai saat dikembalikan; status induk selalu sama dengan langkah
+ *    terakhir. "Tertahan" tidak pernah ditulis (G-157, {@see TransferLedgerState}).
+ *  - `item_description` = nama Jenis Barang, ditambah `name_note` dalam kurung bila ada
+ *    (default arsitek, G-160/G-165). `from_room_text` = "{nomor ruangan} · {nama}" saat
+ *    kejadian; `to_room_text` kosong untuk Pinjam.
+ *
+ * Urutan kunci baku (G-161): aset (kunci pemanggil) -> baris peminjaman -> penghitung
+ * (eksklusif) -> INSERT Buku -> INSERT langkah. Pembacaan baris Buku yang sudah ada
+ * dilakukan TANPA kunci rentang indeks (aset sudah terkunci lebih dulu) lalu dikunci
+ * lewat kunci utama -- pelajaran G-123/M14c; pelanggaran UNIQUE `asset_loan_id`
+ * (lapis terakhir) dipetakan, bukan 500.
+ *
+ * Pola penerbit nomor (G-67, G-70): pemanggil yang menulis di dalam transaksi WAJIB
+ * memanggil {@see self::prepare()} DI LUAR transaksi lebih dulu, supaya baris penghitung
+ * sudah ada dan transaksi langsung mengunci baris yang ada (tanpa jalur INSERT IGNORE
+ * yang membuat dua penunggu saling deadlock).
+ */
+class InterTenantTransferLedger
+{
+    /**
+     * Urutan langkah Pinjam.
+     *
+     * @var list<InterTenantTransferStatus>
+     */
+    public const PINJAM_STEPS = [
+        InterTenantTransferStatus::Diajukan,
+        InterTenantTransferStatus::Berjalan,
+        InterTenantTransferStatus::Dikembalikan,
+        InterTenantTransferStatus::Selesai,
+    ];
+
+    public function __construct(protected TenantContext $context) {}
+
+    /**
+     * Pastikan baris penghitung tenant aktif untuk tahun pencatatan sudah ada. Dipanggil
+     * DI LUAR transaksi (autocommit, nilai 0, tidak menghabiskan nomor). Murah; boleh
+     * dipanggil tanpa syarat sebelum setiap pencatatan peminjaman (G-161 butir 3).
+     * `$year` null = tahun berjalan menurut kalender WIB.
+     */
+    public function prepare(?int $year = null): void
+    {
+        $year ??= $this->recordingYear();
+
+        $exists = InterTenantTransferCounter::query()->where('year', $year)->exists();
+
+        if (! $exists) {
+            $this->insertCounterRow($year);
+        }
+    }
+
+    /**
+     * Catat peminjaman yang BARU dibuat: induk Pinjam + langkah Diajukan dan Berjalan.
+     * Dipanggil `AssetLoanRecorder` di dalam transaksinya, sesudah baris peminjaman dibuat
+     * dan sebelum `is_on_loan` dinyalakan. Kegagalan di sini MENGGAGALKAN pencatatan (satu
+     * transaksi, ADR-0012 butir 8). `null` bila Peminjam bukan Internal.
+     *
+     * @throws InterTenantTransferException
+     */
+    public function recordLoanOpened(Asset $asset, AssetLoan $loan, Borrower $borrower, User $by): ?InterTenantTransfer
+    {
+        if ($borrower->internal_tenant_id === null) {
+            return null;
+        }
+
+        $this->assertInTransaction();
+
+        $now = now();
+
+        return $this->createRow($asset, $loan, $borrower, InterTenantTransferStatus::Berjalan, $by->id, false, [
+            [InterTenantTransferStatus::Diajukan, $by->id, $now],
+            [InterTenantTransferStatus::Berjalan, $by->id, $now],
+        ]);
+    }
+
+    /**
+     * Catat pengembalian: langkah Dikembalikan + Selesai pada baris Buku peminjaman itu.
+     * Dipanggil `AssetLoanReturner` di dalam transaksinya sesudah baris peminjaman diisi.
+     *
+     * TOLERAN dan TIDAK PERNAH menggagalkan pengembalian (G-86: kembali SELALU boleh,
+     * G-161 butir 2): seluruh pekerjaan berjalan di savepoint sendiri, dan kegagalan
+     * biasa dicatat sebagai peringatan lalu dijawab `null` (ketidakcocokan Buku dan
+     * peminjaman nanti tampil sebagai "Tertahan", G-157). Satu-satunya yang dilempar
+     * ulang: kegagalan proses basis data (deadlock/batas tunggu kunci), karena InnoDB
+     * sudah membatalkan transaksi korban seluruhnya.
+     *
+     * Peminjaman tanpa baris Buku (dicatat sebelum Buku lahir) tetap dibuatkan barisnya,
+     * lengkap dengan empat langkah dan `backfilled_at`; Diajukan dan Berjalan memakai waktu
+     * dan pelaku pencatatan peminjaman aslinya. Baris yang sudah Selesai tidak disentuh.
+     */
+    public function recordLoanReturned(Asset $asset, AssetLoan $loan, Borrower $borrower, User $by): ?InterTenantTransfer
+    {
+        try {
+            return DB::transaction(fn (): ?InterTenantTransfer => $this->closeLoan($asset, $loan, $borrower, $by));
+        } catch (Throwable $e) {
+            if (ConcurrencyFailure::detects($e)) {
+                throw $e;
+            }
+
+            Log::warning('Buku Perpindahan Antar Tenant gagal dicatat saat pengembalian; pengembalian tetap berjalan.', [
+                'loan_id' => $loan->id,
+                'asset_id' => $asset->id,
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Isi mundur satu peminjaman Internal (ADR-0012 butir 9, G-162) sebagai SATU transaksi,
+     * dipakai perintah backfill dan test konkurensi. Hanya id yang dibaca DI LUAR transaksi
+     * (untuk tahu aset mana yang dikunci); seluruh pembacaan lain terjadi di
+     * {@see self::ensureForOpenLoan()} SESUDAH aset terkunci (G-123).
+     */
+    public function backfillLoan(string $loanId): ?InterTenantTransfer
+    {
+        $assetId = AssetLoan::query()->whereKey($loanId)->value('asset_id');
+
+        if ($assetId === null) {
+            return null;
+        }
+
+        return DB::transaction(fn (): ?InterTenantTransfer => $this->ensureForOpenLoan((string) $assetId, $loanId));
+    }
+
+    /**
+     * Isi mundur satu peminjaman Internal yang masih terbuka: induk Pinjam Berjalan + langkah
+     * Diajukan dan Berjalan dengan waktu dan pelaku pencatatan peminjaman aslinya,
+     * `backfilled_at` terisi. Idempoten: baris yang sudah ada dikembalikan apa adanya
+     * (`wasRecentlyCreated` false; true hanya untuk baris yang baru dibuat di sini). Wajib di
+     * dalam transaksi pemanggil. Aset dikunci LEBIH DULU; baris peminjaman, "masih terbuka",
+     * dan Peminjam (apakah Internal) dibaca ulang sesudahnya, dan `null` bila ternyata sudah
+     * ditutup atau Peminjam bukan Internal. Urutan kunci: aset -> baris peminjaman -> penghitung.
+     * Pemanggil tidak boleh membaca aset/peminjaman/Peminjam di transaksi yang sama sebelum
+     * memanggil ini (snapshot REPEATABLE READ akan basi).
+     *
+     * @throws InterTenantTransferException
+     */
+    public function ensureForOpenLoan(string $assetId, string $loanId): ?InterTenantTransfer
+    {
+        $this->assertInTransaction();
+
+        /** @var Asset $lockedAsset */
+        $lockedAsset = Asset::query()->lockForUpdate()->findOrFail($assetId);
+
+        /** @var AssetLoan|null $lockedLoan */
+        $lockedLoan = AssetLoan::query()->whereKey($loanId)->lockForUpdate()->first();
+
+        if ($lockedLoan === null || $lockedLoan->actual_return_date !== null) {
+            return null;
+        }
+
+        $borrower = Borrower::query()->withTrashed()->find($lockedLoan->borrower_id);
+
+        if ($borrower === null || $borrower->internal_tenant_id === null) {
+            return null;
+        }
+
+        $existing = $this->lockExisting($lockedLoan);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $opened = $lockedLoan->created_at ?? now();
+
+        return $this->createRow(
+            $lockedAsset,
+            $lockedLoan,
+            $borrower,
+            InterTenantTransferStatus::Berjalan,
+            $lockedLoan->created_by,
+            true,
+            [
+                [InterTenantTransferStatus::Diajukan, $lockedLoan->created_by, $opened],
+                [InterTenantTransferStatus::Berjalan, $lockedLoan->created_by, $opened],
+            ],
+        );
+    }
+
+    /**
+     * Isi pekerjaan {@see self::recordLoanReturned()} di dalam savepoint-nya.
+     */
+    protected function closeLoan(Asset $asset, AssetLoan $loan, Borrower $borrower, User $by): ?InterTenantTransfer
+    {
+        $transfer = $this->lockExisting($loan);
+
+        if ($transfer === null) {
+            if ($borrower->internal_tenant_id === null) {
+                return null;
+            }
+
+            $opened = $loan->created_at ?? now();
+            $now = now();
+
+            return $this->createRow($asset, $loan, $borrower, InterTenantTransferStatus::Selesai, $loan->created_by, true, [
+                [InterTenantTransferStatus::Diajukan, $loan->created_by, $opened],
+                [InterTenantTransferStatus::Berjalan, $loan->created_by, $opened],
+                [InterTenantTransferStatus::Dikembalikan, $by->id, $now],
+                [InterTenantTransferStatus::Selesai, $by->id, $now],
+            ]);
+        }
+
+        if ($transfer->type !== InterTenantTransferType::Pinjam) {
+            throw InterTenantTransferException::notALoanRow();
+        }
+
+        $now = now();
+        $missing = array_values(array_filter(
+            self::PINJAM_STEPS,
+            fn (InterTenantTransferStatus $step): bool => $step->pinjamRank() > $transfer->status->pinjamRank(),
+        ));
+
+        if ($missing === []) {
+            return $transfer;
+        }
+
+        foreach ($missing as $step) {
+            $this->insertStep($transfer, $step, $by->id, $now);
+        }
+
+        InterTenantTransfer::unlocking(['status'], function () use ($transfer): void {
+            $transfer->status = InterTenantTransferStatus::Selesai;
+            $transfer->save();
+        });
+
+        return $transfer;
+    }
+
+    /**
+     * Baris Buku peminjaman ini, dikunci eksklusif lewat kunci utama. Dibaca lebih dulu
+     * TANPA kunci (aset sudah terkunci pemanggil), karena kunci pada indeks UNIQUE
+     * `asset_loan_id` untuk baris yang belum ada menjadi kunci rentang yang menahan
+     * sisipan peminjaman lain (G-123, M14c).
+     */
+    protected function lockExisting(AssetLoan $loan): ?InterTenantTransfer
+    {
+        $id = InterTenantTransfer::query()->where('asset_loan_id', $loan->getKey())->value('id');
+
+        if ($id === null) {
+            return null;
+        }
+
+        return InterTenantTransfer::query()->whereKey($id)->lockForUpdate()->first();
+    }
+
+    /**
+     * Buat induk + langkahnya. Penghitung dikunci lebih dulu; pelanggaran UNIQUE
+     * `asset_loan_id` dipetakan ke `already_recorded`, pelanggaran unik lain dilempar ulang.
+     *
+     * @param  list<array{0: InterTenantTransferStatus, 1: string, 2: CarbonInterface}>  $steps
+     *
+     * @throws InterTenantTransferException
+     */
+    protected function createRow(
+        Asset $asset,
+        AssetLoan $loan,
+        Borrower $borrower,
+        InterTenantTransferStatus $finalStatus,
+        string $createdBy,
+        bool $backfilled,
+        array $steps,
+    ): InterTenantTransfer {
+        $asset->loadMissing(['item', 'location']);
+
+        $transfer = new InterTenantTransfer([
+            'transfer_number' => $this->nextNumber(),
+            'type' => InterTenantTransferType::Pinjam,
+            'status' => $finalStatus,
+            'from_tenant_id' => $this->context->id(),
+            'to_tenant_id' => (string) $borrower->internal_tenant_id,
+            'from_asset_id' => $asset->id,
+            'asset_loan_id' => $loan->id,
+            'from_asset_number' => $asset->asset_number,
+            'from_room_text' => $this->describeRoom($asset),
+            'to_room_text' => null,
+            'item_description' => $this->describeItem($asset),
+            'created_by' => $createdBy,
+            'backfilled_at' => $backfilled ? now() : null,
+        ]);
+
+        try {
+            $transfer->save();
+        } catch (UniqueConstraintViolationException $e) {
+            if (self::isLoanUniqueViolation($e)) {
+                throw InterTenantTransferException::alreadyRecorded($loan->id);
+            }
+
+            throw $e;
+        }
+
+        foreach ($steps as [$step, $actorId, $occurredAt]) {
+            $this->insertStep($transfer, $step, $actorId, $occurredAt);
+        }
+
+        return $transfer;
+    }
+
+    protected function insertStep(InterTenantTransfer $transfer, InterTenantTransferStatus $step, string $actorId, CarbonInterface $occurredAt): void
+    {
+        (new InterTenantTransferStep([
+            'inter_tenant_transfer_id' => $transfer->id,
+            'from_tenant_id' => $transfer->from_tenant_id,
+            'to_tenant_id' => $transfer->to_tenant_id,
+            'step' => $step,
+            'actor_id' => $actorId,
+            'occurred_at' => $occurredAt,
+        ]))->save();
+    }
+
+    /**
+     * Apakah pelanggaran unik ini milik UNIQUE `asset_loan_id`. MySQL menyebut
+     * `inter_tenant_transfers.itt_asset_loan_id_unique`; SQLite menyebut
+     * `inter_tenant_transfers.asset_loan_id`. Pelanggaran unik lain (mis. nomor) tidak
+     * boleh disamarkan.
+     */
+    public static function isLoanUniqueViolation(UniqueConstraintViolationException $e): bool
+    {
+        $message = $e->getMessage();
+
+        return str_contains($message, 'inter_tenant_transfers.itt_asset_loan_id_unique')
+            || str_contains($message, 'inter_tenant_transfers.asset_loan_id');
+    }
+
+    /**
+     * Teks ruangan saat kejadian: "{nomor ruangan} · {nama}", atau hanya nama bila ruangan
+     * belum bernomor (tanpa " · " di depan).
+     */
+    protected function describeRoom(Asset $asset): string
+    {
+        $room = $asset->location;
+        $name = $room->name;
+
+        return $room->room_number === null || $room->room_number === '' ? $name : "{$room->room_number} · {$name}";
+    }
+
+    /**
+     * Nama Jenis Barang, ditambah `name_note` dalam kurung bila ada; dipotong 255.
+     */
+    protected function describeItem(Asset $asset): string
+    {
+        $name = $asset->item->name;
+        $note = $asset->name_note === null ? '' : trim($asset->name_note);
+
+        return Str::limit($note === '' ? $name : "{$name} ({$note})", 255, '');
+    }
+
+    /**
+     * Nomor perpindahan berikutnya milik tenant aktif untuk tahun pencatatan. Wajib di
+     * dalam transaksi.
+     */
+    protected function nextNumber(): string
+    {
+        $year = $this->recordingYear();
+        $counter = $this->lockCounter($year);
+
+        $counter->last_number++;
+        $counter->save();
+
+        return sprintf('%s-BP-%d-%04d', $this->context->tenant()->code, $year, $counter->last_number);
+    }
+
+    /**
+     * Tahun pencatatan = tahun hari ini menurut kalender WIB (G-153), bukan `loan_date`.
+     */
+    protected function recordingYear(): int
+    {
+        return FiscalCalendar::now()->year;
+    }
+
+    /**
+     * Ambil baris penghitung dengan `FOR UPDATE`. Kunci diambil lebih dulu; hanya bila
+     * baris belum ada (jalur cadangan) baris dibuat lalu dikunci ulang.
+     */
+    protected function lockCounter(int $year): InterTenantTransferCounter
+    {
+        $counter = InterTenantTransferCounter::query()->where('year', $year)->lockForUpdate()->first();
+
+        if ($counter !== null) {
+            return $counter;
+        }
+
+        $this->insertCounterRow($year);
+
+        return InterTenantTransferCounter::query()->where('year', $year)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Buat baris penghitung lewat INSERT IGNORE: dua pemanggil pertama yang berlomba tidak
+     * boleh saling menjatuhkan lewat pelanggaran UNIQUE. Id dibuat di sini karena insert
+     * massal melewati event `creating`.
+     */
+    protected function insertCounterRow(int $year): void
+    {
+        InterTenantTransferCounter::query()->withoutGlobalScopes()->insertOrIgnore([
+            'id' => (string) Str::uuid7(),
+            'tenant_id' => $this->context->id(),
+            'year' => $year,
+            'last_number' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * @throws InterTenantTransferException
+     */
+    protected function assertInTransaction(): void
+    {
+        if (DB::transactionLevel() === 0) {
+            throw InterTenantTransferException::notInTransaction();
+        }
+    }
+}

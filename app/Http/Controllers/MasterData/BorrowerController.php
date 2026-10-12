@@ -43,6 +43,7 @@ class BorrowerController extends Controller
                 'phone' => $borrower->phone,
                 'address' => $borrower->address,
                 'is_active' => $borrower->is_active,
+                'internal_tenant_id' => $borrower->internal_tenant_id,
                 'usage' => $counts[$borrower->id] ?? 0,
             ])->all(),
             'canManage' => Gate::forUser($request->user())->allows('master.other.manage'),

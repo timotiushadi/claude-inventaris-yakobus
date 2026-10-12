@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\AssetLoan;
 use App\Models\Borrower;
 use App\Models\User;
+use App\Support\Transfers\InterTenantTransferLedger;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Yang TIDAK disentuh: status aset, lokasi (BR-132), Divisi Pengelola, nomor
  * aset, dan komponen Tipe B. `is_on_loan` penanda terpisah dari status (DD-33).
- * Peminjam "Internal -- Tenant X" diperlakukan seperti Peminjam biasa sampai 5.5.
+ * Peminjam "Internal" (`internal_tenant_id` terisi) menulis satu baris Buku Perpindahan Antar Tenant lewat InterTenantTransferLedger (5.5a, G-161).
  * Peminjaman mundur yang tumpang-tindih dan periode Stock Opname berjalan tidak
  * diperiksa (keputusan pemilik 11 Oktober 2026).
  *
@@ -50,6 +51,7 @@ class AssetLoanRecorder
 {
     public function __construct(
         protected AssetTransactionConditions $conditions,
+        protected InterTenantTransferLedger $ledger,
     ) {}
 
     /**
@@ -74,6 +76,9 @@ class AssetLoanRecorder
     ): AssetLoan {
         $this->assertDates($asset, $loanDate, $plannedReturnDate);
 
+        // Baris penghitung nomor Buku disiapkan DI LUAR transaksi, tanpa syarat (G-161, G-67).
+        $this->ledger->prepare();
+
         // Catatan dipangkas dan kosong menjadi null, sama dengan catatan kondisi pengembalian.
         $note = $note === null ? null : trim($note);
         $note = $note === '' ? null : $note;
@@ -88,7 +93,7 @@ class AssetLoanRecorder
                 throw AssetLoanException::forBlockingReason($blocking, $locked->id);
             }
 
-            $this->assertBorrowerUsable($locked, $borrowerId);
+            $borrower = $this->assertBorrowerUsable($locked, $borrowerId);
 
             $loan = new AssetLoan([
                 'asset_id' => $locked->id,
@@ -110,6 +115,9 @@ class AssetLoanRecorder
 
                 throw AssetLoanException::alreadyOnLoan($locked->id);
             }
+
+            // Peminjam Internal: satu panggilan Buku di transaksi yang sama (ADR-0012 butir 8, G-161).
+            $this->ledger->recordLoanOpened($locked, $loan, $borrower, $by);
 
             Asset::unlocking(['is_on_loan'], function () use ($locked, $by): void {
                 $locked->is_on_loan = true;
@@ -197,7 +205,7 @@ class AssetLoanRecorder
      *
      * @throws AssetLoanException
      */
-    protected function assertBorrowerUsable(Asset $locked, string $borrowerId): void
+    protected function assertBorrowerUsable(Asset $locked, string $borrowerId): Borrower
     {
         /** @var Borrower|null $borrower */
         $borrower = Borrower::query()
@@ -210,5 +218,7 @@ class AssetLoanRecorder
         if ($borrower === null || ! $borrower->is_active || $borrower->trashed()) {
             throw AssetLoanException::borrowerUnavailable($locked->id, $borrowerId);
         }
+
+        return $borrower;
     }
 }

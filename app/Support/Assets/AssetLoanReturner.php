@@ -6,6 +6,7 @@ use App\Exceptions\AssetLoanException;
 use App\Models\Asset;
 use App\Models\AssetLoan;
 use App\Models\User;
+use App\Support\Transfers\InterTenantTransferLedger;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,6 +41,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AssetLoanReturner
 {
+    public function __construct(
+        protected InterTenantTransferLedger $ledger,
+    ) {}
+
     /**
      * Catat pengembalian (SCR-F05/F06).
      *
@@ -68,6 +73,9 @@ class AssetLoanReturner
         $note = $returnConditionNote === null ? null : trim($returnConditionNote);
         $note = $note === '' ? null : $note;
 
+        // Baris penghitung nomor Buku disiapkan DI LUAR transaksi, tanpa syarat (G-161, G-67).
+        $this->ledger->prepare();
+
         DB::transaction(function () use ($loan, $actualReturnDate, $returnedByName, $note, $by): void {
             /** @var Asset $asset */
             $asset = Asset::query()->lockForUpdate()->findOrFail($loan->asset_id);
@@ -95,6 +103,10 @@ class AssetLoanReturner
                     'returned_by' => $by->id,
                 ])->save();
             });
+
+            // Satu panggilan Buku (Dikembalikan + Selesai). Toleran: kegagalannya TIDAK
+            // menggagalkan pengembalian (G-86, G-161 butir 2); ketidakcocokan tampil sebagai Tertahan.
+            $this->ledger->recordLoanReturned($asset, $locked, $locked->borrower, $by);
 
             Asset::unlocking(['is_on_loan'], function () use ($asset, $by): void {
                 $asset->is_on_loan = false;
