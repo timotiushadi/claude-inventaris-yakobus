@@ -1,0 +1,81 @@
+# ADR-0012: Hibah Antar Tenant sebagai Aset Baru, dan Buku Perpindahan Dua Sisi
+
+- **Status**: Accepted (disetujui pemilik proyek 12 Oktober 2026)
+- **Terkait**: ADR-0001 (ditegaskan; satu butir Konsekuensinya digantikan), BR-144–146, BR-154, BR-155, BR-175, BR-167, DD-32, DD-50, C30, D-04, G-88–G-91
+- **Sumber**: Keputusan pemilik proyek 12 Oktober 2026 atas C30 (`docs/CONTEXT_VALIDATION_CONFLICTS.md`), pada checkpoint 5.5-dok (issue #170)
+
+## Context
+
+[ADR-0001](0001-single-database-tenant-isolation.md) §Consequences menyatakan Pinjam/Hibah
+Antar Tenant (BR-175/DD-50) "terpenuhi by construction", karena hibah cukup mengubah
+`tenant_id` pada baris aset yang sama. PRD-05 (FR-10, BR-144–146, §Terima Hibah di
+Tenant Tujuan) dan SCR-F13 menuntut hal lain: aset asal tetap di tenant asal sebagai
+arsip berstatus "Dihibahkan", sedangkan tenant tujuan menerbitkan **nomor baru** yang
+tertaut ke nomor lama. Keduanya tidak dapat sekaligus benar (C30): satu baris yang
+berpindah tenant tidak dapat bernomor baru, dan tidak dapat sekaligus menjadi arsip di
+tenant asal.
+
+DD-50 menyimpan ruangan asal/tujuan Buku Perpindahan sebagai teks, dengan alasan
+"agar buku tetap terbaca meski salah satu tenant DB tidak terjangkau". Alasan
+multi-database itu tidak berlaku lagi di bawah ADR-0001 (Isu D-04,
+`docs/architecture/database-schema.md` §7).
+
+## Decision
+
+| # | Hal | Keputusan |
+| - | --- | --- |
+| 1 | Arsitektur | Keputusan ADR-0001 **ditegaskan**: satu database, isolasi lewat `tenant_id` dan query scope |
+| 2 | Hibah antar tenant | Hibah = **aset baru di tenant tujuan**. Nomor baru diterbitkan penomoran tenant tujuan; nomor lama ditautkan lewat `assets.origin_asset_number` (DD-32). Baris aset asal **tidak pernah berganti `tenant_id`**; ia tetap di tenant asal sebagai arsip berstatus Dihibahkan. Mengubah `tenant_id` pada baris aset yang sama (opsi B) **ditolak** |
+| 3 | Penggantian butir ADR-0001 | Butir Konsekuensi ADR-0001 tentang BR-175/DD-50 ("update `tenant_id` pada baris yang sama") **digantikan** ADR ini. Butir lain ADR-0001 tidak berubah |
+| 4 | Bentuk Buku | Buku Perpindahan Antar Tenant (`inter_tenant_transfers`) adalah **tabel transaksi dua sisi**: satu catatan menyangkut tenant asal dan tenant tujuan. Ruangan disimpan sebagai **teks cuplikan saat kejadian** (`from_room_text`, `to_room_text`), ditambah kolom id per sisi (`from_asset_id`, `to_asset_id`, `to_draft_id`) dan `item_description`. Alasan memakai teks berubah dari "ketahanan lintas database" menjadi "jejak resmi yang tidak ikut berubah bila ruangan diganti nama atau dibuang". Anjuran D-04 untuk mengganti teks dengan FK **ditolak**. `to_draft_id` **tanpa kunci asing**: `AssetFinalizer` menghapus permanen baris draft saat finalisasi, dan kunci asing RESTRICT akan menggagalkannya |
+| 5 | Isolasi dua sisi | Catatan Buku hanya terlihat oleh tenant aktif yang menjadi asal atau tujuannya, lewat global scope **seketat `TenantScope`** (melempar galat bila tidak ada tenant aktif). Tidak memakai `TenantContext::runWithout()`. Tiap tenant melihat sisinya sendiri (PRD-05 §Status Tertahan); tidak ada angka gabungan lintas tenant (BR-167). Tenant tujuan boleh melihat baris Pinjam sebatas **cuplikan** (nomor aset, uraian, kode tenant lawan), **tanpa tautan ke aset**; BR-145 tetap berlaku: tenant tujuan tidak membuka data aset |
+| 6 | Bukan data induk bersama | Buku bukan tabel data induk bersama. Pembatasan "hanya ditulis Admin" (`docs/architecture/overview.md` §Data Ownership) **tidak berlaku** untuk Buku. Buku ditulis hanya oleh **satu pintu penulis**, sebagai akibat tindakan pemegang kapabilitas peminjaman/hibah |
+| 7 | "Tertahan" | Tampilan **turunan**, bukan nilai status yang disimpan. Untuk Pinjam: Tertahan hanya bila Buku dan peminjaman tidak cocok (mis. Buku masih Berjalan padahal peminjaman sudah ditutup); **keterlambatan bukan Tertahan**. Rumus untuk Hibah ditulis di checkpoint 5.6a/5.6b. Butir ini **menggantikan bunyi BR-175/DD-50** (MRD v9.5 baris ±851 dan ±2709) bahwa Tertahan adalah nilai status; untuk Pinjam, frasa "belum dijalankan" tidak berlaku bagi peminjaman yang masih berjalan. Sepola catatan "Menyimpang dari DD-29" di G-85 |
+| 8 | Langkah Pinjam | Diajukan dan Berjalan ditulis **bersama** saat peminjaman dicatat; Dikembalikan dan Selesai ditulis **bersama** saat pengembalian, dalam **transaksi database yang sama** dengan pencatatan pinjam/pengembalian. Jenis "Pengembalian Pinjam" di DD-50 **tidak** menjadi jenis tersendiri: pengembalian adalah langkah pada catatan Pinjam yang sama |
+| 9 | Peminjaman lama | Peminjaman Internal yang masih terbuka sebelum Buku lahir **diisi mundur**, sehingga riwayatnya utuh (G-140 butir 12) |
+| 10 | Nomor perpindahan | Per tenant asal per tahun, mis. `SY-BP-2026-0001`, dengan penghitung. Format dan penghitung **disetujui pemilik 12 Oktober 2026**. Rincian teknis adalah **default arsitek** (G-153, G-161): nama tabel penghitung `inter_tenant_transfer_counters`, UNIQUE (`tenant_id`, `year`), pola `AssetNumberIssuer` (`prepare()` di luar transaksi, lalu `lockForUpdate`); tahun nomor diambil dari **tanggal pencatatan**, bukan `loan_date` (default arsitek baru; relevan untuk pinjam mundur dan backfill) |
+
+**Dasar butir 5 dan 6.** Keduanya adalah turunan ADR-0001 §Consequences (query tanpa tenant wajib melempar galat) dan butir persetujuan ADR yang dibaca dan disetujui pemilik 12 Oktober 2026 (mekanisme isolasi dua sisi; status Buku sebagai transaksi dua sisi).
+
+## Alternatif yang ditolak
+
+| Alternatif | Alasan ditolak |
+| --- | --- |
+| Opsi B: hibah = ubah `tenant_id` pada baris aset yang sama (bunyi lama ADR-0001) | Melanggar PRD-05 (nomor baru di tujuan, asal sebagai arsip "Dihibahkan"), BR-61, BR-12, BR-145, PRD-02, dan SCR-F13; riwayat aset ikut berpindah padahal PRD-05 menyatakan riwayat tetap di asal |
+| Ruangan Buku sebagai FK ke `locations` (anjuran D-04) | Ruangan dapat diganti nama atau dibuang; jejak resmi harus tetap terbaca seperti saat kejadian. Ruangan milik tenant lain juga tidak boleh terbaca lewat relasi |
+| Buku sebagai tabel data induk bersama yang hanya ditulis Admin | Buku adalah akibat tindakan pemindahan/peminjaman/hibah oleh pemegang kapabilitasnya, bukan data master (butir 6) |
+| "Pengembalian Pinjam" sebagai jenis catatan tersendiri (DD-50) | Memecah satu peminjaman menjadi dua catatan yang harus dicocokkan; langkah pada catatan yang sama lebih sederhana (butir 8) |
+| Kunci asing `to_draft_id` | `AssetFinalizer` menghapus permanen baris draft; RESTRICT menggagalkan finalisasi (butir 4) |
+
+## Consequences
+
+- Riwayat aset asal **tidak disalin** ke aset baru. Komponen, Item Anak Tipe A, dan foto
+  juga tidak ikut (G-95).
+- `assets.acquisition_source` perlu nilai `hibah_antar_tenant` (checkpoint 5.6b, G-81).
+- Tenant tujuan Pinjam tetap tidak membuka data aset (BR-145).
+- Bertambah **satu jalur scope baru** yang wajib diuji isolasinya: tenant ketiga tidak
+  melihat apa pun; tanpa tenant aktif melempar galat; relasi ke aset sisi lain tidak
+  terbaca.
+- **Nilai, tanggal perolehan, dan umur ekonomis aset hibah.** Pemilik memilih "salin dari
+  asal dan lanjutkan umur sisa". **Rincian belum diputuskan**: apakah yang disalin nilai
+  perolehan atau nilai buku, dan bagaimana umur sisa dihitung. Ini aturan uang dan wajib
+  dijawab pemilik/Bendahara **sebelum checkpoint 5.6b** (G-97). Pelaksana tidak boleh
+  mengisinya sendiri.
+- Bentrok dokumen yang tersisa sebelum 5.6a (saat status Dihibahkan dipasang dan status
+  akhir catatan hibah yang dibatalkan) dicatat di
+  `docs/CONTEXT_VALIDATION_CONFLICTS.md`, bukan diputuskan di ADR ini.
+
+## Do not reopen
+
+Sama dengan ADR-0001: keputusan ini eksplisit dan final untuk fase saat ini. Bila
+requirement lain tampak bertentangan dengannya, **laporkan sebagai konflik**
+(lihat pola `docs/CONTEXT_VALIDATION_CONFLICTS.md`) — jangan mengubah arsitektur
+secara diam-diam.
+
+## Referensi
+
+- [ADR-0001](0001-single-database-tenant-isolation.md) — ditegaskan; §Klarifikasi 12 Oktober 2026
+- `docs/CONTEXT_VALIDATION_CONFLICTS.md` C30 dan C31–C34
+- `docs/architecture/database-schema.md` §5.6 dan §7 D-04 — bentuk tabel (rencana 5.5a)
+- `docs/prd/05-pemindahan-aset.md` §Pemindahan Antar Tenant, §Terima Hibah, §Status Tertahan
+- `docs/ROADMAP.md` §20C G-88 sampai G-99 dan butir G-152 dst. (keputusan 5.5)

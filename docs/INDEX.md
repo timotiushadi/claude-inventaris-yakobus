@@ -33,9 +33,9 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, terakhir 5.4b Layar Peminjaman & Pengembalian pada 11 Oktober 2026; berikutnya 5.5 Buku Perpindahan & Pinjam Antar Tenant, yang menunggu pemilik memutuskan C30/G-88; rujuk `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok pada 12 Oktober 2026 (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012); berikutnya 5.5a lalu 5.5b Buku Perpindahan & Pinjam Antar Tenant; rujuk `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
-> _(Diperbarui 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
+> _(Diperbarui 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
 > "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
 > (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 kini punya daftar
@@ -51,7 +51,7 @@ sudah tertutup lewat Gate masing-masing.
 ## In Scope
 
 - Layar Group F (Pemindahan & Peminjaman) yang masuk checkpoint Phase 5 menurut `docs/ROADMAP.md` §20C, sesuai
-  urutan checkpoint di sana (mis. SCR-F11/F08/F12/F13 baru setelah C30 diputuskan dan checkpoint 5.5 tiba)
+  urutan checkpoint di sana (mis. SCR-F11 di checkpoint 5.5b; SCR-F08/F12/F13 di 5.6a/5.6b; C30 sudah diputuskan, ADR-0012)
 - Layar Group A+B (Phase 2), Group L dan E (Phase 3), serta Group C (Phase 4: Aset, Detail, Edit, Item Anak, Scan)
   yang sudah dibangun tetap dipelihara
 
@@ -79,6 +79,7 @@ Read:
 - `docs/adr/0009-palet-tema-gelap-turunan.md` *(Proposed)*
 - `docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md`
 - `docs/adr/0011-pembacaan-invoice-gemini.md`
+- `docs/adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md` _(menegaskan ADR-0001; menggantikan satu butir Konsekuensinya soal hibah = update `tenant_id`)_
 
 ---
 

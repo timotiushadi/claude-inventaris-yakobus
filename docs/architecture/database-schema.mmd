@@ -156,23 +156,46 @@ erDiagram
         tinyint is_active
     }
 
+    %% RENCANA checkpoint 5.5a (ADR-0012, 12 Okt 2026) - belum ada migrasinya. Kolom BA (ba_number, ba_status, document_path) ditunda ke 5.6a.
     inter_tenant_transfers {
         char36 id PK
         varchar transfer_number UK
-        enum type "hibah / pinjam / pengembalian_pinjam"
+        varchar type "pinjam / hibah - pengembalian adalah langkah, ADR-0012"
         char36 from_tenant_id FK
         char36 to_tenant_id FK
+        char36 from_asset_id FK
+        char36 to_asset_id FK "nullable"
+        char36 to_draft_id "nullable - tanpa FK, draft dihapus saat finalisasi"
+        char36 asset_loan_id FK "nullable UNIQUE - hanya untuk pinjam"
         varchar from_asset_number
         varchar to_asset_number "kosong sampai langkah kedua berhasil"
-        char36 from_location_id FK "isu D-04 - semula disimpan sebagai teks"
-        char36 to_location_id FK "isu D-04 - semula disimpan sebagai teks"
-        enum status "Diajukan / Ditutup di Asal / Terbit di Tujuan / Selesai / Tertahan"
-        timestamp proposed_at
-        char36 proposed_by FK
-        timestamp closed_at_origin
-        timestamp issued_at_target
-        varchar document_path "Berita Acara - DD-06"
+        varchar from_room_text "teks cuplikan saat kejadian - ADR-0012"
+        varchar to_room_text "teks cuplikan saat kejadian - ADR-0012"
+        varchar item_description
+        varchar status "diajukan / berjalan / dikembalikan / ditutup_di_asal / terbit_di_tujuan / selesai - Tertahan diturunkan, tidak disimpan"
         text note
+        char36 created_by FK
+        timestamp backfilled_at "nullable - diisi mundur"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    inter_tenant_transfer_counters {
+        char36 id PK
+        char36 tenant_id FK "tenant asal - UNIQUE bersama year"
+        smallint year
+        int last_number
+    }
+
+    inter_tenant_transfer_steps {
+        char36 id PK
+        char36 inter_tenant_transfer_id FK
+        char36 from_tenant_id FK "salinan, untuk scope dua sisi"
+        char36 to_tenant_id FK "salinan, untuk scope dua sisi"
+        varchar step "UNIQUE bersama inter_tenant_transfer_id - hanya-tambah"
+        char36 actor_id FK
+        timestamp occurred_at
+        timestamp created_at
     }
 
     shared_master_audit_logs {
@@ -247,7 +270,7 @@ erDiagram
         varchar institution "wajib - BR-148"
         varchar phone "wajib"
         text address "wajib"
-        tinyint is_internal_tenant "Internal - Tenant KODE, DD-40"
+        char36 internal_tenant_id FK "nullable - Internal Tenant KODE, DD-40, rencana 5.5a"
         tinyint is_active
         timestamp deleted_at
     }
@@ -772,8 +795,13 @@ erDiagram
 
     tenants                  ||--o{ inter_tenant_transfers     : "menjadi tenant asal pada"
     tenants                  ||--o{ inter_tenant_transfers     : "menjadi tenant tujuan pada"
-    locations                ||--o{ inter_tenant_transfers     : "menjadi ruangan asal pada"
-    locations                ||--o{ inter_tenant_transfers     : "menjadi ruangan tujuan pada"
+    assets                   ||--o{ inter_tenant_transfers     : "menjadi aset asal pada"
+    assets                   |o--o{ inter_tenant_transfers     : "menjadi aset tujuan (to_asset) pada"
+    asset_loans              |o--o| inter_tenant_transfers     : "dicatat di Buku (pinjam)"
+    tenants                  |o--o{ borrowers                  : "ditunjuk sebagai tenant internal pada"
+    tenants                  ||--o{ inter_tenant_transfer_counters : "memiliki penghitung nomor perpindahan"
+    users                    ||--o{ inter_tenant_transfer_steps : "melakukan langkah"
     users                    ||--o{ inter_tenant_transfers     : "mengajukan"
+    inter_tenant_transfers   ||--o{ inter_tenant_transfer_steps : "memiliki langkah"
     tenants                  ||--o{ shared_master_audit_logs   : "menjadi tenant asal penulisan pada"
     users                    ||--o{ shared_master_audit_logs   : "menulis ke tabel bersama lewat"
