@@ -71,8 +71,22 @@ class TenantMasterSeeder extends Seeder
 
             // BR-155: pinjam antar tenant memakai entri internal per tenant lain.
             foreach ($tenants->where('id', '!=', $tenant->id) as $other) {
+                // Sudah ada Peminjam aktif (belum dibuang) yang menunjuk tenant itu: jangan buat kedua,
+                // walau Admin sudah mengganti namanya (satu Peminjam Internal aktif per sasaran, G-164).
+                $alreadyPointing = Borrower::withoutGlobalScopes()
+                    ->where('tenant_id', $tenant->id)
+                    ->where('internal_tenant_id', $other->id)
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at')
+                    ->exists();
+
+                if ($alreadyPointing) {
+                    continue;
+                }
+
                 $this->seed(Borrower::class, $tenant, 'Internal — Tenant '.$other->code, [
                     'institution' => $other->name,
+                    'internal_tenant_id' => $other->id,
                     'phone' => '-',
                     'address' => '-',
                 ]);

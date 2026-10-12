@@ -33,7 +33,7 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok pada 12 Oktober 2026 (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012); berikutnya 5.5a lalu 5.5b Buku Perpindahan & Pinjam Antar Tenant; rujuk `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) pada 12 Oktober 2026; berikutnya 5.5b (layar SCR-F11); rujuk `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
 > _(Diperbarui 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)

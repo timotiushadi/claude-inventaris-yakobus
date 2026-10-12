@@ -102,7 +102,9 @@ class TenantContext
      * Jalankan sesuatu tanpa scope tenant, secara sadar dan dalam batas sempit.
      *
      * Diperlukan untuk pekerjaan yang memang lintas tenant: layar pemilihan
-     * tenant, laporan Buku Perpindahan (BR-175/DD-50), dan migrasi data lama.
+     * tenant dan migrasi data lama. Buku Perpindahan Antar Tenant (BR-175/DD-50) BUKAN
+     * alasan memakainya: ia dibaca lewat `TransferLedgerSideScope` (dua sisi, tetap
+     * melempar tanpa tenant aktif; ADR-0012 butir 5).
      * Bukan pintu belakang untuk menghindari scope — pemakaian di luar hal-hal
      * itu adalah tanda scope dipasang di tempat yang salah.
      *

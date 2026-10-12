@@ -8,6 +8,7 @@ use App\Models\AssetChildItem;
 use App\Models\AssetDraft;
 use App\Models\AssetLoan;
 use App\Models\AssetTransfer;
+use App\Models\Borrower;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
 use App\Models\User;
@@ -21,6 +22,7 @@ use App\Support\Assets\ChildItems\ChildItemSettler;
 use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Transfers\InterTenantTransferLedger;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -70,6 +72,9 @@ final class ConcurrencyActions
             'record_loan' => self::recordLoan($params),
             'return_loan' => self::returnLoan($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
+            'backfill_loan' => self::backfillLoan($params),
+            'record_open_without_prepare' => self::recordOpenWithoutPrepare($params),
+            'insert_ledger_raw' => self::insertLedgerRaw($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
         };
     }
@@ -333,6 +338,84 @@ final class ConcurrencyActions
         DB::table('asset_loans')->insert(self::rawOpenLoanRow($id, $params));
 
         return ['loan_id' => $id];
+    }
+
+    /**
+     * Jalur yang SAMA dengan perintah backfill: `InterTenantTransferLedger::backfillLoan()` (hanya id
+     * dibaca di luar transaksi, selebihnya sesudah aset terkunci; checkpoint 5.5a, G-162, G-123).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function backfillLoan(array $params): array
+    {
+        $row = app(InterTenantTransferLedger::class)->backfillLoan((string) $params['loan_id']);
+
+        return ['transfer_id' => $row?->id, 'transfer_number' => $row?->transfer_number];
+    }
+
+    /**
+     * `recordLoanOpened` di satu transaksi TANPA `prepare()` lebih dulu: memaksa jalur cadangan
+     * baris penghitung (checkpoint 5.5a, G-161).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function recordOpenWithoutPrepare(array $params): array
+    {
+        $loan = AssetLoan::query()->findOrFail($params['loan_id']);
+        $asset = Asset::query()->findOrFail($loan->asset_id);
+        $borrower = Borrower::query()->findOrFail($loan->borrower_id);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $row = DB::transaction(fn () => app(InterTenantTransferLedger::class)->recordLoanOpened($asset, $loan, $borrower, $by));
+
+        return ['transfer_number' => $row?->transfer_number];
+    }
+
+    /**
+     * INSERT baris Buku langsung lewat DB::table, MELANGKAHI Ledger dan kunci aset: dipakai
+     * membuktikan UNIQUE `asset_loan_id` sebagai penjaga terakhir.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function insertLedgerRaw(array $params): array
+    {
+        $id = (string) Str::uuid7();
+
+        DB::table('inter_tenant_transfers')->insert(self::rawLedgerRow($id, $params));
+
+        return ['transfer_id' => $id];
+    }
+
+    /**
+     * Baris Buku Pinjam mentah (dipakai juga oleh penahan di test). Parameter: `loan_id`,
+     * `asset_id`, `to_tenant_id`, `number`, `user_id`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public static function rawLedgerRow(string $id, array $params): array
+    {
+        $asset = Asset::query()->withoutGlobalScopes()->findOrFail($params['asset_id']);
+
+        return [
+            'id' => $id,
+            'transfer_number' => (string) ($params['number'] ?? 'RAW-'.Str::random(8)),
+            'type' => 'pinjam',
+            'status' => 'berjalan',
+            'from_tenant_id' => $asset->tenant_id,
+            'to_tenant_id' => $params['to_tenant_id'],
+            'from_asset_id' => $asset->id,
+            'asset_loan_id' => $params['loan_id'],
+            'from_asset_number' => $asset->asset_number,
+            'from_room_text' => 'Ruang uji',
+            'item_description' => 'Barang uji',
+            'created_by' => $params['user_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
     }
 
     /**
