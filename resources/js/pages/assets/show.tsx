@@ -61,6 +61,7 @@ type Asset = {
     photos: { id: string; url: string; is_primary: boolean }[];
     acquired: string | null;
     acquisition_source: string;
+    origin_asset_number?: string | null;
     invoice_number: string | null;
     has_invoice: boolean;
     purchase_date: string | null;
@@ -524,6 +525,17 @@ export default function AssetsShow({
                                         `asset_list.source.${asset.acquisition_source}`,
                                     )}
                                 </Field>
+                                {asset.origin_asset_number && (
+                                    <Field
+                                        label={t(
+                                            'asset_detail.fields.origin_asset_number',
+                                        )}
+                                    >
+                                        <span className="font-mono">
+                                            {asset.origin_asset_number}
+                                        </span>
+                                    </Field>
+                                )}
                                 <Field
                                     label={t(
                                         'asset_detail.fields.invoice_number',

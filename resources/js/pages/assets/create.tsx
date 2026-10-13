@@ -21,12 +21,18 @@ import {
 } from '@/components/assets/custom-field-input';
 import { DraftBanner } from '@/components/assets/draft-banner';
 import { PhotoTile } from '@/components/assets/photo-tile';
+import { GrantDataPanel } from '@/components/grants/grant-data-panel';
+import type { GrantDraftSummary } from '@/components/grants/types';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { compressImage } from '@/lib/compress-image';
-import { formatRupiah } from '@/lib/format';
+import {
+    formatCalendarDate,
+    formatRupiah,
+    formatRupiahExact,
+} from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 
 type Category = {
@@ -61,7 +67,12 @@ type Props = {
     suppliers: Option[];
     donors: Option[];
     taxGroups: string[];
-    draft: { id: string; payload: Payload } | null;
+    /** `grant` terisi hanya untuk draft penerima hibah antar tenant (5.6b). */
+    draft: {
+        id: string;
+        payload: Payload;
+        grant?: GrantDraftSummary | null;
+    } | null;
     today: string;
     canAddItemType: boolean;
     canAddPartner: boolean;
@@ -73,6 +84,28 @@ type Props = {
 type NewPhoto = { file: File; preview: string };
 
 const STEPS = ['item', 'value', 'photo', 'review'] as const;
+
+/**
+ * Isian yang TIDAK berlaku bagi draft penerima hibah dan tidak pernah dikirim wizard (5.6b): nilai, tanggal
+ * perolehan, umur, pajak, sumber, nota, Mitra/Donatur, dan Input Massal ditetapkan server dari hibah.
+ * Daftar yang sama dengan `InterTenantGrantReceiver::IGNORED_PAYLOAD_KEYS` ditambah `acquisition_source`.
+ */
+const GRANT_UNSENT_FIELDS = [
+    'acquired_day',
+    'acquired_month',
+    'acquired_year',
+    'purchase_price',
+    'other_costs',
+    'useful_life_years',
+    'tax_group',
+    'acquisition_source',
+    'invoice_number',
+    'purchase_date',
+    'mitra_id',
+    'donor_id',
+    'quantity',
+    'bulk_units',
+] as const;
 
 /** Field yang dituju tautan ringkasan galat, beserta langkah wizard tempatnya. */
 const FIELD_TARGETS: Record<string, ErrorTarget> = {
@@ -190,6 +223,7 @@ export default function AssetCreate({
     const t = useTranslation();
     const summaryRef = useRef<HTMLDivElement>(null);
     const payload: Payload = draft?.payload ?? {};
+    const grant = draft?.grant ?? null;
 
     // Posisi awal pilihan kategori saat melanjutkan draft; pilihan berikutnya
     // dipegang state.
@@ -336,7 +370,15 @@ export default function AssetCreate({
     };
 
     const submit = (intent: 'draft' | 'finalize') => {
-        form.transform((current) => ({ ...current, intent }));
+        form.transform((current) => {
+            const sent: Record<string, unknown> = { ...current, intent };
+
+            if (grant !== null) {
+                GRANT_UNSENT_FIELDS.forEach((key) => delete sent[key]);
+            }
+
+            return sent;
+        });
 
         const options = {
             forceFormData: true,
@@ -520,16 +562,20 @@ export default function AssetCreate({
                 <div className="flex max-w-2xl flex-col gap-4">
                     {step === 0 && (
                         <>
-                            <div className="bg-surface text-foreground flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13px]">
-                                <p>{t('asset_create.invoice_start')}</p>
-                                <Button size="sm" variant="outline" asChild>
-                                    <Link
-                                        href={AssetInvoiceController.create()}
-                                    >
-                                        {t('asset_create.invoice_link')}
-                                    </Link>
-                                </Button>
-                            </div>
+                            {grant !== null ? (
+                                <GrantDataPanel grant={grant} />
+                            ) : (
+                                <div className="bg-surface text-foreground flex flex-wrap items-center gap-3 px-3 py-2.5 text-[13px]">
+                                    <p>{t('asset_create.invoice_start')}</p>
+                                    <Button size="sm" variant="outline" asChild>
+                                        <Link
+                                            href={AssetInvoiceController.create()}
+                                        >
+                                            {t('asset_create.invoice_link')}
+                                        </Link>
+                                    </Button>
+                                </div>
+                            )}
 
                             <SelectField
                                 id="asset-category"
@@ -685,26 +731,28 @@ export default function AssetCreate({
                                 />
                             )}
 
-                            <AcquisitionDateFields
-                                id="asset-acquired"
-                                day={data.acquired_day}
-                                month={data.acquired_month}
-                                year={data.acquired_year}
-                                onDayChange={(value) =>
-                                    setData('acquired_day', value)
-                                }
-                                onMonthChange={(value) =>
-                                    setData('acquired_month', value)
-                                }
-                                onYearChange={(value) =>
-                                    setData('acquired_year', value)
-                                }
-                                error={
-                                    errors.acquired_day ??
-                                    errors.acquired_month ??
-                                    errors.acquired_year
-                                }
-                            />
+                            {grant === null && (
+                                <AcquisitionDateFields
+                                    id="asset-acquired"
+                                    day={data.acquired_day}
+                                    month={data.acquired_month}
+                                    year={data.acquired_year}
+                                    onDayChange={(value) =>
+                                        setData('acquired_day', value)
+                                    }
+                                    onMonthChange={(value) =>
+                                        setData('acquired_month', value)
+                                    }
+                                    onYearChange={(value) =>
+                                        setData('acquired_year', value)
+                                    }
+                                    error={
+                                        errors.acquired_day ??
+                                        errors.acquired_month ??
+                                        errors.acquired_year
+                                    }
+                                />
+                            )}
 
                             <SelectField
                                 id="asset-room"
@@ -1016,7 +1064,11 @@ export default function AssetCreate({
                         </>
                     )}
 
-                    {step === 1 && (
+                    {step === 1 && grant !== null && (
+                        <GrantDataPanel grant={grant} />
+                    )}
+
+                    {step === 1 && grant === null && (
                         <>
                             <TextField
                                 id="asset-price"
@@ -1395,13 +1447,20 @@ export default function AssetCreate({
                                     label={t(
                                         'asset_create.fields.acquired_date',
                                     )}
-                                    value={[
-                                        data.acquired_day,
-                                        data.acquired_month,
-                                        data.acquired_year,
-                                    ]
-                                        .filter(Boolean)
-                                        .join('/')}
+                                    value={
+                                        grant !== null
+                                            ? formatCalendarDate(
+                                                  grant.valuation
+                                                      ?.acquired_date,
+                                              )
+                                            : [
+                                                  data.acquired_day,
+                                                  data.acquired_month,
+                                                  data.acquired_year,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join('/')
+                                    }
                                 />
                                 <ReviewRow
                                     label={t('asset_create.fields.room')}
@@ -1431,9 +1490,14 @@ export default function AssetCreate({
                                 <ReviewRow
                                     label={t('asset_create.fields.total')}
                                     value={
-                                        total === null
-                                            ? ''
-                                            : formatRupiah(total)
+                                        grant !== null
+                                            ? formatRupiahExact(
+                                                  grant.valuation
+                                                      ?.acquisition_value,
+                                              )
+                                            : total === null
+                                              ? ''
+                                              : formatRupiah(total)
                                     }
                                 />
                                 <ReviewRow
@@ -1441,11 +1505,13 @@ export default function AssetCreate({
                                         'asset_create.fields.acquisition_source',
                                     )}
                                     value={
-                                        data.acquisition_source
-                                            ? t(
-                                                  `asset_create.fields.sources.${data.acquisition_source}`,
-                                              )
-                                            : ''
+                                        grant !== null
+                                            ? t('grant_wizard.source_label')
+                                            : data.acquisition_source
+                                              ? t(
+                                                    `asset_create.fields.sources.${data.acquisition_source}`,
+                                                )
+                                              : ''
                                     }
                                 />
                                 <ReviewRow

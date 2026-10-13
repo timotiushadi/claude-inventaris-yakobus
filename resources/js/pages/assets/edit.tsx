@@ -79,6 +79,9 @@ type Props = {
     restricted: boolean;
     restricted_reason: string | null;
     restricted_fields: string[];
+    /** Aset hasil Terima Hibah antar tenant (5.6b): sumber dan tanggal perolehan dikunci server. */
+    grant_locked?: boolean;
+    origin_asset_number?: string | null;
     updated_at: string | null;
     today: string;
     maxPhotos: number;
@@ -234,6 +237,8 @@ export default function AssetEdit({
     subcategory_id: subcategoryId,
     restricted,
     restricted_fields: restrictedFields,
+    grant_locked: grantLocked = false,
+    origin_asset_number: originAssetNumber = null,
     updated_at: updatedAt,
     today,
     maxPhotos,
@@ -454,7 +459,12 @@ export default function AssetEdit({
     ]
         .filter(Boolean)
         .join('/');
-    const sources: Option[] = ['pembelian', 'donasi'].map((value) => ({
+    // Aset hasil hibah: opsi ketiga tampil terpilih dan terkunci (nilai yang sama terkirim, server menolak yang beda).
+    const sources: Option[] = [
+        'pembelian',
+        'donasi',
+        ...(grantLocked ? ['hibah_antar_tenant'] : []),
+    ].map((value) => ({
         id: value,
         label: t(`asset_create.fields.sources.${value}`),
     }));
@@ -720,11 +730,26 @@ export default function AssetEdit({
                         id="asset-edit-acquisition"
                         title={t('asset_edit.sections.acquisition')}
                     >
-                        {isLocked('acquired_year') ? (
+                        {grantLocked && (
+                            <p
+                                data-grant-locked
+                                className="bg-surface text-foreground px-3 py-2.5 text-[13px]"
+                            >
+                                {t('asset_edit.grant_locked', {
+                                    number: originAssetNumber ?? '—',
+                                })}
+                            </p>
+                        )}
+
+                        {isLocked('acquired_year') || grantLocked ? (
                             <AssetLockedField
                                 label={t('asset_edit.fields.acquired_date')}
                                 value={dateText || t('asset_edit.values.empty')}
-                                note={lockedNote}
+                                note={
+                                    grantLocked
+                                        ? t('asset_edit.grant_locked_field')
+                                        : lockedNote
+                                }
                             />
                         ) : (
                             <AcquisitionDateFields
@@ -767,7 +792,10 @@ export default function AssetEdit({
                                 hideLegend
                                 value={data.acquisition_source}
                                 options={sources}
-                                disabled={isLocked('acquisition_source')}
+                                disabled={
+                                    isLocked('acquisition_source') ||
+                                    grantLocked
+                                }
                                 onChange={(value) =>
                                     setData('acquisition_source', value)
                                 }

@@ -84,6 +84,7 @@ const page = (
         filters?: Record<string, string>;
         hasAny?: boolean;
         heldCount?: number;
+        receiveGrant?: boolean;
     } = {},
 ) => {
     const rows = props.rows ?? [out, incoming];
@@ -104,7 +105,10 @@ const page = (
                 filters: props.filters ?? {},
                 has_any: props.hasAny ?? true,
                 held_count: props.heldCount ?? 0,
-                can: { view_asset: true },
+                can: {
+                    view_asset: true,
+                    receive_grant: props.receiveGrant ?? false,
+                },
             } as ComponentProps<typeof TransferLedgerIndex>)}
         />
     );
@@ -272,5 +276,25 @@ describe('Buku Antar Tenant (SCR-F11)', () => {
                 name: 'transfer_ledger.filters.reset',
             }).length,
         ).toBeGreaterThan(0);
+    });
+});
+
+describe('Buku Antar Tenant tautan balik ke Terima Hibah (5.6b)', () => {
+    it('tautan Terima Hibah ada bagi yang berwenang dan menuju SCR-F13', () => {
+        render(page({ receiveGrant: true }));
+
+        expect(
+            screen.getByRole('link', { name: 'transfer_ledger.receive_link' }),
+        ).toHaveAttribute('href', '/grants/incoming');
+    });
+
+    it('tanpa kewenangan tautan itu tidak dirender', () => {
+        render(page({ receiveGrant: false }));
+
+        expect(
+            screen.queryByRole('link', {
+                name: 'transfer_ledger.receive_link',
+            }),
+        ).toBeNull();
     });
 });
