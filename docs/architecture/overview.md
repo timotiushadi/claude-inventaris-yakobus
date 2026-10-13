@@ -167,7 +167,7 @@ Ringkasan per area — nomor DD dipertahankan untuk traceability ke dokumen sumb
 - Permission layer batasi create/update/delete `mitra` ke Admin tenant SY (DD-37).
 - `work_sessions` dapat kolom `last_activity_at` untuk idle-timeout **60 hari** (DD-38; semula 30 hari, diubah 16 Sep 2026 mengikuti PRD-07).
 - `asset_disposals` (pola Hibah) simpan penandatangan eksplisit tenant asal (DD-39).
-- `borrowers` dapat entry "internal tenant" format "Internal — Tenant [Kode]" — tanpa tabel baru (DD-40).
+- `borrowers` dapat entry "internal tenant" format "Internal — Tenant [Kode]" — tanpa tabel baru, ditandai kolom `internal_tenant_id` (DD-40; diselaraskan 12 Oktober 2026, 5.5a/ADR-0012).
 - `master_categories.default_tax_group` diisi seed value saat seeding (bukan NULL); kolom opsional `tax_group_reviewed` (DD-41).
 - Endpoint Input Massal validasi maks 100 unit (DD-42).
 - Notifikasi keterlambatan peminjaman multi-recipient via `notification_settings` (DD-43). _(diubah 16 Sep 2026)_ Tabelnya kini bertenant: susunan penerima berlaku per tenant.

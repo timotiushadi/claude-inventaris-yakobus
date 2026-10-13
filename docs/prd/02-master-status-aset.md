@@ -67,13 +67,13 @@ Bukan status, bukan turunan penanda — masing-masing dicek terpisah dengan pemi
 | Dalam PO Aktif                    | —                         | Proses Purchase Order  | Relasi ke PO                         | BR-137 (larangan pindah), BR-87 (kecuali scan audit)  | Chip kondisi   |
 | Sedang Dipinjamkan                | Terlambat Dikembalikan    | Proses Peminjaman      | Penanda tersendiri pada aset (DD-33) | BR-132, BR-147 (kecuali scan, wajib ditandai auditor); varian dari BR-134 (penanda keterlambatan). Termasuk pinjam antar tenant (BR-155) | Chip kondisi |
 | Hasil Impor — Foto Belum Lengkap _(baru 16 Sep 2026)_ | —                      | Proses Impor Excel     | Penanda pada aset hasil impor        | BR-126 (aset impor tanpa foto ditandai khusus)        | Chip kondisi   |
-| Dalam Proses Hibah Antar Tenant _(baru 16 Sep 2026)_ | Tertahan               | Buku Perpindahan Antar Tenant | Catatan perpindahan jenis Hibah (DD-50) yang belum Selesai | BR-175 (Tertahan wajib tampil di dashboard kedua tenant) | Chip kondisi |
+| Dalam Proses Hibah Antar Tenant _(baru 16 Sep 2026)_ | Tertahan               | Buku Perpindahan Antar Tenant | Catatan perpindahan jenis Hibah (DD-50) yang bukan `selesai` dan bukan `dibatalkan` _(diselaraskan 12 Oktober 2026)_ | BR-175 (Tertahan wajib tampil di dashboard kedua tenant) | Chip kondisi |
 | Berupa draft belum difinalkan     | —                         | Proses Draft Perolehan | Tabel terpisah (DD-25)               | BR-122 (tidak masuk statistik/audit)                  | Pita draft, bukan chip |
 
 Catatan pembacaan:
 
 - **Varian** tampil sebagai bentuk lain dari chip induknya, bukan chip kedua. Aset yang terlambat dikembalikan menyandang satu chip "Sedang Dipinjamkan" dalam varian terlambat.
-- **Dalam Proses Hibah Antar Tenant** berlaku sejak hibah diajukan sampai aset terbit di tenant tujuan. Setelah Selesai, aset asal berstatus "Dihibahkan" dan kondisinya hilang. Varian **Tertahan** mengikuti status Tertahan di Buku Perpindahan.
+- **Dalam Proses Hibah Antar Tenant** berlaku sejak hibah diajukan sampai catatan Buku **Selesai** (aset terbit di tenant tujuan) atau **Dibatalkan** (batal hanya selama Diajukan). Status "Dihibahkan" dipasang pada aset asal saat **BA final diunggah** (langkah Ditutup di Asal), jadi setelah BA final aset asal berstatus Dihibahkan DAN masih berkondisi Dalam Proses sampai tujuan menerima; kondisinya hilang saat Selesai. Aset berstatus Dihapus, Nonaktif (Diganti), atau Dalam Proses Penghapusan tidak boleh dihibahkan. _(Diselaraskan 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, ADR-0012) Klarifikasi; keputusan pemilik G-168 butir 3 dan G-171.)_ Varian **Tertahan** mengikuti tampilan Tertahan di Buku Perpindahan (turunan, bukan status tersimpan; untuk Hibah: Ditutup di Asal + draf penerima terbuka + belum Selesai).
 - **Dalam Proses Penghapusan tetap status**, bukan kondisi: ia status bawaan yang menggerakkan penanda perilaku dan tetap disusutkan selama BA berjalan (BR-103).
 - Bentuk visual chip dan pita diatur `docs/design/FOUNDATION.md` §4.
 
