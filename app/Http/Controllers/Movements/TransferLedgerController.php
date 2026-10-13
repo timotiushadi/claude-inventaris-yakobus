@@ -59,13 +59,13 @@ class TransferLedgerController extends Controller
 
         return Inertia::render('transfer-ledger/index', [
             'transfers' => [
-                'data' => $transfers->map(function (InterTenantTransfer $transfer) use ($activeId, $heldIds, $codes, $actorNames, $canViewAsset): array {
+                'data' => $transfers->map(function (InterTenantTransfer $transfer) use ($activeId, $heldIds, $codes, $actorNames, $canViewAsset, $user): array {
                     $held = isset($heldIds[$transfer->id]);
                     // Langkah yang belum selesai diturunkan dari rumus tunggal TransferLedgerState; tanpa query.
-                    $heldStep = $held ? TransferLedgerState::heldStep($transfer->status)?->value : null;
+                    $heldStep = $held ? TransferLedgerState::heldStep($transfer->status, $transfer->type)?->value : null;
 
                     return $transfer->from_tenant_id === $activeId
-                        ? $this->payload->forOrigin($transfer, (string) $codes->get($transfer->to_tenant_id), $held, $heldStep, $actorNames, $canViewAsset)
+                        ? $this->payload->forOrigin($transfer, (string) $codes->get($transfer->to_tenant_id), $held, $heldStep, $actorNames, $canViewAsset, $user->can('viewGrantDocument', $transfer))
                         : $this->payload->forDestination($transfer, (string) $codes->get($transfer->from_tenant_id), $held, $heldStep);
                 })->values()->all(),
                 'current_page' => $rows->currentPage(),

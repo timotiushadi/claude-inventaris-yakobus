@@ -4,7 +4,10 @@ import {
     HeldMarker,
     LedgerSteps,
 } from '@/components/transfer-ledger/ledger-steps';
-import { ledgerRowKey } from '@/components/transfer-ledger/types';
+import {
+    isOutgoingGrantRow,
+    ledgerRowKey,
+} from '@/components/transfer-ledger/types';
 import type { LedgerRow } from '@/components/transfer-ledger/types';
 import {
     Table,
@@ -131,6 +134,58 @@ function RecordedAt({ row }: { row: LedgerRow }) {
     );
 }
 
+/**
+ * Blok BA baris Hibah SISI ASAL (5.6a): status dan nomor BA, nomor aset di tujuan (teks, tanpa
+ * tautan), alasan batal, dan tautan "Buka BA Hibah" (SCR-F12) hanya bila server mengirim
+ * `grant_href`. Sisi tujuan dan baris Pinjam tidak merendernya sama sekali.
+ */
+function GrantDetails({ row }: { row: LedgerRow }) {
+    const t = useTranslation();
+
+    if (!isOutgoingGrantRow(row)) {
+        return null;
+    }
+
+    return (
+        <span
+            data-grant-details
+            className="text-foreground grid justify-items-start gap-0.5 text-xs whitespace-normal"
+        >
+            {row.ba_status !== null && (
+                <span>
+                    {t('transfer_ledger.grant.ba_label')}
+                    {': '}
+                    {t(`transfer_ledger.grant.ba_status.${row.ba_status}`)}
+                    {row.ba_number !== null &&
+                        ` · ${t('transfer_ledger.grant.ba_number')} ${row.ba_number}`}
+                </span>
+            )}
+            {row.to_asset_number !== null && (
+                <span>
+                    {t('transfer_ledger.grant.to_asset_number')}
+                    {': '}
+                    <span className="font-mono">{row.to_asset_number}</span>
+                </span>
+            )}
+            {row.cancel_reason !== null && (
+                <span>
+                    {t('transfer_ledger.grant.cancel_reason')}
+                    {': '}
+                    {row.cancel_reason}
+                </span>
+            )}
+            {row.grant_href !== null && (
+                <Link
+                    href={row.grant_href}
+                    className="inline-flex min-h-11 items-center font-bold underline underline-offset-2 md:min-h-0"
+                >
+                    {t('transfer_ledger.grant.open_ba')}
+                </Link>
+            )}
+        </span>
+    );
+}
+
 function StatusCell({ row }: { row: LedgerRow }) {
     const t = useTranslation();
 
@@ -138,6 +193,7 @@ function StatusCell({ row }: { row: LedgerRow }) {
         <span className="grid justify-items-start gap-1.5 whitespace-normal">
             <span>{t(`transfer_ledger.status.${row.status}`)}</span>
             <HeldMarker row={row} />
+            <GrantDetails row={row} />
         </span>
     );
 }

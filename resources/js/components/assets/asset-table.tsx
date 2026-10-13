@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, ArrowUpDown, ImageOff } from 'lucide-react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import { ConditionChip } from '@/components/assets/condition-chip';
+import type { GrantConditions } from '@/components/grants/types';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
@@ -29,6 +30,8 @@ export type AssetRow = {
     is_on_loan: boolean;
     /** Peminjaman terbuka sudah lewat rencana kembali (dari server, `LoanTiming`). */
     loan_overdue?: boolean;
+    /** Kondisi Dalam Proses Hibah / Tertahan dari server (5.6a); tidak dihitung di klien. */
+    conditions?: GrantConditions;
     imported_without_photo: boolean;
     unit_type: string;
     book_value_accounting: string | null;
@@ -97,12 +100,19 @@ function Markers({ row }: { row: AssetRow }) {
             <StatusBadge status={row.status} />
             {(row.is_on_loan ||
                 row.loan_overdue ||
+                row.conditions?.grant_in_process ||
                 row.imported_without_photo) && (
                 <div className="flex flex-wrap gap-1.5">
                     {(row.is_on_loan || row.loan_overdue) && (
                         <ConditionChip
                             kind="on_loan"
                             variant={row.loan_overdue ? 'overdue' : undefined}
+                        />
+                    )}
+                    {row.conditions?.grant_in_process && (
+                        <ConditionChip
+                            kind="grant_in_process"
+                            variant={row.conditions.held ? 'held' : undefined}
                         />
                     )}
                     {row.imported_without_photo && (

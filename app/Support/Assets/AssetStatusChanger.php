@@ -50,6 +50,26 @@ class AssetStatusChanger
     }
 
     /**
+     * Pasang status bawaan Dihibahkan pada aset asal saat BA Hibah final diunggah (checkpoint
+     * 5.6a, G-82, G-171). Satu-satunya jalan status Dihibahkan dipasang; dipanggil
+     * `InterTenantGrantor` di dalam transaksinya (savepoint bersarang, baris aset sudah
+     * terkunci olehnya). Sumber `InterTenantGrant`, `source_id` = id catatan Buku. Status
+     * milik proses TIDAK dijaga di sini: justru prosesnya yang memasang.
+     *
+     * @throws AssetStatusException
+     */
+    public function markGrantedInterTenant(Asset $asset, string $transferId, User $by, string $note): AssetStatusHistory
+    {
+        $target = MasterStatus::query()->where('code', MasterStatus::CODE_GRANTED)->where('is_system', true)->first();
+
+        if ($target === null) {
+            throw AssetStatusException::targetUnavailable('Dihibahkan');
+        }
+
+        return $this->change($asset, $target, $by, AssetStatusChangeSource::InterTenantGrant, $transferId, $note, guardProcessStatuses: false);
+    }
+
+    /**
      * @throws AssetStatusException
      */
     protected function change(

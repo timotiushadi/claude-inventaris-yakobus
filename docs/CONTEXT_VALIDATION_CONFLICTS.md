@@ -7,6 +7,7 @@
 **Status saat ini (28 Agustus 2026, setelah tindak lanjut):** **C1–C13 seluruhnya ditutup** — lihat §Status Penyelesaian di bawah. Gate tidak lagi blocking.
 **Pembaruan 8 Oktober 2026 (Phase Gate Fase 4):** register terus dipakai sejak Fase 3; sampai C30. Yang OPEN: C19, C21, C22, C23, C24, C25, **C30** (WAJIB diputuskan sebelum checkpoint 5.5 -- dikoreksi 9 Oktober 2026, sebelumnya "5.6"). C18 Closed sementara; C28 dan C29 tercatat dengan tafsir pemilik proyek (PRD/MRD belum diubah).
 **Pembaruan 12 Oktober 2026 (checkpoint 5.5-dok, issue #170):** register sampai C36. **C30 Closed** (keputusan pemilik 12 Oktober 2026, opsi A, [ADR-0012](adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md)); C31, C32, C34 dicatat dan langsung Closed oleh keputusan yang sama. Yang OPEN pada tanggal itu: C19, C21, C22, C23, C24, C25, C33, dan C35 (C33 dan C35 ditutup 12 Oktober 2026, lihat pembaruan berikutnya).
+**Pembaruan 13 Oktober 2026 (checkpoint 5.6 tahap A0, issue #178):** register sampai C37. C33 dan C35 sudah Closed sejak 12 Oktober 2026 dan utang sinkron dokumennya (PRD-02 ±70/±76, PRD-05, UF-07) DISELARASKAN pada tanggal ini; **C37 (rumus Tertahan Hibah) dicatat dan langsung Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP G-171). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 **Pembaruan 12 Oktober 2026 (issue #174, dokumen saja):** **C33 dan C35 Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP §20C G-168); C34 diperbarui (tenant tujuan juga boleh melihat status Buku, nomor perpindahan, dan tanggal langkah). Yang OPEN sekarang: C19, C21, C22, C23, C24, C25. Utang sinkron dokumen (PRD-02 ±76, UF-07 ±713, PRD-05 status Dibatalkan) tidak lagi berstatus konflik, tercatat di ROADMAP G-166 butir 2.
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
@@ -53,8 +54,9 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C34 | Minor    | **Closed — 12 Oktober 2026** | Keterlihatan tenant tujuan: BR-145/PRD-05 ("tenant tujuan tidak dapat melihat aset" pada Pinjam) lawan SCR-F11 (tenant tujuan melihat baris masuk dengan nomor aset kedua sisi). Keputusan pemilik: tujuan melihat baris Pinjam sebatas cuplikan (nomor aset, uraian, kode tenant lawan) tanpa tautan ke aset; BR-145 tetap (ADR-0012 butir 5). **Diperbarui 12 Oktober 2026:** tujuan juga boleh melihat status Buku, nomor perpindahan, dan tanggal langkah pada baris Pinjam (G-168 butir 2); daftar putih tetap tanpa `from_room_text`, `note`, `from_asset_id`, `asset_loan_id`, nama pelaku |
 | C35 | Minor    | **Closed — keputusan pemilik 12 Oktober 2026** | Status akhir catatan hibah yang dibatalkan: "Dibatalkan" tidak ada di daftar status Hibah PRD-05 (Diajukan, Ditutup di Asal, Terbit di Tujuan, Selesai). Pertanyaan lanjutan P7 atas keputusan batal hibah (G-92). Diputuskan: status akhir "Dibatalkan" (string, tanpa migrasi), tetap terlihat di kedua tenant, kondisi Dalam Proses dilepas otomatis, alasan dan pelaku wajib dicatat (G-168 butir 4) |
 | C36 | Minor    | **Closed** (keputusan pemilik 12 Oktober 2026, "setuju default": backfill memilih menurut `internal_tenant_id`) | Tempat dan penulisan Peminjam "Internal — Tenant [Kode]": MRD BR-155 dan DD-40 menaruhnya di kolom Instansi; keputusan 3.4-C (ROADMAP) dan `TenantMasterSeeder` (baris 74) menaruhnya di nama. Penulisan "—" lawan "--" campur; Admin boleh mengganti nama Peminjam. Default arsitek: backfill memakai `borrowers.internal_tenant_id`, bukan nama (G-162) |
+| C37 | Minor    | **Closed — keputusan pemilik 12 Oktober 2026** | Rumus "Tertahan" untuk Hibah: ADR-0012 butir 7 dan G-90 menyerahkannya ke 5.6a/5.6b; PRD-05 menyebutnya "status pemulihan bila salah satu langkah gagal" tanpa kapan; PRD-02 dan Blueprint (F13) menyebut "catatan yang sudah dibuka tetapi belum difinalkan". Diputuskan: Ditutup di Asal + draf penerima terbuka (`to_draft_id` terisi) + belum Selesai |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default").** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -679,6 +681,20 @@ Keputusan pemilik (G-92): batal hibah boleh sebelum status Dihibahkan dipasang d
 | Penulisan | "—" (em dash) lawan "--" bercampur di dokumen; Admin boleh mengganti nama Peminjam (3.4-C) |
 
 Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 ("setuju default"):** backfill (G-162) mengisi `borrowers.internal_tenant_id` lebih dulu dari pencocokan NAMA atau INSTANSI persis (kedua bentuk ada di dokumen), lalu memilih peminjaman menurut `internal_tenant_id`, bukan nama; entri yang tidak cocok dilaporkan agar Admin mengonfirmasi. Berkaitan dengan G-162, G-164.
+
+---
+
+## C37 — Rumus "Tertahan" untuk Hibah
+
+**Tingkat:** Minor · **Ditemukan:** 13 Oktober 2026, perencanaan checkpoint 5.6 (tindak lanjut ADR-0012 butir 7 dan G-90) · **Status:** **Closed -- keputusan pemilik 12 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| ADR-0012 butir 7, ROADMAP G-90 | Tertahan tampilan turunan; rumus Hibah "ditulis di 5.6a/5.6b" |
+| PRD-05 (Buku, Terima Hibah) | Tertahan = "status pemulihan bila salah satu langkah gagal"; catatan "tetap Tertahan" bila finalisasi gagal atau belum dijalankan |
+| UI Blueprint SCR-F13 | Catatan "yang sudah dibuka tetapi belum difinalkan" tampil sebagai Tertahan |
+
+**Keputusan pemilik:** Tertahan Hibah = status `ditutup_di_asal` DAN draf penerima terbuka (`to_draft_id` terisi) DAN belum `selesai`. Tampilan turunan, tidak disimpan. Rumus ditulis sebagai kode satu tempat pada tahap berikutnya checkpoint 5.6 (bersama rumus Pinjam). ROADMAP G-171 butir 6; ADR-0012 Klarifikasi 12 Oktober 2026 (tahap ketiga) butir f; PRD-05 diselaraskan. _Diselaraskan 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, ADR-0012)._
 
 ---
 

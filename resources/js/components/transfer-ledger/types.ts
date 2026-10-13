@@ -5,7 +5,8 @@ export type LedgerStepKey =
     | 'dikembalikan'
     | 'ditutup_di_asal'
     | 'terbit_di_tujuan'
-    | 'selesai';
+    | 'selesai'
+    | 'dibatalkan';
 
 export type LedgerType = 'pinjam' | 'hibah';
 
@@ -35,6 +36,20 @@ export type OutgoingRow = BaseRow & {
 };
 
 /**
+ * Baris Hibah SISI ASAL (checkpoint 5.6a): kunci Pinjam asal + blok BA. `to_asset_number` hanya
+ * TEKS (tanpa tautan ke aset tujuan); `grant_href` (SCR-F12) hanya terisi bagi yang berwenang.
+ * `document_path` tidak pernah dikirim. Tidak ada di sisi tujuan.
+ */
+export type OutgoingGrantRow = OutgoingRow & {
+    type: 'hibah';
+    ba_status: 'draft' | 'final' | null;
+    ba_number: string | null;
+    cancel_reason: string | null;
+    to_asset_number: string | null;
+    grant_href: string | null;
+};
+
+/**
  * Baris SISI TUJUAN (BR-145, G-159, G-168 butir 2): tanpa id, ruangan asal, catatan,
  * pelaku, dan tautan aset. Langkah hanya membawa TANGGAL WIB ('YYYY-MM-DD').
  * Bentuknya sengaja tidak punya `from_room_text` supaya komponen tidak bisa
@@ -45,8 +60,18 @@ export type IncomingRow = BaseRow & {
     steps: { step: LedgerStepKey; occurred_at: string }[];
 };
 
-/** Gabungan terdiskriminasi menurut `direction`. */
-export type LedgerRow = OutgoingRow | IncomingRow;
+/**
+ * Gabungan terdiskriminasi menurut `direction`, dan di sisi asal menurut `type`. Baris Hibah sisi
+ * TUJUAN memakai {@link IncomingRow} yang sama dengan Pinjam: kunci putihnya persis sama.
+ */
+export type LedgerRow = OutgoingRow | OutgoingGrantRow | IncomingRow;
+
+/** Baris Hibah sisi asal (satu-satunya yang membawa blok BA). */
+export function isOutgoingGrantRow(row: LedgerRow): row is OutgoingGrantRow {
+    return (
+        row.direction === 'out' && row.type === 'hibah' && 'ba_status' in row
+    );
+}
 
 /** Kunci baris: sisi tujuan tidak menerima `id`, jadi memakai `transfer_number` (UNIQUE). */
 export function ledgerRowKey(row: LedgerRow): string {

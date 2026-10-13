@@ -9,8 +9,10 @@ use App\Models\AssetDraft;
 use App\Models\AssetLoan;
 use App\Models\AssetTransfer;
 use App\Models\Borrower;
+use App\Models\InterTenantTransfer;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Assets\AssetFinalizer;
 use App\Support\Assets\AssetLoanRecorder;
@@ -22,6 +24,7 @@ use App\Support\Assets\ChildItems\ChildItemSettler;
 use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantTransferLedger;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
@@ -75,6 +78,10 @@ final class ConcurrencyActions
             'backfill_loan' => self::backfillLoan($params),
             'record_open_without_prepare' => self::recordOpenWithoutPrepare($params),
             'insert_ledger_raw' => self::insertLedgerRaw($params),
+            'grant_request' => self::grantRequest($params),
+            'grant_close' => self::grantClose($params),
+            'grant_cancel' => self::grantCancel($params),
+            'insert_grant_raw' => self::insertGrantRaw($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
         };
     }
@@ -387,6 +394,100 @@ final class ConcurrencyActions
         DB::table('inter_tenant_transfers')->insert(self::rawLedgerRow($id, $params));
 
         return ['transfer_id' => $id];
+    }
+
+    /**
+     * Seperti pengaju hibah di controller: aset dan tenant tujuan dimuat dulu (bisa basi), baru
+     * `InterTenantGrantor::request()` mengunci aset dan menilai ulang (checkpoint 5.6a).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function grantRequest(array $params): array
+    {
+        $asset = Asset::query()->findOrFail($params['asset_id']);
+        $target = Tenant::query()->findOrFail($params['to_tenant_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $transfer = app(InterTenantGrantor::class)->request($asset, $target, $by);
+
+        return ['transfer_id' => $transfer->id, 'transfer_number' => $transfer->transfer_number];
+    }
+
+    /**
+     * Unggah BA final: baris Buku dimuat dulu (bisa basi, status Diajukan), baru Grantor mengunci
+     * aset lalu baris Buku dan membaca ulang statusnya.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function grantClose(array $params): array
+    {
+        $transfer = InterTenantTransfer::query()->findOrFail($params['transfer_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $closed = app(InterTenantGrantor::class)->closeAtOrigin($transfer, (string) $params['ba_number'], (string) $params['document_path'], $by);
+
+        return ['transfer_id' => $closed->id];
+    }
+
+    /**
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function grantCancel(array $params): array
+    {
+        $transfer = InterTenantTransfer::query()->findOrFail($params['transfer_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $cancelled = app(InterTenantGrantor::class)->cancel($transfer, (string) $params['reason'], $by);
+
+        return ['transfer_id' => $cancelled->id];
+    }
+
+    /**
+     * INSERT baris Buku Hibah langsung lewat DB::table, MELANGKAHI Grantor, Ledger, dan kunci aset:
+     * membuktikan UNIQUE `open_grant_asset_id` sebagai penjaga terakhir.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function insertGrantRaw(array $params): array
+    {
+        $id = (string) Str::uuid7();
+
+        DB::table('inter_tenant_transfers')->insert(self::rawGrantRow($id, $params));
+
+        return ['transfer_id' => $id];
+    }
+
+    /**
+     * Baris Buku Hibah mentah, status Diajukan (dipakai juga oleh penahan di test). Parameter:
+     * `asset_id`, `to_tenant_id`, `user_id`, opsional `number`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public static function rawGrantRow(string $id, array $params): array
+    {
+        $asset = Asset::query()->withoutGlobalScopes()->findOrFail($params['asset_id']);
+
+        return [
+            'id' => $id,
+            'transfer_number' => (string) ($params['number'] ?? 'RAW-'.Str::random(8)),
+            'type' => 'hibah',
+            'status' => 'diajukan',
+            'from_tenant_id' => $asset->tenant_id,
+            'to_tenant_id' => $params['to_tenant_id'],
+            'from_asset_id' => $asset->id,
+            'from_asset_number' => $asset->asset_number,
+            'from_room_text' => 'Ruang uji',
+            'item_description' => 'Barang uji',
+            'ba_status' => 'draft',
+            'created_by' => $params['user_id'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
     }
 
     /**

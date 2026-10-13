@@ -43,16 +43,40 @@ class InterTenantTransferBuilder extends Builder
             ->when($open, fn ($q) => $q->whereNull('actual_return_date'), fn ($q) => $q->whereNotNull('actual_return_date'))
             ->toBase();
 
-        $this->where($this->getModel()->qualifyColumn('type'), InterTenantTransferType::Pinjam->value)
-            ->where(function (Builder $mismatch) use ($loanOpen): void {
-                $mismatch->where(function (Builder $closed) use ($loanOpen): void {
-                    $closed->whereIn($this->getModel()->qualifyColumn('status'), self::values(TransferLedgerState::EXPECTS_OPEN_LOAN))
-                        ->whereExists($loanOpen(false));
-                })->orWhere(function (Builder $open) use ($loanOpen): void {
-                    $open->whereIn($this->getModel()->qualifyColumn('status'), self::values(TransferLedgerState::EXPECTS_CLOSED_LOAN))
-                        ->whereExists($loanOpen(true));
+        $this->where(function (Builder $held) use ($loanOpen): void {
+            // Pinjam: Buku dan peminjaman tidak cocok.
+            $held->where(function (Builder $loan) use ($loanOpen): void {
+                $loan->where($this->getModel()->qualifyColumn('type'), InterTenantTransferType::Pinjam->value)
+                    ->where(function (Builder $mismatch) use ($loanOpen): void {
+                        $mismatch->where(function (Builder $closed) use ($loanOpen): void {
+                            $closed->whereIn($this->getModel()->qualifyColumn('status'), self::values(TransferLedgerState::EXPECTS_OPEN_LOAN))
+                                ->whereExists($loanOpen(false));
+                        })->orWhere(function (Builder $open) use ($loanOpen): void {
+                            $open->whereIn($this->getModel()->qualifyColumn('status'), self::values(TransferLedgerState::EXPECTS_CLOSED_LOAN))
+                                ->whereExists($loanOpen(true));
+                        });
+                    });
+            })
+                // Hibah (C37): Ditutup di Asal + draf penerima terbuka + belum Selesai.
+                ->orWhere(function (Builder $grant): void {
+                    $grant->where($this->getModel()->qualifyColumn('type'), InterTenantTransferType::Hibah->value)
+                        ->whereIn($this->getModel()->qualifyColumn('status'), self::values(TransferLedgerState::GRANT_EXPECTS_FINALIZATION))
+                        ->whereNotNull($this->getModel()->qualifyColumn('to_draft_id'));
                 });
-            });
+        });
+
+        return $this;
+    }
+
+    /**
+     * Hibah yang masih "Dalam Proses Hibah Antar Tenant": bukan `selesai` dan bukan `dibatalkan`.
+     * Bentuk kueri dari rumus tunggal {@see TransferLedgerState::inGrantProcess()}; padanan
+     * kolom turunan `open_grant_asset_id`. Hanya-baca.
+     */
+    public function inGrantProcess(): static
+    {
+        $this->where($this->getModel()->qualifyColumn('type'), InterTenantTransferType::Hibah->value)
+            ->whereNotIn($this->getModel()->qualifyColumn('status'), self::values(TransferLedgerState::GRANT_FINISHED));
 
         return $this;
     }

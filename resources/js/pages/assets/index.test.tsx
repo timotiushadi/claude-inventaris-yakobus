@@ -209,7 +209,13 @@ describe('Daftar Aset: filter kondisi peminjaman terlambat (5.4b)', () => {
 
         expect(
             Array.from(select.options).map((option) => option.value),
-        ).toEqual(['', 'on_loan', 'on_loan_overdue', 'imported_without_photo']);
+        ).toEqual([
+            '',
+            'on_loan',
+            'on_loan_overdue',
+            'imported_without_photo',
+            'grant_in_process',
+        ]);
         expect(
             screen.getByRole('option', {
                 name: 'condition_chip.on_loan_overdue',
@@ -220,6 +226,29 @@ describe('Daftar Aset: filter kondisi peminjaman terlambat (5.4b)', () => {
 
         expect(inertia.gets.at(-1)?.data).toMatchObject({
             condition: 'on_loan_overdue',
+        });
+    });
+});
+
+describe('Daftar Aset: filter kondisi Dalam Proses Hibah (5.6a)', () => {
+    it('menawarkan Dalam Proses Hibah Antar Tenant dan mengirimnya sebagai grant_in_process', () => {
+        render(page({}));
+
+        expect(
+            screen.getByRole('option', {
+                name: 'condition_chip.grant_in_process',
+            }),
+        ).toBeInTheDocument();
+
+        fireEvent.change(
+            screen.getByLabelText('asset_list.filters.condition'),
+            {
+                target: { value: 'grant_in_process' },
+            },
+        );
+
+        expect(inertia.gets.at(-1)?.data).toMatchObject({
+            condition: 'grant_in_process',
         });
     });
 });

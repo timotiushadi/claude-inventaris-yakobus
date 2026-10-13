@@ -406,6 +406,7 @@ export default function AssetsIndex({
                                 'on_loan',
                                 'on_loan_overdue',
                                 'imported_without_photo',
+                                'grant_in_process',
                             ].map((id) => ({
                                 id,
                                 label: t(`condition_chip.${id}`),

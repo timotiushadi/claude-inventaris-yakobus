@@ -114,3 +114,41 @@ describe('AssetTable chip peminjaman', () => {
         expect(container.querySelector('[data-variant]')).toBeNull();
     });
 });
+
+describe('AssetTable kondisi Hibah (5.6a)', () => {
+    it('menampilkan chip Dalam Proses Hibah dari conditions server, varian Tertahan bila held', () => {
+        renderTable([
+            row({
+                id: 'g1',
+                asset_number: 'SY-G1',
+                conditions: { grant_in_process: true, held: false },
+            }),
+            row({
+                id: 'g2',
+                asset_number: 'SY-G2',
+                conditions: { grant_in_process: true, held: true },
+            }),
+            row({
+                id: 'g3',
+                asset_number: 'SY-G3',
+                conditions: { grant_in_process: false, held: false },
+            }),
+        ]);
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        const chips = desktop.querySelectorAll(
+            '[data-condition="grant_in_process"]',
+        );
+        expect(chips).toHaveLength(2);
+        expect(chips[0]).not.toHaveAttribute('data-variant');
+        expect(chips[1]).toHaveAttribute('data-variant', 'held');
+    });
+
+    it('tanpa conditions (atau hibah selesai) tidak ada chip hibah', () => {
+        renderTable([row()]);
+
+        expect(
+            document.querySelector('[data-condition="grant_in_process"]'),
+        ).toBeNull();
+    });
+});

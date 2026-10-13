@@ -17,7 +17,13 @@ use App\Models\InterTenantTransfer;
  *  - Buku `selesai` padahal peminjaman masih terbuka.
  *
  * Keterlambatan BUKAN Tertahan (peminjaman terbuka yang lewat rencana kembali tetap
- * `berjalan` dan cocok). Hibah tidak ditangani di sini (rumusnya ditulis di 5.6a/5.6b).
+ * `berjalan` dan cocok).
+ *
+ * Hibah (checkpoint 5.6a, keputusan pemilik 12 Okt 2026, C37, G-171 butir 6): Tertahan = status
+ * `ditutup_di_asal` DAN draf penerima terbuka (`to_draft_id` terisi) DAN belum `selesai`
+ * ({@see self::GRANT_EXPECTS_FINALIZATION}); langkah yang belum selesai = `terbit_di_tujuan`.
+ * Kondisi "Dalam Proses Hibah Antar Tenant" memakai rumus tunggal lain
+ * ({@see self::inGrantProcess()}): hibah yang BUKAN {@see self::GRANT_FINISHED}.
  *
  * Dua bentuk dari SATU rumus, sepola `LoanTiming::evaluate()` dan
  * `AssetLoanBuilder::overdue()`: per baris di {@see self::isHeld()} dan per kueri di
@@ -41,12 +47,42 @@ final class TransferLedgerState
     public const EXPECTS_CLOSED_LOAN = [InterTenantTransferStatus::Selesai];
 
     /**
+     * Status akhir Hibah: di luar itu hibah masih "Dalam Proses" (G-171 butir 3). SQL literal kolom
+     * turunan `inter_tenant_transfers.open_grant_asset_id` (migrasi 2026_10_12_151510) HARUS sama;
+     * test membandingkannya.
+     *
+     * @var list<InterTenantTransferStatus>
+     */
+    public const GRANT_FINISHED = [InterTenantTransferStatus::Selesai, InterTenantTransferStatus::Dibatalkan];
+
+    /**
+     * Status Hibah yang, bila draf penerima sudah dibuka, berarti Tertahan (Ditutup di Asal, belum Selesai).
+     *
+     * @var list<InterTenantTransferStatus>
+     */
+    public const GRANT_EXPECTS_FINALIZATION = [InterTenantTransferStatus::DitutupDiAsal];
+
+    /**
+     * Kondisi "Dalam Proses Hibah Antar Tenant": hibah yang bukan `selesai` dan bukan `dibatalkan`.
+     * Padanan per kueri: {@see InterTenantTransferBuilder::inGrantProcess()}.
+     */
+    public static function inGrantProcess(InterTenantTransferType $type, InterTenantTransferStatus $status): bool
+    {
+        return $type === InterTenantTransferType::Hibah && ! in_array($status, self::GRANT_FINISHED, true);
+    }
+
+    /**
      * @param  bool|null  $loanIsOpen  true bila peminjamannya masih terbuka, false bila sudah
      *                                 ditutup, null bila tidak ada peminjaman terkait
+     * @param  bool  $hasOpenDraft  hanya untuk Hibah: draf penerima sudah dibuka (`to_draft_id` terisi)
      */
-    public static function isHeld(InterTenantTransferType $type, InterTenantTransferStatus $status, ?bool $loanIsOpen): bool
+    public static function isHeld(InterTenantTransferType $type, InterTenantTransferStatus $status, ?bool $loanIsOpen, bool $hasOpenDraft = false): bool
     {
-        if ($type !== InterTenantTransferType::Pinjam || $loanIsOpen === null) {
+        if ($type === InterTenantTransferType::Hibah) {
+            return $hasOpenDraft && in_array($status, self::GRANT_EXPECTS_FINALIZATION, true);
+        }
+
+        if ($loanIsOpen === null) {
             return false;
         }
 
@@ -63,8 +99,12 @@ final class TransferLedgerState
      * langkah `dikembalikan` belum tercatat; Buku `selesai` padahal peminjaman masih terbuka
      * berarti peminjaman masih `berjalan`. Hanya bermakna untuk baris yang Tertahan; null selain itu.
      */
-    public static function heldStep(InterTenantTransferStatus $status): ?InterTenantTransferStatus
+    public static function heldStep(InterTenantTransferStatus $status, InterTenantTransferType $type): ?InterTenantTransferStatus
     {
+        if ($type === InterTenantTransferType::Hibah) {
+            return in_array($status, self::GRANT_EXPECTS_FINALIZATION, true) ? InterTenantTransferStatus::TerbitDiTujuan : null;
+        }
+
         return match (true) {
             in_array($status, self::EXPECTS_OPEN_LOAN, true) => InterTenantTransferStatus::Dikembalikan,
             in_array($status, self::EXPECTS_CLOSED_LOAN, true) => InterTenantTransferStatus::Berjalan,
@@ -83,6 +123,10 @@ final class TransferLedgerState
      */
     public static function isRowHeld(InterTenantTransfer $transfer): bool
     {
+        if ($transfer->type === InterTenantTransferType::Hibah) {
+            return self::isHeld($transfer->type, $transfer->status, null, $transfer->to_draft_id !== null);
+        }
+
         if ($transfer->asset_loan_id === null) {
             return false;
         }

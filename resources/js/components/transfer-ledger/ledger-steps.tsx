@@ -32,13 +32,18 @@ export function HeldMarker({
                 <Hourglass className="size-3" aria-hidden="true" />
                 {t(
                     row.held_step === 'dikembalikan' ||
-                        row.held_step === 'berjalan'
+                        row.held_step === 'berjalan' ||
+                        row.held_step === 'terbit_di_tujuan'
                         ? `transfer_ledger.held.${row.held_step}`
                         : 'transfer_ledger.held.generic',
                 )}
             </span>
             <span className="text-foreground/70 text-xs">
-                {t('transfer_ledger.held_hint')}
+                {t(
+                    row.type === 'hibah'
+                        ? 'transfer_ledger.grant.held_hint'
+                        : 'transfer_ledger.held_hint',
+                )}
             </span>
         </span>
     );

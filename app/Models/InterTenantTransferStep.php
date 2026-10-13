@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\InterTenantTransferSide;
 use App\Enums\InterTenantTransferStatus;
+use App\Exceptions\InterTenantTransferException;
 use App\Models\Concerns\AppendOnly;
 use App\Models\Concerns\InvolvesTwoTenants;
 use App\Support\Transfers\InterTenantTransferLedger;
@@ -21,6 +23,11 @@ use Illuminate\Support\Carbon;
  * ({@see InvolvesTwoTenants}). Satu-satunya penulis: {@see InterTenantTransferLedger}.
  * Pelaku (`actor_id`) hanya untuk sisi asal: jangan dikirim ke payload sisi tujuan
  * (`users` adalah tabel bersama, G-159).
+ *
+ * Penulis langkah = tenant sisi pemilik langkahnya (checkpoint 5.6a, G-171,
+ * {@see InterTenantTransferStatus::writerSide()}): Pinjam seluruhnya sisi asal; pada Hibah
+ * `terbit_di_tujuan` dan `selesai` ditulis tenant TUJUAN, selebihnya tenant asal. Kolom
+ * salinan `from_tenant_id`/`to_tenant_id` wajib sama dengan induknya.
  *
  * @property string $id
  * @property string $inter_tenant_transfer_id
@@ -52,6 +59,39 @@ class InterTenantTransferStep extends Model
             'step' => InterTenantTransferStatus::class,
             'occurred_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Tenant aktif harus tenant sisi pemilik langkah ini menurut jenis induknya. Induk dibaca
+     * lewat scope dua sisi: tenant ketiga tidak melihatnya dan ditolak.
+     *
+     * @throws InterTenantTransferException
+     */
+    protected function assertCreatableBy(string $activeTenantId): void
+    {
+        $parent = InterTenantTransfer::query()
+            ->whereKey($this->inter_tenant_transfer_id)
+            ->first(['id', 'type', 'from_tenant_id', 'to_tenant_id']);
+
+        if ($parent === null) {
+            throw InterTenantTransferException::parentNotVisible();
+        }
+
+        if ($parent->from_tenant_id !== $this->from_tenant_id || $parent->to_tenant_id !== $this->to_tenant_id) {
+            throw InterTenantTransferException::childTenantsMismatch();
+        }
+
+        $side = $this->step->writerSide($parent->type);
+
+        if ($side === null) {
+            throw InterTenantTransferException::stepNotForType($this->step, $parent->type);
+        }
+
+        $writerTenantId = $side === InterTenantTransferSide::Asal ? $parent->from_tenant_id : $parent->to_tenant_id;
+
+        if ($writerTenantId !== $activeTenantId) {
+            throw InterTenantTransferException::stepWrongSide($this->step, $side);
+        }
     }
 
     /**

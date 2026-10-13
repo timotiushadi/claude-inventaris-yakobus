@@ -102,4 +102,16 @@ class AssetPolicy
     {
         return $this->abilityResolver->has($user, 'asset.loan.record');
     }
+
+    /**
+     * Mengajukan Hibah Antar Tenant (SCR-F08, checkpoint 5.6a): kapabilitas
+     * `asset.grant.inter-tenant` (Admin, Inventaris; PRD-10), diperiksa di sini karena Policy
+     * diputuskan sebelum Gate::after (ADR-0003). Aset milik tenant lain sudah 404 oleh binding
+     * rute. Larangan bisnis -- status, dipinjam, PO, hibah lain -- ditegakkan `InterTenantGrantor`
+     * (409/422), bukan di sini (403).
+     */
+    public function grant(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'asset.grant.inter-tenant');
+    }
 }

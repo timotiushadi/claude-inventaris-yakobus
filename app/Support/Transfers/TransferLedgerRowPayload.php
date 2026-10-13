@@ -2,6 +2,7 @@
 
 namespace App\Support\Transfers;
 
+use App\Enums\InterTenantTransferType;
 use App\Models\InterTenantTransfer;
 use App\Models\InterTenantTransferStep;
 use App\Support\Assets\FiscalCalendar;
@@ -26,16 +27,27 @@ use App\Support\Assets\FiscalCalendar;
  * kedua sisi; klien hanya memetakan nilainya ke teks, tidak pernah menebak langkah.
  *
  * TIDAK pernah dikirim ke sisi mana pun: `from_asset_id`, `asset_loan_id`, `created_by`,
- * `to_draft_id`, id langkah, `to_asset_number`, `to_room_text` (kosong pada Pinjam).
+ * `to_draft_id`, id langkah, `to_room_text` (kosong pada Pinjam), `document_path`.
+ *
+ * Hibah (checkpoint 5.6a) memakai dua method literal TERPISAH, {@see self::forOriginGrant()} dan
+ * {@see self::forDestinationGrant()}, dipilih `forOrigin()`/`forDestination()` menurut `type`; daftar
+ * putih Pinjam di atas tidak diubah. Sisi asal Hibah menambah `ba_status`, `ba_number`, `cancel_reason`,
+ * `to_asset_number` (TEKS tanpa tautan), dan `grant_href` (F12, hanya bila Policy mengizinkan).
+ * Sisi tujuan Hibah: kunci putih yang SAMA dengan Pinjam tujuan, tidak lebih -- tanpa `id`, ruangan
+ * asal, catatan, kolom BA, alasan batal, pelaku, maupun tautan (BR-145; tautan terima = PR-2).
  */
 class TransferLedgerRowPayload
 {
     /**
      * @param  array<string, string>  $actorNames  id pengguna => nama (hanya pelaku sisi asal)
-     * @return array{id: string, direction: string, type: string, status: string, held: bool, held_step: string|null, transfer_number: string, asset_number: string, item_description: string, counterparty_code: string, from_room_text: string, note: string|null, backfilled: bool, asset_href: string|null, steps: array<int, array{step: string, occurred_at: string, actor: string|null}>}
+     * @return array<string, mixed> Pinjam: {id, direction, type, status, held, held_step, transfer_number, asset_number, item_description, counterparty_code, from_room_text, note, backfilled, asset_href, steps}; Hibah: {@see self::forOriginGrant()}
      */
-    public function forOrigin(InterTenantTransfer $transfer, string $counterpartyCode, bool $held, ?string $heldStep, array $actorNames, bool $canViewAsset): array
+    public function forOrigin(InterTenantTransfer $transfer, string $counterpartyCode, bool $held, ?string $heldStep, array $actorNames, bool $canViewAsset, bool $canOpenGrant = false): array
     {
+        if ($transfer->type === InterTenantTransferType::Hibah) {
+            return $this->forOriginGrant($transfer, $counterpartyCode, $held, $heldStep, $actorNames, $canViewAsset, $canOpenGrant);
+        }
+
         return [
             'id' => $transfer->id,
             'direction' => 'out',
@@ -60,9 +72,77 @@ class TransferLedgerRowPayload
     }
 
     /**
-     * @return array{direction: string, type: string, status: string, held: bool, held_step: string|null, transfer_number: string, asset_number: string, item_description: string, counterparty_code: string, steps: array<int, array{step: string, occurred_at: string}>}
+     * @return array<string, mixed> {direction, type, status, held, held_step, transfer_number, asset_number, item_description, counterparty_code, steps}; Hibah: {@see self::forDestinationGrant()}
      */
     public function forDestination(InterTenantTransfer $transfer, string $counterpartyCode, bool $held, ?string $heldStep): array
+    {
+        if ($transfer->type === InterTenantTransferType::Hibah) {
+            return $this->forDestinationGrant($transfer, $counterpartyCode, $held, $heldStep);
+        }
+
+        return [
+            'direction' => 'in',
+            'type' => $transfer->type->value,
+            'status' => $transfer->status->value,
+            'held' => $held,
+            'held_step' => $heldStep,
+            'transfer_number' => $transfer->transfer_number,
+            'asset_number' => $transfer->from_asset_number,
+            'item_description' => $transfer->item_description,
+            'counterparty_code' => $counterpartyCode,
+            'steps' => $transfer->steps->map(fn (InterTenantTransferStep $step): array => [
+                'step' => $step->step->value,
+                'occurred_at' => $step->occurred_at->copy()->setTimezone(FiscalCalendar::TIMEZONE)->toDateString(),
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Baris Hibah SISI ASAL: kunci Pinjam asal + `ba_status`, `ba_number`, `cancel_reason`, `to_asset_number`
+     * (teks, TANPA tautan ke aset tujuan) dan `grant_href` (F12 bila Policy mengizinkan, selain itu null).
+     * `document_path` TIDAK dikirim (berkas hanya lewat rute yang dijaga Policy).
+     *
+     * @param  array<string, string>  $actorNames
+     * @return array{id: string, direction: string, type: string, status: string, held: bool, held_step: string|null, transfer_number: string, asset_number: string, item_description: string, counterparty_code: string, from_room_text: string, note: string|null, backfilled: bool, asset_href: string|null, ba_status: string|null, ba_number: string|null, cancel_reason: string|null, to_asset_number: string|null, grant_href: string|null, steps: array<int, array{step: string, occurred_at: string, actor: string|null}>}
+     */
+    public function forOriginGrant(InterTenantTransfer $transfer, string $counterpartyCode, bool $held, ?string $heldStep, array $actorNames, bool $canViewAsset, bool $canOpenGrant): array
+    {
+        return [
+            'id' => $transfer->id,
+            'direction' => 'out',
+            'type' => $transfer->type->value,
+            'status' => $transfer->status->value,
+            'held' => $held,
+            'held_step' => $heldStep,
+            'transfer_number' => $transfer->transfer_number,
+            'asset_number' => $transfer->from_asset_number,
+            'item_description' => $transfer->item_description,
+            'counterparty_code' => $counterpartyCode,
+            'from_room_text' => $transfer->from_room_text,
+            'note' => $transfer->note,
+            'backfilled' => $transfer->backfilled_at !== null,
+            'asset_href' => $canViewAsset ? route('assets.show', $transfer->from_asset_id, absolute: false) : null,
+            'ba_status' => $transfer->ba_status?->value,
+            'ba_number' => $transfer->ba_number,
+            'cancel_reason' => $transfer->cancel_reason,
+            'to_asset_number' => $transfer->to_asset_number,
+            'grant_href' => $canOpenGrant ? route('grants.show', $transfer->id, absolute: false) : null,
+            'steps' => $transfer->steps->map(fn (InterTenantTransferStep $step): array => [
+                'step' => $step->step->value,
+                'occurred_at' => $step->occurred_at->toIso8601String(),
+                'actor' => $actorNames[$step->actor_id] ?? null,
+            ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Baris Hibah SISI TUJUAN: HANYA kunci putih Pinjam tujuan (cuplikan, status, nomor, penanda Tertahan,
+     * tanggal langkah WIB). Sengaja literal tersendiri supaya penambahan kolom BA/alasan di sisi asal tidak
+     * pernah ikut. Tautan terima / aset tujuan menyusul di PR-2.
+     *
+     * @return array{direction: string, type: string, status: string, held: bool, held_step: string|null, transfer_number: string, asset_number: string, item_description: string, counterparty_code: string, steps: array<int, array{step: string, occurred_at: string}>}
+     */
+    public function forDestinationGrant(InterTenantTransfer $transfer, string $counterpartyCode, bool $held, ?string $heldStep): array
     {
         return [
             'direction' => 'in',

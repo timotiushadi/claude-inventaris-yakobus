@@ -2,6 +2,9 @@
 
 namespace App\Exceptions;
 
+use App\Enums\InterTenantTransferSide;
+use App\Enums\InterTenantTransferStatus;
+use App\Enums\InterTenantTransferType;
 use DomainException;
 use Illuminate\Support\Facades\Log;
 
@@ -85,6 +88,64 @@ class InterTenantTransferException extends DomainException
     public static function notALoanRow(): self
     {
         return new self('Operasi Pinjam dipanggil pada baris Buku yang bukan Pinjam atau tanpa peminjaman.');
+    }
+
+    public static function notAParty(): self
+    {
+        return new self('Tenant aktif bukan tenant asal maupun tujuan catatan Buku ini; penulisan ditolak (ADR-0001, ADR-0012 butir 5).');
+    }
+
+    public static function columnNotWritableBySide(string $column, InterTenantTransferSide $side): self
+    {
+        return new self("Kolom [{$column}] Buku Perpindahan tidak boleh diubah oleh sisi {$side->value} untuk jenis dan tahap ini (ADR-0012, G-171).");
+    }
+
+    public static function statusNotWritableBySide(InterTenantTransferStatus $status, InterTenantTransferSide $side): self
+    {
+        return new self("Status [{$status->value}] bukan langkah milik sisi {$side->value}; penulisnya sisi lawan (ADR-0012, G-171).");
+    }
+
+    public static function invalidTransition(InterTenantTransferStatus $from, InterTenantTransferStatus $to): self
+    {
+        return new self("Peralihan status Buku dari [{$from->value}] ke [{$to->value}] tidak ada di peta transisi (G-171).");
+    }
+
+    public static function terminalRecord(InterTenantTransferStatus $status): self
+    {
+        return new self("Catatan Buku berstatus akhir [{$status->value}] tidak dapat diubah lagi (BR-20).");
+    }
+
+    /**
+     * Pelanggaran invarian hibah di penjaga model (mis. BA final tanpa nomor, batal tanpa alasan).
+     */
+    public static function grantRuleViolated(string $rule): self
+    {
+        return new self("Aturan hibah di Buku Perpindahan dilanggar: {$rule} (ADR-0012, G-171).");
+    }
+
+    public static function parentNotVisible(): self
+    {
+        return new self('Catatan induk Buku Perpindahan tidak terlihat oleh tenant aktif; langkah atau potret nilai ditolak.');
+    }
+
+    public static function childTenantsMismatch(): self
+    {
+        return new self('Tenant asal/tujuan langkah atau potret nilai harus sama dengan catatan induknya (ADR-0012 butir 5).');
+    }
+
+    public static function stepNotForType(InterTenantTransferStatus $step, InterTenantTransferType $type): self
+    {
+        return new self("Langkah [{$step->value}] bukan bagian dari alur jenis [{$type->value}] (G-171).");
+    }
+
+    public static function stepWrongSide(InterTenantTransferStatus $step, InterTenantTransferSide $expected): self
+    {
+        return new self("Langkah [{$step->value}] hanya boleh ditulis tenant sisi {$expected->value} (G-171).");
+    }
+
+    public static function valuationNotForGrant(): self
+    {
+        return new self('Potret nilai hanya untuk catatan Buku jenis Hibah (G-172).');
     }
 
     /**

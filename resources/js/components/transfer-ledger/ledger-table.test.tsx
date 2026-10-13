@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LedgerTable } from './ledger-table';
 import { ledgerRowKey } from './types';
-import type { IncomingRow, OutgoingRow } from './types';
+import type { IncomingRow, OutgoingGrantRow, OutgoingRow } from './types';
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({
@@ -289,5 +289,137 @@ describe('LedgerTable hanya-tambah dan kartu ponsel', () => {
         const card = screen.getAllByRole('listitem')[0];
 
         expect(card.textContent).not.toContain('transfer_ledger.columns.room');
+    });
+});
+
+const outgoingGrant = (
+    overrides: Partial<OutgoingGrantRow> = {},
+): OutgoingGrantRow => ({
+    ...outgoing(),
+    type: 'hibah',
+    status: 'ditutup_di_asal',
+    transfer_number: 'SY-BP-2026-0009',
+    ba_status: 'final',
+    ba_number: 'BA/RAHASIA/012',
+    cancel_reason: null,
+    to_asset_number: null,
+    grant_href: '/grants/u9',
+    steps: [
+        {
+            step: 'diajukan',
+            occurred_at: '2026-10-09T08:00:00+00:00',
+            actor: 'Petugas Satu',
+        },
+        {
+            step: 'ditutup_di_asal',
+            occurred_at: '2026-10-10T08:00:00+00:00',
+            actor: 'Petugas Dua',
+        },
+    ],
+    ...overrides,
+});
+
+describe('LedgerTable baris Hibah (5.6a)', () => {
+    it('sisi asal: blok BA (status, nomor), nomor aset tujuan sebagai teks, dan tautan Buka BA', () => {
+        render(
+            <LedgerTable
+                rows={[
+                    outgoingGrant({ to_asset_number: 'KJP-070-000009-2026' }),
+                ]}
+            />,
+        );
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        const block = desktop.querySelector(
+            '[data-grant-details]',
+        ) as HTMLElement;
+
+        expect(block).toHaveTextContent('transfer_ledger.grant.ba_label');
+        expect(block).toHaveTextContent(
+            'transfer_ledger.grant.ba_status.final',
+        );
+        expect(block).toHaveTextContent('BA/RAHASIA/012');
+        const toAsset = within(block).getByText('KJP-070-000009-2026');
+        expect(toAsset.closest('a')).toBeNull();
+        expect(
+            within(block).getByRole('link', {
+                name: 'transfer_ledger.grant.open_ba',
+            }),
+        ).toHaveAttribute('href', '/grants/u9');
+    });
+
+    it('tanpa grant_href (tak berwenang) tautan Buka BA tidak dirender', () => {
+        render(<LedgerTable rows={[outgoingGrant({ grant_href: null })]} />);
+
+        expect(
+            screen.queryAllByText('transfer_ledger.grant.open_ba'),
+        ).toHaveLength(0);
+    });
+
+    it('dibatalkan: status dan alasan batal tampil di sisi asal', () => {
+        render(
+            <LedgerTable
+                rows={[
+                    outgoingGrant({
+                        status: 'dibatalkan',
+                        ba_status: 'draft',
+                        ba_number: null,
+                        cancel_reason: 'Salah pilih aset',
+                    }),
+                ]}
+            />,
+        );
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(desktop).toHaveTextContent('transfer_ledger.status.dibatalkan');
+        expect(desktop).toHaveTextContent('Salah pilih aset');
+        expect(desktop).toHaveTextContent(
+            'transfer_ledger.grant.ba_status.draft',
+        );
+    });
+
+    it('Tertahan Hibah memakai held_step server dan petunjuk khusus Hibah', () => {
+        render(
+            <LedgerTable
+                rows={[
+                    outgoingGrant({
+                        held: true,
+                        held_step: 'terbit_di_tujuan',
+                    }),
+                ]}
+            />,
+        );
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(desktop.querySelector('[data-held="true"]')).toHaveTextContent(
+            'transfer_ledger.held.terbit_di_tujuan',
+        );
+        expect(desktop).toHaveTextContent('transfer_ledger.grant.held_hint');
+        expect(desktop).not.toHaveTextContent('transfer_ledger.held_hint');
+    });
+
+    it('sisi tujuan Hibah: hanya kunci putih; tanpa BA, alasan, tautan, ruangan asal; kunci = transfer_number', () => {
+        const row = incoming({
+            type: 'hibah',
+            status: 'ditutup_di_asal',
+            transfer_number: 'SY-BP-2026-0009',
+            steps: [
+                { step: 'diajukan', occurred_at: '2026-10-09' },
+                { step: 'ditutup_di_asal', occurred_at: '2026-10-10' },
+            ],
+        });
+
+        render(<LedgerTable rows={[row]} />);
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(desktop).toHaveTextContent('transfer_ledger.type.hibah');
+        expect(desktop).toHaveTextContent('SY-BP-2026-0009');
+        expect(desktop.querySelector('[data-grant-details]')).toBeNull();
+        expect(desktop.querySelector('a')).toBeNull();
+        expect(desktop).toHaveTextContent(
+            'transfer_ledger.columns.room_hidden',
+        );
+        expect(desktop).not.toHaveTextContent('transfer_ledger.grant');
+        expect(ledgerRowKey(row)).toBe('in-SY-BP-2026-0009');
     });
 });

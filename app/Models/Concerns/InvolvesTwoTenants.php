@@ -11,21 +11,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Dipakai model Buku Perpindahan Antar Tenant yang menyangkut dua tenant: induk
- * (`inter_tenant_transfers`) dan langkahnya (kolom salinan), ADR-0012 butir 5.
- * Padanan {@see BelongsToTenant} untuk tabel dua sisi.
+ * (`inter_tenant_transfers`), langkahnya, dan potret nilai hibah (kolom salinan),
+ * ADR-0012 butir 5. Padanan {@see BelongsToTenant} untuk tabel dua sisi.
  *
- * Memasang {@see TransferLedgerSideScope} dan dua penjaga di event `creating`:
- * tenant asal harus berbeda dari tenant tujuan, dan tenant asal harus tenant aktif
- * (tenant tidak boleh menulis atas nama tenant lain). Kolom `from_tenant_id` yang
- * kosong diisi dari tenant aktif. Penjaga "asal = tenant aktif" dilewati hanya saat
- * `TenantContext::isBypassed()` (jalur yang sama dengan scope), tidak ada pengecualian
- * lain. Backfill (checkpoint 5.5a tahap 2) berjalan dengan tenant aktif = tenant asal,
- * jadi tidak butuh pengecualian.
+ * Memasang {@see TransferLedgerSideScope} dan penjaga di event `creating`: tenant asal
+ * harus berbeda dari tenant tujuan, kolom `from_tenant_id` yang kosong diisi dari tenant
+ * aktif, lalu model memutuskan sendiri siapa yang boleh membuatnya lewat
+ * {@see self::assertCreatableBy()} (tenant tidak boleh menulis atas nama tenant lain).
+ * Penjaga sisi dilewati hanya saat `TenantContext::isBypassed()` (jalur yang sama dengan
+ * scope), tidak ada pengecualian lain. Backfill (checkpoint 5.5a tahap 2) berjalan dengan
+ * tenant aktif = tenant asal, jadi tidak butuh pengecualian.
  *
- * UTANG 5.6a/5.6b (S1): Terima Hibah (langkah `terbit_di_tujuan`) ditulis oleh tenant TUJUAN, padahal
- * penjaga `creating` di bawah menolak `from_tenant_id` selain tenant aktif. Penjaga ini HARUS
- * dirancang ulang secara tegas di 5.6b (mis. siapa yang boleh menulis langkah sisi tujuan); jangan
- * dilonggarkan diam-diam.
+ * Dirancang ulang di checkpoint 5.6a (utang S1 / G-166 butir 5, G-171): penjaga lama
+ * "asal = tenant aktif" untuk semua tabel tidak cocok dengan Terima Hibah, yang menulis
+ * langkah `terbit_di_tujuan` dan `selesai` sebagai tenant TUJUAN. Sekarang aturannya per
+ * model: INDUK dan potret nilai hanya dibuat tenant asal; LANGKAH dibuat tenant sisi
+ * pemilik langkahnya (`InterTenantTransferStatus::writerSide()`).
  *
  * @phpstan-require-extends Model
  */
@@ -35,7 +36,7 @@ trait InvolvesTwoTenants
     {
         static::addGlobalScope(new TransferLedgerSideScope);
 
-        static::creating(function (Model $model): void {
+        static::creating(function (self $model): void {
             $context = app(TenantContext::class);
 
             if ($model->getAttribute('from_tenant_id') === null && ! $context->isBypassed()) {
@@ -49,10 +50,30 @@ trait InvolvesTwoTenants
                 throw InterTenantTransferException::sameTenant();
             }
 
-            if (! $context->isBypassed() && $from !== $context->id()) {
-                throw InterTenantTransferException::fromTenantIsNotActive();
+            if (! $context->isBypassed()) {
+                $model->assertCreatableBy($context->id());
             }
         });
+    }
+
+    /**
+     * Tolak pembuatan baris bila tenant aktif bukan tenant yang berwenang menulisnya.
+     * Dipanggil hanya bila `TenantContext` tidak dilewati.
+     *
+     * @throws InterTenantTransferException
+     */
+    abstract protected function assertCreatableBy(string $activeTenantId): void;
+
+    /**
+     * Penjaga bawaan untuk model yang hanya dibuat tenant ASAL (induk dan potret nilai).
+     *
+     * @throws InterTenantTransferException
+     */
+    protected function assertCreatedByOriginTenant(string $activeTenantId): void
+    {
+        if ($this->getAttribute('from_tenant_id') !== $activeTenantId) {
+            throw InterTenantTransferException::fromTenantIsNotActive();
+        }
     }
 
     /**
