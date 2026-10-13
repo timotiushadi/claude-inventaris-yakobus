@@ -281,7 +281,7 @@ class GrantHttpTest extends TestCase
     }
 
     #[DataProvider('roles')]
-    public function test_the_ba_file_is_served_only_to_view_capable_roles_of_the_origin(string $role, bool $grantAllowed, bool $viewAllowed): void
+    public function test_the_ba_file_is_served_only_to_view_capable_roles_of_the_origin(string $role, bool $grantAllowed, bool $viewAllowed, bool $uploadAllowed, bool $cancelAllowed): void
     {
         $grant = $this->closedGrant();
 
@@ -314,7 +314,7 @@ class GrantHttpTest extends TestCase
     }
 
     #[DataProvider('roles')]
-    public function test_the_final_upload_follows_its_own_capability(string $role, bool $grantAllowed, bool $viewAllowed, bool $uploadAllowed): void
+    public function test_the_final_upload_follows_its_own_capability(string $role, bool $grantAllowed, bool $viewAllowed, bool $uploadAllowed, bool $cancelAllowed): void
     {
         $asset = $this->asset();
         $grant = $this->grant($asset);
