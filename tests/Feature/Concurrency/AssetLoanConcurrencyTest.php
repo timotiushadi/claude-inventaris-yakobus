@@ -519,6 +519,9 @@ class AssetLoanConcurrencyTest extends TestCase
     {
         $rollBackLedger = function (): int {
             foreach ([
+                // Migrasi Hibah (5.6a) bergantung pada tabel Buku: dilepas lebih dulu (kunci asing potret nilai).
+                'database/migrations/2026_10_12_151511_create_inter_tenant_grant_valuations_table.php',
+                'database/migrations/2026_10_12_151510_add_grant_columns_to_inter_tenant_transfers_table.php',
                 'database/migrations/2026_10_12_091223_create_inter_tenant_transfer_counters_table.php',
                 'database/migrations/2026_10_12_091222_create_inter_tenant_transfer_steps_table.php',
                 'database/migrations/2026_10_12_091221_create_inter_tenant_transfers_table.php',

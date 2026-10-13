@@ -55,6 +55,28 @@ class MasterStatus extends Model implements MasterRecord
      */
     public const INITIAL_CODE = 'BAIK';
 
+    /**
+     * Kode status bawaan yang dikenali alur hibah (checkpoint 5.6a, G-172). Ketiga penanda
+     * perilaku TIDAK dapat membedakan Dihapus, Dihibahkan, dan Nonaktif (Diganti) -- ketiganya
+     * (tidak dihitung, tidak diaudit, mengunci) -- jadi status ini dikenali lewat kode tetapnya
+     * pada baris bawaan (`is_system`), bukan lewat nama (nama boleh diubah Admin, BR-09).
+     */
+    public const CODE_REMOVED = 'DIHAPUS';
+
+    public const CODE_GRANTED = 'DIHIBAHKAN';
+
+    public const CODE_REPLACED = 'NONAKTIF_DIGANTI';
+
+    public const CODE_REMOVAL_IN_PROGRESS = 'DALAM_PROSES_PENGHAPUSAN';
+
+    /**
+     * Kode status bawaan yang membuat aset TIDAK boleh dihibahkan: sudah keluar pembukuan atau
+     * sedang dalam proses keluar (keputusan pemilik 12 Okt 2026, G-171).
+     *
+     * @var list<string>
+     */
+    public const UNGRANTABLE_CODES = [self::CODE_REMOVED, self::CODE_REPLACED, self::CODE_REMOVAL_IN_PROGRESS];
+
     protected static function booted(): void
     {
         static::updating(function (MasterStatus $status): void {

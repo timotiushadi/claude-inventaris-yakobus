@@ -11,6 +11,7 @@ use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Scan\ScanCodeResolver;
+use App\Support\Transfers\AssetGrantPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -36,6 +37,7 @@ class ScanController extends Controller
         protected ScanCodeResolver $resolver,
         protected AssetTransferPayload $transferPayload,
         protected AssetLoanPayload $loanPayload,
+        protected AssetGrantPayload $grantPayload,
     ) {}
 
     public function index(): Response
@@ -85,6 +87,8 @@ class ScanController extends Controller
                 'main_location' => $asset->location->parent?->name,
                 'status' => StatusBadgePayload::for($asset->status),
                 'is_on_loan' => $asset->is_on_loan,
+                // Kondisi Dalam Proses Hibah dan Tertahan (5.6a): satu kueri, rumus tunggal.
+                'conditions' => $this->grantPayload->conditions($this->grantPayload->openGrants([$asset->id])->get($asset->id)),
                 'photo_url' => $primary === null ? null : Storage::disk('public')->url($primary->path),
                 'can' => [
                     'view_detail' => $user->can('view', $asset),

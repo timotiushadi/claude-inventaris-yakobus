@@ -199,6 +199,33 @@ return [
             'date_out_of_range' => 'Tanggal harus ada di kalender dan berada antara 1 Januari 2000 sampai 31 Desember 2099.',
             'rejected' => 'Peminjaman ditolak. Muat ulang halaman lalu coba lagi.',
         ],
+        // Hibah Antar Tenant sisi asal (checkpoint 5.6a); dipilih lewat InterTenantGrantException::reason.
+        // `grant_already_*` berupa konflik (409 / toast info); sisanya larangan atau isian (422).
+        'inter_tenant_grant' => [
+            'grant_already_open' => 'Aset ini sudah punya hibah yang masih berjalan. Periksa Buku Antar Tenant.',
+            'grant_already_closed' => 'BA Hibah ini sudah diunggah sebelumnya.',
+            'grant_already_cancelled' => 'Hibah ini sudah dibatalkan.',
+            'status_not_grantable' => 'Aset yang sudah dihapus, dinonaktifkan karena diganti, atau sedang dalam proses penghapusan tidak dapat dihibahkan.',
+            'already_granted' => 'Aset ini sudah berstatus Dihibahkan.',
+            'on_loan' => 'Aset sedang dipinjam. Kembalikan dulu sebelum dihibahkan.',
+            'in_active_purchase_order' => 'Aset sedang berada dalam Purchase Order yang masih berjalan, jadi tidak dapat dihibahkan.',
+            'target_tenant_unavailable' => 'Tenant tujuan tidak tersedia atau sedang nonaktif. Pilih tenant lain.',
+            'same_tenant' => 'Tenant tujuan tidak boleh sama dengan tenant aktif.',
+            'acquisition_date_incomplete' => 'Tanggal perolehan aset belum lengkap. Lengkapi tanggal perolehan dulu sebelum dihibahkan.',
+            'ba_number_required' => 'Nomor BA wajib diisi.',
+            'document_required' => 'Berkas BA final wajib diunggah.',
+            'cancel_reason_required' => 'Alasan pembatalan wajib diisi.',
+            'cancel_reason_too_long' => 'Alasan pembatalan terlalu panjang (maksimal 1000 karakter).',
+            'rejected' => 'Proses hibah ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
+        // Pesan khusus bentuk isian request Hibah (StoreGrantRequest, UploadGrantDocumentRequest); tidak dipilih lewat reason.
+        'inter_tenant_grant_form' => [
+            'to_tenant_required' => 'Tenant tujuan belum dipilih.',
+            'to_tenant_invalid' => 'Tenant tujuan tidak ditemukan.',
+            'ba_number_max' => 'Nomor BA terlalu panjang (maksimal 100 karakter).',
+            'document_invalid' => 'Berkas BA harus berupa PDF, JPG, atau PNG.',
+            'document_too_large' => 'Berkas BA terlalu besar atau gagal diunggah.',
+        ],
         'invoice' => [
             'file_missing' => 'Berkas invoice tidak ditemukan. Unggah ulang.',
             'no_asset_line' => 'Pilih minimal satu baris untuk dijadikan aset.',

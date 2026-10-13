@@ -22,6 +22,7 @@ use App\Support\Assets\Loans\LoanTiming;
 use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\Transfers\AssetGrantPayload;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -64,6 +65,7 @@ class AssetController extends Controller
         protected AssetTransferPayload $transferPayload,
         protected AssetLoanPayload $loanPayload,
         protected LoanTiming $loanTiming,
+        protected AssetGrantPayload $grantPayload,
     ) {}
 
     public function index(Request $request): Response
@@ -73,10 +75,12 @@ class AssetController extends Controller
         $filters = Validator::make($request->query(), AssetListQuery::rules())->valid();
         $user = $request->user();
         $assets = $this->listQuery->paginate($filters);
+        // Kondisi Dalam Proses Hibah: SATU kueri untuk seluruh halaman (pola G-146), tanpa rumus kedua.
+        $grants = $this->grantPayload->openGrants($assets->getCollection()->map(fn (Asset $asset): string => $asset->id)->values()->all());
 
         return Inertia::render('assets/index', [
             'assets' => [
-                'data' => $assets->getCollection()->map(fn (Asset $asset): array => $this->row($asset))->values()->all(),
+                'data' => $assets->getCollection()->map(fn (Asset $asset): array => $this->row($asset) + ['conditions' => $this->grantPayload->conditions($grants->get($asset->id))])->values()->all(),
                 'current_page' => $assets->currentPage(),
                 'last_page' => $assets->lastPage(),
                 'per_page' => $assets->perPage(),
@@ -115,6 +119,7 @@ class AssetController extends Controller
         $viewMovement = $this->abilities->has($user, 'movement.view');
         $transfer = $this->transferPayload->for($user, $asset);
         $loan = $this->loanPayload->for($user, $asset);
+        $grant = $this->grantPayload->forAsset($asset);
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
 
@@ -179,6 +184,9 @@ class AssetController extends Controller
             'lend_blocked_reason' => $loan['lend_blocked_reason'],
             'loan_options' => $loan['loan_options'],
             'loans' => $viewMovement ? $this->loanPayload->history($asset) : [],
+            // Hibah Antar Tenant (5.6a): kondisi dan blok hibah aktif; tautan F12 hanya bagi pemegang kapabilitas Policy.
+            'conditions' => $this->grantPayload->conditions($grant),
+            'grant' => $this->grantPayload->detail($user, $grant),
             'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
             'can' => [
                 'change_status' => $canChangeStatus,
@@ -189,6 +197,7 @@ class AssetController extends Controller
                 'move' => $transfer['can_move'],
                 'lend' => $loan['can_lend'],
                 'return_loan' => $loan['can_return'],
+                'grant' => $user->can('grant', $asset),
             ],
         ]);
     }

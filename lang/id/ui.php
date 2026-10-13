@@ -1037,6 +1037,9 @@ return [
         'on_loan_overdue' => 'Sedang Dipinjamkan — Terlambat',
         'on_loan_overdue_sr' => 'terlambat dikembalikan',
         'imported_without_photo' => 'Hasil Impor — Foto Belum Lengkap',
+        // Hibah Antar Tenant (5.6a): label tetap; varian Tertahan hanya menambah teks pembaca layar.
+        'grant_in_process' => 'Dalam Proses Hibah Antar Tenant',
+        'grant_in_process_held_sr' => 'tertahan: penerimaan di tenant tujuan belum selesai',
     ],
 
     // SCR-C01 Daftar Aset (checkpoint 4.4a).
@@ -1113,6 +1116,17 @@ return [
     'asset_detail' => [
         'title' => 'Detail Aset',
         'back' => 'Kembali ke Daftar Aset',
+        // Hibah Antar Tenant (5.6a): tautan ke SCR-F08 dan panel hibah berjalan (tautan SCR-F12 hanya bagi pemegang kapabilitas).
+        'grant' => [
+            'trigger' => 'Hibahkan',
+            'panel' => [
+                'title' => 'Hibah Antar Tenant berjalan',
+                'status' => 'Status',
+                'target' => 'Tenant tujuan',
+                'ba' => 'BA',
+                'open' => 'Buka BA Hibah',
+            ],
+        ],
         'print_sticker' => 'Cetak Stiker',
         'edit' => 'Edit',
         'no_photo' => 'Foto belum ada',
@@ -1194,6 +1208,7 @@ return [
             'manual' => 'Manual',
             'audit' => 'Audit',
             'vendor_proposal' => 'Usulan vendor disetujui',
+            'inter_tenant_grant' => 'Hibah antar tenant',
         ],
         'note_label' => 'Catatan',
         'recorded' => 'Aset dicatat pada :date. Linimasa dimulai dari perubahan status pertama.',
@@ -1265,6 +1280,141 @@ return [
 
     // Peminjaman dan Pengembalian Aset (checkpoint 5.4a, issue #166: teks backend; 5.4b, issue #168:
     // teks layar SCR-F04 dialog Pinjamkan, SCR-F06 dialog Pengembalian, panel peminjaman berjalan).
+    // SCR-F08 Hibah Antar Tenant (checkpoint 5.6a). Halaman dari Detail Aset, bukan wizard (penyimpangan sadar sepola G-109).
+    'grant_create' => [
+        'title' => 'Hibahkan Aset ke Tenant Lain',
+        'subtitle' => 'Ajukan hibah aset ini ke tenant lain. Pengajuan menerbitkan BA Hibah draft; aset baru berubah setelah BA final diunggah.',
+        'back' => 'Kembali ke Detail Aset',
+        'summary' => [
+            'title' => 'Aset yang dihibahkan',
+            'number' => 'Nomor aset',
+            'name' => 'Nama',
+            'room' => 'Ruangan',
+            'status' => 'Status',
+            'acquisition_value' => 'Nilai perolehan',
+            'book_value' => 'Nilai buku (akuntansi)',
+        ],
+        'notice' => [
+            'title' => 'Akibat hibah antar tenant',
+            'archive' => 'Setelah BA final diunggah, aset ini menjadi arsip berstatus Dihibahkan di tenant ini dan tidak dapat dibatalkan.',
+            'new_number' => 'Tenant tujuan menerbitkan aset baru dengan nomor baru yang tertaut ke nomor aset ini.',
+            'signers' => 'BA Hibah ditandatangani Inventaris dan Sie Sarpras tenant ini bersama Romo Kepala Paroki; tenant tujuan bukan penandatangan.',
+            'not_copied' => 'Komponen, Item Anak Tipe A, foto, dan riwayat tidak disalin ke aset baru; riwayat lama tetap di tenant ini.',
+            'still_free' => 'Selama BA belum final, aset tetap dapat dipindahkan dan diubah, dan hibah dapat dibatalkan.',
+        ],
+        'target' => [
+            'label' => 'Tenant tujuan',
+            'placeholder' => 'Pilih tenant tujuan',
+            'none' => 'Belum ada tenant lain yang aktif sebagai tujuan.',
+        ],
+        'blocked_title' => 'Aset ini belum dapat dihibahkan',
+        'error_title' => 'Hibah belum dapat diajukan',
+        'submit' => 'Terbitkan BA Hibah Draft',
+        'submitting' => 'Menerbitkan…',
+    ],
+
+    // SCR-F12 Cetak & Unggah BA Hibah (checkpoint 5.6a), sisi asal. Tanggal BA = tanggal langkah Ditutup di Asal.
+    'grant_document' => [
+        'title' => 'Berita Acara Hibah — :number',
+        'breadcrumb' => 'BA Hibah',
+        'subtitle' => 'Cetak BA, minta tanda tangan, lalu unggah BA final.',
+        'asset_link' => 'Buka Detail Aset',
+        'ledger_link' => 'Buku Antar Tenant',
+        'status_label' => 'Status',
+        'state' => [
+            'diajukan' => 'Menunggu BA final. Aset belum berubah; hibah masih dapat dibatalkan.',
+            'ditutup_di_asal' => 'BA final sudah diunggah. Aset ini berstatus Dihibahkan; tenant tujuan akan menerima dan menerbitkan nomor barunya.',
+            'terbit_di_tujuan' => 'Tenant tujuan sedang menerbitkan aset barunya.',
+            'selesai' => 'Hibah selesai: tenant tujuan sudah menerbitkan aset baru.',
+            'dibatalkan_title' => 'Hibah dibatalkan',
+            'dibatalkan' => 'Hibah ini dibatalkan dan tetap tercatat di Buku kedua tenant. Alasan: :reason',
+        ],
+        'preview' => [
+            'heading' => 'Berita Acara Hibah Antar Tenant',
+            'intro' => 'Tenant asal menyerahkan aset berikut sebagai hibah kepada tenant tujuan.',
+            'transfer_number' => 'Nomor perpindahan',
+            'ba_number' => 'Nomor BA',
+            'ba_status' => 'Status BA',
+            'ba_status_value' => ['draft' => 'Draft', 'final' => 'Final'],
+            'ba_number_empty' => 'Belum diisi',
+            'asset_number' => 'Nomor aset',
+            'description' => 'Uraian barang',
+            'room' => 'Ruangan asal',
+            'target' => 'Tenant tujuan',
+            'to_asset_number' => 'Nomor aset di tenant tujuan',
+        ],
+        'signers' => [
+            'title' => 'Penandatangan',
+            'sign' => 'Tanda tangan',
+            'name' => 'Nama',
+            'date' => 'Tanggal',
+            'target_not_signer' => 'Tenant tujuan bukan penandatangan BA Hibah.',
+        ],
+        'valuation' => [
+            'title' => 'Nilai aset saat BA final',
+            'acquisition_value' => 'Nilai perolehan',
+            'book_value_accounting' => 'Nilai buku (akuntansi)',
+            'book_value_tax' => 'Nilai buku (pajak)',
+            'acquired' => 'Tanggal perolehan',
+            'useful_life' => 'Umur ekonomis',
+            'years' => ':count tahun',
+        ],
+        'steps' => [
+            'title' => 'Langkah',
+            'by' => 'oleh :name',
+        ],
+        'print' => [
+            'open' => 'Cetak BA',
+            'title' => 'Cetak BA Hibah — :number',
+            'hint' => 'Cetak, minta Inventaris, Sie Sarpras, dan Romo Kepala Paroki menandatangani, lalu pindai dan unggah BA final.',
+            'now' => 'Cetak',
+            'back' => 'Kembali ke BA Hibah',
+        ],
+        'upload' => [
+            'title' => 'Unggah BA final',
+            'ba_number' => 'Nomor BA',
+            'ba_number_hint' => 'Ketik nomor yang tertulis di BA.',
+            'document' => 'Berkas BA bertanda tangan',
+            'document_hint' => 'PDF, JPG, atau PNG, maksimal :size MB.',
+            'warning' => 'Dengan unggah BA final, aset menjadi Dihibahkan dan hibah tidak dapat dibatalkan lagi. Unggah hanya sekali.',
+            'submit' => 'Unggah BA Final',
+            'submitting' => 'Mengunggah…',
+            'error_title' => 'BA belum dapat diunggah',
+        ],
+        'file' => ['link' => 'Unduh berkas BA final'],
+        'cancel' => [
+            'trigger' => 'Batalkan Hibah',
+            'title' => 'Batalkan hibah :number',
+            'body' => 'Hibah dibatalkan dan tetap tercatat di Buku kedua tenant. Pembatalan hanya bisa selama BA belum final.',
+            'reason' => 'Alasan pembatalan',
+            'reason_hint' => 'Wajib diisi, maksimal 1000 karakter.',
+            'confirm' => 'Batalkan Hibah',
+            'close' => 'Kembali',
+            'saving' => 'Membatalkan…',
+            'error_title' => 'Hibah belum dapat dibatalkan',
+        ],
+    ],
+    // Hibah Antar Tenant sisi asal (checkpoint 5.6a): teks backend (flash).
+    'inter_tenant_grant' => [
+        // Catatan riwayat status aset asal saat BA final diunggah (:number = nomor perpindahan, :ba = nomor BA).
+        'history_note' => 'Hibah antar tenant :number; BA :ba.',
+        // Tiga kolom tanda tangan BA Hibah (BR-154); tenant tujuan BUKAN penandatangan.
+        'signers' => [
+            'inventory' => 'Inventaris',
+            'sarpras' => 'Sie Sarpras',
+            'parish_priest' => 'Romo Kepala Paroki',
+        ],
+        'flash' => [
+            'requested' => 'Hibah diajukan. Cetak BA, minta tanda tangan, lalu unggah BA final.',
+            'uploaded' => 'BA Hibah final diunggah. Aset kini berstatus Dihibahkan.',
+            'cancelled' => 'Hibah dibatalkan.',
+            'concurrency_retry' => 'Data sedang diubah pengguna lain. Coba lagi sebentar lagi.',
+            'grant_already_open' => 'Aset ini sudah punya hibah yang masih berjalan.',
+            'grant_already_closed' => 'BA Hibah ini sudah diunggah sebelumnya.',
+            'grant_already_cancelled' => 'Hibah ini sudah dibatalkan.',
+        ],
+    ],
+
     'asset_loan' => [
         'trigger' => 'Pinjamkan',
         'return_trigger' => 'Catat Pengembalian',
@@ -1432,12 +1582,24 @@ return [
             'ditutup_di_asal' => 'Ditutup di Asal',
             'terbit_di_tujuan' => 'Terbit di Tujuan',
             'selesai' => 'Selesai',
+            'dibatalkan' => 'Dibatalkan',
         ],
         // Teks Tertahan per nilai `held_step` dari server; klien hanya memetakan, tanpa rumus (G-170).
         'held' => [
             'dikembalikan' => 'Tertahan: pengembalian belum tercatat di Buku',
             'berjalan' => 'Tertahan: Buku sudah Selesai, tetapi peminjaman masih berjalan',
+            'terbit_di_tujuan' => 'Tertahan: aset belum diterbitkan di tenant tujuan',
             'generic' => 'Tertahan',
+        ],
+        // Baris Hibah (5.6a): blok BA hanya di sisi asal; sisi tujuan tidak pernah menerimanya.
+        'grant' => [
+            'ba_label' => 'BA',
+            'ba_status' => ['draft' => 'Draft', 'final' => 'Final'],
+            'ba_number' => 'Nomor BA',
+            'cancel_reason' => 'Alasan batal',
+            'to_asset_number' => 'Nomor aset di tujuan',
+            'open_ba' => 'Buka BA Hibah',
+            'held_hint' => 'Draf penerimaan sudah dibuka di tenant tujuan, tetapi aset belum diterbitkan.',
         ],
         'step_by' => 'oleh :name',
         'held_hint' => 'Catatan Buku tidak cocok dengan peminjamannya.',

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\GrantBaStatus;
+use App\Enums\InterTenantTransferSide;
 use App\Enums\InterTenantTransferStatus;
 use App\Enums\InterTenantTransferType;
 use App\Exceptions\InterTenantTransferException;
 use App\Models\Builders\InterTenantTransferBuilder;
 use App\Models\Concerns\InvolvesTwoTenants;
+use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantTransferLedger;
 use App\Support\Transfers\TransferLedgerState;
 use Closure;
@@ -19,6 +22,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 
@@ -29,13 +33,15 @@ use Illuminate\Support\Carbon;
  * {@see Scopes\TransferLedgerSideScope} (lewat trait {@see InvolvesTwoTenants}). Bukan
  * data induk bersama: satu-satunya penulis adalah {@see InterTenantTransferLedger}.
  *
- * Jenis pertama yang hidup: Pinjam (peminjaman ke Peminjam "Internal"). Hibah menyusul
- * di 5.6a/5.6b. Ruangan disimpan sebagai teks cuplikan saat kejadian. "Tertahan"
+ * Pinjam (peminjaman ke Peminjam "Internal", 5.5a) dan Hibah sisi asal (5.6a: kolom, penjaga,
+ * dan penulis `InterTenantGrantor`; sisi tujuan menyusul di 5.6b). Ruangan disimpan sebagai teks cuplikan saat kejadian. "Tertahan"
  * tampilan turunan ({@see TransferLedgerState}), bukan status.
  *
  * Penjaga: kolom identitas tidak pernah berubah (BR-20); kolom proses
- * ({@see self::PROCESS_COLUMNS}) hanya berubah di dalam {@see self::unlocking()};
- * hapus ditolak; update/hapus massal ditolak seluruhnya oleh
+ * ({@see self::PROCESS_COLUMNS}) hanya berubah di dalam {@see self::unlocking()}
+ * DAN hanya oleh sisi pemiliknya (checkpoint 5.6a, G-171: {@see self::ORIGIN_COLUMNS},
+ * {@see self::DESTINATION_COLUMNS}, peta transisi di {@see InterTenantTransferStatus}); kolom
+ * hibah hanya berubah menurut tahapnya (lihat {@see self::guardUpdate()}); hapus ditolak; update/hapus massal ditolak seluruhnya oleh
  * {@see InterTenantTransferBuilder}. Yang tetap lolos: `saveQuietly`/`withoutEvents`,
  * `DB::table()`, dan `truncate`; ditutup lewat review. `from_tenant_id <> to_tenant_id`
  * ditegakkan di event `creating` (trait), BUKAN CHECK database (hasil percobaan 5.5a).
@@ -60,6 +66,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $to_room_text kosong untuk Pinjam
  * @property string $item_description
  * @property string|null $note
+ * @property string|null $ba_number nomor BA Hibah, diketik saat unggah BA final
+ * @property GrantBaStatus|null $ba_status draft sejak diajukan, final sesudah unggah; kosong untuk Pinjam
+ * @property string|null $document_path berkas BA final (sisi asal saja, tidak pernah ke tujuan)
+ * @property string|null $cancel_reason alasan batal hibah (sisi asal saja)
+ * @property-read string|null $open_grant_asset_id kolom turunan; tidak pernah ditulis
  * @property string $created_by
  * @property Carbon|null $backfilled_at terisi hanya untuk baris hasil isi mundur
  * @property Carbon|null $created_at
@@ -71,11 +82,12 @@ use Illuminate\Support\Carbon;
  * @property-read AssetLoan|null $loan
  * @property-read User $creator
  * @property-read Collection<int, InterTenantTransferStep> $steps
+ * @property-read InterTenantGrantValuation|null $valuation
  */
 #[Fillable([
     'transfer_number', 'type', 'status', 'from_tenant_id', 'to_tenant_id', 'from_asset_id', 'to_asset_id',
     'to_draft_id', 'asset_loan_id', 'from_asset_number', 'to_asset_number', 'from_room_text', 'to_room_text',
-    'item_description', 'note', 'created_by', 'backfilled_at',
+    'item_description', 'note', 'ba_number', 'ba_status', 'document_path', 'cancel_reason', 'created_by', 'backfilled_at',
 ])]
 class InterTenantTransfer extends Model
 {
@@ -87,15 +99,36 @@ class InterTenantTransfer extends Model
     /**
      * Peringkat langkah untuk ORDER BY; salinan literal dari InterTenantTransferStatus::sequenceRank().
      */
-    public const STEP_RANK_SQL = "case step when 'diajukan' then 1 when 'berjalan' then 2 when 'dikembalikan' then 3 when 'ditutup_di_asal' then 4 when 'terbit_di_tujuan' then 5 when 'selesai' then 6 else 99 end";
+    public const STEP_RANK_SQL = "case step when 'diajukan' then 1 when 'berjalan' then 2 when 'dikembalikan' then 3 when 'ditutup_di_asal' then 4 when 'terbit_di_tujuan' then 5 when 'selesai' then 6 when 'dibatalkan' then 7 else 99 end";
 
     /**
-     * Kolom yang berubah sepanjang hidup catatan; hanya di dalam {@see self::unlocking()}.
-     * Semua kolom lain (identitas) tidak pernah berubah setelah dicatat.
+     * Kolom yang boleh diubah SISI ASAL pada Hibah (G-171): status (ke ditutup_di_asal atau
+     * dibatalkan), kolom BA, alasan batal, serta ruangan asal dan uraian yang diperbarui saat
+     * BA final. Pada Pinjam sisi asal hanya boleh mengubah `status`.
      *
      * @var list<string>
      */
-    public const PROCESS_COLUMNS = ['status', 'to_asset_id', 'to_asset_number', 'to_draft_id', 'to_room_text'];
+    public const ORIGIN_COLUMNS = ['status', 'ba_number', 'ba_status', 'document_path', 'cancel_reason', 'from_room_text', 'item_description'];
+
+    /**
+     * Kolom yang boleh diubah SISI TUJUAN pada Hibah (G-171): status (ke selesai) dan kolom
+     * hasil Terima Hibah. Pinjam tidak punya penulis sisi tujuan.
+     *
+     * @var list<string>
+     */
+    public const DESTINATION_COLUMNS = ['status', 'to_asset_id', 'to_asset_number', 'to_draft_id', 'to_room_text'];
+
+    /**
+     * Kolom yang berubah sepanjang hidup catatan (gabungan kedua sisi); hanya di dalam
+     * {@see self::unlocking()}. Semua kolom lain (identitas) tidak pernah berubah setelah
+     * dicatat. Sisi mana yang boleh mengubah kolom mana diatur {@see self::guardUpdate()}.
+     *
+     * @var list<string>
+     */
+    public const PROCESS_COLUMNS = [
+        'status', 'ba_number', 'ba_status', 'document_path', 'cancel_reason', 'from_room_text', 'item_description',
+        'to_asset_id', 'to_asset_number', 'to_draft_id', 'to_room_text',
+    ];
 
     /**
      * @var list<string>
@@ -130,12 +163,150 @@ class InterTenantTransfer extends Model
             if ($changed === []) {
                 throw InterTenantTransferException::noColumnChanged();
             }
+
+            $transfer->guardUpdate($changed);
         });
 
         // Catatan hanya-tambah (BR-20).
         static::deleting(function (): void {
             throw InterTenantTransferException::cannotDelete();
         });
+    }
+
+    /**
+     * Hanya tenant ASAL yang membuat induk (ADR-0012 butir 5; langkah sisi tujuan ditulis
+     * lewat {@see InterTenantTransferStep}, bukan induk baru).
+     */
+    protected function assertCreatableBy(string $activeTenantId): void
+    {
+        $this->assertCreatedByOriginTenant($activeTenantId);
+    }
+
+    /**
+     * Penjaga `updating` yang sadar sisi dan tahap (checkpoint 5.6a, G-171). Dipanggil sesudah
+     * pemeriksaan identitas dan `unlocking()`. Urutan: peta transisi dan status akhir (berlaku
+     * juga saat konteks tenant dilewati), lalu, bila tidak `isBypassed()`, sisi tenant aktif
+     * (kolom yang boleh diubahnya dan pemilik langkah status), lalu invarian hibah.
+     * Perilaku Pinjam: sisi asal hanya `status`, maju sesuai peta.
+     *
+     * @param  list<string>  $changed
+     *
+     * @throws InterTenantTransferException
+     */
+    protected function guardUpdate(array $changed): void
+    {
+        $type = $this->type;
+        $original = $this->getOriginal('status');
+        $original = $original instanceof InterTenantTransferStatus ? $original : InterTenantTransferStatus::from((string) $original);
+        $statusChanged = in_array('status', $changed, true);
+
+        if ($original->isTerminal($type)) {
+            throw InterTenantTransferException::terminalRecord($original);
+        }
+
+        if ($statusChanged && ! in_array($this->status, $original->allowedNext($type), true)) {
+            throw InterTenantTransferException::invalidTransition($original, $this->status);
+        }
+
+        $context = app(TenantContext::class);
+
+        if (! $context->isBypassed()) {
+            $side = $this->sideOf($context->idOrNull());
+
+            if ($side === null) {
+                throw InterTenantTransferException::notAParty();
+            }
+
+            $writable = match ($side) {
+                InterTenantTransferSide::Asal => $type === InterTenantTransferType::Hibah ? self::ORIGIN_COLUMNS : ['status'],
+                InterTenantTransferSide::Tujuan => $type === InterTenantTransferType::Hibah ? self::DESTINATION_COLUMNS : [],
+            };
+
+            foreach ($changed as $column) {
+                if (! in_array($column, $writable, true)) {
+                    throw InterTenantTransferException::columnNotWritableBySide($column, $side);
+                }
+            }
+
+            if ($statusChanged && $this->status->writerSide($type) !== $side) {
+                throw InterTenantTransferException::statusNotWritableBySide($this->status, $side);
+            }
+        }
+
+        if ($type === InterTenantTransferType::Hibah) {
+            $this->guardGrantInvariants($changed, $original, $statusChanged);
+        }
+    }
+
+    /**
+     * Invarian hibah yang tidak bergantung pada siapa penulisnya: kolom BA hanya berubah bersama
+     * status ditutup_di_asal; ruangan/uraian hanya selama Diajukan; BA hanya sekali; Ditutup di Asal
+     * butuh BA final lengkap; Dibatalkan butuh alasan dan alasan hanya bersama Dibatalkan;
+     * hasil Terima Hibah hanya selama Ditutup di Asal dan Selesai butuh aset tujuan.
+     *
+     * @param  list<string>  $changed
+     *
+     * @throws InterTenantTransferException
+     */
+    private function guardGrantInvariants(array $changed, InterTenantTransferStatus $original, bool $statusChanged): void
+    {
+        $touches = fn (array $columns): bool => array_intersect($columns, $changed) !== [];
+
+        // Kolom BA hanya berubah BERSAMA langkah BA final (status menjadi ditutup_di_asal).
+        if ($touches(['ba_number', 'ba_status', 'document_path']) && ! ($statusChanged && $this->status === InterTenantTransferStatus::DitutupDiAsal)) {
+            throw InterTenantTransferException::grantRuleViolated('kolom BA hanya berubah bersama status ditutup_di_asal');
+        }
+
+        // Ruangan asal dan uraian boleh diperbarui selama Diajukan (juga tanpa langkah BA final).
+        if ($touches(['from_room_text', 'item_description']) && $original !== InterTenantTransferStatus::Diajukan) {
+            throw InterTenantTransferException::grantRuleViolated('ruangan asal dan uraian hanya berubah selama Diajukan');
+        }
+
+        if ($touches(['to_asset_id', 'to_asset_number', 'to_draft_id', 'to_room_text']) && $original !== InterTenantTransferStatus::DitutupDiAsal) {
+            throw InterTenantTransferException::grantRuleViolated('hasil Terima Hibah hanya ditulis selama Ditutup di Asal');
+        }
+
+        if (in_array('document_path', $changed, true) && $this->getOriginal('document_path') !== null) {
+            throw InterTenantTransferException::grantRuleViolated('BA final hanya diunggah sekali');
+        }
+
+        if (in_array('ba_status', $changed, true) && $this->ba_status !== GrantBaStatus::Final) {
+            throw InterTenantTransferException::grantRuleViolated('ba_status hanya berubah menjadi final');
+        }
+
+        if (in_array('cancel_reason', $changed, true) && $this->status !== InterTenantTransferStatus::Dibatalkan) {
+            throw InterTenantTransferException::grantRuleViolated('alasan batal hanya ditulis bersama status dibatalkan');
+        }
+
+        if (! $statusChanged) {
+            return;
+        }
+
+        if ($this->status === InterTenantTransferStatus::DitutupDiAsal
+            && ($this->ba_status !== GrantBaStatus::Final || blank($this->ba_number) || blank($this->document_path))) {
+            throw InterTenantTransferException::grantRuleViolated('Ditutup di Asal butuh BA final lengkap (status final, nomor, berkas)');
+        }
+
+        if ($this->status === InterTenantTransferStatus::Dibatalkan && blank($this->cancel_reason)) {
+            throw InterTenantTransferException::grantRuleViolated('batal butuh alasan');
+        }
+
+        if ($this->status === InterTenantTransferStatus::Selesai && ($this->to_asset_id === null || blank($this->to_asset_number))) {
+            throw InterTenantTransferException::grantRuleViolated('Selesai butuh aset tujuan (id dan nomor)');
+        }
+    }
+
+    /**
+     * Sisi tenant tertentu pada catatan ini, atau null bila bukan salah satu pihak.
+     */
+    public function sideOf(?string $tenantId): ?InterTenantTransferSide
+    {
+        return match (true) {
+            $tenantId === null => null,
+            $tenantId === $this->from_tenant_id => InterTenantTransferSide::Asal,
+            $tenantId === $this->to_tenant_id => InterTenantTransferSide::Tujuan,
+            default => null,
+        };
     }
 
     /**
@@ -216,6 +387,7 @@ class InterTenantTransfer extends Model
         return [
             'type' => InterTenantTransferType::class,
             'status' => InterTenantTransferStatus::class,
+            'ba_status' => GrantBaStatus::class,
             'backfilled_at' => 'datetime',
         ];
     }
@@ -232,6 +404,17 @@ class InterTenantTransfer extends Model
             ->orderBy('occurred_at')
             ->orderByRaw(self::STEP_RANK_SQL)
             ->orderBy('id');
+    }
+
+    /**
+     * Potret nilai hibah (hanya-tambah, ditulis tenant asal saat BA final). Terbaca kedua
+     * sisi lewat scope dua sisi; kosong untuk Pinjam dan untuk hibah yang belum Ditutup di Asal.
+     *
+     * @return HasOne<InterTenantGrantValuation, $this>
+     */
+    public function valuation(): HasOne
+    {
+        return $this->hasOne(InterTenantGrantValuation::class, 'inter_tenant_transfer_id');
     }
 
     /**

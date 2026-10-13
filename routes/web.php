@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\InterTenantTransferType;
 use App\Http\Controllers\Assets\AssetChildItemController;
 use App\Http\Controllers\Assets\AssetChildItemSettlementController;
 use App\Http\Controllers\Assets\AssetChildItemStatusController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Assets\AssetController;
 use App\Http\Controllers\Assets\AssetDraftController;
 use App\Http\Controllers\Assets\AssetEditController;
 use App\Http\Controllers\Assets\AssetFinalizationController;
+use App\Http\Controllers\Assets\AssetGrantController;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Assets\AssetLoanController;
@@ -34,6 +36,7 @@ use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Movements\BulkTransferController;
+use App\Http\Controllers\Movements\GrantController;
 use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
@@ -43,13 +46,34 @@ use App\Http\Controllers\Scan\ScanController;
 use App\Http\Controllers\TasksController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserRoleController;
+use App\Models\InterTenantTransfer;
 use App\Models\Partner;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Route;
 
 // Root diarahkan langsung ke SCR-A01 Login — tidak ada lagi halaman welcome
 // bawaan starter kit. Middleware `guest` di route `login` (Fortify) yang
 // melempar pengguna yang sudah masuk ke `fortify.home` (SCR-A02).
 Route::redirect('/', '/login')->name('home');
+
+// Parameter `{grant}` (SCR-F12, checkpoint 5.6a) HANYA terikat ke catatan Buku jenis Hibah milik tenant ASAL
+// (tenant aktif = from_tenant_id). Tenant tujuan dan tenant ketiga tidak dapat me-resolve: 404, bukan 403
+// (ADR-0012 butir 5, BR-145). Binding berjalan SEBELUM alias `tenant` (RequireTenantContext), jadi tanpa tenant aktif
+// pengikat sendiri mengalihkan ke pemilihan tenant, sama dengan alias itu (bukan galat konteks).
+Route::bind('grant', function (string $value): InterTenantTransfer {
+    $context = app(TenantContext::class);
+
+    if (! $context->has()) {
+        throw new HttpResponseException(redirect()->route('tenant.selection'));
+    }
+
+    return InterTenantTransfer::query()
+        ->where('type', InterTenantTransferType::Hibah->value)
+        ->where('from_tenant_id', $context->id())
+        ->whereKey($value)
+        ->firstOrFail();
+});
 
 Route::middleware(['auth'])->group(function () {
     Route::get('tenant-select', [TenantSelectionController::class, 'index'])->name('tenant.selection');
@@ -289,6 +313,18 @@ Route::middleware(['auth'])->group(function () {
             ->scopeBindings()
             ->middleware('can:recordLoan,asset');
 
+        // SCR-F08 Hibah Antar Tenant (checkpoint 5.6a): halaman pengajuan dan penyimpanannya, wewenang
+        // `AssetPolicy::grant` (`asset.grant.inter-tenant`). Menambah baris Buku jenis Hibah; aset asal tidak
+        // disentuh sampai BA final diunggah. Tanpa rute ubah/hapus (BR-20, S-04).
+        Route::get('{asset}/grants/create', [AssetGrantController::class, 'create'])
+            ->name('grants.create')
+            ->whereUuid('asset')
+            ->middleware('can:grant,asset');
+        Route::post('{asset}/grants', [AssetGrantController::class, 'store'])
+            ->name('grants.store')
+            ->whereUuid('asset')
+            ->middleware('can:grant,asset');
+
         // SCR-C11 Edit Aset (checkpoint 4.4b): AssetPolicy::update memeriksa
         // `asset.manage` sendiri. POST, bukan PUT: form berisi unggahan foto
         // (multipart), sama dengan draft. Tidak ada rute hapus aset.
@@ -358,6 +394,23 @@ Route::middleware(['auth'])->group(function () {
     Route::get('transfer-ledger', [TransferLedgerController::class, 'index'])
         ->name('transfer-ledger.index')
         ->middleware(['tenant', 'can:movement.view']);
+
+    // SCR-F12 Cetak & Unggah BA Hibah (checkpoint 5.6a), SISI ASAL saja: `{grant}` terikat ke Buku Hibah
+    // tenant asal (binding di atas), jadi tujuan dan tenant ketiga 404. Wewenang per aksi diperiksa
+    // InterTenantTransferPolicy sendiri. Berkas BA hanya lewat `grants.document.file`. Tanpa rute
+    // ubah atau hapus (BR-20, S-04); menerima hibah (sisi tujuan) = PR-2.
+    Route::prefix('grants')->name('grants.')->middleware('tenant')->group(function () {
+        Route::get('{grant}', [GrantController::class, 'show'])
+            ->name('show')->whereUuid('grant')->middleware('can:viewGrantDocument,grant');
+        Route::get('{grant}/print', [GrantController::class, 'print'])
+            ->name('print')->whereUuid('grant')->middleware('can:viewGrantDocument,grant');
+        Route::get('{grant}/document/file', [GrantController::class, 'file'])
+            ->name('document.file')->whereUuid('grant')->middleware('can:viewGrantDocument,grant');
+        Route::post('{grant}/document', [GrantController::class, 'uploadDocument'])
+            ->name('document.store')->whereUuid('grant')->middleware('can:uploadGrantDocument,grant');
+        Route::post('{grant}/cancellation', [GrantController::class, 'cancel'])
+            ->name('cancellation.store')->whereUuid('grant')->middleware('can:cancelGrant,grant');
+    });
 
     // SCR-F03 Pemindahan Massal (checkpoint 5.3, BR-136, BR-157): `asset.move` di rute, setara
     // AssetPolicy::move per aset. Segmen tetap `bulk`, tidak bentrok dengan `movements`.
