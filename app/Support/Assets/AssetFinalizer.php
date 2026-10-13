@@ -2,15 +2,22 @@
 
 namespace App\Support\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\TaxGroup;
 use App\Exceptions\AssetDraftException;
+use App\Exceptions\GiftValuationException;
 use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
 use App\Models\AssetDraft;
 use App\Models\AssetPhoto;
+use App\Models\InterTenantTransfer;
 use App\Models\MasterItem;
 use App\Models\MasterStatus;
 use App\Support\Invoice\InvoiceFiles;
+use App\Support\Transfers\GiftValuation;
+use App\Support\Transfers\GiftValuationResolver;
+use App\Support\Transfers\InterTenantGrantReceiver;
+use App\Support\Transfers\InterTenantTransferLedger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -29,6 +36,16 @@ use Illuminate\Validation\ValidationException;
  *
  * Nilai buku sementara sama dengan nilai perolehan; penghitungnya lahir di
  * Fase 9 (batas cakupan Fase 4 butir 2).
+ *
+ * Draft PENERIMA HIBAH antar tenant (`AssetDraft::isGrant()`, checkpoint 5.6b, ADR-0012, G-97):
+ * jalur yang sama, dengan perbedaan yang dijaga di satu tempat. Nilai, tanggal perolehan, umur
+ * ekonomis, kelompok pajak, dan sumber perolehan TIDAK dibaca dari isian wizard (diabaikan) melainkan
+ * dari {@see GiftValuationResolver} atas potret nilai yang dibawa tenant asal; nomor asal tersimpan di
+ * `origin_asset_number`; sumber = `hibah_antar_tenant`; nota, Mitra, dan Donatur kosong; satu unit
+ * (bukan Input Massal). Dalam SATU transaksi: Buku dikunci (kunci utama) -> draft dikunci -> penghitung
+ * nomor tujuan -> INSERT aset -> langkah `terbit_di_tujuan` + `selesai` berpasangan dan UPDATE Buku
+ * ({@see InterTenantTransferLedger::recordGrantReceived()}) -> DELETE draft. Kegagalan di mana pun
+ * membatalkan seluruhnya (nomor mundur, Buku tidak berubah, draft tetap).
  */
 class AssetFinalizer
 {
@@ -38,6 +55,9 @@ class AssetFinalizer
         protected AssetDraftRules $rules,
         protected AssetNumberIssuer $issuer,
         protected InvoiceFiles $invoiceFiles,
+        protected GiftValuationResolver $giftValuations,
+        protected InterTenantTransferLedger $ledger,
+        protected InterTenantGrantReceiver $receiver,
     ) {}
 
     /**
@@ -79,6 +99,10 @@ class AssetFinalizer
         $assets = DB::transaction(function () use ($draft, $userId, &$copies, &$payload): array {
             $copies = [];
 
+            // Draft penerima hibah: Buku dikunci LEBIH DULU (kunci utama; id dari kolom draft yang tidak
+            // pernah berubah), lalu draft. Sama dengan jalur buka dan buang draft, jadi tak ada siklus.
+            $grant = $draft->isGrant() ? $this->lockGrantLedger($draft) : null;
+
             /** @var AssetDraft|null $locked */
             $locked = AssetDraft::query()->whereKey($draft->getKey())->lockForUpdate()->first();
 
@@ -86,8 +110,21 @@ class AssetFinalizer
                 throw AssetDraftException::alreadyFinalized((string) $draft->getKey());
             }
 
+            if ($grant !== null) {
+                // Draft sudah ada (tidak hilang lebih dulu), baru keadaan Buku diperiksa dari baris terkunci.
+                $this->ledger->assertAwaitingReceipt($grant);
+                $this->receiver->assertReceiverActive($grant);
+
+                if ($grant->to_draft_id !== $locked->id) {
+                    // Draft yatim: Buku menunjuk draft lain.
+                    throw AssetDraftException::alreadyFinalized((string) $draft->getKey());
+                }
+            }
+
             $payload = $locked->payload;
-            $this->rules->finalize($payload)->validate();
+            $this->rules->finalize($payload, grant: $grant !== null)->validate();
+
+            $gift = $grant === null ? null : $this->giftValuation($grant);
 
             /** @var MasterItem $item */
             $item = $this->rules->activeItem($payload['master_item_id']);
@@ -105,9 +142,9 @@ class AssetFinalizer
 
             $defaultLife = $effective['default_useful_life_years']['value'];
             $defaultTax = $effective['default_tax_group']['value'];
-            $life = (int) $payload['useful_life_years'];
-            $tax = TaxGroup::from((string) $payload['tax_group']);
-            $isPurchase = $payload['acquisition_source'] === Asset::ACQUISITION_PEMBELIAN;
+            $life = $gift === null ? (int) $payload['useful_life_years'] : $gift->usefulLifeYears;
+            $tax = $gift === null ? TaxGroup::from((string) $payload['tax_group']) : $gift->taxGroup;
+            $isPurchase = $gift === null && $payload['acquisition_source'] === AcquisitionSource::Pembelian->value;
 
             $created = [];
 
@@ -115,8 +152,32 @@ class AssetFinalizer
                 $otherCosts = $shares[$index];
                 $acquisitionValue = $price === null ? null : $this->decimal($price + ($otherCosts ?? 0));
 
+                // Nilai aset: dari isian wizard, atau (hibah) dari resolver kebijakan; pemanggil tidak menulis rumus.
+                $values = $gift === null
+                    ? [
+                        'acquired_day' => (int) $payload['acquired_day'],
+                        'acquired_month' => (int) $payload['acquired_month'],
+                        'acquired_year' => (int) $payload['acquired_year'],
+                        'purchase_price' => $price === null ? null : $this->decimal($price),
+                        'other_costs' => $otherCosts === null ? null : $this->decimal($otherCosts),
+                        'acquisition_value' => $acquisitionValue,
+                        'book_value_accounting' => $acquisitionValue,
+                        'book_value_tax' => $acquisitionValue,
+                    ]
+                    : [
+                        'acquired_day' => $gift->acquiredDay,
+                        'acquired_month' => $gift->acquiredMonth,
+                        'acquired_year' => $gift->acquiredYear,
+                        'purchase_price' => $gift->purchasePrice,
+                        'other_costs' => $gift->otherCosts,
+                        'acquisition_value' => $gift->acquisitionValue,
+                        'book_value_accounting' => $gift->bookValueAccounting,
+                        'book_value_tax' => $gift->bookValueTax,
+                    ];
+
                 $asset = Asset::query()->create([
-                    'asset_number' => $this->issuer->issue($parent, (int) $payload['acquired_year']),
+                    ...$values,
+                    'asset_number' => $this->issuer->issue($parent, $values['acquired_year']),
                     'master_item_id' => $item->id,
                     'master_category_id' => $parent->id,
                     'name_note' => $payload['name_note'] ?? null,
@@ -128,23 +189,16 @@ class AssetFinalizer
                     'master_status_id' => MasterStatus::query()->where('code', self::INITIAL_STATUS_CODE)->valueOrFail('id'),
                     'is_on_loan' => false,
                     'unit_type' => $payload['unit_type'],
-                    'acquired_day' => (int) $payload['acquired_day'],
-                    'acquired_month' => (int) $payload['acquired_month'],
-                    'acquired_year' => (int) $payload['acquired_year'],
-                    'purchase_price' => $price === null ? null : $this->decimal($price),
-                    'other_costs' => $otherCosts === null ? null : $this->decimal($otherCosts),
-                    'acquisition_value' => $acquisitionValue,
-                    'book_value_accounting' => $acquisitionValue,
-                    'book_value_tax' => $acquisitionValue,
                     'useful_life_years' => $life,
                     'tax_group' => $tax,
-                    'useful_life_source' => $life === $defaultLife ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
-                    'tax_group_source' => $tax === $defaultTax ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
-                    'acquisition_source' => $payload['acquisition_source'],
+                    'useful_life_source' => $life === null || $life === $defaultLife ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
+                    'tax_group_source' => $tax === null || $tax === $defaultTax ? Asset::SOURCE_DEFAULT_KATEGORI : Asset::SOURCE_OVERRIDE_MANUAL,
+                    'acquisition_source' => $gift === null ? $payload['acquisition_source'] : AcquisitionSource::HibahAntarTenant->value,
+                    'origin_asset_number' => $grant?->from_asset_number,
                     'invoice_number' => $isPurchase ? $payload['invoice_number'] : null,
                     'purchase_date' => $isPurchase ? $payload['purchase_date'] : null,
                     'mitra_id' => $isPurchase ? $payload['mitra_id'] : null,
-                    'donor_id' => $isPurchase ? null : ($payload['donor_id'] ?? null),
+                    'donor_id' => $gift !== null || $isPurchase ? null : ($payload['donor_id'] ?? null),
                     'created_by' => $userId,
                     'updated_by' => $userId,
                 ]);
@@ -175,7 +229,7 @@ class AssetFinalizer
                     ]);
                 }
 
-                $sourceInvoice = $payload['invoice_path'] ?? null;
+                $sourceInvoice = $gift === null ? ($payload['invoice_path'] ?? null) : null;
 
                 if (is_string($sourceInvoice) && $sourceInvoice !== '' && $this->invoiceFiles->existsForTenant($sourceInvoice, $asset->tenant_id)) {
                     $copy = $this->invoiceFiles->copyForAsset($sourceInvoice, $asset->id, $asset->tenant_id);
@@ -183,6 +237,12 @@ class AssetFinalizer
                 }
 
                 $created[] = $asset;
+            }
+
+            // Hibah: langkah terbit_di_tujuan + selesai dan UPDATE Buku di transaksi yang sama dengan aset
+            // baru dan penghapusan draft (kegagalan di sini membatalkan semuanya).
+            if ($grant !== null) {
+                $this->ledger->recordGrantReceived($grant, $created[0], $userId);
             }
 
             // Sabuk pengaman: draft yang terkunci harus benar-benar terhapus
@@ -207,6 +267,38 @@ class AssetFinalizer
         $this->invoiceFiles->releaseIfUnused($payload['invoice_path'] ?? null);
 
         return $assets;
+    }
+
+    /**
+     * Kunci baris Buku draft penerima hibah lewat kunci utama (id dari kolom draft, tanpa kunci rentang
+     * indeks, G-123). Dipanggil di awal transaksi, SEBELUM draft dan penghitung nomor dikunci; keadaan
+     * Buku diperiksa pemanggil sesudah draft terkunci.
+     *
+     * @throws AssetDraftException bila Buku tidak terlihat (draft yatim)
+     */
+    protected function lockGrantLedger(AssetDraft $draft): InterTenantTransfer
+    {
+        /** @var InterTenantTransfer|null $grant */
+        $grant = InterTenantTransfer::query()->whereKey($draft->grant_transfer_id)->lockForUpdate()->first();
+
+        if ($grant === null) {
+            throw AssetDraftException::alreadyFinalized((string) $draft->getKey());
+        }
+
+        return $grant;
+    }
+
+    /**
+     * Nilai aset baru dari resolver tunggal atas potret nilai catatan Buku; tanggal terima = hari ini WIB
+     * saat finalisasi (hanya dipakai opsi B). Tidak berlaku surut.
+     *
+     * @throws GiftValuationException
+     */
+    protected function giftValuation(InterTenantTransfer $grant): GiftValuation
+    {
+        $snapshot = $grant->valuation ?? throw GiftValuationException::forMissingSnapshot($grant->id);
+
+        return $this->giftValuations->resolve($snapshot, FiscalCalendar::today());
     }
 
     /**

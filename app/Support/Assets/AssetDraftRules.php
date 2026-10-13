@@ -3,6 +3,7 @@
 namespace App\Support\Assets;
 
 use App\Contracts\MasterData\DonorVisibilityProvider;
+use App\Enums\AcquisitionSource;
 use App\Enums\CustomFieldType;
 use App\Enums\TaxGroup;
 use App\Models\Asset;
@@ -78,7 +79,7 @@ class AssetDraftRules
             'other_costs' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999', 'decimal:0,2'],
             'useful_life_years' => ['nullable', 'integer', 'between:1,100'],
             'tax_group' => ['nullable', Rule::enum(TaxGroup::class)],
-            'acquisition_source' => ['nullable', Rule::in([Asset::ACQUISITION_PEMBELIAN, Asset::ACQUISITION_DONASI])],
+            'acquisition_source' => ['nullable', Rule::in(AcquisitionSource::manual())],
             'invoice_number' => ['nullable', 'string', 'max:100'],
             'purchase_date' => ['nullable', 'date_format:Y-m-d'],
             'mitra_id' => ['nullable', 'string', 'max:36'],
@@ -94,15 +95,20 @@ class AssetDraftRules
     /**
      * Validator kelengkapan penuh atas payload draft (SCR-C09).
      *
+     * `$grant` = draft penerima hibah antar tenant (checkpoint 5.6b): tanggal perolehan, harga, biaya,
+     * umur ekonomis, kelompok pajak, sumber perolehan, nota, Mitra, dan Donatur TIDAK diperiksa karena
+     * DIABAIKAN (nilai datang dari `GiftValuationResolver`), dan Input Massal dilarang. Jenis Barang,
+     * Ruangan, Divisi, bentuk barang, Custom Field, dan foto wajib tetap diperiksa.
+     *
      * @param  array<string, mixed>  $payload
      */
-    public function finalize(array $payload): ValidatorContract
+    public function finalize(array $payload, bool $grant = false): ValidatorContract
     {
         $item = $this->activeItem($payload['master_item_id'] ?? null);
         $category = $item?->category;
         $effective = $category?->effectiveValues();
         $requiresPhoto = (bool) ($effective['requires_photo']['value'] ?? false);
-        $isPurchase = ($payload['acquisition_source'] ?? null) === Asset::ACQUISITION_PEMBELIAN;
+        $isPurchase = ($payload['acquisition_source'] ?? null) === AcquisitionSource::Pembelian->value;
 
         $rules = [
             'master_item_id' => ['required', function (string $attribute, mixed $value, Closure $fail) use ($item): void {
@@ -150,13 +156,22 @@ class AssetDraftRules
             'other_costs' => ['nullable', 'numeric', 'min:0', 'max:9999999999999999', 'decimal:0,2'],
             'useful_life_years' => ['required', 'integer', 'between:1,100'],
             'tax_group' => ['required', Rule::enum(TaxGroup::class)],
-            'acquisition_source' => ['required', Rule::in([Asset::ACQUISITION_PEMBELIAN, Asset::ACQUISITION_DONASI])],
+            'acquisition_source' => ['required', Rule::in(AcquisitionSource::manual())],
             'invoice_number' => [$isPurchase ? 'required' : 'nullable', 'string', 'max:100'],
             'purchase_date' => [$isPurchase ? 'required' : 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'mitra_id' => [$isPurchase ? 'required' : 'nullable', $this->supplierRule()],
             'donor_id' => ['nullable', $this->donorRule()],
             'photos' => [$requiresPhoto ? 'required' : 'nullable', 'array', $requiresPhoto ? 'min:1' : 'min:0'],
         ];
+
+        if ($grant) {
+            foreach (['acquired_day', 'acquired_month', 'acquired_year', 'purchase_price', 'other_costs', 'useful_life_years', 'tax_group', 'acquisition_source', 'invoice_number', 'purchase_date', 'mitra_id', 'donor_id'] as $ignored) {
+                unset($rules[$ignored]);
+            }
+
+            $rules['quantity'] = ['prohibited'];
+            $rules['bulk_units'] = ['prohibited'];
+        }
 
         if ($category !== null) {
             foreach ($category->effectiveCustomFields() as $entry) {

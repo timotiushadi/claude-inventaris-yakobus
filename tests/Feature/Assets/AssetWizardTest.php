@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\CustomFieldType;
 use App\Enums\TaxGroup;
 use App\Exceptions\AssetDraftException;
@@ -104,7 +105,7 @@ class AssetWizardTest extends TestCase
             'other_costs' => '25000.50',
             'useful_life_years' => '5',
             'tax_group' => 'II',
-            'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+            'acquisition_source' => AcquisitionSource::Pembelian->value,
             'invoice_number' => 'NOTA-001',
             'purchase_date' => '2024-03-12',
             'mitra_id' => $this->supplier->id,
@@ -398,12 +399,12 @@ class AssetWizardTest extends TestCase
     public function test_a_donation_may_leave_the_donor_empty_and_drops_purchase_data(): void
     {
         $this->asInventaris()->post(route('assets.drafts.store'), $this->completeInput([
-            'acquisition_source' => Asset::ACQUISITION_DONASI, 'invoice_number' => '', 'purchase_date' => '', 'mitra_id' => '',
+            'acquisition_source' => AcquisitionSource::Donasi->value, 'invoice_number' => '', 'purchase_date' => '', 'mitra_id' => '',
         ]));
         $this->asInventaris()->post(route('assets.drafts.finalize.store', $this->onlyDraft()->id))->assertSessionHasNoErrors();
 
         $asset = Asset::query()->sole();
-        $this->assertSame(Asset::ACQUISITION_DONASI, $asset->acquisition_source);
+        $this->assertSame(AcquisitionSource::Donasi->value, $asset->acquisition_source->value);
         $this->assertNull($asset->donor_id);
         $this->assertNull($asset->mitra_id);
         $this->assertNull($asset->invoice_number);
@@ -414,7 +415,7 @@ class AssetWizardTest extends TestCase
         $donor = Donor::factory()->create();
 
         $this->asInventaris()->post(route('assets.drafts.store'), $this->completeInput([
-            'acquisition_source' => Asset::ACQUISITION_DONASI, 'donor_id' => $donor->id,
+            'acquisition_source' => AcquisitionSource::Donasi->value, 'donor_id' => $donor->id,
         ]));
         $this->asInventaris()->post(route('assets.drafts.finalize.store', $this->onlyDraft()->id))->assertSessionHasNoErrors();
 

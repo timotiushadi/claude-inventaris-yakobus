@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\CustomFieldType;
 use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
@@ -110,7 +111,7 @@ class AssetEditTest extends TestCase
             'location_id' => $this->room->id,
             'division_id' => $this->division->id,
             'master_status_id' => $this->statusOf($statusCode)->id,
-            'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+            'acquisition_source' => AcquisitionSource::Pembelian->value,
             'invoice_number' => 'NOTA-1',
             'purchase_date' => '2024-03-15',
             'mitra_id' => $this->supplier->id,
@@ -146,7 +147,7 @@ class AssetEditTest extends TestCase
             'acquired_year' => $asset->acquired_year,
             'division_id' => $asset->division_id,
             'unit_type' => $asset->unit_type,
-            'acquisition_source' => $asset->acquisition_source,
+            'acquisition_source' => $asset->acquisition_source->value,
             'invoice_number' => $asset->invoice_number,
             'purchase_date' => $asset->purchase_date?->toDateString(),
             'mitra_id' => $asset->mitra_id,
@@ -446,10 +447,10 @@ class AssetEditTest extends TestCase
         $asset = $this->makeAsset();
         $donor = Donor::factory()->create();
 
-        $this->submit($asset, $this->payload($asset, ['acquisition_source' => Asset::ACQUISITION_DONASI, 'donor_id' => $donor->id]))->assertRedirect();
+        $this->submit($asset, $this->payload($asset, ['acquisition_source' => AcquisitionSource::Donasi->value, 'donor_id' => $donor->id]))->assertRedirect();
 
         $after = $this->reload($asset);
-        $this->assertSame(Asset::ACQUISITION_DONASI, $after->acquisition_source);
+        $this->assertSame(AcquisitionSource::Donasi->value, $after->acquisition_source->value);
         $this->assertNull($after->invoice_number);
         $this->assertNull($after->purchase_date);
         $this->assertNull($after->mitra_id);
@@ -808,13 +809,13 @@ class AssetEditTest extends TestCase
     {
         $donor = Donor::factory()->create();
         $asset = $this->makeAsset([
-            'acquisition_source' => Asset::ACQUISITION_DONASI, 'invoice_number' => null,
+            'acquisition_source' => AcquisitionSource::Donasi->value, 'invoice_number' => null,
             'purchase_date' => null, 'mitra_id' => null, 'donor_id' => $donor->id,
         ]);
 
-        $this->submit($asset, $this->payload($asset, ['acquisition_source' => Asset::ACQUISITION_PEMBELIAN]))
+        $this->submit($asset, $this->payload($asset, ['acquisition_source' => AcquisitionSource::Pembelian->value]))
             ->assertUnprocessable()->assertJsonValidationErrors(['invoice_number', 'purchase_date', 'mitra_id']);
-        $this->assertSame(Asset::ACQUISITION_DONASI, $this->reload($asset)->acquisition_source);
+        $this->assertSame(AcquisitionSource::Donasi->value, $this->reload($asset)->acquisition_source->value);
     }
 
     public function test_an_asset_held_by_a_process_rejects_item_unit_type_and_purchase_group_changes(): void
@@ -829,14 +830,14 @@ class AssetEditTest extends TestCase
         $this->submit($asset, $this->payload($asset, ['unit_type' => Asset::UNIT_WADAH_SET]))
             ->assertUnprocessable()->assertJsonValidationErrors('unit_type');
 
-        $this->submit($asset, $this->payload($asset, ['acquisition_source' => Asset::ACQUISITION_DONASI, 'donor_id' => $donor->id]))
+        $this->submit($asset, $this->payload($asset, ['acquisition_source' => AcquisitionSource::Donasi->value, 'donor_id' => $donor->id]))
             ->assertUnprocessable()->assertJsonValidationErrors('acquisition_source');
 
         $this->submit($asset, $this->payload($asset, ['invoice_number' => 'NOTA-BARU']))
             ->assertUnprocessable()->assertJsonValidationErrors('invoice_number');
 
         $before = $this->reload($asset);
-        $this->assertSame([$this->item->id, Asset::UNIT_BENDA_SENDIRI, Asset::ACQUISITION_PEMBELIAN, 'NOTA-1'], [$before->master_item_id, $before->unit_type, $before->acquisition_source, $before->invoice_number]);
+        $this->assertSame([$this->item->id, Asset::UNIT_BENDA_SENDIRI, AcquisitionSource::Pembelian->value, 'NOTA-1'], [$before->master_item_id, $before->unit_type, $before->acquisition_source->value, $before->invoice_number]);
 
         $this->submit($asset, $this->payload($asset, ['brand' => 'Keterangan Baru']))->assertRedirect();
         $this->assertSame('Keterangan Baru', $this->reload($asset)->brand);
@@ -864,7 +865,7 @@ class AssetEditTest extends TestCase
         $this->submit($asset, $this->payload($asset, ['donor_id' => ['x']]))
             ->assertUnprocessable()->assertJsonValidationErrors('donor_id');
 
-        $donorAsset = $this->makeAsset(['acquisition_source' => Asset::ACQUISITION_DONASI, 'invoice_number' => null, 'purchase_date' => null, 'mitra_id' => null]);
+        $donorAsset = $this->makeAsset(['acquisition_source' => AcquisitionSource::Donasi->value, 'invoice_number' => null, 'purchase_date' => null, 'mitra_id' => null]);
         $this->submit($donorAsset, $this->payload($donorAsset, ['donor_id' => ['x']]))
             ->assertUnprocessable()->assertJsonValidationErrors('donor_id');
     }

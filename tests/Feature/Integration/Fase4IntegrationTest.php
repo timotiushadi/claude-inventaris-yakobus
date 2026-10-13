@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\AssetStatusChangeSource;
 use App\Enums\ChildItemType;
 use App\Models\Asset;
@@ -224,7 +225,7 @@ class Fase4IntegrationTest extends TestCase
             'other_costs' => '25000.50',
             'useful_life_years' => '5',
             'tax_group' => 'I',
-            'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+            'acquisition_source' => AcquisitionSource::Pembelian->value,
             'invoice_number' => 'NOTA-001',
             'purchase_date' => '2024-03-12',
             'mitra_id' => $this->supplier()->id,
@@ -330,7 +331,7 @@ class Fase4IntegrationTest extends TestCase
             'acquired_year' => $asset->acquired_year,
             'division_id' => $asset->division_id,
             'unit_type' => $asset->unit_type,
-            'acquisition_source' => $asset->acquisition_source,
+            'acquisition_source' => $asset->acquisition_source->value,
             'invoice_number' => $asset->invoice_number,
             'purchase_date' => $asset->purchase_date?->toDateString(),
             'mitra_id' => $asset->mitra_id,

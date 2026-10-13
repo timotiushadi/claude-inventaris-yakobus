@@ -66,7 +66,7 @@ class TransferLedgerController extends Controller
 
                     return $transfer->from_tenant_id === $activeId
                         ? $this->payload->forOrigin($transfer, (string) $codes->get($transfer->to_tenant_id), $held, $heldStep, $actorNames, $canViewAsset, $user->can('viewGrantDocument', $transfer))
-                        : $this->payload->forDestination($transfer, (string) $codes->get($transfer->from_tenant_id), $held, $heldStep);
+                        : $this->payload->forDestination($transfer, (string) $codes->get($transfer->from_tenant_id), $held, $heldStep, $user->can('receiveGrant', $transfer), $canViewAsset);
                 })->values()->all(),
                 'current_page' => $rows->currentPage(),
                 'last_page' => $rows->lastPage(),
@@ -83,6 +83,8 @@ class TransferLedgerController extends Controller
             'can' => [
                 // Hanya petunjuk tautan sisi asal; tujuan tidak pernah menerima tautan aset (BR-145).
                 'view_asset' => $canViewAsset,
+                // Tautan balik ke SCR-F13 Terima Hibah (5.6b); rutenya menuntut `asset.manage`.
+                'receive_grant' => $this->abilities->has($user, 'asset.manage'),
             ],
         ]);
     }

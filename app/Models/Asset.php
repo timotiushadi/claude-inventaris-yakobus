@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\TaxGroup;
 use App\Exceptions\AssetNumberException;
 use App\Exceptions\AssetStatusException;
@@ -68,7 +69,7 @@ use Illuminate\Support\Carbon;
  * @property TaxGroup|null $tax_group
  * @property string $useful_life_source default_kategori|override_manual
  * @property string $tax_group_source default_kategori|override_manual
- * @property string $acquisition_source pembelian|donasi
+ * @property AcquisitionSource $acquisition_source pembelian|donasi|hibah_antar_tenant (checkpoint 5.6b, G-81)
  * @property string|null $invoice_number
  * @property string|null $invoice_path berkas invoice di disk privat (BR-116)
  * @property Carbon|null $purchase_date
@@ -119,10 +120,6 @@ class Asset extends Model
     public const SOURCE_DEFAULT_KATEGORI = 'default_kategori';
 
     public const SOURCE_OVERRIDE_MANUAL = 'override_manual';
-
-    public const ACQUISITION_PEMBELIAN = 'pembelian';
-
-    public const ACQUISITION_DONASI = 'donasi';
 
     /**
      * Kolom yang hanya boleh berubah lewat proses transaksi resmi (BR-19).
@@ -212,6 +209,7 @@ class Asset extends Model
             'book_value_tax' => 'decimal:2',
             'useful_life_years' => 'integer',
             'tax_group' => TaxGroup::class,
+            'acquisition_source' => AcquisitionSource::class,
             'purchase_date' => 'date',
             'imported_without_photo' => 'boolean',
             'location_needs_verification' => 'boolean',

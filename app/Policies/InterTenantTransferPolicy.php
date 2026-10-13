@@ -2,11 +2,13 @@
 
 namespace App\Policies;
 
+use App\Enums\InterTenantTransferStatus;
 use App\Enums\InterTenantTransferType;
 use App\Models\InterTenantTransfer;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Transfers\InterTenantGrantReceiver;
 
 /**
  * Wewenang atas satu catatan Buku jenis Hibah di SISI ASAL (SCR-F12, checkpoint 5.6a, ADR-0012
@@ -21,7 +23,13 @@ use App\Support\Tenancy\TenantContext;
  * SENDIRI, lalu batasan sisi: hanya jenis Hibah dan hanya tenant ASAL (tenant aktif =
  * `from_tenant_id`). Sisi tujuan dan tenant ketiga tidak berwenang; pada rute mereka sudah 404
  * lebih dulu lewat binding `grant`. Aturan bisnis (hanya selama Diajukan, sekali unggah) ditegakkan
- * `InterTenantGrantor` (409), bukan di sini. Menerima hibah (sisi tujuan) = PR-2, belum ada.
+ * `InterTenantGrantor` (409), bukan di sini.
+ *
+ * Sisi TUJUAN (checkpoint 5.6b): {@see self::receiveGrant()} -- tombol Terima Hibah. Butuh `asset.manage` DAN
+ * `asset.bulk-draft` (rute draft menuntut keduanya; Admin, Inventaris, Sie Sarpras), hanya jenis Hibah,
+ * hanya tenant TUJUAN, dan hanya selama status Ditutup di Asal. Asal dan tenant ketiga tidak berwenang
+ * (pada rute mereka sudah 404 lebih dulu lewat binding `incoming`). Aturan bisnis lain (tenant penerima aktif,
+ * draft sudah ada) ditegakkan {@see InterTenantGrantReceiver}.
  */
 class InterTenantTransferPolicy
 {
@@ -44,6 +52,18 @@ class InterTenantTransferPolicy
     public function cancelGrant(User $user, InterTenantTransfer $transfer): bool
     {
         return $this->isOriginGrant($transfer) && $this->abilityResolver->has($user, 'asset.grant.inter-tenant');
+    }
+
+    public function receiveGrant(User $user, InterTenantTransfer $transfer): bool
+    {
+        $active = $this->context->idOrNull();
+
+        return $transfer->type === InterTenantTransferType::Hibah
+            && $active !== null
+            && $transfer->to_tenant_id === $active
+            && $transfer->status === InterTenantTransferStatus::DitutupDiAsal
+            && $this->abilityResolver->has($user, 'asset.manage')
+            && $this->abilityResolver->has($user, 'asset.bulk-draft');
     }
 
     /**

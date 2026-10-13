@@ -126,6 +126,7 @@ return [
             'history' => 'Riwayat Pemindahan',
             'loans' => 'Peminjaman Aktif',
             'ledger' => 'Buku Antar Tenant',
+            'incoming_grants' => 'Terima Hibah',
         ],
         'menu_drawer_title' => 'Menu Lainnya',
         'submenu_toggle' => 'Buka atau tutup :label',
@@ -699,6 +700,9 @@ return [
             'actions' => 'Aksi',
         ],
         'bulk_units' => '(massal, :count unit)',
+        // Draft penerima hibah antar tenant (5.6b): penanda di Daftar Draft.
+        'grant_badge' => 'Hibah dari :code',
+        'grant_badge_unknown' => 'Hibah',
         'age_days' => ':count hari',
         'stale' => 'Menggantung lebih dari 1 bulan',
         'stale_banner' => ':count draft menggantung lebih dari 1 bulan. Lanjutkan atau buang supaya daftar tetap rapi.',
@@ -710,6 +714,7 @@ return [
         'flash' => [
             'saved' => 'Draft tersimpan.',
             'discarded' => 'Draft dibuang.',
+            'already_gone' => 'Draft sudah difinalkan atau tidak ada lagi. Periksa Daftar Aset dan Daftar Draft.',
         ],
     ],
 
@@ -760,6 +765,7 @@ return [
             'sources' => [
                 'pembelian' => 'Pembelian',
                 'donasi' => 'Donasi',
+                'hibah_antar_tenant' => 'Hibah antar tenant',
             ],
             'invoice_number' => 'Nomor nota',
             'purchase_date' => 'Tanggal pembelian',
@@ -1012,6 +1018,7 @@ return [
             'qr' => 'QR aset',
             'qr_failed' => 'QR gagal dibuat di peramban ini.',
             'sticker_pending' => 'Tempel stiker QR pada barangnya. Penempelan menjadi tanggung jawab Inventaris.',
+            'open_detail' => 'Buka Detail Aset',
             'print_sticker' => 'Cetak Stiker QR',
             'another' => 'Catat Aset Baru',
             'drafts' => 'Ke Draft Aset',
@@ -1077,6 +1084,7 @@ return [
         'source' => [
             'pembelian' => 'Pembelian',
             'donasi' => 'Donasi',
+            'hibah_antar_tenant' => 'Hibah antar tenant',
         ],
         'unit' => [
             'benda_sendiri' => 'Benda Sendiri',
@@ -1172,6 +1180,7 @@ return [
             'division' => 'Divisi Pengelola',
             'acquired' => 'Tanggal perolehan',
             'source' => 'Sumber perolehan',
+            'origin_asset_number' => 'Nomor aset asal (hibah)',
             'invoice_number' => 'Nomor nota',
             'purchase_date' => 'Tanggal pembelian',
             'recorded_at' => 'Dicatat pada',
@@ -1394,6 +1403,73 @@ return [
             'error_title' => 'Hibah belum dapat dibatalkan',
         ],
     ],
+    // SCR-F13 Terima Hibah (checkpoint 5.6b), sisi tujuan. Bukan layar pencatatan: tombol Terima membuka
+    // draft Input Tunggal (SCR-C04) berisi data hibah. Tenant tujuan bukan penandatangan BA (BR-154).
+    'grant_receive' => [
+        'title' => 'Terima Hibah',
+        'subtitle' => 'Hibah dari tenant lain yang BA-nya sudah final dan menunggu dicatat sebagai aset tenant ini.',
+        'caption' => 'Hibah masuk yang menunggu diterima, tertua di atas',
+        'columns' => [
+            'transfer_number' => 'Nomor perpindahan',
+            'asset' => 'Aset asal',
+            'origin' => 'Tenant asal',
+            'status' => 'Status',
+            'closed_on' => 'Ditutup di Asal',
+            'action' => 'Tindakan',
+        ],
+        'from' => 'Dari :code',
+        'notice' => [
+            'title' => 'Yang perlu diketahui',
+            'signer' => 'Tenant ini bukan penandatangan BA Hibah; BA ditandatangani di tenant asal.',
+            'new_number' => 'Tombol Terima membuka draft aset baru yang terisi data hibah. Nomor aset baru terbit setelah Anda melengkapi dan memfinalkan draft itu.',
+            'origin_untouched' => 'Aset di tenant asal tidak berubah dan tidak dapat dilihat dari sini.',
+        ],
+        'receive' => 'Terima',
+        'receive_aria' => 'Terima hibah :number',
+        'receiving' => 'Membuka…',
+        'continue' => 'Lanjutkan Draft',
+        'continue_aria' => 'Lanjutkan draft hibah :number',
+        'held' => 'Draft sudah dibuka, belum difinalkan',
+        'error_title' => 'Hibah belum dapat diterima',
+        'ledger_link' => 'Buku Antar Tenant',
+        'empty' => [
+            'title' => 'Tidak ada hibah yang menunggu diterima',
+            'body' => 'Hibah muncul di sini setelah tenant asal mengunggah BA final. Pantau hibah yang masih berjalan di Buku Antar Tenant.',
+        ],
+    ],
+
+    // Wizard Input Tunggal (SCR-C04) dan Konfirmasi Finalisasi (SCR-C09) untuk draft penerima hibah (5.6b).
+    // Nilai di sini PRATINJAU dari server; nilai akhir dihitung saat Finalkan menurut kebijakan nilai hibah.
+    'grant_wizard' => [
+        'title' => 'Data hibah',
+        'intro' => 'Aset ini diterima dari hibah tenant lain. Data berikut berasal dari Buku dan BA Hibah dan tidak dapat diubah di sini. Lengkapi Jenis Barang, Ruangan, Divisi Pengelola, dan foto seperti biasa.',
+        'transfer_number' => 'Nomor perpindahan',
+        'origin_tenant' => 'Tenant asal',
+        'origin_asset_number' => 'Nomor aset asal',
+        'origin_description' => 'Uraian barang asal',
+        'source_label' => 'Hibah antar tenant',
+        'value_title' => 'Nilai aset (otomatis)',
+        // Dipilih dari `valuation.policy` (server); klien tidak menghitung.
+        'value_intro' => [
+            'original_cost' => 'Nilai, tanggal perolehan, dan umur ekonomis ASLI disalin dari aset di tenant asal. Tidak diisi di sini.',
+            'book_value' => 'Nilai buku aset saat hibah menjadi nilai perolehan baru, dan tanggal perolehan adalah hari Anda memfinalkan draft. Tidak diisi di sini.',
+        ],
+        'preview_note' => 'Pratinjau. Nilai akhir dihitung ulang saat Finalkan.',
+        'policy' => [
+            'original_cost' => 'Kebijakan nilai: salin nilai asli tenant asal (sementara, menunggu konfirmasi Bendahara).',
+            'book_value' => 'Kebijakan nilai: nilai buku saat hibah (belum final).',
+        ],
+        'valuation' => [
+            'purchase_price' => 'Harga barang',
+            'other_costs' => 'Biaya lain-lain',
+            'acquisition_value' => 'Nilai perolehan',
+            'acquired_date' => 'Tanggal perolehan',
+            'useful_life' => 'Umur ekonomis',
+            'tax_group' => 'Kelompok pajak',
+            'years' => ':count tahun',
+        ],
+        'valuation_error' => 'Nilai aset hibah ini belum dapat dihitung, jadi draft belum dapat difinalkan. Hubungi Admin.',
+    ],
     // Hibah Antar Tenant sisi asal (checkpoint 5.6a): teks backend (flash).
     'inter_tenant_grant' => [
         // Catatan riwayat status aset asal saat BA final diunggah (:number = nomor perpindahan, :ba = nomor BA).
@@ -1412,6 +1488,11 @@ return [
             'grant_already_open' => 'Aset ini sudah punya hibah yang masih berjalan.',
             'grant_already_closed' => 'BA Hibah ini sudah diunggah sebelumnya.',
             'grant_already_cancelled' => 'Hibah ini sudah dibatalkan.',
+            // Sisi tujuan (5.6b).
+            'grant_not_awaiting_receipt' => 'Hibah ini belum atau tidak lagi menunggu diterima.',
+            'grant_already_received' => 'Hibah ini sudah diterima sebelumnya.',
+            'draft_opened' => 'Draft penerimaan hibah dibuka. Lengkapi data aset baru, lalu finalkan.',
+            'valuation_unavailable' => 'Nilai aset hibah ini belum dapat dihitung. Hubungi Admin; data hibah atau pengaturan nilai perlu diperiksa.',
         ],
     ],
 
@@ -1600,6 +1681,9 @@ return [
             'to_asset_number' => 'Nomor aset di tujuan',
             'open_ba' => 'Buka BA Hibah',
             'held_hint' => 'Draf penerimaan sudah dibuka di tenant tujuan, tetapi aset belum diterbitkan.',
+            // Sisi tujuan (5.6b): tombol Terima dan tautan ke aset baru milik sendiri.
+            'continue_in_receive' => 'Lanjutkan di Terima Hibah',
+            'open_to_asset' => 'Buka aset baru',
         ],
         'step_by' => 'oleh :name',
         'held_hint' => 'Catatan Buku tidak cocok dengan peminjamannya.',
@@ -1631,6 +1715,7 @@ return [
         'next' => 'Berikutnya',
         'movements_link' => 'Riwayat Pemindahan',
         'loans_link' => 'Peminjaman Aktif',
+        'receive_link' => 'Terima Hibah',
     ],
 
     // SCR-F09 Koreksi Pemindahan (checkpoint 5.2, issue #162).
@@ -1800,6 +1885,9 @@ return [
             'photos' => 'Foto',
             'source' => 'Sumber Perolehan',
         ],
+        // Aset hasil Terima Hibah (5.6b): sumber dan tanggal perolehan dikunci.
+        'grant_locked' => 'Aset ini berasal dari hibah antar tenant (nomor aset asal :number). Sumber dan tanggal perolehannya dikunci karena mengikuti kebijakan nilai hibah.',
+        'grant_locked_field' => 'Dikunci: aset hasil hibah antar tenant.',
         'fields' => [
             'asset_number' => 'Nomor Aset',
             'room' => 'Ruangan',

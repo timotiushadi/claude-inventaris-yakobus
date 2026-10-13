@@ -8,6 +8,7 @@ use App\Enums\InterTenantTransferType;
 use App\Exceptions\InterTenantGrantException;
 use App\Exceptions\InterTenantTransferException;
 use App\Models\Asset;
+use App\Models\AssetDraft;
 use App\Models\AssetLoan;
 use App\Models\Borrower;
 use App\Models\InterTenantGrantValuation;
@@ -34,9 +35,11 @@ use Throwable;
  * (pencatat dan pengembali peminjaman, perintah backfill) memanggilnya langsung di
  * dalam transaksi mereka sendiri (G-161).
  *
- * Pinjam (5.5a) dan Hibah sisi ASAL (5.6a: {@see self::recordGrantRequested()},
+ * Pinjam (5.5a), Hibah sisi ASAL (5.6a: {@see self::recordGrantRequested()},
  * {@see self::recordGrantClosedAtOrigin()}, {@see self::recordGrantCancelled()}, dipanggil
- * `InterTenantGrantor` di dalam transaksinya; sisi tujuan menyusul di 5.6b). Nomor Hibah memakai
+ * `InterTenantGrantor` di dalam transaksinya), dan Hibah sisi TUJUAN (5.6b:
+ * {@see self::recordGrantDraftOpened()}, {@see self::recordGrantDraftDiscarded()},
+ * {@see self::recordGrantReceived()}, dipanggil `InterTenantGrantReceiver` dan `AssetFinalizer`). Nomor Hibah memakai
  * penghitung dan format yang sama dengan Pinjam (`{KODE}-BP-{tahun}-{4 digit}`, default arsitek). Hanya peminjaman
  * ke Peminjam "Internal" (`borrowers.internal_tenant_id` terisi) yang masuk Buku;
  * Peminjam biasa dijawab `null` tanpa menyentuh tabel.
@@ -352,6 +355,148 @@ class InterTenantTransferLedger
         });
 
         return $locked;
+    }
+
+    /**
+     * Tautkan draft penerima ke catatan Buku (sisi TUJUAN, tombol Terima): `to_draft_id` terisi, sehingga
+     * baris menjadi Tertahan sampai draft difinalkan atau dibuang (G-171 butir 6). Baris Buku sudah
+     * terkunci pemanggil dan status dibaca dari baris terkunci itu. Idempoten bila sudah menunjuk draft ini.
+     *
+     * @throws InterTenantGrantException
+     */
+    public function recordGrantDraftOpened(InterTenantTransfer $locked, AssetDraft $draft): InterTenantTransfer
+    {
+        $this->assertInTransaction();
+        $this->assertAwaitingReceipt($locked);
+
+        if ($locked->to_draft_id === $draft->id) {
+            return $locked;
+        }
+
+        InterTenantTransfer::unlocking(['to_draft_id'], function () use ($locked, $draft): void {
+            $locked->to_draft_id = $draft->id;
+            $locked->save();
+        });
+
+        return $locked;
+    }
+
+    /**
+     * Kosongkan `to_draft_id` saat draft penerima DIBUANG tanpa difinalkan (sisi TUJUAN), supaya baris
+     * tidak Tertahan selamanya (utang PR-2, G-176 butir 9e). Tidak menulis apa pun bila sudah kosong atau
+     * bila Buku sudah bukan Ditutup di Asal (draft yang tersisa tidak lagi menjadi hak Buku itu).
+     */
+    public function recordGrantDraftDiscarded(InterTenantTransfer $locked): InterTenantTransfer
+    {
+        $this->assertInTransaction();
+
+        if ($locked->to_draft_id === null || $locked->status !== InterTenantTransferStatus::DitutupDiAsal) {
+            return $locked;
+        }
+
+        InterTenantTransfer::unlocking(['to_draft_id'], function () use ($locked): void {
+            $locked->to_draft_id = null;
+            $locked->save();
+        });
+
+        return $locked;
+    }
+
+    /**
+     * Catat penerimaan hibah (sisi TUJUAN): langkah `terbit_di_tujuan` + `selesai` ditulis BERPASANGAN
+     * (cap waktu sama; status `terbit_di_tujuan` tidak pernah disimpan sebagai status induk, G-176 butir 9e),
+     * lalu induk -> `selesai` dengan `to_asset_id`, `to_asset_number`, `to_room_text` (cuplikan ruangan aset
+     * baru) dan `to_draft_id` dikosongkan. Dipanggil `AssetFinalizer` di dalam transaksi finalisasi yang sama
+     * dengan INSERT aset baru dan DELETE draft; baris Buku sudah terkunci pemanggil. Aset baru harus milik
+     * tenant tujuan = tenant aktif (S2). UNIQUE `to_asset_id` dan UNIQUE langkah (lapis terakhir) dipetakan ke
+     * `grant_already_received`, bukan 500.
+     *
+     * @throws InterTenantGrantException
+     * @throws InterTenantTransferException
+     */
+    public function recordGrantReceived(InterTenantTransfer $locked, Asset $newAsset, string $actorId): InterTenantTransfer
+    {
+        $this->assertInTransaction();
+        $this->assertAwaitingReceipt($locked);
+
+        if ($newAsset->tenant_id !== $locked->to_tenant_id || $locked->to_tenant_id !== $this->context->id()) {
+            throw InterTenantTransferException::grantRuleViolated('aset hasil hibah harus milik tenant tujuan, yang juga tenant aktif');
+        }
+
+        $newAsset->loadMissing('location');
+        $roomText = $this->describeRoom($newAsset);
+        $now = now();
+
+        try {
+            $this->insertStep($locked, InterTenantTransferStatus::TerbitDiTujuan, $actorId, $now);
+            $this->insertStep($locked, InterTenantTransferStatus::Selesai, $actorId, $now);
+
+            InterTenantTransfer::unlocking(
+                ['status', 'to_asset_id', 'to_asset_number', 'to_room_text', 'to_draft_id'],
+                function () use ($locked, $newAsset, $roomText): void {
+                    $locked->status = InterTenantTransferStatus::Selesai;
+                    $locked->to_asset_id = $newAsset->id;
+                    $locked->to_asset_number = $newAsset->asset_number;
+                    $locked->to_room_text = $roomText;
+                    $locked->to_draft_id = null;
+                    $locked->save();
+                },
+            );
+        } catch (UniqueConstraintViolationException $e) {
+            if (self::isStepUniqueViolation($e) || self::isToAssetUniqueViolation($e)) {
+                throw InterTenantGrantException::alreadyReceived($locked->id);
+            }
+
+            throw $e;
+        }
+
+        return $locked;
+    }
+
+    /**
+     * Hibah harus Ditutup di Asal dan belum diterima.
+     *
+     * @throws InterTenantGrantException
+     */
+    public function assertAwaitingReceipt(InterTenantTransfer $locked): void
+    {
+        if ($locked->type !== InterTenantTransferType::Hibah) {
+            throw InterTenantGrantException::notAGrant($locked->id);
+        }
+
+        if ($locked->to_tenant_id !== $this->context->id()) {
+            throw InterTenantGrantException::notDestinationTenant($locked->id);
+        }
+
+        if ($locked->status === InterTenantTransferStatus::DitutupDiAsal) {
+            return;
+        }
+
+        throw $locked->status === InterTenantTransferStatus::Selesai
+            ? InterTenantGrantException::alreadyReceived($locked->id)
+            : InterTenantGrantException::notAwaitingReceipt($locked->id);
+    }
+
+    /**
+     * Apakah pelanggaran unik ini milik UNIQUE (catatan, langkah). MySQL menyebut
+     * `inter_tenant_transfer_steps.itt_steps_transfer_step_unique`; SQLite menyebut kolom-kolomnya.
+     */
+    public static function isStepUniqueViolation(UniqueConstraintViolationException $e): bool
+    {
+        $message = $e->getMessage();
+
+        return str_contains($message, 'itt_steps_transfer_step_unique') || str_contains($message, 'inter_tenant_transfer_steps.inter_tenant_transfer_id');
+    }
+
+    /**
+     * Apakah pelanggaran unik ini milik UNIQUE `to_asset_id`. MySQL menyebut
+     * `inter_tenant_transfers.itt_to_asset_id_unique`; SQLite menyebut `inter_tenant_transfers.to_asset_id`.
+     */
+    public static function isToAssetUniqueViolation(UniqueConstraintViolationException $e): bool
+    {
+        $message = $e->getMessage();
+
+        return str_contains($message, 'inter_tenant_transfers.itt_to_asset_id_unique') || str_contains($message, 'inter_tenant_transfers.to_asset_id');
     }
 
     /**

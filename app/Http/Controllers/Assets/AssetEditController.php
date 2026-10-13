@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Assets\UpdateAssetRequest;
 use App\Models\Asset;
@@ -55,7 +56,7 @@ class AssetEditController extends Controller
                 'acquired_year' => $asset->acquired_year,
                 'division_id' => $asset->division_id,
                 'unit_type' => $asset->unit_type,
-                'acquisition_source' => $asset->acquisition_source,
+                'acquisition_source' => $asset->acquisition_source->value,
                 'invoice_number' => $asset->invoice_number,
                 'purchase_date' => $asset->purchase_date?->toDateString(),
                 'mitra_id' => $asset->mitra_id,
@@ -97,6 +98,9 @@ class AssetEditController extends Controller
             'options' => $options->for($asset),
             'subcategory_id' => $subcategory->id,
             'restricted' => $restricted,
+            // Aset hasil Terima Hibah (5.6b): sumber dan tanggal perolehan terkunci; nomor asal hanya penjelasan.
+            'grant_locked' => $asset->acquisition_source === AcquisitionSource::HibahAntarTenant,
+            'origin_asset_number' => $asset->origin_asset_number,
             'restricted_reason' => $restricted ? __('validation.custom.asset.restricted_by_status', ['status' => $asset->status->name]) : null,
             'restricted_fields' => $restricted ? AssetEditRules::RESTRICTED_FIELDS : [],
             'updated_at' => $asset->updated_at?->toIso8601String(),

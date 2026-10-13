@@ -16,4 +16,21 @@ return [
         'extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Kebijakan nilai aset hasil hibah antar tenant (checkpoint 5.6b, G-97, G-168 butir 5)
+    |--------------------------------------------------------------------------
+    |
+    | `original_cost` (OPSI A, berlaku sementara): aset baru di tenant tujuan menyalin nilai
+    | perolehan, biaya lain-lain, tanggal perolehan, umur ekonomis, dan kelompok pajak ASLI
+    | dari potret nilai hibah. `book_value` (OPSI B, belum final; konfirmasi akhir Bendahara
+    | ditunggu): nilai buku akuntansi saat hibah menjadi nilai perolehan baru, tanggal perolehan
+    | = tanggal finalisasi (WIB), umur ekonomis = sisa umur dibulatkan ke atas (minimal 1 tahun).
+    | Hanya `GiftValuationResolver` yang membaca dan menafsirkan kunci ini; nilai tak dikenal
+    | melempar galat keras (tidak jatuh diam-diam ke bawaan). Kosong dianggap tidak diisi
+    | (bawaan `original_cost`). Berlaku hanya untuk finalisasi sesudah diubah, tidak berlaku
+    | surut. Nama kunci/enum = default arsitek (belum dikonfirmasi pemilik).
+    */
+    'gift_valuation_policy' => env('GIFT_VALUATION_POLICY', 'original_cost'),
+
 ];

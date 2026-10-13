@@ -2,6 +2,7 @@
 
 namespace App\Support\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\TaxGroup;
 use App\Exceptions\AssetImportException;
 use App\Models\Asset;
@@ -520,7 +521,7 @@ class AssetImportProcessor
             $reasons[] = "Sumber Perolehan \"{$sourceLabel}\" tidak dikenali (pilih dari dropdown).";
         }
 
-        $isPurchase = $source === Asset::ACQUISITION_PEMBELIAN;
+        $isPurchase = $source === AcquisitionSource::Pembelian->value;
         $invoiceNumber = $this->text($field('invoice_number'));
         $mitraLabel = $this->text($field('mitra_label'));
         $mitraId = $mitraLabel === null ? null : ($catalog['suppliers'][mb_strtolower($mitraLabel)] ?? null);

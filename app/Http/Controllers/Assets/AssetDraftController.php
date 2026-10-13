@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\TaxGroup;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Assets\SaveAssetDraftRequest;
 use App\Models\AssetDraft;
 use App\Models\MasterItem;
 use App\Models\Partner;
+use App\Models\Tenant;
 use App\Support\Assets\AssetDraftRules;
 use App\Support\Assets\AssetWizardOptions;
+use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Invoice\InvoiceFiles;
+use App\Support\Transfers\GrantDraftSummary;
+use App\Support\Transfers\InterTenantGrantReceiver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -34,17 +40,25 @@ use Inertia\Response;
  *
  * Foto draft disimpan di disk `public` di bawah `asset-drafts/{id}`; saat
  * finalisasi dipindah ke folder aset. Membuang draft menghapus fotonya.
+ *
+ * Draft PENERIMA HIBAH (`grant_transfer_id`, checkpoint 5.6b) lahir dari tombol Terima, bukan dari
+ * sini. Simpan membuang isian nilai/tanggal/umur/sumber/Input Massal dan mempertahankan penanda
+ * hibah; membuang draft lewat {@see InterTenantGrantReceiver::discardDraft()} agar `to_draft_id`
+ * di Buku ikut dikosongkan.
  */
 class AssetDraftController extends Controller
 {
     public function __construct(
         protected AssetWizardOptions $options,
         protected InvoiceFiles $invoiceFiles,
+        protected InterTenantGrantReceiver $receiver,
+        protected GrantDraftSummary $grantSummary,
     ) {}
 
     public function index(): Response
     {
-        $drafts = AssetDraft::query()->with(['item.category.parent', 'creator'])->latest()->get();
+        $drafts = AssetDraft::query()->with(['item.category.parent', 'creator', 'grantTransfer'])->latest()->get();
+        $codes = Tenant::query()->withTrashed()->pluck('code', 'id');
         $staleBefore = now()->subMonthsNoOverflow(AssetDraft::STALE_AFTER_MONTHS);
 
         return Inertia::render('assets/drafts/index', [
@@ -58,6 +72,8 @@ class AssetDraftController extends Controller
                 'created_at' => $draft->created_at?->toDateString(),
                 'age_days' => (int) $draft->created_at?->startOfDay()->diffInDays(now()->startOfDay()),
                 'is_stale' => $draft->created_at !== null && $draft->created_at->lt($staleBefore),
+                // Draft penerima hibah (5.6b): kode tenant asal dari Buku; null untuk draft biasa.
+                'grant_from' => $draft->isGrant() ? ($draft->grantTransfer === null ? '' : (string) $codes->get($draft->grantTransfer->from_tenant_id)) : null,
             ])->all(),
         ]);
     }
@@ -96,8 +112,36 @@ class AssetDraftController extends Controller
 
     public function destroy(AssetDraft $draft): RedirectResponse
     {
-        Storage::disk('public')->deleteDirectory('asset-drafts/'.$draft->id);
-        $draft->delete();
+        if ($draft->isGrant()) {
+            $discarded = false;
+            $written = ConcurrencyFailure::attempt(
+                'asset_draft.discard_grant',
+                ['draft_id' => $draft->id],
+                function () use ($draft, &$discarded): void {
+                    $discarded = $this->receiver->discardDraft($draft);
+                },
+            );
+
+            if (! $written) {
+                Inertia::flash('toast', ['type' => 'error', 'message' => __('ui.inter_tenant_grant.flash.concurrency_retry')]);
+
+                return back(303, fallback: route('assets.drafts.index'));
+            }
+
+            // Draft sudah difinalkan/dibuang lebih dulu (balapan dengan Finalkan): folder fotonya mungkin sudah
+            // dipindah ke aset, jadi TIDAK disentuh.
+            if (! $discarded) {
+                Inertia::flash('toast', ['type' => 'info', 'message' => __('ui.asset_drafts.flash.already_gone')]);
+
+                return to_route('assets.drafts.index');
+            }
+
+            Storage::disk('public')->deleteDirectory('asset-drafts/'.$draft->id);
+        } else {
+            Storage::disk('public')->deleteDirectory('asset-drafts/'.$draft->id);
+            $draft->delete();
+        }
+
         $this->invoiceFiles->releaseIfUnused($draft->payload['invoice_path'] ?? null);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.asset_drafts.flash.discarded')]);
@@ -119,7 +163,7 @@ class AssetDraftController extends Controller
 
         return Inertia::render('assets/create', [
             ...$this->options->toArray(),
-            'draft' => $draft === null ? null : ['id' => $draft->id, 'payload' => $payload],
+            'draft' => $draft === null ? null : ['id' => $draft->id, 'payload' => $payload, 'grant' => $this->grantSummary->for($draft)],
             'today' => now()->toDateString(),
             'canAddItemType' => Gate::forUser($request->user())->allows('master.item-type.create'),
             'canAddPartner' => Gate::forUser($request->user())->allows('manage', Partner::class),
@@ -133,6 +177,21 @@ class AssetDraftController extends Controller
     protected function saveAndRedirect(SaveAssetDraftRequest $request, AssetDraft $draft): RedirectResponse
     {
         $payload = $request->safe()->except(['photos', 'remove_photos', 'primary_photo', 'intent']);
+
+        // Draft penerima hibah: isian nilai, tanggal perolehan, umur, kelompok pajak, nota, Mitra, Donatur, dan
+        // Input Massal DIABAIKAN (nilai datang dari GiftValuationResolver saat finalisasi); penanda hibah
+        // dipertahankan dari payload draft (dijaga server, bukan isian petugas).
+        if ($draft->isGrant()) {
+            $payload = Arr::except($payload, InterTenantGrantReceiver::IGNORED_PAYLOAD_KEYS);
+
+            foreach (InterTenantGrantReceiver::PAYLOAD_MARKERS as $marker) {
+                if (isset($draft->payload[$marker])) {
+                    $payload[$marker] = $draft->payload[$marker];
+                }
+            }
+
+            $payload['acquisition_source'] = AcquisitionSource::HibahAntarTenant->value;
+        }
         $payload['custom_fields'] = array_filter(
             (array) ($payload['custom_fields'] ?? []),
             fn (mixed $value): bool => $value !== null && $value !== '',

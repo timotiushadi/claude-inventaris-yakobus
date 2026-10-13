@@ -37,6 +37,7 @@ use App\Http\Controllers\MasterData\UnitController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Movements\BulkTransferController;
 use App\Http\Controllers\Movements\GrantController;
+use App\Http\Controllers\Movements\IncomingGrantController;
 use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
@@ -49,6 +50,7 @@ use App\Http\Controllers\UserRoleController;
 use App\Models\InterTenantTransfer;
 use App\Models\Partner;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Transfers\InterTenantGrantReceiver;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Route;
 
@@ -73,6 +75,18 @@ Route::bind('grant', function (string $value): InterTenantTransfer {
         ->where('from_tenant_id', $context->id())
         ->whereKey($value)
         ->firstOrFail();
+});
+
+// Parameter `{incoming}` (SCR-F13 Terima Hibah, checkpoint 5.6b) HANYA terikat ke catatan Buku jenis Hibah yang
+// MENUJU tenant aktif (to_tenant_id), dicari lewat `transfer_number` (kunci putih sisi tujuan; id Buku tidak
+// pernah dikirim ke tujuan). Nama parameter SENGAJA bukan `{grant}`: pengikat itu global dan hanya mencari sisi ASAL.
+// Tenant asal, tenant ketiga, Pinjam, dan nomor asing = 404. Tanpa tenant aktif mengalihkan ke pemilihan tenant.
+Route::bind('incoming', function (string $value): InterTenantTransfer {
+    if (! app(TenantContext::class)->has()) {
+        throw new HttpResponseException(redirect()->route('tenant.selection'));
+    }
+
+    return app(InterTenantGrantReceiver::class)->findIncoming($value) ?? abort(404);
 });
 
 Route::middleware(['auth'])->group(function () {
@@ -398,8 +412,16 @@ Route::middleware(['auth'])->group(function () {
     // SCR-F12 Cetak & Unggah BA Hibah (checkpoint 5.6a), SISI ASAL saja: `{grant}` terikat ke Buku Hibah
     // tenant asal (binding di atas), jadi tujuan dan tenant ketiga 404. Wewenang per aksi diperiksa
     // InterTenantTransferPolicy sendiri. Berkas BA hanya lewat `grants.document.file`. Tanpa rute
-    // ubah atau hapus (BR-20, S-04); menerima hibah (sisi tujuan) = PR-2.
+    // ubah atau hapus (BR-20, S-04); menerima hibah (sisi tujuan) = rute `incoming` di bawah (5.6b).
     Route::prefix('grants')->name('grants.')->middleware('tenant')->group(function () {
+        // SCR-F13 Terima Hibah (checkpoint 5.6b), SISI TUJUAN: daftar hibah yang menunggu diterima, dan tombol
+        // Terima yang membuka draft Input Tunggal terisi. Didaftarkan SEBELUM `{grant}`; `{incoming}` terikat ke Buku
+        // sisi tujuan lewat `transfer_number` (binding di atas). Tanpa rute ubah atau hapus Buku (BR-20, S-04).
+        Route::get('incoming', [IncomingGrantController::class, 'index'])
+            ->name('incoming.index')->middleware('can:asset.manage');
+        Route::post('incoming/{incoming}/receive', [IncomingGrantController::class, 'receive'])
+            ->name('incoming.receive')->middleware('can:receiveGrant,incoming');
+
         Route::get('{grant}', [GrantController::class, 'show'])
             ->name('show')->whereUuid('grant')->middleware('can:viewGrantDocument,grant');
         Route::get('{grant}/print', [GrantController::class, 'print'])

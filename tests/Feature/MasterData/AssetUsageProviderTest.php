@@ -3,10 +3,10 @@
 namespace Tests\Feature\MasterData;
 
 use App\Contracts\MasterData\AssetUsageProvider;
+use App\Enums\AcquisitionSource;
 use App\Exceptions\AssetUsageDataSourceException;
 use App\Exceptions\MasterDataDeletionException;
 use App\Exceptions\TenantContextMissingException;
-use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
 use App\Models\AssetLoan;
 use App\Models\AssetNumberCounter;
@@ -443,7 +443,7 @@ class AssetUsageProviderTest extends TestCase
         $partner = Partner::factory()->create();
         $donor = Donor::factory()->create();
         $this->assetOf($this->jp, null, ['mitra_id' => $partner->id]);
-        $this->assetOf($this->jp, null, ['donor_id' => $donor->id, 'acquisition_source' => Asset::ACQUISITION_DONASI]);
+        $this->assetOf($this->jp, null, ['donor_id' => $donor->id, 'acquisition_source' => AcquisitionSource::Donasi->value]);
 
         $this->assertTrue($this->provider()->isUsedInAnyTenant('partners', $partner->id));
         $this->assertTrue($this->provider()->isUsedInAnyTenant('donors', $donor->id));
@@ -451,7 +451,7 @@ class AssetUsageProviderTest extends TestCase
         $this->assertSame([], $this->provider()->countsInActiveTenant('donors'));
 
         $this->assetOf($this->sy, null, ['mitra_id' => $partner->id]);
-        $this->assetOf($this->sy, null, ['donor_id' => $donor->id, 'acquisition_source' => Asset::ACQUISITION_DONASI]);
+        $this->assetOf($this->sy, null, ['donor_id' => $donor->id, 'acquisition_source' => AcquisitionSource::Donasi->value]);
 
         $this->assertSame([$partner->id => 1], $this->provider()->countsInActiveTenant('partners'));
         $this->assertSame([$donor->id => 1], $this->provider()->countsInActiveTenant('donors'));

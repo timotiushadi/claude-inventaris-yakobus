@@ -2,6 +2,7 @@
 
 namespace App\Support\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Models\Asset;
 use App\Models\AssetLoan;
 use App\Models\Division;
@@ -63,7 +64,7 @@ class AssetListQuery
             'room' => ['nullable', 'string', 'max:36'],
             'division' => ['nullable', 'string', 'max:36'],
             'status' => ['nullable', 'string', 'max:36'],
-            'source' => ['nullable', Rule::in([Asset::ACQUISITION_PEMBELIAN, Asset::ACQUISITION_DONASI])],
+            'source' => ['nullable', Rule::in(AcquisitionSource::values())],
             'unit' => ['nullable', Rule::in([Asset::UNIT_BENDA_SENDIRI, Asset::UNIT_WADAH_SET])],
             'condition' => ['nullable', Rule::in([self::CONDITION_ON_LOAN, self::CONDITION_ON_LOAN_OVERDUE, self::CONDITION_IMPORTED_WITHOUT_PHOTO, self::CONDITION_GRANT_IN_PROCESS])],
             'year_from' => ['nullable', 'integer', 'between:1950,2100'],

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\TaxGroup;
 use App\Models\Asset;
 use App\Models\Division;
@@ -65,7 +66,7 @@ class AssetFactory extends Factory
             'acquisition_value' => '1000000.00',
             'useful_life_years' => 5,
             'tax_group' => TaxGroup::I,
-            'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+            'acquisition_source' => AcquisitionSource::Pembelian,
         ];
     }
 }

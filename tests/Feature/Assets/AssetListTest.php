@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Exceptions\TenantContextMissingException;
 use App\Models\Asset;
 use App\Models\AssetDraft;
@@ -117,9 +118,9 @@ class AssetListTest extends TestCase
 
     public function test_filters_narrow_the_list(): void
     {
-        $first = $this->asset(['acquired_year' => 2019, 'acquisition_source' => Asset::ACQUISITION_PEMBELIAN]);
+        $first = $this->asset(['acquired_year' => 2019, 'acquisition_source' => AcquisitionSource::Pembelian->value]);
         $second = $this->asset([
-            'acquired_year' => 2024, 'acquisition_source' => Asset::ACQUISITION_DONASI, 'unit_type' => Asset::UNIT_WADAH_SET,
+            'acquired_year' => 2024, 'acquisition_source' => AcquisitionSource::Donasi->value, 'unit_type' => Asset::UNIT_WADAH_SET,
             'is_on_loan' => true,
         ]);
         $third = $this->asset(['acquired_year' => 2022, 'imported_without_photo' => true]);

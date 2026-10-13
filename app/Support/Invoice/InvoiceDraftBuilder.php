@@ -2,6 +2,7 @@
 
 namespace App\Support\Invoice;
 
+use App\Enums\AcquisitionSource;
 use App\Models\Asset;
 use App\Models\AssetDraft;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +81,7 @@ class InvoiceDraftBuilder
                         'model_type' => $unit['model_type'],
                         'serial_number' => $unit['serial_number'],
                         'unit_type' => Asset::UNIT_BENDA_SENDIRI,
-                        'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+                        'acquisition_source' => AcquisitionSource::Pembelian->value,
                         'invoice_number' => $data['invoice_number'],
                         'purchase_date' => $data['purchase_date'],
                         'purchase_price' => $this->decimal($unit['price_cents']),

@@ -2,10 +2,12 @@
 
 namespace App\Support\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Models\Asset;
 use App\Models\CategoryCustomField;
 use App\Models\MasterItem;
 use App\Models\MasterStatus;
+use BackedEnum;
 use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Support\Collection;
@@ -19,6 +21,11 @@ use Illuminate\Validation\Rule;
  * tetap sah, data impor yang belum lengkap tetap bisa diedit), sedangkan nilai
  * baru wajib memenuhi aturan yang sama dengan wizard. Aturan per field dipakai
  * ulang dari {@see AssetDraftRules}, bukan disalin.
+ *
+ * Aset hasil hibah antar tenant (`acquisition_source = hibah_antar_tenant`, checkpoint 5.6b): sumber
+ * perolehan dan tanggal perolehan DIKUNCI. Nilai yang sama dengan yang tersimpan lolos tanpa efek; nilai
+ * berbeda ditolak penulis ({@see AssetEditor}) dengan pesan khusus, jadi aturan bentuknya tidak
+ * dijalankan untuk kelompok itu.
  *
  * Yang tidak punya aturan di sini -- nomor aset, Kategori, Sub-kategori,
  * Ruangan, status, nilai buku, harga, umur ekonomis, kelompok pajak -- tidak
@@ -89,8 +96,9 @@ class AssetEditRules
     public function rules(Asset $asset, array $data): array
     {
         $changed = fn (string $key): bool => $this->changed($asset, $data, $key);
-        $purchaseChanged = $this->changedAny($asset, $data, self::PURCHASE_FIELDS);
-        $isPurchase = ($data['acquisition_source'] ?? null) === Asset::ACQUISITION_PEMBELIAN;
+        $grantLocked = $this->isGrantAsset($asset);
+        $purchaseChanged = ! $grantLocked && $this->changedAny($asset, $data, self::PURCHASE_FIELDS);
+        $isPurchase = ($data['acquisition_source'] ?? null) === AcquisitionSource::Pembelian->value;
 
         $rules = [
             'updated_at' => ['required', 'string'],
@@ -103,7 +111,7 @@ class AssetEditRules
             'unit_type' => ['required', Rule::in([Asset::UNIT_BENDA_SENDIRI, Asset::UNIT_WADAH_SET])],
             'acquired_day' => ['nullable', 'integer', 'between:1,31'],
             'acquired_month' => ['nullable', 'integer', 'between:1,12'],
-            'acquired_year' => ['bail', 'required', 'integer', $this->changedAny($asset, $data, self::DATE_FIELDS) ? $this->dateRule($asset, $data) : 'nullable'],
+            'acquired_year' => ['bail', 'required', 'integer', ! $grantLocked && $this->changedAny($asset, $data, self::DATE_FIELDS) ? $this->dateRule($asset, $data) : 'nullable'],
             'custom_fields' => ['nullable', 'array'],
             'photos' => ['nullable', 'array', 'max:'.AssetDraftRules::MAX_PHOTOS],
             'photos.*' => ['image', 'max:'.AssetDraftRules::MAX_PHOTO_KB],
@@ -115,7 +123,7 @@ class AssetEditRules
         // Kelompok pembelian/donasi hanya diperiksa bila ada yang berubah:
         // aset impor tanpa tanggal beli tetap dapat diedit bagian lainnya.
         if ($purchaseChanged) {
-            $rules['acquisition_source'] = ['required', Rule::in([Asset::ACQUISITION_PEMBELIAN, Asset::ACQUISITION_DONASI])];
+            $rules['acquisition_source'] = ['required', Rule::in(AcquisitionSource::manual())];
             $rules['invoice_number'] = [$isPurchase ? 'required' : 'nullable', 'string', 'max:100'];
             $rules['purchase_date'] = [$isPurchase ? 'required' : 'nullable', ...($changed('purchase_date') ? ['date_format:Y-m-d', 'before_or_equal:today'] : [])];
             $rules['mitra_id'] = [$isPurchase ? 'required' : 'nullable', 'string', 'max:36', ...($isPurchase && $changed('mitra_id') ? [$this->draftRules->supplierRule()] : [])];
@@ -137,6 +145,14 @@ class AssetEditRules
         }
 
         return $rules;
+    }
+
+    /**
+     * Aset ini lahir dari Terima Hibah antar tenant: sumber dan tanggal perolehannya terkunci.
+     */
+    public function isGrantAsset(Asset $asset): bool
+    {
+        return $asset->acquisition_source === AcquisitionSource::HibahAntarTenant;
     }
 
     /**
@@ -209,7 +225,11 @@ class AssetEditRules
 
         foreach ([...self::TEXT_FIELDS, ...self::RESTRICTED_FIELDS] as $key) {
             $value = $asset->getAttribute($key);
-            $values[$key] = $value instanceof CarbonInterface ? $value->toDateString() : $value;
+            $values[$key] = match (true) {
+                $value instanceof CarbonInterface => $value->toDateString(),
+                $value instanceof BackedEnum => $value->value,
+                default => $value,
+            };
         }
 
         return $values;

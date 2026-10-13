@@ -2,6 +2,7 @@
 
 namespace App\Support\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Models\Asset;
 use App\Models\AssetCustomFieldValue;
 use App\Models\AssetPhoto;
@@ -65,6 +66,7 @@ class AssetEditor
                 if ($status->isOwnedByProcess()) {
                     $this->assertRestrictedFieldsUnchanged($locked, $data, $status);
                 } else {
+                    $this->assertGrantLockedFieldsUnchanged($locked, $data);
                     $this->applyIdentity($locked, $data);
                 }
 
@@ -133,6 +135,30 @@ class AssetEditor
     }
 
     /**
+     * Aset hasil hibah antar tenant (checkpoint 5.6b): sumber perolehan dan tanggal perolehan terkunci
+     * (nilai dan tanggalnya datang dari kebijakan nilai hibah, G-97). Nilai sama lolos tanpa efek; nilai
+     * berbeda ditolak. Aset bersumber lain tidak terpengaruh.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException
+     */
+    protected function assertGrantLockedFieldsUnchanged(Asset $locked, array $data): void
+    {
+        if (! $this->rules->isGrantAsset($locked)) {
+            return;
+        }
+
+        $changed = $this->rules->changedFields($locked, $data, [...AssetEditRules::DATE_FIELDS, ...AssetEditRules::PURCHASE_FIELDS]);
+
+        if ($changed === []) {
+            return;
+        }
+
+        throw ValidationException::withMessages(array_fill_keys($changed, __('validation.custom.asset.restricted_by_grant')));
+    }
+
+    /**
      * Jenis Barang, tanggal perolehan, Divisi, bentuk barang, dan kelompok
      * sumber perolehan. Kelompok pembelian/donasi hanya ditulis bila berubah;
      * berganti sumber mengosongkan data sumber lama seperti finalisasi.
@@ -168,7 +194,7 @@ class AssetEditor
             return;
         }
 
-        $isPurchase = $data['acquisition_source'] === Asset::ACQUISITION_PEMBELIAN;
+        $isPurchase = $data['acquisition_source'] === AcquisitionSource::Pembelian->value;
         $blank = fn (mixed $value): ?string => $this->rules->same($value, null) ? null : (string) $value;
 
         $locked->fill([
