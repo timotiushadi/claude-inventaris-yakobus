@@ -200,7 +200,7 @@ describe('Buku Antar Tenant (SCR-F11)', () => {
 
         const status = screen.getByLabelText('transfer_ledger.filters.status');
         expect(status).toHaveValue('tertahan');
-        // Tertahan adalah opsi tersendiri di samping enam status tersimpan.
+        // Tertahan adalah opsi tersendiri di samping tujuh status tersimpan.
         expect(
             within(status)
                 .getAllByRole('option')
@@ -214,6 +214,7 @@ describe('Buku Antar Tenant (SCR-F11)', () => {
             'ditutup_di_asal',
             'terbit_di_tujuan',
             'selesai',
+            'dibatalkan',
         ]);
 
         fireEvent.change(

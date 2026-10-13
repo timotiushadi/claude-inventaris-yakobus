@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetEditController from '@/actions/App/Http/Controllers/Assets/AssetEditController';
+import AssetGrantController from '@/actions/App/Http/Controllers/Assets/AssetGrantController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { AssetLoanHistory } from '@/components/assets/asset-loan-history';
 import { AssetLoanTrigger } from '@/components/assets/asset-loan-trigger';
@@ -26,6 +27,7 @@ import type {
     PieceCount,
 } from '@/components/assets/child-items/types';
 import { ConditionChip } from '@/components/assets/condition-chip';
+import type { GrantBlock, GrantConditions } from '@/components/grants/types';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
 import type {
@@ -93,6 +95,10 @@ type Props = {
     lend_blocked_reason: string | null;
     loan_options: LoanOptions | null;
     loans: LoanHistoryEntry[];
+    /** Kondisi Hibah dari server (5.6a); opsional di tipe, selalu dikirim server. */
+    conditions?: GrantConditions;
+    /** Hibah berjalan (status, tenant tujuan); tautan BA hanya bagi pemegang kapabilitas. */
+    grant?: GrantBlock | null;
     can: {
         change_status: boolean;
         manage_child_items: boolean;
@@ -101,6 +107,8 @@ type Props = {
         move: boolean;
         lend: boolean;
         return_loan: boolean;
+        /** Boleh mengajukan hibah (`asset.grant.inter-tenant`); tautan ke SCR-F08. */
+        grant?: boolean;
     };
 };
 
@@ -166,6 +174,8 @@ export default function AssetsShow({
     lend_blocked_reason: lendBlockedReason,
     loan_options: loanOptions,
     loans,
+    conditions,
+    grant = null,
     can,
 }: Props) {
     const t = useTranslation();
@@ -260,6 +270,7 @@ export default function AssetsShow({
                             <StatusBadge status={asset.status} />
                             {(asset.is_on_loan ||
                                 currentLoan !== null ||
+                                conditions?.grant_in_process ||
                                 asset.imported_without_photo) && (
                                 <div className="flex flex-wrap gap-1.5">
                                     {(asset.is_on_loan ||
@@ -269,6 +280,16 @@ export default function AssetsShow({
                                             variant={
                                                 currentLoan?.state === 'overdue'
                                                     ? 'overdue'
+                                                    : undefined
+                                            }
+                                        />
+                                    )}
+                                    {conditions?.grant_in_process && (
+                                        <ConditionChip
+                                            kind="grant_in_process"
+                                            variant={
+                                                conditions.held
+                                                    ? 'held'
                                                     : undefined
                                             }
                                         />
@@ -314,6 +335,68 @@ export default function AssetsShow({
                         }}
                         options={loanOptions}
                     />
+
+                    {can.grant === true && grant === null && (
+                        <Button variant="outline" asChild className="min-h-11">
+                            <Link href={AssetGrantController.create(asset.id)}>
+                                {t('asset_detail.grant.trigger')}
+                            </Link>
+                        </Button>
+                    )}
+
+                    {grant !== null && (
+                        <section
+                            aria-label={t('asset_detail.grant.panel.title')}
+                            className="bg-surface text-foreground grid w-full max-w-72 gap-1.5 px-3 py-2.5 text-[13px]"
+                        >
+                            <h2 className="text-[13px] font-bold">
+                                {t('asset_detail.grant.panel.title')}
+                            </h2>
+                            <dl className="grid gap-1">
+                                <div className="flex flex-wrap gap-x-1.5">
+                                    <dt className="text-foreground/70">
+                                        {t('asset_detail.grant.panel.status')}:
+                                    </dt>
+                                    <dd>
+                                        {t(
+                                            `transfer_ledger.status.${grant.status}`,
+                                        )}
+                                    </dd>
+                                </div>
+                                {grant.to_tenant_code !== null && (
+                                    <div className="flex flex-wrap gap-x-1.5">
+                                        <dt className="text-foreground/70">
+                                            {t(
+                                                'asset_detail.grant.panel.target',
+                                            )}
+                                            :
+                                        </dt>
+                                        <dd>{grant.to_tenant_code}</dd>
+                                    </div>
+                                )}
+                                {grant.ba_status !== null && (
+                                    <div className="flex flex-wrap gap-x-1.5">
+                                        <dt className="text-foreground/70">
+                                            {t('asset_detail.grant.panel.ba')}:
+                                        </dt>
+                                        <dd>
+                                            {t(
+                                                `grant_document.preview.ba_status_value.${grant.ba_status}`,
+                                            )}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                            {grant.href !== null && (
+                                <Link
+                                    href={grant.href}
+                                    className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
+                                >
+                                    {t('asset_detail.grant.panel.open')}
+                                </Link>
+                            )}
+                        </section>
+                    )}
 
                     {can.edit && (
                         <Button variant="outline" asChild>

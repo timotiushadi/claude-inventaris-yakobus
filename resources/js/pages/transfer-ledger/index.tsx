@@ -32,6 +32,7 @@ const STATUSES: LedgerStepKey[] = [
     'ditutup_di_asal',
     'terbit_di_tujuan',
     'selesai',
+    'dibatalkan',
 ];
 /** Nilai filter Status untuk tampilan turunan Tertahan (bukan status yang disimpan). */
 const STATUS_HELD = 'tertahan';

@@ -9,6 +9,7 @@ import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-chang
 import type { TransferOptions } from '@/components/assets/asset-transfer-dialog';
 import { AssetTransferTrigger } from '@/components/assets/asset-transfer-trigger';
 import { ConditionChip } from '@/components/assets/condition-chip';
+import type { GrantConditions } from '@/components/grants/types';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
 import type { CurrentLoan, LoanOptions } from '@/components/loans/types';
@@ -28,6 +29,8 @@ export type ScanResult = {
     main_location: string | null;
     status: AssetStatus;
     is_on_loan: boolean;
+    /** Kondisi Dalam Proses Hibah / Tertahan dari server (5.6a). */
+    conditions?: GrantConditions;
     photo_url: string | null;
     can: {
         view_detail: boolean;
@@ -123,6 +126,14 @@ export function ScanResultCard({ result }: { result: ScanResult }) {
                                     result.current_loan?.state === 'overdue'
                                         ? 'overdue'
                                         : undefined
+                                }
+                            />
+                        )}
+                        {result.conditions?.grant_in_process && (
+                            <ConditionChip
+                                kind="grant_in_process"
+                                variant={
+                                    result.conditions.held ? 'held' : undefined
                                 }
                             />
                         )}

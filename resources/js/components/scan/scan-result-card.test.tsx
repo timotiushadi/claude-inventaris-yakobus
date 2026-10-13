@@ -454,3 +454,51 @@ describe('ScanResultCard peminjaman (5.4b)', () => {
         ).not.toBeNull();
     });
 });
+
+describe('ScanResultCard kondisi Hibah (5.6a)', () => {
+    it('menampilkan chip Dalam Proses Hibah, varian Tertahan bila held', () => {
+        const normal = render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    conditions: { grant_in_process: true, held: false },
+                }}
+            />,
+        );
+        expect(
+            document.querySelector(
+                '[data-condition="grant_in_process"]:not([data-variant])',
+            ),
+        ).not.toBeNull();
+        normal.unmount();
+
+        render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    conditions: { grant_in_process: true, held: true },
+                }}
+            />,
+        );
+        expect(
+            document.querySelector(
+                '[data-condition="grant_in_process"][data-variant="held"]',
+            ),
+        ).not.toBeNull();
+    });
+
+    it('tanpa hibah tidak ada chip hibah', () => {
+        render(
+            <ScanResultCard
+                result={{
+                    ...base,
+                    conditions: { grant_in_process: false, held: false },
+                }}
+            />,
+        );
+
+        expect(
+            document.querySelector('[data-condition="grant_in_process"]'),
+        ).toBeNull();
+    });
+});
