@@ -2,6 +2,7 @@
 
 namespace App\Support\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Models\Asset;
 
 /**
@@ -60,8 +61,8 @@ class AssetImportRules
     public static function acquisitionSourceLabels(): array
     {
         return [
-            'pembelian' => Asset::ACQUISITION_PEMBELIAN,
-            'donasi' => Asset::ACQUISITION_DONASI,
+            'pembelian' => AcquisitionSource::Pembelian->value,
+            'donasi' => AcquisitionSource::Donasi->value,
         ];
     }
 

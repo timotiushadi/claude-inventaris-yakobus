@@ -205,6 +205,26 @@ class MenuBuilderTest extends TestCase
         $this->assertSame('/loans', $movement['children'][1]['href']);
     }
 
+    public function test_receive_grant_is_a_movement_child_for_asset_manage_only(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->set($tenant, remember: false);
+
+        $manager = $this->userWithRole($tenant, $this->roleWith('inventaris', ['dashboard.view', 'movement.view', 'asset.manage']));
+        $movement = collect(app(MenuBuilder::class)->build($manager))->firstWhere('key', 'movement');
+
+        $this->assertSame(['history', 'loans', 'ledger', 'incoming_grants'], array_column($movement['children'], 'key'));
+        $this->assertSame('shell.movement_menu.incoming_grants', $movement['children'][3]['label_key']);
+        $this->assertSame('Terima Hibah', __('ui.shell.movement_menu.incoming_grants'));
+        $this->assertSame(route('grants.incoming.index', absolute: false), $movement['children'][3]['href']);
+        $this->assertSame('/grants/incoming', $movement['children'][3]['href']);
+
+        // Tanpa asset.manage anak ini tidak muncul.
+        $viewer = $this->userWithRole($tenant, $this->roleWith('romo_2', ['dashboard.view', 'movement.view']));
+        $viewerMovement = collect(app(MenuBuilder::class)->build($viewer))->firstWhere('key', 'movement');
+        $this->assertNotContains('incoming_grants', array_column($viewerMovement['children'], 'key'));
+    }
+
     public function test_the_movement_group_stays_hidden_without_movement_view(): void
     {
         $tenant = Tenant::factory()->create();

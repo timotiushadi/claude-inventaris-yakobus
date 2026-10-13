@@ -1,10 +1,13 @@
 import { Link } from '@inertiajs/react';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import IncomingGrantController from '@/actions/App/Http/Controllers/Movements/IncomingGrantController';
+import { ReceiveGrantButton } from '@/components/grants/receive-grant-button';
 import {
     HeldMarker,
     LedgerSteps,
 } from '@/components/transfer-ledger/ledger-steps';
 import {
+    isIncomingGrantRow,
     isOutgoingGrantRow,
     ledgerRowKey,
 } from '@/components/transfer-ledger/types';
@@ -186,6 +189,64 @@ function GrantDetails({ row }: { row: LedgerRow }) {
     );
 }
 
+/**
+ * Blok Hibah SISI TUJUAN (5.6b): tombol Terima selama Ditutup di Asal (hanya bila server mengirim
+ * `receive_href`) dan, sesudah Selesai, nomor aset BARU milik tenant ini dengan tautan ke Detail-nya
+ * (`to_asset_href`, hanya bila boleh melihat aset). Tombol Terima adalah pengecualian atas "tanpa tombol":
+ * ia membuat draft baru dan tidak mengubah baris Buku (S-04). Tetap tanpa BA, alasan batal, ruangan asal,
+ * pelaku, dan tautan ke aset ASAL (BR-145).
+ */
+function IncomingGrantDetails({ row }: { row: LedgerRow }) {
+    const t = useTranslation();
+
+    if (!isIncomingGrantRow(row)) {
+        return null;
+    }
+
+    if (row.receive_href === null && row.to_asset_number === null) {
+        return null;
+    }
+
+    return (
+        <span
+            data-incoming-grant-details
+            className="text-foreground grid justify-items-start gap-1.5 text-xs whitespace-normal"
+        >
+            {row.to_asset_number !== null && (
+                <span>
+                    {t('transfer_ledger.grant.to_asset_number')}
+                    {': '}
+                    {row.to_asset_href !== null ? (
+                        <Link
+                            href={row.to_asset_href}
+                            className="inline-flex min-h-11 items-center font-mono font-bold underline underline-offset-2 md:min-h-0"
+                            aria-label={`${t('transfer_ledger.grant.open_to_asset')}: ${row.to_asset_number}`}
+                        >
+                            {row.to_asset_number}
+                        </Link>
+                    ) : (
+                        <span className="font-mono">{row.to_asset_number}</span>
+                    )}
+                </span>
+            )}
+            {row.receive_href !== null &&
+                (row.held ? (
+                    <Link
+                        href={IncomingGrantController.index()}
+                        className="inline-flex min-h-11 items-center font-bold underline underline-offset-2 md:min-h-0"
+                    >
+                        {t('transfer_ledger.grant.continue_in_receive')}
+                    </Link>
+                ) : (
+                    <ReceiveGrantButton
+                        transferNumber={row.transfer_number}
+                        errorTitle={t('grant_receive.error_title')}
+                    />
+                ))}
+        </span>
+    );
+}
+
 function StatusCell({ row }: { row: LedgerRow }) {
     const t = useTranslation();
 
@@ -194,6 +255,7 @@ function StatusCell({ row }: { row: LedgerRow }) {
             <span>{t(`transfer_ledger.status.${row.status}`)}</span>
             <HeldMarker row={row} />
             <GrantDetails row={row} />
+            <IncomingGrantDetails row={row} />
         </span>
     );
 }

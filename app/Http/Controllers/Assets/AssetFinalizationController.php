@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Exceptions\GiftValuationException;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetDraft;
@@ -13,7 +14,10 @@ use App\Models\Partner;
 use App\Support\Assets\AssetDraftRules;
 use App\Support\Assets\AssetFinalizer;
 use App\Support\Assets\AssetNumberIssuer;
+use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Transfers\GrantDraftSummary;
+use App\Support\Transfers\InterTenantGrantReceiver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -35,16 +39,26 @@ class AssetFinalizationController extends Controller
         protected AssetDraftRules $rules,
         protected AssetFinalizer $finalizer,
         protected AssetNumberIssuer $issuer,
+        protected InterTenantGrantReceiver $receiver,
+        protected GrantDraftSummary $grantSummary,
     ) {}
 
     public function show(AssetDraft $draft): Response
     {
         $payload = $draft->payload;
-        $validator = $this->rules->finalize($payload);
+        $validator = $this->rules->finalize($payload, grant: $draft->isGrant());
         $item = $this->rules->activeItem($payload['master_item_id'] ?? null);
         $category = $item?->category;
         $parent = $category?->parent;
         $year = filter_var($payload['acquired_year'] ?? null, FILTER_VALIDATE_INT);
+        $grant = $this->grantSummary->for($draft);
+
+        // Draft hibah: tahun nomor mengikuti tahun perolehan hasil kebijakan nilai (pratinjau baca-saja),
+        // bukan isian wizard yang diabaikan. Potret yang hilang/konfigurasi salah tidak boleh meruntuhkan
+        // halaman: tahun jatuh ke tahun berjalan dan finalisasi nanti yang menolak.
+        if ($draft->isGrant()) {
+            $year = $this->grantYear($draft) ?? false;
+        }
 
         return Inertia::render('assets/drafts/finalize', [
             'draft' => [
@@ -57,7 +71,8 @@ class AssetFinalizationController extends Controller
                 'serial_number' => $payload['serial_number'] ?? null,
                 'quantity' => isset($payload['quantity']) ? (int) $payload['quantity'] : null,
                 'units' => $this->unitSummaries($payload, $category === null ? [] : $category->effectiveCustomFields()),
-                'acquired_date' => $this->acquiredDate($payload),
+                // Draft hibah: tanggal perolehan hasil kebijakan nilai (pratinjau), bukan isian wizard yang diabaikan.
+                'acquired_date' => $grant === null ? $this->acquiredDate($payload) : ($grant['valuation']['acquired_date'] ?? null),
                 'room' => $this->label(Location::class, $payload['location_id'] ?? null),
                 'division' => $this->label(Division::class, $payload['division_id'] ?? null),
                 'unit_type' => $payload['unit_type'] ?? null,
@@ -74,8 +89,24 @@ class AssetFinalizationController extends Controller
                     $this->issuer->numberYear($year === false ? null : $year),
                 ),
             ],
+            'grant' => $grant,
             'problems' => array_values(array_unique($validator->errors()->all())),
         ]);
+    }
+
+    protected function grantYear(AssetDraft $draft): int|false|null
+    {
+        $grant = $draft->grantTransfer;
+
+        if ($grant === null) {
+            return null;
+        }
+
+        try {
+            return $this->receiver->previewValuation($grant)->acquiredYear;
+        } catch (GiftValuationException) {
+            return null;
+        }
     }
 
     /**
@@ -84,7 +115,33 @@ class AssetFinalizationController extends Controller
      */
     public function store(AssetDraft $draft): RedirectResponse
     {
-        $assets = $this->finalizer->finalizeMany($draft, (string) Auth::id());
+        if ($draft->isGrant()) {
+            // Jalur hibah mengunci Buku dan draft: deadlock/lock-wait menjadi toast "coba lagi", bukan 500 (G-134 butir 9).
+            $assets = [];
+
+            try {
+                $written = ConcurrencyFailure::attempt(
+                    'asset_draft.finalize_grant',
+                    ['draft_id' => $draft->id],
+                    function () use ($draft, &$assets): void {
+                        $assets = $this->finalizer->finalizeMany($draft, (string) Auth::id());
+                    },
+                );
+            } catch (GiftValuationException $e) {
+                report($e);
+                Inertia::flash('toast', ['type' => 'error', 'message' => __('ui.inter_tenant_grant.flash.valuation_unavailable')]);
+
+                return back(303, fallback: route('assets.drafts.finalize.show', $draft));
+            }
+
+            if (! $written || $assets === []) {
+                Inertia::flash('toast', ['type' => 'error', 'message' => __('ui.inter_tenant_grant.flash.concurrency_retry')]);
+
+                return back(303, fallback: route('assets.drafts.finalize.show', $draft));
+            }
+        } else {
+            $assets = $this->finalizer->finalizeMany($draft, (string) Auth::id());
+        }
 
         if (count($assets) === 1) {
             return to_route('assets.finalized', $assets[0]);

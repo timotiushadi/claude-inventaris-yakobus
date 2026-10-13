@@ -205,6 +205,10 @@ return [
             'grant_already_open' => 'Aset ini sudah punya hibah yang masih berjalan. Periksa Buku Antar Tenant.',
             'grant_already_closed' => 'BA Hibah ini sudah diunggah sebelumnya.',
             'grant_already_cancelled' => 'Hibah ini sudah dibatalkan.',
+            // Sisi tujuan (checkpoint 5.6b).
+            'grant_not_awaiting_receipt' => 'Hibah ini belum atau tidak lagi menunggu diterima. Periksa Buku Antar Tenant.',
+            'grant_already_received' => 'Hibah ini sudah diterima sebelumnya.',
+            'receiver_tenant_inactive' => 'Tenant ini sedang nonaktif, jadi hibah belum dapat diterima. Hibah menunggu sampai tenant aktif lagi.',
             'status_not_grantable' => 'Aset yang sudah dihapus, dinonaktifkan karena diganti, atau sedang dalam proses penghapusan tidak dapat dihibahkan.',
             'already_granted' => 'Aset ini sudah berstatus Dihibahkan.',
             'on_loan' => 'Aset sedang dipinjam. Kembalikan dulu sebelum dihibahkan.',
@@ -247,6 +251,7 @@ return [
             'acquisition_year' => 'Tahun perolehan harus antara 1950 dan tahun ini.',
             'acquisition_date_invalid' => 'Tanggal perolehan tidak ada di kalender, sebelum tahun 1950, atau melewati hari ini.',
             'stale' => 'Data aset ini sudah diubah orang lain. Muat ulang halaman, lalu ulangi perubahan Anda.',
+            'restricted_by_grant' => 'Aset ini berasal dari hibah antar tenant, jadi sumber perolehan dan tanggal perolehannya tidak dapat diubah.',
             'restricted_by_status' => 'Aset berstatus :status sedang dipegang proses resminya, jadi bagian ini tidak dapat diubah. Hanya keterangan, Custom Field, dan foto yang boleh diubah.',
             'photo_last_required' => 'Kategori ini wajib foto. Foto terakhir tidak dapat dihapus; unggah foto pengganti lebih dulu.',
             'photo_limit' => 'Foto aset paling banyak :max.',

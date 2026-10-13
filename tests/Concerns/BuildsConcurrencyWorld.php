@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Enums\AcquisitionSource;
 use App\Models\Asset;
 use App\Models\AssetDraft;
 use App\Models\Division;
@@ -131,7 +132,7 @@ trait BuildsConcurrencyWorld
                 'other_costs' => '25000.50',
                 'useful_life_years' => '5',
                 'tax_group' => 'I',
-                'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+                'acquisition_source' => AcquisitionSource::Pembelian->value,
                 'invoice_number' => 'NOTA-001',
                 'purchase_date' => '2024-03-12',
                 'mitra_id' => $this->supplier()->id,

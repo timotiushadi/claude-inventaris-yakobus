@@ -57,6 +57,27 @@ class InterTenantGrantValuation extends Model
     protected $table = 'inter_tenant_grant_valuations';
 
     /**
+     * Uang dinormalkan ke dua desimal (SQLite mengembalikan angka, MySQL teks); resolver kebijakan
+     * nilai membacanya sebagai teks desimal.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'purchase_price' => 'decimal:2',
+            'other_costs' => 'decimal:2',
+            'acquisition_value' => 'decimal:2',
+            'book_value_accounting' => 'decimal:2',
+            'book_value_tax' => 'decimal:2',
+            'acquired_day' => 'integer',
+            'acquired_month' => 'integer',
+            'acquired_year' => 'integer',
+            'useful_life_years' => 'integer',
+        ];
+    }
+
+    /**
      * Hanya tenant ASAL yang menulis potret, dan hanya untuk induk jenis Hibah yang
      * tenant asal/tujuannya sama dengan salinan di sini.
      *

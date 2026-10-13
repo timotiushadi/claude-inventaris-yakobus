@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import IncomingGrantController from '@/actions/App/Http/Controllers/Movements/IncomingGrantController';
 import LoanController from '@/actions/App/Http/Controllers/Movements/LoanController';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
 import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/TransferLedgerController';
@@ -57,7 +58,7 @@ type Props = {
     /** Jumlah catatan Tertahan di sisi tenant ini, TANPA filter. */
     held_count: number;
     /** Petunjuk tautan aset sudah ada di tiap baris asal (`asset_href`); tidak dipakai di klien. */
-    can: { view_asset: boolean };
+    can: { view_asset: boolean; receive_grant?: boolean };
 };
 
 /**
@@ -77,6 +78,7 @@ export default function TransferLedgerIndex({
     filters,
     has_any: hasAny,
     held_count: heldCount,
+    can,
 }: Props) {
     const t = useTranslation();
     const [type, setType] = useState(filters.type ?? '');
@@ -133,6 +135,13 @@ export default function TransferLedgerIndex({
                         </p>
                     </div>
                     <div className="flex flex-wrap items-start gap-2">
+                        {can?.receive_grant === true && (
+                            <Button asChild className="min-h-11">
+                                <Link href={IncomingGrantController.index()}>
+                                    {t('transfer_ledger.receive_link')}
+                                </Link>
+                            </Button>
+                        )}
                         <Button asChild variant="outline" className="min-h-11">
                             <Link href={MovementController.index()}>
                                 {t('transfer_ledger.movements_link')}

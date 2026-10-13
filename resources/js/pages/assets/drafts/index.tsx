@@ -34,6 +34,8 @@ type DraftRow = {
     created_at: string | null;
     age_days: number;
     is_stale: boolean;
+    /** Kode tenant asal bila ini draft penerima hibah antar tenant (5.6b); null untuk draft biasa. */
+    grant_from?: string | null;
 };
 
 type Props = {
@@ -138,6 +140,24 @@ export default function AssetDraftsIndex({ drafts }: Props) {
                                         <span className="text-foreground/70 block text-xs font-normal">
                                             {t('draft.no_number')}
                                         </span>
+                                        {typeof draft.grant_from ===
+                                            'string' && (
+                                            <span
+                                                data-grant-draft
+                                                className="border-divider text-foreground mt-1 inline-block border px-2 py-0.5 text-xs font-medium"
+                                            >
+                                                {draft.grant_from === ''
+                                                    ? t(
+                                                          'asset_drafts.grant_badge_unknown',
+                                                      )
+                                                    : t(
+                                                          'asset_drafts.grant_badge',
+                                                          {
+                                                              code: draft.grant_from,
+                                                          },
+                                                      )}
+                                            </span>
+                                        )}
                                     </TableCell>
                                     <TableCell>
                                         {draft.category ?? '—'}

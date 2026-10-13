@@ -61,6 +61,18 @@ class InterTenantGrantException extends DomainException
     public const CANCEL_REASON_MAX = 1000;
 
     /**
+     * Sisi TUJUAN (Terima Hibah, checkpoint 5.6b): catatan belum atau tidak lagi menunggu diterima
+     * (masih Diajukan, atau Dibatalkan). Konflik data basi.
+     */
+    public const REASON_NOT_AWAITING_RECEIPT = 'grant_not_awaiting_receipt';
+
+    /** Hibah sudah diterima (Selesai), juga hasil UNIQUE `to_asset_id`/langkah `terbit_di_tujuan` (lapis terakhir). */
+    public const REASON_ALREADY_RECEIVED = 'grant_already_received';
+
+    /** Tenant penerima (tenant aktif) sedang nonaktif: hibah menunggu (G-171 butir 9). */
+    public const REASON_RECEIVER_TENANT_INACTIVE = 'receiver_tenant_inactive';
+
+    /**
      * Alasan dari {@see InterTenantGrantor::blockingReason()}: aturan
      * larangan tentang aset dan tujuan, bukan isian.
      */
@@ -82,6 +94,8 @@ class InterTenantGrantException extends DomainException
         self::REASON_GRANT_ALREADY_OPEN,
         self::REASON_GRANT_ALREADY_CLOSED,
         self::REASON_GRANT_ALREADY_CANCELLED,
+        self::REASON_NOT_AWAITING_RECEIPT,
+        self::REASON_ALREADY_RECEIVED,
     ];
 
     /**
@@ -123,6 +137,26 @@ class InterTenantGrantException extends DomainException
     public static function alreadyCancelled(string $transferId): self
     {
         return new self("Catatan Buku [{$transferId}] sudah dibatalkan; tidak dapat diproses lagi.", self::REASON_GRANT_ALREADY_CANCELLED, null, $transferId);
+    }
+
+    public static function notAwaitingReceipt(string $transferId): self
+    {
+        return new self("Catatan Buku [{$transferId}] tidak sedang menunggu diterima (hanya status Ditutup di Asal yang dapat diterima).", self::REASON_NOT_AWAITING_RECEIPT, null, $transferId);
+    }
+
+    public static function alreadyReceived(string $transferId): self
+    {
+        return new self("Catatan Buku [{$transferId}] sudah diterima (Selesai); tidak dapat diterima lagi.", self::REASON_ALREADY_RECEIVED, null, $transferId);
+    }
+
+    public static function receiverTenantInactive(string $transferId): self
+    {
+        return new self("Tenant tujuan catatan [{$transferId}] sedang nonaktif; hibah menunggu sampai tenant aktif lagi (G-171 butir 9).", self::REASON_RECEIVER_TENANT_INACTIVE, null, $transferId);
+    }
+
+    public static function notDestinationTenant(string $transferId): self
+    {
+        return new self("Tenant aktif bukan tenant tujuan catatan [{$transferId}]; proses sisi tujuan ditolak (ADR-0012 butir 5).", null, null, $transferId);
     }
 
     public static function baNumberRequired(string $transferId): self
@@ -173,6 +207,7 @@ class InterTenantGrantException extends DomainException
             self::REASON_BA_NUMBER_REQUIRED => 'ba_number',
             self::REASON_DOCUMENT_REQUIRED => 'document',
             self::REASON_CANCEL_REASON_REQUIRED, self::REASON_CANCEL_REASON_TOO_LONG => 'cancel_reason',
+            self::REASON_RECEIVER_TENANT_INACTIVE => 'incoming',
             default => 'asset',
         };
     }

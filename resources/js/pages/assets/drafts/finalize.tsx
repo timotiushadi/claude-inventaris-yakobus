@@ -2,6 +2,8 @@ import { Form, Head, Link } from '@inertiajs/react';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetFinalizationController from '@/actions/App/Http/Controllers/Assets/AssetFinalizationController';
 import { DraftBanner } from '@/components/assets/draft-banner';
+import { GrantDataPanel } from '@/components/grants/grant-data-panel';
+import type { GrantDraftSummary } from '@/components/grants/types';
 import { Button } from '@/components/ui/button';
 import { formatRupiah } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
@@ -38,6 +40,8 @@ type Summary = {
 type Props = {
     draft: Summary;
     problems: string[];
+    /** Ringkasan draft penerima hibah antar tenant (5.6b); null untuk draft biasa. */
+    grant?: GrantDraftSummary | null;
 };
 
 /**
@@ -45,8 +49,16 @@ type Props = {
  * wajib: nomor aset terbit permanen dan tidak pernah dipakai ulang (BR-12).
  * Tombol Finalkan terkunci selama draft belum lengkap dan selama proses
  * berjalan (NFR-06); server memeriksa ulang saat tombol ditekan.
+ *
+ * Draft penerima hibah (`grant`, checkpoint 5.6b): blok baca-saja Data hibah dengan pratinjau nilai dari
+ * server; baris harga, biaya, sumber, dan Mitra/Donatur diganti satu baris sumber (nilai ditetapkan
+ * otomatis). Galat tingkat halaman (mis. tenant penerima nonaktif) tampil sebagai daftar `role="alert"`.
  */
-export default function AssetFinalize({ draft, problems }: Props) {
+export default function AssetFinalize({
+    draft,
+    problems,
+    grant = null,
+}: Props) {
     const t = useTranslation();
     const money = (value: string | null) =>
         value === null || value === '' ? null : formatRupiah(Number(value));
@@ -72,25 +84,39 @@ export default function AssetFinalize({ draft, problems }: Props) {
                 ? t(`asset_create.fields.unit_types.${draft.unit_type}`)
                 : null,
         ],
-        [
-            t('asset_finalize.fields.purchase_price'),
-            money(draft.purchase_price),
-        ],
-        [t('asset_finalize.fields.other_costs'), money(draft.other_costs)],
-        [
-            t('asset_finalize.fields.acquisition_source'),
-            draft.acquisition_source
-                ? t(`asset_create.fields.sources.${draft.acquisition_source}`)
-                : null,
-        ],
-        [
-            draft.acquisition_source === 'donasi'
-                ? t('asset_finalize.fields.donor')
-                : t('asset_finalize.fields.supplier'),
-            draft.acquisition_source === 'donasi'
-                ? draft.donor
-                : draft.supplier,
-        ],
+        ...(grant === null
+            ? ([
+                  [
+                      t('asset_finalize.fields.purchase_price'),
+                      money(draft.purchase_price),
+                  ],
+                  [
+                      t('asset_finalize.fields.other_costs'),
+                      money(draft.other_costs),
+                  ],
+                  [
+                      t('asset_finalize.fields.acquisition_source'),
+                      draft.acquisition_source
+                          ? t(
+                                `asset_create.fields.sources.${draft.acquisition_source}`,
+                            )
+                          : null,
+                  ],
+                  [
+                      draft.acquisition_source === 'donasi'
+                          ? t('asset_finalize.fields.donor')
+                          : t('asset_finalize.fields.supplier'),
+                      draft.acquisition_source === 'donasi'
+                          ? draft.donor
+                          : draft.supplier,
+                  ],
+              ] as [string, string | null][])
+            : ([
+                  [
+                      t('asset_finalize.fields.acquisition_source'),
+                      t('grant_wizard.source_label'),
+                  ],
+              ] as [string, string | null][])),
         [
             t('asset_finalize.fields.photos'),
             t('asset_finalize.fields.photo_count', {
@@ -117,6 +143,8 @@ export default function AssetFinalize({ draft, problems }: Props) {
                     >
                         {t('asset_finalize.notice.permanent')}
                     </div>
+
+                    {grant !== null && <GrantDataPanel grant={grant} />}
 
                     {draft.number_preview && (
                         <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
@@ -233,7 +261,10 @@ export default function AssetFinalize({ draft, problems }: Props) {
                         {({ processing, errors }) => (
                             <>
                                 {Object.values(errors).length > 0 && (
-                                    <ul className="text-destructive w-full list-disc pl-5 text-[13px]">
+                                    <ul
+                                        role="alert"
+                                        className="text-destructive w-full list-disc pl-5 text-[13px]"
+                                    >
                                         {Object.values(errors).map(
                                             (message) => (
                                                 <li key={message}>{message}</li>
@@ -252,7 +283,11 @@ export default function AssetFinalize({ draft, problems }: Props) {
                                 </Button>
                                 <Button
                                     type="submit"
-                                    disabled={processing || problems.length > 0}
+                                    disabled={
+                                        processing ||
+                                        problems.length > 0 ||
+                                        grant?.valuation_error === true
+                                    }
                                 >
                                     {t('asset_finalize.actions.finalize')}
                                 </Button>

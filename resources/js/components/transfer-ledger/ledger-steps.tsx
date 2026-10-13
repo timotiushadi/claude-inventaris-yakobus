@@ -5,6 +5,22 @@ import { useTranslation } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 
 /**
+ * Chip Tertahan bersama (F11 dan F13): kelas varian chip kondisi dengan ikon wajib, satu-satunya tempat
+ * kelasnya ditulis. Teks diberikan pemanggil.
+ */
+export function HeldChip({ label }: { label: string }) {
+    return (
+        <span
+            data-held="true"
+            className="border-accent-700 text-accent-700 dark:border-accent-500 dark:text-accent-500 inline-flex items-center gap-1.5 border-[1.5px] px-2 py-0.5 text-xs font-medium"
+        >
+            <Hourglass className="size-3" aria-hidden="true" />
+            {label}
+        </span>
+    );
+}
+
+/**
  * Penanda Tertahan (G-157, G-169 butir 6 dan 7). Bentuk lain dari chip kondisi
  * (FOUNDATION §5 "Chip kondisi -- varian": `border-accent-700 text-accent-700`, ikon wajib),
  * BUKAN amber (itu milik pita peringatan) dan bukan destructive. Langkah yang belum
@@ -25,19 +41,15 @@ export function HeldMarker({
 
     return (
         <span className={cn('grid justify-items-start gap-0.5', className)}>
-            <span
-                data-held="true"
-                className="border-accent-700 text-accent-700 dark:border-accent-500 dark:text-accent-500 inline-flex items-center gap-1.5 border-[1.5px] px-2 py-0.5 text-xs font-medium"
-            >
-                <Hourglass className="size-3" aria-hidden="true" />
-                {t(
+            <HeldChip
+                label={t(
                     row.held_step === 'dikembalikan' ||
                         row.held_step === 'berjalan' ||
                         row.held_step === 'terbit_di_tujuan'
                         ? `transfer_ledger.held.${row.held_step}`
                         : 'transfer_ledger.held.generic',
                 )}
-            </span>
+            />
             <span className="text-foreground/70 text-xs">
                 {t(
                     row.type === 'hibah'

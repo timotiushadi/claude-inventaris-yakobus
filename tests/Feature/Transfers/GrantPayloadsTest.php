@@ -261,7 +261,10 @@ class GrantPayloadsTest extends TestCase
 
     private const PINJAM_DESTINATION_KEYS = ['counterparty_code', 'asset_number', 'direction', 'held', 'held_step', 'item_description', 'status', 'steps', 'transfer_number', 'type'];
 
-    public function test_the_destination_grant_row_is_exactly_the_loan_destination_whitelist_and_leaks_no_bait(): void
+    /** Kunci sisi tujuan Hibah = kunci Pinjam tujuan + tiga kunci Terima Hibah (5.6b). */
+    private const HIBAH_DESTINATION_KEYS = [...self::PINJAM_DESTINATION_KEYS, 'receive_href', 'to_asset_number', 'to_asset_href'];
+
+    public function test_the_destination_grant_row_is_exactly_the_loan_destination_whitelist_plus_receive_keys_and_leaks_no_bait(): void
     {
         $grant = $this->close($this->request($this->asset()));
         DB::table('inter_tenant_transfers')->where('id', $grant->id)->update(['note' => 'CATATAN-RAHASIA', 'cancel_reason' => 'ALASAN-RAHASIA']);
@@ -272,15 +275,20 @@ class GrantPayloadsTest extends TestCase
 
         $this->assertSame('in', $row['direction']);
         $this->assertSame('hibah', $row['type']);
-        $this->assertSame(collect(self::PINJAM_DESTINATION_KEYS)->sort()->values()->all(), collect(array_keys($row))->sort()->values()->all());
+        $this->assertSame(collect(self::HIBAH_DESTINATION_KEYS)->sort()->values()->all(), collect(array_keys($row))->sort()->values()->all());
         $this->assertSame(['occurred_at', 'step'], collect(array_keys($row['steps'][0]))->sort()->values()->all());
+
+        // Ditutup di Asal: tombol Terima ada (POST berdasar nomor perpindahan, bukan id); aset baru belum ada.
+        $this->assertSame(route('grants.incoming.receive', $grant->transfer_number, absolute: false), $row['receive_href']);
+        $this->assertNull($row['to_asset_number']);
+        $this->assertNull($row['to_asset_href']);
 
         // Umpan: tidak satu pun nilai rahasia muncul di prop halaman Buku tujuan.
         $json = (string) json_encode($props['transfers']);
         foreach ([$grant->id, 'BA\/RAHASIA', 'BA/RAHASIA', 'ALASAN-RAHASIA', 'CATATAN-RAHASIA', 'Pelaku Rahasia', trim((string) json_encode($grant->document_path), '"'), $grant->from_room_text, $grant->from_asset_id] as $bait) {
             $this->assertStringNotContainsString($bait, $json, $bait);
         }
-        foreach (['"id"', 'document_path', 'ba_number', 'ba_status', 'cancel_reason', 'from_room_text', 'grant_href', 'asset_href', 'actor', 'note'] as $key) {
+        foreach (['"id"', 'document_path', 'ba_number', 'ba_status', 'cancel_reason', 'from_room_text', 'grant_href', '"asset_href"', 'actor', 'note'] as $key) {
             $this->assertStringNotContainsString($key, $json, $key);
         }
     }

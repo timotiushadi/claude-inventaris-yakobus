@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { Button } from '@/components/ui/button';
@@ -106,6 +107,11 @@ export default function AssetFinalized({ asset }: Props) {
                             href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
                         >
                             {t('asset_finalize.result.print_sticker')}
+                        </Link>
+                    </Button>
+                    <Button variant="outline" asChild>
+                        <Link href={AssetController.show(asset.id)}>
+                            {t('asset_finalize.result.open_detail')}
                         </Link>
                     </Button>
                     <Button variant="outline" asChild>

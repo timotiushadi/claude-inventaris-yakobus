@@ -81,3 +81,45 @@ export type GrantPageProps = {
     max_kb: number;
     accepted_extensions: string[];
 };
+
+/**
+ * Satu hibah masuk di SCR-F13 Terima Hibah (checkpoint 5.6b, `IncomingGrantPayload`). Daftar putih sisi
+ * tujuan: tanpa id Buku, ruangan asal, kolom BA, alasan batal, pelaku, maupun id aset asal (BR-145).
+ * `receive_href`/`draft_href` null bila pengguna tidak berwenang; `draft_href` hanya ada bila draft sudah dibuka.
+ */
+export type IncomingGrant = {
+    transfer_number: string;
+    asset_number: string;
+    item_description: string;
+    counterparty_code: string;
+    status: GrantStatus;
+    /** Tanggal WIB 'YYYY-MM-DD' (tanpa jam) langkah Ditutup di Asal. */
+    closed_on: string | null;
+    held: boolean;
+    receive_href: string | null;
+    draft_href: string | null;
+};
+
+/**
+ * Ringkasan baca-saja draft penerima hibah untuk wizard SCR-C04 dan SCR-C09 (`GrantDraftSummary`). Nilai
+ * adalah PRATINJAU dari server (`GiftValuationResolver`); klien tidak pernah menghitung nilai (G-97).
+ */
+export type GrantDraftSummary = {
+    transfer_number: string;
+    origin_asset_number: string;
+    origin_item_description: string;
+    origin_tenant_code: string;
+    valuation: {
+        policy: 'original_cost' | 'book_value';
+        purchase_price: string | null;
+        other_costs: string | null;
+        acquisition_value: string | null;
+        /** Tanggal kalender murni 'YYYY-MM-DD'. */
+        acquired_date: string | null;
+        useful_life_years: number | null;
+        tax_group: string | null;
+        book_value_accounting: string | null;
+        book_value_tax: string | null;
+    } | null;
+    valuation_error: boolean;
+};

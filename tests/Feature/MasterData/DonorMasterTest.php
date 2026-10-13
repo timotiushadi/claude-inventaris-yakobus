@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\MasterData;
 
-use App\Models\Asset;
+use App\Enums\AcquisitionSource;
 use App\Models\Donor;
 use App\Models\Tenant;
 use App\Models\User;
@@ -121,8 +121,8 @@ class DonorMasterTest extends TestCase
         $usedHere = Donor::query()->where('name', 'Keluarga Santoso')->sole();
         $usedElsewhere = Donor::query()->where('name', 'Bapak Hartono')->sole();
         $free = Donor::factory()->create(['name' => 'Tanpa Hibah']);
-        $this->assetOf($this->sy, null, ['donor_id' => $usedHere->id, 'acquisition_source' => Asset::ACQUISITION_DONASI]);
-        $this->assetOf($this->ag, null, ['donor_id' => $usedElsewhere->id, 'acquisition_source' => Asset::ACQUISITION_DONASI]);
+        $this->assetOf($this->sy, null, ['donor_id' => $usedHere->id, 'acquisition_source' => AcquisitionSource::Donasi->value]);
+        $this->assetOf($this->ag, null, ['donor_id' => $usedElsewhere->id, 'acquisition_source' => AcquisitionSource::Donasi->value]);
 
         $this->as($admin, $this->sy)->delete(route('master-data.donors.destroy'), ['ids' => [$usedHere->id, $usedElsewhere->id, $free->id]])
             ->assertInertiaFlash('toast.type', 'warning')

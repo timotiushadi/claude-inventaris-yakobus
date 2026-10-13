@@ -33,8 +33,8 @@ use Illuminate\Support\Carbon;
  * {@see Scopes\TransferLedgerSideScope} (lewat trait {@see InvolvesTwoTenants}). Bukan
  * data induk bersama: satu-satunya penulis adalah {@see InterTenantTransferLedger}.
  *
- * Pinjam (peminjaman ke Peminjam "Internal", 5.5a) dan Hibah sisi asal (5.6a: kolom, penjaga,
- * dan penulis `InterTenantGrantor`; sisi tujuan menyusul di 5.6b). Ruangan disimpan sebagai teks cuplikan saat kejadian. "Tertahan"
+ * Pinjam (peminjaman ke Peminjam "Internal", 5.5a), Hibah sisi asal (5.6a: kolom, penjaga,
+ * dan penulis `InterTenantGrantor`), dan Hibah sisi tujuan (5.6b: `InterTenantGrantReceiver` lewat Ledger). Ruangan disimpan sebagai teks cuplikan saat kejadian. "Tertahan"
  * tampilan turunan ({@see TransferLedgerState}), bukan status.
  *
  * Penjaga: kolom identitas tidak pernah berubah (BR-20); kolom proses
@@ -242,7 +242,8 @@ class InterTenantTransfer extends Model
      * Invarian hibah yang tidak bergantung pada siapa penulisnya: kolom BA hanya berubah bersama
      * status ditutup_di_asal; ruangan/uraian hanya selama Diajukan; BA hanya sekali; Ditutup di Asal
      * butuh BA final lengkap; Dibatalkan butuh alasan dan alasan hanya bersama Dibatalkan;
-     * hasil Terima Hibah hanya selama Ditutup di Asal dan Selesai butuh aset tujuan.
+     * hasil Terima Hibah hanya selama Ditutup di Asal dan Selesai butuh aset tujuan; `to_asset_id` harus
+     * aset milik `to_tenant_id` (S2, checkpoint 5.6b).
      *
      * @param  list<string>  $changed
      *
@@ -264,6 +265,13 @@ class InterTenantTransfer extends Model
 
         if ($touches(['to_asset_id', 'to_asset_number', 'to_draft_id', 'to_room_text']) && $original !== InterTenantTransferStatus::DitutupDiAsal) {
             throw InterTenantTransferException::grantRuleViolated('hasil Terima Hibah hanya ditulis selama Ditutup di Asal');
+        }
+
+        // S2 (G-174 butir 12): aset hasil hibah harus milik TENANT TUJUAN. Hanya kolom `tenant_id` yang dibaca
+        // (tanpa scope tenant, karena tenant aktif tujuan memang pemiliknya; tenant lain tidak pernah lolos).
+        if (in_array('to_asset_id', $changed, true) && $this->to_asset_id !== null
+            && Asset::query()->withoutGlobalScopes()->whereKey($this->to_asset_id)->value('tenant_id') !== $this->to_tenant_id) {
+            throw InterTenantTransferException::grantRuleViolated('aset hasil hibah harus milik tenant tujuan');
         }
 
         if (in_array('document_path', $changed, true) && $this->getOriginal('document_path') !== null) {

@@ -3,7 +3,12 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { LedgerTable } from './ledger-table';
 import { ledgerRowKey } from './types';
-import type { IncomingRow, OutgoingGrantRow, OutgoingRow } from './types';
+import type {
+    IncomingGrantRow,
+    IncomingRow,
+    OutgoingGrantRow,
+    OutgoingRow,
+} from './types';
 
 vi.mock('@inertiajs/react', () => ({
     Link: ({
@@ -13,6 +18,7 @@ vi.mock('@inertiajs/react', () => ({
         href: string | { url: string };
         children: ReactNode;
     }) => <a href={typeof href === 'string' ? href : href.url}>{children}</a>,
+    useForm: () => ({ errors: {}, processing: false, post: () => {} }),
 }));
 
 vi.mock('@/lib/translations', () => ({
@@ -421,5 +427,110 @@ describe('LedgerTable baris Hibah (5.6a)', () => {
         );
         expect(desktop).not.toHaveTextContent('transfer_ledger.grant');
         expect(ledgerRowKey(row)).toBe('in-SY-BP-2026-0009');
+    });
+});
+
+describe('LedgerTable baris Hibah sisi tujuan (5.6b)', () => {
+    const grantIn = (
+        overrides: Partial<IncomingGrantRow> = {},
+    ): IncomingGrantRow => ({
+        ...incoming({ transfer_number: 'SY-BP-2026-0009' }),
+        type: 'hibah',
+        status: 'ditutup_di_asal',
+        receive_href: '/grants/incoming/SY-BP-2026-0009/receive',
+        to_asset_number: null,
+        to_asset_href: null,
+        steps: [
+            { step: 'diajukan', occurred_at: '2026-10-09' },
+            { step: 'ditutup_di_asal', occurred_at: '2026-10-10' },
+        ],
+        ...overrides,
+    });
+
+    it('Ditutup di Asal dan berwenang: tombol Terima ada; tanpa BA, ruangan asal, atau pelaku', () => {
+        render(<LedgerTable rows={[grantIn()]} />);
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(
+            within(desktop).getByRole('button', {
+                name: 'grant_receive.receive_aria {"number":"SY-BP-2026-0009"}',
+            }),
+        ).toBeInTheDocument();
+        expect(desktop.querySelector('[data-grant-details]')).toBeNull();
+        expect(desktop).not.toHaveTextContent('transfer_ledger.grant.ba_label');
+        expect(desktop).toHaveTextContent(
+            'transfer_ledger.columns.room_hidden',
+        );
+    });
+
+    it('Tertahan (draft sudah dibuka): tidak ada tombol Terima, diganti tautan ke Terima Hibah', () => {
+        render(
+            <LedgerTable
+                rows={[grantIn({ held: true, held_step: 'terbit_di_tujuan' })]}
+            />,
+        );
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(within(desktop).queryByRole('button')).toBeNull();
+        expect(
+            within(desktop).getByRole('link', {
+                name: 'transfer_ledger.grant.continue_in_receive',
+            }),
+        ).toHaveAttribute('href', '/grants/incoming');
+    });
+
+    it('tanpa receive_href (tak berwenang atau bukan Ditutup di Asal) tidak ada tombol', () => {
+        render(<LedgerTable rows={[grantIn({ receive_href: null })]} />);
+
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('sesudah Selesai: nomor aset BARU tertaut ke aset milik sendiri, tanpa tautan ke aset asal', () => {
+        const row = grantIn({
+            status: 'selesai',
+            receive_href: null,
+            to_asset_number: 'JP-070-000001-2024',
+            to_asset_href: '/assets/new-asset',
+        });
+
+        render(<LedgerTable rows={[row]} />);
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        const link = within(desktop).getByRole('link', {
+            name: /JP-070-000001-2024/,
+        });
+        expect(link).toHaveAttribute('href', '/assets/new-asset');
+        expect(desktop).toHaveTextContent(
+            'transfer_ledger.grant.to_asset_number',
+        );
+        // Nomor aset asal tetap teks biasa, bukan tautan (BR-145).
+        expect(
+            within(desktop).queryByRole('link', { name: /SY-070|KJP-070/ }),
+        ).toBeNull();
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('tanpa to_asset_href (tak boleh melihat aset) nomor baru tampil sebagai teks', () => {
+        render(
+            <LedgerTable
+                rows={[
+                    grantIn({
+                        status: 'selesai',
+                        receive_href: null,
+                        to_asset_number: 'JP-070-000001-2024',
+                        to_asset_href: null,
+                    }),
+                ]}
+            />,
+        );
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(document.querySelector('table')).toHaveTextContent(
+            'JP-070-000001-2024',
+        );
+    });
+
+    it('kunci baris tujuan tetap transfer_number', () => {
+        expect(ledgerRowKey(grantIn())).toBe('in-SY-BP-2026-0009');
     });
 });

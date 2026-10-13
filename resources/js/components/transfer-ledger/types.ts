@@ -61,15 +61,39 @@ export type IncomingRow = BaseRow & {
 };
 
 /**
- * Gabungan terdiskriminasi menurut `direction`, dan di sisi asal menurut `type`. Baris Hibah sisi
- * TUJUAN memakai {@link IncomingRow} yang sama dengan Pinjam: kunci putihnya persis sama.
+ * Baris Hibah SISI TUJUAN (checkpoint 5.6b): kunci putih Pinjam tujuan + hasil Terima Hibah.
+ * `receive_href` (POST Terima) hanya bila berwenang dan selama Ditutup di Asal; `to_asset_number` (nomor aset
+ * BARU milik tenant ini) dan `to_asset_href` hanya sesudah Selesai. Tetap tanpa BA, alasan batal, ruangan
+ * asal, pelaku, dan tautan ke aset ASAL (BR-145).
  */
-export type LedgerRow = OutgoingRow | OutgoingGrantRow | IncomingRow;
+export type IncomingGrantRow = IncomingRow & {
+    type: 'hibah';
+    receive_href: string | null;
+    to_asset_number: string | null;
+    to_asset_href: string | null;
+};
+
+/**
+ * Gabungan terdiskriminasi menurut `direction`, dan menurut `type` untuk Hibah. Baris Pinjam sisi tujuan
+ * memakai {@link IncomingRow}; baris Hibah sisi tujuan {@link IncomingGrantRow}.
+ */
+export type LedgerRow =
+    | OutgoingRow
+    | OutgoingGrantRow
+    | IncomingRow
+    | IncomingGrantRow;
 
 /** Baris Hibah sisi asal (satu-satunya yang membawa blok BA). */
 export function isOutgoingGrantRow(row: LedgerRow): row is OutgoingGrantRow {
     return (
         row.direction === 'out' && row.type === 'hibah' && 'ba_status' in row
+    );
+}
+
+/** Baris Hibah sisi tujuan (satu-satunya baris masuk yang membawa kunci hasil Terima). */
+export function isIncomingGrantRow(row: LedgerRow): row is IncomingGrantRow {
+    return (
+        row.direction === 'in' && row.type === 'hibah' && 'receive_href' in row
     );
 }
 

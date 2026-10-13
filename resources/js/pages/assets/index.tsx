@@ -378,7 +378,11 @@ export default function AssetsIndex({
                             label={t('asset_list.filters.source')}
                             value={filters.source ?? ''}
                             all={t('asset_list.filters.all')}
-                            options={['pembelian', 'donasi'].map((id) => ({
+                            options={[
+                                'pembelian',
+                                'donasi',
+                                'hibah_antar_tenant',
+                            ].map((id) => ({
                                 id,
                                 label: t(`asset_list.source.${id}`),
                             }))}

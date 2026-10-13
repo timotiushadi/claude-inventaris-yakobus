@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assets;
 
+use App\Enums\AcquisitionSource;
 use App\Enums\TaxGroup;
 use App\Models\Asset;
 use App\Models\AssetDraft;
@@ -246,7 +247,7 @@ class AssetInvoiceTest extends TestCase
         $this->assertSame($path, $first->payload['invoice_path']);
         $this->assertSame('NOTA-77', $first->payload['invoice_number']);
         $this->assertSame('2026-09-10', $first->payload['purchase_date']);
-        $this->assertSame(Asset::ACQUISITION_PEMBELIAN, $first->payload['acquisition_source']);
+        $this->assertSame(AcquisitionSource::Pembelian->value, $first->payload['acquisition_source']);
         $this->assertSame($this->inventaris->id, $first->created_by);
         $this->assertNull($first->master_item_id);
         $this->assertSame(0, Asset::withoutGlobalScopes()->count());
@@ -349,7 +350,7 @@ class AssetInvoiceTest extends TestCase
         return [
             'master_item_id' => $item->id, 'acquired_day' => '10', 'acquired_month' => '9', 'acquired_year' => '2026',
             'location_id' => $room->id, 'division_id' => $division->id, 'unit_type' => Asset::UNIT_BENDA_SENDIRI,
-            'useful_life_years' => '5', 'tax_group' => 'II', 'acquisition_source' => Asset::ACQUISITION_PEMBELIAN,
+            'useful_life_years' => '5', 'tax_group' => 'II', 'acquisition_source' => AcquisitionSource::Pembelian->value,
             'invoice_number' => 'NOTA-77', 'purchase_date' => '2026-09-10', 'mitra_id' => $supplier->id,
             'purchase_price' => '500000', 'other_costs' => '0',
         ];

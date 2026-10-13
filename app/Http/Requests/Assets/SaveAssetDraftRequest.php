@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Assets;
 
+use App\Models\AssetDraft;
 use App\Support\Assets\AssetDraftRules;
+use App\Support\Transfers\InterTenantGrantReceiver;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -16,6 +18,17 @@ class SaveAssetDraftRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
+        // Draft penerima hibah: isian yang diabaikan server (nilai, tanggal, umur, nota, Mitra, jumlah)
+        // dan penanda sumber perolehan dibuang SEBELUM validasi, supaya wizard yang mengirim balik
+        // payload draft apa adanya tidak ditolak 422 oleh isian yang toh dibuang (5.6b).
+        $draft = $this->route('draft');
+
+        if ($draft instanceof AssetDraft && $draft->isGrant()) {
+            foreach ([...InterTenantGrantReceiver::IGNORED_PAYLOAD_KEYS, 'acquisition_source'] as $key) {
+                $this->getInputSource()->remove($key);
+            }
+        }
+
         $tidied = [];
 
         foreach (['name_note', 'brand', 'model_type', 'serial_number', 'invoice_number'] as $field) {

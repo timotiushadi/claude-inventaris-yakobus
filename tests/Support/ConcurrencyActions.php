@@ -25,6 +25,7 @@ use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
+use App\Support\Transfers\InterTenantGrantReceiver;
 use App\Support\Transfers\InterTenantTransferLedger;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
@@ -82,6 +83,10 @@ final class ConcurrencyActions
             'grant_close' => self::grantClose($params),
             'grant_cancel' => self::grantCancel($params),
             'insert_grant_raw' => self::insertGrantRaw($params),
+            'grant_open_draft' => self::grantOpenDraft($params),
+            'grant_discard_draft' => self::grantDiscardDraft($params),
+            'raw_set_to_asset' => self::rawSetToAsset($params),
+            'raw_insert_receipt_step' => self::rawInsertReceiptStep($params),
             default => throw new InvalidArgumentException("Aksi konkurensi [{$action}] tidak dikenal."),
         };
     }
@@ -443,6 +448,88 @@ final class ConcurrencyActions
         $cancelled = app(InterTenantGrantor::class)->cancel($transfer, (string) $params['reason'], $by);
 
         return ['transfer_id' => $cancelled->id];
+    }
+
+    /**
+     * Tombol Terima di sisi tujuan (checkpoint 5.6b): baris Buku dimuat dulu (bisa basi, seperti pengikat rute),
+     * baru penerima mengunci baris itu lewat kunci utama.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function grantOpenDraft(array $params): array
+    {
+        $transfer = InterTenantTransfer::query()->findOrFail($params['transfer_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $draft = app(InterTenantGrantReceiver::class)->openDraft($transfer, $by);
+
+        return ['draft_id' => $draft->id];
+    }
+
+    /**
+     * Buang draft penerima: draft dimuat dulu (bisa basi), baru penerima mengunci Buku lalu draft.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function grantDiscardDraft(array $params): array
+    {
+        $draft = AssetDraft::query()->findOrFail($params['draft_id']);
+
+        app(InterTenantGrantReceiver::class)->discardDraft($draft);
+
+        return ['discarded' => $draft->id];
+    }
+
+    /**
+     * UPDATE `to_asset_id` langsung lewat DB::table, MELANGKAHI Ledger dan model: membuktikan UNIQUE
+     * `to_asset_id` sebagai penjaga terakhir.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function rawSetToAsset(array $params): array
+    {
+        DB::table('inter_tenant_transfers')->where('id', $params['transfer_id'])->update(['to_asset_id' => $params['asset_id']]);
+
+        return ['updated' => true];
+    }
+
+    /**
+     * INSERT langkah `terbit_di_tujuan` langsung lewat DB::table: membuktikan UNIQUE (catatan, langkah)
+     * sebagai penjaga terakhir.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function rawInsertReceiptStep(array $params): array
+    {
+        DB::table('inter_tenant_transfer_steps')->insert(self::rawReceiptStepRow((string) Str::uuid7(), $params));
+
+        return ['inserted' => true];
+    }
+
+    /**
+     * Baris langkah `terbit_di_tujuan` mentah (dipakai juga oleh penahan di test). Parameter: `transfer_id`, `user_id`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public static function rawReceiptStepRow(string $id, array $params): array
+    {
+        $transfer = DB::table('inter_tenant_transfers')->where('id', $params['transfer_id'])->first();
+
+        return [
+            'id' => $id,
+            'inter_tenant_transfer_id' => $transfer->id,
+            'from_tenant_id' => $transfer->from_tenant_id,
+            'to_tenant_id' => $transfer->to_tenant_id,
+            'step' => 'terbit_di_tujuan',
+            'actor_id' => $params['user_id'],
+            'occurred_at' => now(),
+            'created_at' => now(),
+        ];
     }
 
     /**
