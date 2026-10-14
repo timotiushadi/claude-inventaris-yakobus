@@ -2,9 +2,11 @@
 
 namespace App\Support\Assets;
 
+use App\Exceptions\AssetTransferException;
 use App\Models\Asset;
 use App\Models\Location;
 use App\Models\TransferReason;
+use App\Support\Tenancy\TenantContext;
 
 /**
  * Pilihan isian dialog Pindahkan Aset (SCR-F02), checkpoint 5.1b. Yang
@@ -50,6 +52,30 @@ class AssetTransferOptions
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Mengapa Ruangan ini tidak boleh jadi TUJUAN pemindahan (SCR-D02, checkpoint 5.7, G-183); null bila boleh.
+     * Aturan kedua di kelas pilihan sepola G-112: predikatnya SAMA dengan {@see self::rooms()} dan
+     * `AssetMover::isUsableRoom()` + pemeriksaan placeholder di `moveOne()` (Ruangan aktif, belum dibuang, di tenant
+     * aktif; bukan placeholder). Lokasi Utama nonaktif sengaja TIDAK ikut menolak, sama dengan penulis. Hanya
+     * petunjuk tanpa kunci; penulis tetap memeriksa ulang. "Sudah di Ruangan tujuan" bukan larangan di sini
+     * (hanya berlaku per aset, `same_location`).
+     *
+     * @return 'destination_unavailable'|'destination_placeholder'|null
+     */
+    public function destinationBlockedReason(Location $room): ?string
+    {
+        $usable = $room->tenant_id === app(TenantContext::class)->idOrNull()
+            && $room->isRoom()
+            && $room->is_active
+            && ! $room->trashed();
+
+        if (! $usable) {
+            return AssetTransferException::REASON_DESTINATION_UNAVAILABLE;
+        }
+
+        return $room->isUnknownPlaceholderRoom() ? AssetTransferException::REASON_DESTINATION_PLACEHOLDER : null;
     }
 
     /**

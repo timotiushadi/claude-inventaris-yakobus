@@ -6,6 +6,8 @@ use App\Enums\AcquisitionSource;
 use App\Exceptions\TenantContextMissingException;
 use App\Models\Asset;
 use App\Models\AssetDraft;
+use App\Models\AssetLoan;
+use App\Models\AssetPhoto;
 use App\Models\Division;
 use App\Models\Location;
 use App\Models\MasterStatus;
@@ -311,5 +313,89 @@ class AssetListTest extends TestCase
         $this->actingAsRole('auditor')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('shell.menu', fn ($menu) => collect($menu)->firstWhere('key', 'asset')['href'] === route('assets.index', absolute: false))
         );
+    }
+
+    /**
+     * T17: Menjaga bentuk baris Daftar Aset sebelum refactor AssetListRowPayload (checkpoint 5.7).
+     * Test ini memastikan bahwa struktur baris yang dikirim dari controller ke React PERSIS
+     * sesuai harapan: kunci `row()` plus `conditions`, struktur `status`, dan struktur `conditions`.
+     */
+    public function test_asset_list_row_structure_is_stable(): void
+    {
+        $asset = $this->asset(['is_on_loan' => false, 'imported_without_photo' => false]);
+
+        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(function (Assert $page) {
+            $page->component('assets/index');
+            $data = $page->toArray()['props']['assets']['data'];
+            $this->assertCount(1, $data);
+
+            $row = $data[0];
+            $rowKeys = array_keys($row);
+            sort($rowKeys);
+
+            // Kunci baris yang diharapkan dari method row() plus conditions
+            $expectedKeys = [
+                'asset_number',
+                'book_value_accounting',
+                'category',
+                'conditions',
+                'division',
+                'id',
+                'imported_without_photo',
+                'is_on_loan',
+                'loan_overdue',
+                'name',
+                'name_note',
+                'photo_url',
+                'room',
+                'status',
+                'unit_type',
+            ];
+            sort($expectedKeys);
+
+            $this->assertSame($expectedKeys, $rowKeys, 'Kunci baris harus PERSIS sesuai harapan');
+
+            // Struktur status: name, dihitung_aset_aktif, wajib_diaudit, mengunci_transaksi
+            $statusKeys = array_keys($row['status']);
+            sort($statusKeys);
+            $expectedStatusKeys = ['dihitung_aset_aktif', 'mengunci_transaksi', 'name', 'wajib_diaudit'];
+            sort($expectedStatusKeys);
+            $this->assertSame($expectedStatusKeys, $statusKeys, 'Status harus memiliki kunci: name, dihitung_aset_aktif, wajib_diaudit, mengunci_transaksi');
+
+            // Struktur conditions: grant_in_process, held
+            $conditionsKeys = array_keys($row['conditions']);
+            sort($conditionsKeys);
+            $expectedConditionsKeys = ['grant_in_process', 'held'];
+            sort($expectedConditionsKeys);
+            $this->assertSame($expectedConditionsKeys, $conditionsKeys, 'Conditions harus memiliki kunci: grant_in_process, held');
+        });
+    }
+
+    /**
+     * T18: aset yang sama di Daftar Aset dan di Halaman QR Ruangan menghasilkan baris yang IDENTIK (satu bentuk baris, 5.7).
+     */
+    public function test_the_same_asset_gives_an_identical_row_in_the_list_and_on_the_room_page(): void
+    {
+        app(TenantContext::class)->set($this->tenant, remember: false);
+
+        $asset = $this->asset(['name_note' => 'Catatan nama']);
+        AssetPhoto::query()->create(['asset_id' => $asset->id, 'path' => "asset-photos/{$asset->id}.jpg", 'is_primary' => true]);
+        AssetLoan::factory()->create(['asset_id' => $asset->id, 'planned_return_date' => '2020-01-01']);
+        Asset::unlocking(['is_on_loan'], fn () => $asset->forceFill(['is_on_loan' => true])->save());
+
+        $listRow = null;
+        $roomRow = null;
+
+        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(function (Assert $page) use (&$listRow) {
+            $listRow = $page->toArray()['props']['assets']['data'][0];
+        });
+        $this->actingAsRole('admin')->get(route('qr.rooms.show', $asset->location_id))->assertInertia(function (Assert $page) use (&$roomRow) {
+            $roomRow = $page->toArray()['props']['assets']['data'][0];
+        });
+
+        $this->assertCount(15, $listRow);
+        $this->assertTrue($listRow['loan_overdue']);
+        $this->assertNotNull($listRow['photo_url']);
+        $this->assertSame($listRow, $roomRow);
     }
 }

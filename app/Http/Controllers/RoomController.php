@@ -8,6 +8,8 @@ use App\Http\Requests\MasterData\SaveRoomRequest;
 use App\Models\Location;
 use App\Models\LocationCharacteristic;
 use App\Models\LocationCharacteristicHistory;
+use App\Support\Assets\RoomAssetsPayload;
+use App\Support\Authorization\AbilityResolver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +37,8 @@ class RoomController extends Controller
 
     public function __construct(
         protected AssetUsageProvider $usage,
+        protected RoomAssetsPayload $roomAssets,
+        protected AbilityResolver $abilities,
     ) {}
 
     public function index(Request $request): Response
@@ -56,7 +60,8 @@ class RoomController extends Controller
                 'main_location_id' => $room->parent_id,
                 'main_location_name' => $room->parent?->name,
                 'is_active' => $room->is_active,
-                'is_unknown_placeholder' => $room->isUnknownPlaceholder(),
+                // G-108 lunas (5.7): satu aturan dengan penulis pemindahan (induk berkode 99), bukan kode baris sendiri.
+                'is_unknown_placeholder' => $room->isUnknownPlaceholderRoom(),
                 'photo_url' => $room->photo_path !== null ? Storage::disk('public')->url($room->photo_path) : null,
                 'usage' => $counts[$room->id] ?? 0,
             ])->all(),
@@ -117,16 +122,15 @@ class RoomController extends Controller
 
     /**
      * SCR-E03 Detail Ruangan -- karakteristik, riwayat, dan tautan QR
-     * Ruangan sungguhan. Tab Daftar Aset & tombol Mulai Audit lewat provider
-     * fixture / graceful-degrade: modul aset dan periode audit belum ada
-     * (Fase 5/6), jadi keduanya tampil sebagai "belum tersedia" tanpa
-     * melempar galat.
+     * Ruangan sungguhan. Tab Daftar Aset sungguhan sejak 5.7 (halaman pertama
+     * aset aktif + arsip, {@see RoomAssetsPayload}); tombol Mulai Audit tetap
+     * nonaktif beralasan karena modul periode audit belum ada (BR-58, Fase 7).
      */
     public function show(Request $request, Location $room): Response
     {
         abort_if(! $room->isRoom(), 404);
 
-        $room->loadMissing(['parent', 'characteristics' => fn ($query) => $query->orderBy('created_at'), 'characteristicHistories.changedBy']);
+        $room->loadMissing(['parent', 'characteristics' => fn ($query) => $query->orderBy('created_at')->orderBy('id'), 'characteristicHistories.changedBy']);
 
         return Inertia::render('locations/rooms/show', [
             'room' => [
@@ -154,6 +158,9 @@ class RoomController extends Controller
                 'created_at' => $entry->created_at->translatedFormat('d M Y'),
             ])->all(),
             'qrUrl' => $room->qr_url,
+            // Tab Daftar Aset (5.7): halaman pertama aset aktif + bagian arsip; null bila tanpa `asset.view` (G-116).
+            ...$this->roomAssets->for($request->user(), $room, paginated: false),
+            'can' => ['view_assets' => $this->abilities->has($request->user(), 'asset.view')],
             'canManageRoom' => Gate::forUser($request->user())->allows('master.other.manage'),
             'canManageCharacteristics' => Gate::forUser($request->user())->allows('master.room-characteristic.manage'),
         ]);

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Assets;
 
 use App\Enums\ChildItemType;
-use App\Enums\LoanState;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -14,11 +13,11 @@ use App\Models\AssetTransfer;
 use App\Models\MasterStatus;
 use App\Models\MasterUnit;
 use App\Support\Assets\AssetListQuery;
+use App\Support\Assets\AssetListRowPayload;
 use App\Support\Assets\AssetLoanPayload;
 use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\ChildItems\DueStatus;
-use App\Support\Assets\Loans\LoanTiming;
 use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
@@ -64,7 +63,7 @@ class AssetController extends Controller
         protected PieceCounter $pieceCounter,
         protected AssetTransferPayload $transferPayload,
         protected AssetLoanPayload $loanPayload,
-        protected LoanTiming $loanTiming,
+        protected AssetListRowPayload $rowPayload,
         protected AssetGrantPayload $grantPayload,
     ) {}
 
@@ -75,12 +74,11 @@ class AssetController extends Controller
         $filters = Validator::make($request->query(), AssetListQuery::rules())->valid();
         $user = $request->user();
         $assets = $this->listQuery->paginate($filters);
-        // Kondisi Dalam Proses Hibah: SATU kueri untuk seluruh halaman (pola G-146), tanpa rumus kedua.
-        $grants = $this->grantPayload->openGrants($assets->getCollection()->map(fn (Asset $asset): string => $asset->id)->values()->all());
 
         return Inertia::render('assets/index', [
             'assets' => [
-                'data' => $assets->getCollection()->map(fn (Asset $asset): array => $this->row($asset) + ['conditions' => $this->grantPayload->conditions($grants->get($asset->id))])->values()->all(),
+                // Bentuk baris + kondisi hibah (SATU kueri per halaman, pola G-146): kelas bersama dengan SCR-D02/E03.
+                'data' => $this->rowPayload->forAssets($assets->getCollection()),
                 'current_page' => $assets->currentPage(),
                 'last_page' => $assets->lastPage(),
                 'per_page' => $assets->perPage(),
@@ -374,36 +372,6 @@ class AssetController extends Controller
                 'created_by' => $history->author->name,
                 'created_at' => $history->created_at->toIso8601String(),
             ])->values()->all();
-    }
-
-    /**
-     * Baris Daftar Aset. Nilai buku hanya jalur pembukuan; jalur pajak ada di
-     * Detail.
-     *
-     * @return array<string, mixed>
-     */
-    protected function row(Asset $asset): array
-    {
-        $primary = $asset->photos->firstWhere('is_primary', true);
-
-        return [
-            'id' => $asset->id,
-            'asset_number' => $asset->asset_number,
-            'name' => $asset->item->name,
-            'name_note' => $asset->name_note,
-            'category' => "{$asset->category->name} › {$asset->item->category->name}",
-            'room' => $this->roomLabel($asset),
-            'division' => $asset->division->name,
-            'status' => $this->statusPayload($asset->status),
-            'is_on_loan' => $asset->is_on_loan,
-            // Chip "Terlambat" (PRD-02): dari peminjaman terbuka, bukan dari penanda; satu kueri eager.
-            'loan_overdue' => $asset->openLoan !== null
-                && $this->loanTiming->evaluate($asset->openLoan)->state === LoanState::Overdue,
-            'imported_without_photo' => $asset->imported_without_photo,
-            'unit_type' => $asset->unit_type,
-            'book_value_accounting' => $asset->book_value_accounting,
-            'photo_url' => $primary === null ? null : Storage::disk('public')->url($primary->path),
-        ];
     }
 
     /**

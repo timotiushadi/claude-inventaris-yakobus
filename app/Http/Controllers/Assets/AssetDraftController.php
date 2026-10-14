@@ -23,6 +23,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -161,8 +162,13 @@ class AssetDraftController extends Controller
             ], $payload['photos'] ?? []);
         }
 
+        $options = $this->options->toArray();
+
         return Inertia::render('assets/create', [
-            ...$this->options->toArray(),
+            ...$options,
+            // Ruangan awal dari tombol "Tambah Aset di Ruangan Ini" di SCR-D02 (5.7): hanya Input Tunggal baru, dan hanya bila
+            // `?location_id=` ada di pilihan ruangan wizard (daftar yang sama dengan `rooms` di atas); selain itu null.
+            'preset_location_id' => $draft === null && ! $bulk ? $this->presetLocation($request->query('location_id'), $options['rooms']) : null,
             'draft' => $draft === null ? null : ['id' => $draft->id, 'payload' => $payload, 'grant' => $this->grantSummary->for($draft)],
             'today' => now()->toDateString(),
             'canAddItemType' => Gate::forUser($request->user())->allows('master.item-type.create'),
@@ -172,6 +178,20 @@ class AssetDraftController extends Controller
             'maxPhotos' => AssetDraftRules::MAX_PHOTOS,
             'taxGroups' => array_map(fn (TaxGroup $group): string => $group->value, TaxGroup::cases()),
         ]);
+    }
+
+    /**
+     * @param  array<int, array{id: string, label: string}>  $rooms
+     */
+    protected function presetLocation(mixed $raw, array $rooms): ?string
+    {
+        if (! is_string($raw) || ! Str::isUuid($raw)) {
+            return null;
+        }
+
+        $id = strtolower($raw);
+
+        return in_array($id, array_column($rooms, 'id'), true) ? $id : null;
     }
 
     protected function saveAndRedirect(SaveAssetDraftRequest $request, AssetDraft $draft): RedirectResponse

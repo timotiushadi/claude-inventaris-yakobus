@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Tenancy\PendingRoomDestination;
 use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -36,6 +37,9 @@ class RequireTenantContext
         }
 
         if (Route::has(self::SELECTION_ROUTE)) {
+            // Tautan QR Ruangan yang dibuka tanpa tenant aktif diingat supaya pengguna kembali setelah memilih tenant.
+            app(PendingRoomDestination::class)->remember($request);
+
             return redirect()->route(self::SELECTION_ROUTE);
         }
 
