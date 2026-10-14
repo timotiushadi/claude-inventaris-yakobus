@@ -14,6 +14,7 @@ use App\Models\MasterCategory;
 use App\Models\MasterStatus;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Rules\InternalBorrowerTenant;
 use App\Support\Assets\AssetFinalizer;
 use App\Support\Assets\AssetLoanRecorder;
 use App\Support\Assets\AssetLoanReturner;
@@ -32,6 +33,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -75,6 +77,7 @@ final class ConcurrencyActions
             'insert_cancellation_raw' => self::insertCancellationRaw($params),
             'record_loan' => self::recordLoan($params),
             'return_loan' => self::returnLoan($params),
+            'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
             'backfill_loan' => self::backfillLoan($params),
             'record_open_without_prepare' => self::recordOpenWithoutPrepare($params),
@@ -334,6 +337,30 @@ final class ConcurrencyActions
         );
 
         return ['loan_id' => $closed->id, 'returned_by_name' => $closed->returned_by_name];
+    }
+
+    /**
+     * Seperti `BorrowerController::update()` untuk penanda Internal (checkpoint 5.8b, M58c): aturan
+     * `InternalBorrowerTenant` yang SAMA dengan `SaveBorrowerRequest` dijalankan lebih dulu (dibaca tanpa
+     * kunci), lalu `$borrower->update()`. Aturan gagal = `ValidationException` (bukan ditelan), jadi aksi ini
+     * benar-benar menjalankan aturannya. Parameter: `borrower_id`, `internal_tenant_id` (null = cabut).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function updateBorrower(array $params): array
+    {
+        $borrower = Borrower::query()->findOrFail($params['borrower_id']);
+        $target = $params['internal_tenant_id'] ?? null;
+
+        Validator::make(
+            ['internal_tenant_id' => $target],
+            ['internal_tenant_id' => ['sometimes', 'nullable', 'string', new InternalBorrowerTenant($borrower, (bool) $borrower->is_active)]],
+        )->validate();
+
+        $borrower->update(['internal_tenant_id' => $target]);
+
+        return ['borrower_id' => $borrower->id, 'internal_tenant_id' => $borrower->internal_tenant_id];
     }
 
     /**

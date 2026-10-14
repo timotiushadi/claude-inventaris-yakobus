@@ -589,4 +589,113 @@ class AssetLoanConcurrencyTest extends TestCase
             $this->assertSame('23000', (string) $e->getCode());
         }
     }
+
+    /**
+     * M60 -- "M23 versi pinjam" (checkpoint 5.8b, G-140 butir 9; dikerjakan sebagai DEFAULT ARSITEK, OBSERVASI
+     * seperti M23). Aset A1 dan A2 (terurut `id`, urutan kunci `moveMany`) berstatus kustom S yang tidak mengunci.
+     * Penahan mengunci Ruangan tujuan; batch B1 [A1, A2] memegang A1 dan kunci bersama S lalu tertahan di
+     * Ruangan; edit status Admin E meminta kunci eksklusif S dan antre di belakang B1; pencatat pinjam R
+     * mengunci A2 lalu meminta kunci bersama S dan antre di belakang E. Penahan dilepas: B1 meminta A2 milik R
+     * -> siklus B1 -> R -> E -> B1; InnoDB membatalkan SATU korban (identitas dipilih InnoDB menurut bobot, bukan
+     * janji aplikasi, jadi TIDAK ditegaskan; dicetak ke STDERR). Yang ditegaskan: tepat satu korban dan data utuh
+     * (riwayat = aset yang pindah, lokasi = tujuan riwayat terakhir, paling banyak satu peminjaman dan
+     * `is_on_loan` A2 mengikutinya, nama status mengikuti nasib E). Bila R dan B1 sama-sama selamat, A2
+     * ditolak `on_loan` oleh B1. Korban R = `ok=false` dengan `40001`; di layar `AssetLoanController::store`
+     * membungkusnya `ConcurrencyFailure::attempt()` (toast "coba lagi", dibuktikan di SQLite).
+     */
+    public function test_m60_a_batch_a_status_edit_and_a_loan_may_form_a_lock_cycle_with_intact_data(): void
+    {
+        if (! $this->canObserveLockWaits()) {
+            $this->markTestSkipped('Butuh hak PROCESS untuk mengamati lock wait (INNODB_TRX).');
+        }
+
+        $template = $this->makeAsset();
+        $shared = $template->only(['master_category_id', 'master_item_id', 'division_id', 'location_id']);
+        $assets = [$template, Asset::factory()->create(['tenant_id' => $this->sy->id, ...$shared, 'master_status_id' => $this->statusOf('BAIK')->id])];
+        usort($assets, fn (Asset $x, Asset $y): int => strcmp($x->id, $y->id));
+        [$a1, $a2] = $assets;
+
+        $custom = MasterStatus::factory()->create(['name' => 'Kustom Admin', 'mengunci_transaksi' => false, 'is_system' => false]);
+        DB::table('assets')->whereIn('id', [$a1->id, $a2->id])->update(['master_status_id' => $custom->id]);
+
+        $reason = TransferReason::factory()->create(['tenant_id' => $this->sy->id]);
+        $roomOne = $this->makeRoom();
+        $originRoom = $a1->location_id;
+        $borrower = $this->borrower();
+
+        $holder = $this->extraConnection('mysql_holder');
+        $holder->beginTransaction();
+        $holder->table('locations')->where('id', $roomOne->id)->lockForUpdate()->get();
+
+        try {
+            $batchHandle = $this->startWorker('move_many', [
+                'tenant_id' => $this->sy->id,
+                'user_id' => $this->admin->id,
+                'items' => array_map(fn (Asset $asset): array => [
+                    'asset_id' => $asset->id,
+                    'to_location_id' => $roomOne->id,
+                    'master_transfer_reason_id' => $reason->id,
+                    'expected_location_id' => $asset->location_id,
+                ], [$a1, $a2]),
+            ]);
+            $this->waitUntilBlocked(1);
+
+            $editHandle = $this->startWorker('edit_status', [
+                'tenant_id' => $this->sy->id,
+                'status_id' => $custom->id,
+                'attributes' => ['name' => 'Kustom Admin Diubah'],
+            ]);
+            $this->waitUntilBlocked(2);
+
+            [$action, $params] = $this->recordJob($a2, $borrower);
+            $loanHandle = $this->startWorker($action, $params);
+            $this->waitUntilBlocked(3);
+        } finally {
+            $holder->commit();
+        }
+
+        $batch = $this->collectWorker($batchHandle);
+        $edit = $this->collectWorker($editHandle);
+        $loan = $this->collectWorker($loanHandle);
+
+        $batchFailed = $batch['ok'] && ($batch['data']['process_failure'] ?? false);
+        $editFailed = $edit['ok'] && ($edit['data']['process_failure'] ?? false);
+        $loanFailed = ! $loan['ok'] && ($loan['exception']['sql_state'] ?? null) === '40001';
+
+        $victims = array_keys(array_filter(['B1' => $batchFailed, 'E' => $editFailed, 'R' => $loanFailed]));
+        fwrite(STDERR, sprintf("\n[M60] korban deadlock: %s\n[M60] B1=%s\n[M60] E=%s\n[M60] R=%s\n", $victims === [] ? '(tidak ada)' : implode(', ', $victims), json_encode($batch), json_encode($edit), json_encode($loan)));
+
+        // Tak ada pekerja yang mati dengan galat selain kegagalan proses yang dikenali.
+        $this->assertTrue($batch['ok'], 'B1 tidak boleh mati dengan galat mentah: '.json_encode($batch));
+        $this->assertTrue($edit['ok'], 'E tidak boleh mati dengan galat mentah: '.json_encode($edit));
+        $this->assertTrue($loan['ok'] || $loanFailed, 'R hanya boleh selamat atau jadi korban 1213: '.json_encode($loan));
+        $this->assertCount(1, $victims, 'Tepat satu korban deadlock: '.json_encode([$batch, $edit, $loan]));
+
+        // Data utuh: riwayat = aset yang pindah; lokasi = tujuan riwayat terakhir.
+        $moved = $batchFailed ? [] : $batch['data']['moved'];
+        $this->assertSame(count($moved), $this->rowCount('asset_transfers'));
+
+        foreach ($moved as $movedId) {
+            $this->assertSame(1, $this->rowCount('asset_transfers', 'asset_id', $movedId));
+        }
+
+        foreach ([$a1, $a2] as $asset) {
+            $latest = DB::table('asset_transfers')->where('asset_id', $asset->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+            $this->assertSame($latest?->to_location_id ?? $originRoom, (string) DB::table('assets')->where('id', $asset->id)->value('location_id'));
+        }
+
+        // Peminjaman paling banyak satu; `is_on_loan` A2 mengikuti ada-tidaknya peminjaman terbuka; A1 tidak pernah dipinjam.
+        $this->assertSame($loan['ok'] ? 1 : 0, $this->rowCount('asset_loans'));
+        $this->assertSame($loan['ok'], (bool) DB::table('assets')->where('id', $a2->id)->value('is_on_loan'));
+        $this->assertSame($loan['ok'] ? 1 : 0, $this->openLoanCount($a2));
+        $this->assertFalse((bool) DB::table('assets')->where('id', $a1->id)->value('is_on_loan'));
+
+        // R dan B1 sama-sama selamat: R memegang A2 lebih dulu, jadi B1 menolak A2 `on_loan` dan hanya A1 pindah.
+        if ($loan['ok'] && ! $batchFailed) {
+            $this->assertSame([$a2->id => AssetTransferException::REASON_ON_LOAN], $batch['data']['rejected']);
+            $this->assertSame([$a1->id], $moved);
+        }
+
+        $this->assertSame($editFailed ? 'Kustom Admin' : 'Kustom Admin Diubah', (string) MasterStatus::query()->whereKey($custom->id)->value('name'));
+    }
 }
