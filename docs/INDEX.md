@@ -33,9 +33,9 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) dan 5.5b Layar Buku Perpindahan Antar Tenant (issue #176) pada 12 Oktober 2026; 5.6 PR-1 (5.6a, Hibah Antar Tenant sisi asal, issue #178) dan 5.6 PR-2 (5.6b, sisi tujuan: Terima Hibah, issue #178) selesai 13 Oktober 2026 (checkpoint 5.6 selesai seluruhnya), berikutnya 5.7; keputusan pemilik 12 Oktober 2026 tentang hibah dan Buku (C33, C35 Closed; G-168) dicatat di `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) dan 5.5b Layar Buku Perpindahan Antar Tenant (issue #176) pada 12 Oktober 2026; 5.6 PR-1 (5.6a, Hibah Antar Tenant sisi asal, issue #178) dan 5.6 PR-2 (5.6b, sisi tujuan: Terima Hibah, issue #178) selesai 13 Oktober 2026 (checkpoint 5.6 selesai seluruhnya); 5.7 Halaman Ruangan lapangan (SCR-D02 penuh, tab Daftar Aset SCR-E03, tujuan terisi; issue #181) selesai 14 Oktober 2026, berikutnya 5.8a; keputusan pemilik 12 Oktober 2026 tentang hibah dan Buku (C33, C35 Closed; G-168) dicatat di `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
-> _(Diperbarui 12 Oktober 2026, issue #174; sebelumnya 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
+> _(Diperbarui 14 Oktober 2026, issue #181; sebelumnya 12 Oktober 2026, issue #174; sebelumnya 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
 > "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
 > (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 kini punya daftar
@@ -51,7 +51,7 @@ sudah tertutup lewat Gate masing-masing.
 ## In Scope
 
 - Layar Group F (Pemindahan & Peminjaman) yang masuk checkpoint Phase 5 menurut `docs/ROADMAP.md` §20C, sesuai
-  urutan checkpoint di sana (mis. SCR-F11 sudah diwujudkan di checkpoint 5.5b; SCR-F08/F12 di 5.6a (PR-1, selesai 13 Oktober 2026); SCR-F13 di 5.6b (PR-2, selesai 13 Oktober 2026); C30 sudah diputuskan, ADR-0012)
+  urutan checkpoint di sana (mis. SCR-F11 sudah diwujudkan di checkpoint 5.5b; SCR-F08/F12 di 5.6a (PR-1, selesai 13 Oktober 2026); SCR-F13 di 5.6b (PR-2, selesai 13 Oktober 2026); SCR-D02 penuh dan tab Daftar Aset SCR-E03 di 5.7 (selesai 14 Oktober 2026); C30 sudah diputuskan, ADR-0012)
 - Layar Group A+B (Phase 2), Group L dan E (Phase 3), serta Group C (Phase 4: Aset, Detail, Edit, Item Anak, Scan)
   yang sudah dibangun tetap dipelihara
 
