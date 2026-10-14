@@ -9,6 +9,8 @@ use App\Models\Location;
 use App\Models\MasterStatus;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Support\Assets\AssetStatusChanger;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\MasterStatusSeeder;
@@ -18,6 +20,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\TenantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsGrantWorld;
@@ -439,6 +442,71 @@ class RoomQrPageTest extends TestCase
         $queriesLarge = $this->queriesForRoom($large);
 
         $this->assertSame($queriesSmall, $queriesLarge, 'Jumlah query tumbuh per baris');
+    }
+
+    /**
+     * Buat `$count` aset ARSIP di `$room`: status DIHIBAHKAN lewat penulis resmi
+     * (`AssetStatusChanger::markGrantedInterTenant`), masing-masing dengan foto utama dan catatan Buku hibah.
+     */
+    private function populateArchive(Location $room, int $count): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 0; $i < $count; $i++) {
+            $asset = $this->asset([
+                'location_id' => $room->id,
+                'master_status_id' => MasterStatus::query()->where('code', 'BAIK')->firstOrFail()->id,
+            ]);
+            AssetPhoto::query()->create(['asset_id' => $asset->id, 'path' => "asset-photos/{$asset->id}.jpg", 'is_primary' => true]);
+            $this->grantAt(attributes: ['from_asset_id' => $asset->id]);
+            $this->actAs($this->sy);
+            app(AssetStatusChanger::class)->markGrantedInterTenant($asset, (string) Str::uuid7(), $user, 'Dihibahkan (uji arsip)');
+        }
+    }
+
+    private function queriesForRoute(string $route, Location $room): int
+    {
+        $this->actingAsRole('admin');
+        app(AbilityResolver::class)->flush();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->get(route($route, $room))->assertOk();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    }
+
+    /**
+     * T13b (F5-T10): ruangan kecil (2 aset aktif + 2 arsip) dan besar (12 + 12), masing-masing dengan foto,
+     * pinjam, dan hibah: jumlah query SAMA persis (toleransi 0) untuk SCR-D02 (`QrRoomController::show`) dan
+     * tab Daftar Aset SCR-E03 (`RoomController::show`). Bagian arsip dan baris aktif tidak boleh tumbuh per baris.
+     * Bukti angka: kedua ruangan memang berisi baris sebanyak yang dimaksud, dan arsip benar-benar terisi.
+     */
+    public function test_query_count_does_not_grow_per_row_including_archive_rows_on_d02_and_e03(): void
+    {
+        $small = $this->sakristi;
+        $large = Location::factory()->room($this->main)->create(['code' => '11', 'name' => 'Ruangan 11']);
+
+        $this->populateRoom($small, 2);
+        $this->populateArchive($small, 2);
+        $this->populateRoom($large, 12);
+        $this->populateArchive($large, 12);
+
+        foreach ([[$small, 2], [$large, 12]] as [$room, $expected]) {
+            $this->actingAsRole('admin')->get(route('qr.rooms.show', $room))->assertOk()->assertInertia(fn (Assert $page) => $page
+                ->where('assets.total', $expected)
+                ->where('archived.count', $expected)
+                ->where('archived.truncated', false));
+        }
+
+        foreach (['qr.rooms.show' => 'D02', 'locations.rooms.show' => 'E03'] as $route => $screen) {
+            $queriesSmall = $this->queriesForRoute($route, $small);
+            $queriesLarge = $this->queriesForRoute($route, $large);
+
+            $this->assertSame($queriesSmall, $queriesLarge, "Jumlah query {$screen} tumbuh per baris.");
+        }
     }
 
     /**
