@@ -140,6 +140,51 @@ class UsageSourceCoverageTest extends TestCase
             .'tambahkan ke pengecualian dengan alasan (G-46, G-64).');
     }
 
+    /**
+     * Checkpoint 5.8a (F5-T7a): himpunan kunci asing Fase 5 yang menuju tabel master TERBACA PERSIS empat, dan
+     * tiap kunci terklasifikasi: Peminjam terdaftar di `sources()` (peminjaman TERBUKA saja, G-138), tiga sisanya
+     * pengecualian bernama riwayat pemindahan (G-73). Bukan lulus kosong: jumlah dan namanya dibandingkan, dan
+     * tiap tabel Fase 5 harus ada.
+     */
+    public function test_the_phase_5_foreign_keys_to_master_tables_are_exactly_the_four_known_ones(): void
+    {
+        $phase5Tables = ['asset_loans', 'asset_transfers', 'inter_tenant_transfers', 'inter_tenant_transfer_steps', 'inter_tenant_transfer_counters'];
+        $existing = array_column(Schema::getTables(), 'name');
+        foreach ($phase5Tables as $table) {
+            $this->assertContains($table, $existing, "Tabel Fase 5 [{$table}] tidak ditemukan.");
+        }
+
+        $masters = $this->masterTables();
+        $this->assertGreaterThanOrEqual(12, count($masters), 'Penelusuran model master diam-diam kosong.');
+
+        $found = [];
+        foreach ($phase5Tables as $table) {
+            foreach (Schema::getForeignKeys($table) as $foreignKey) {
+                if (array_key_exists($foreignKey['foreign_table'], $masters)) {
+                    foreach ($foreignKey['columns'] as $column) {
+                        $found["{$table}.{$column}"] = $foreignKey['foreign_table'];
+                    }
+                }
+            }
+        }
+        ksort($found);
+
+        $this->assertSame([
+            'asset_loans.borrower_id' => 'borrowers',
+            'asset_transfers.from_location_id' => 'locations',
+            'asset_transfers.master_transfer_reason_id' => 'master_transfer_reasons',
+            'asset_transfers.to_location_id' => 'locations',
+        ], $found, 'Kunci asing Fase 5 ke tabel master berubah: klasifikasikan yang baru (sources() atau pengecualian bernama).');
+
+        $this->assertTrue($this->isRegistered('borrowers', 'asset_loans', 'borrower_id'), 'Peminjam harus terdaftar di sources().');
+        $borrowerSource = collect($this->sourcesOf('borrowers'))->first(fn (UsageSource $source): bool => $source->foreignKey === 'borrower_id');
+        $this->assertNotNull($borrowerSource);
+        $this->assertSame(['actual_return_date'], $borrowerSource->whereNull, 'Hanya peminjaman terbuka yang menahan buang Peminjam (G-138).');
+        foreach (['asset_transfers.from_location_id', 'asset_transfers.to_location_id', 'asset_transfers.master_transfer_reason_id'] as $key) {
+            $this->assertArrayHasKey($key, self::EXCEPTIONS, "[{$key}] harus berupa pengecualian bernama (G-73).");
+        }
+    }
+
     public function test_every_exception_still_points_at_a_real_foreign_key(): void
     {
         $actual = [];
