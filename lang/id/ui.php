@@ -541,7 +541,6 @@ return [
         'download_qr' => 'Unduh QR',
         'start_audit' => 'Mulai Audit',
         'start_audit_disabled_note' => 'Tombol ini sengaja belum aktif — modul Audit/Stock Opname belum dibangun. Audit tidak pernah dimulai otomatis, termasuk lewat scan QR (BR-58).',
-        'assets_placeholder' => 'Daftar Aset di ruangan ini belum tersedia — modul Aset dibangun di fase berikutnya.',
     ],
 
     // SCR-E05 Kelola Karakteristik Ruangan (checkpoint 3.7)
@@ -569,14 +568,53 @@ return [
         'link_label' => 'Tautan',
         'generate_error' => 'QR gagal dibuat.',
         'retry' => 'Coba Lagi',
+
+        // SCR-D02 Halaman QR Ruangan -- layar lapangan (checkpoint 5.7, G-183). Teks default arsitek, belum dikonfirmasi pemilik.
+        'breadcrumb' => 'Ruangan',
+        'placeholder_note' => 'Ruangan "Tidak Diketahui" adalah placeholder data lama (BR-159): aset di sini perlu diverifikasi dan dipindahkan ke ruangan yang benar.',
+        'inactive_label' => 'Nonaktif',
+        'move_here' => [
+            'title' => 'Pindahkan Aset ke Ruangan Ini',
+            'button' => 'Pindahkan ke Sini',
+            'blocked_inactive' => 'Ruangan ini nonaktif atau tidak dapat dipakai, jadi tidak bisa menjadi tujuan pemindahan.',
+            'blocked_placeholder' => 'Ruangan "Tidak Diketahui" adalah placeholder dan tidak dapat menjadi tujuan pemindahan.',
+            'empty_cart_hint' => 'Keranjang Pemindahan Massal masih kosong. Pindai QR aset lalu tambahkan ke keranjang, kemudian buka halaman ini lagi.',
+            'scan' => 'Pindai QR Aset',
+            'count' => 'Keranjang berisi :count aset.',
+        ],
+        'add_asset' => 'Tambah Aset di Ruangan Ini',
+        'add_asset_blocked' => 'Ruangan nonaktif tidak dapat dipakai untuk mencatat aset baru.',
+        'detail_link' => 'Detail Ruangan',
+        'main_location' => 'Lokasi Utama',
+        'actions_label' => 'Aksi lapangan ruangan',
+        'start_audit' => [
+            'label' => 'Mulai Audit Ruangan Ini',
+            'note_br58' => 'Belum tersedia — modul Audit/Stock Opname dibangun di fase berikutnya. Audit tidak pernah dimulai otomatis oleh scan (BR-58).',
+        ],
+        'characteristics' => [
+            'title' => 'Karakteristik Ruangan',
+            'empty' => 'Belum ada karakteristik dicatat untuk ruangan ini.',
+            'quantity_unit' => ':quantity :unit',
+        ],
     ],
 
-    // SCR-D02 Halaman QR Ruangan -- placeholder tujuan tautan QR (checkpoint
-    // 3.7, keputusan K-5). Layar lapangan sungguhan menyusul Grup D.
-    'qr_room_placeholder' => [
-        'title' => 'Halaman QR Ruangan',
-        'coming_soon' => 'Fitur ini akan tersedia setelah Halaman QR Ruangan (layar lapangan) dibuat.',
-        'room_label' => 'Ruangan',
+    // Daftar aset satu Ruangan -- dipakai SCR-D02 dan tab Daftar Aset SCR-E03 (checkpoint 5.7, G-183).
+    // Teks default arsitek, belum dikonfirmasi pemilik. Menggantikan `rooms.assets_placeholder`.
+    'room_assets' => [
+        'title' => 'Aset di Ruangan Ini',
+        'count' => ':count aset',
+        'empty' => 'Belum ada aset aktif di ruangan ini.',
+        'empty_hint' => 'Aset muncul di sini setelah dicatat atau dipindahkan ke ruangan ini.',
+        'empty_add_hint' => 'Gunakan tombol Tambah Aset di Ruangan Ini untuk mencatat aset pertama.',
+        'view_all' => 'Lihat semua di Daftar Aset',
+        'showing_first' => 'Menampilkan :shown dari :total aset.',
+        'page_info' => 'Aset :from sampai :to dari :total',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'pagination_label' => 'Halaman daftar aset ruangan',
+        'archived_title' => 'Sudah keluar (arsip)',
+        'archived_count' => ':count aset sudah keluar dari ruangan ini (dihibahkan, dihapus, atau diganti) dan tidak dihitung sebagai aset aktif.',
+        'archived_truncated' => 'Ditampilkan :shown pertama dari :count. Buka Daftar Aset untuk menelusuri seluruhnya.',
     ],
 
     // SCR-B01 Dashboard Tenant Aktif (checkpoint 2.11)
@@ -1756,6 +1794,9 @@ return [
         'scan' => 'Pindai QR Aset',
         'asset_list' => 'Buka Daftar Aset',
         'back' => 'Kembali ke Daftar Aset',
+        // Tujuan terisi dari SCR-D02 (checkpoint 5.7, G-183); default arsitek, belum dikonfirmasi pemilik.
+        'preset_notice' => 'Ruangan tujuan terisi dari halaman ruangan: :room. Aset yang sudah berada di ruangan itu tetap harus dikeluarkan dari keranjang.',
+        'preset_back' => 'Kembali ke halaman ruangan',
         'no_storage' => 'Peramban ini tidak dapat menyimpan keranjang. Keranjang akan hilang bila halaman dimuat ulang.',
         'dropped' => ':count aset tidak ditemukan di tenant ini dan sudah dikeluarkan dari keranjang.',
         'caption' => 'Aset dalam keranjang Pemindahan Massal',

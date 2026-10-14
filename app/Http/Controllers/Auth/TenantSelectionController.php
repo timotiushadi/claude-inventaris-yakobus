@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Tenancy\PendingRoomDestination;
 use App\Support\Tenancy\TenantAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ class TenantSelectionController extends Controller
     public function __construct(
         protected TenantAccess $access,
         protected TenantContext $context,
+        protected PendingRoomDestination $destination,
     ) {}
 
     public function index(Request $request): Response
@@ -54,8 +56,19 @@ class TenantSelectionController extends Controller
             403,
         );
 
+        // Pindah tenant lewat panel switcher (tenant sudah aktif) memakai rute yang sama: bukan alur masuk lewat QR.
+        $isSwitching = $this->context->has();
+
         $this->context->set($validated['tenant_id']);
 
-        return redirect()->route('dashboard');
+        // Kembali ke ruangan dari tautan QR yang dibuka sebelum memilih tenant (5.7, G-183); gagal validasi = dashboard.
+        // Switcher tidak pernah memakai tujuan itu (hanya membuangnya).
+        $destination = $this->destination->pull($request, $request->user());
+
+        if ($isSwitching) {
+            $destination = null;
+        }
+
+        return $destination === null ? redirect()->route('dashboard') : redirect()->to($destination);
     }
 }

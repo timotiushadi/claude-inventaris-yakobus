@@ -152,3 +152,51 @@ describe('AssetTable kondisi Hibah (5.6a)', () => {
         ).toBeNull();
     });
 });
+
+describe('AssetTable sortable dan showRoom (daftar aset satu Ruangan, 5.7)', () => {
+    it('tanpa prop baru perilaku C01 tetap: tombol urut dan kolom Ruangan ada', () => {
+        renderTable([row()]);
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(
+            within(desktop).getAllByRole('button', {
+                name: /asset_list.sort_by/,
+            }),
+        ).toHaveLength(4);
+        expect(
+            within(desktop).getByText('asset_list.columns.room'),
+        ).toBeInTheDocument();
+        expect(within(desktop).getByText('Aula')).toBeInTheDocument();
+    });
+
+    it('sortable=false: judul kolom tetap ada tetapi tanpa tombol urut', () => {
+        render(
+            <AssetTable rows={[row()]} selectable={false} sortable={false} />,
+        );
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        expect(
+            within(desktop).queryByRole('button', {
+                name: /asset_list.sort_by/,
+            }),
+        ).not.toBeInTheDocument();
+        expect(
+            within(desktop).getByText('asset_list.columns.number'),
+        ).toBeInTheDocument();
+        expect(
+            within(desktop).getByText('asset_list.columns.status'),
+        ).toBeInTheDocument();
+    });
+
+    it('showRoom=false: kolom dan teks Ruangan hilang di tabel maupun kartu ponsel', () => {
+        const { container } = render(
+            <AssetTable rows={[row()]} selectable={false} showRoom={false} />,
+        );
+
+        expect(
+            screen.queryByText('asset_list.columns.room'),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByText('Aula')).not.toBeInTheDocument();
+        expect(container.querySelectorAll('thead th')).toHaveLength(7);
+    });
+});

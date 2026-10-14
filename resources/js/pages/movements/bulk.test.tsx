@@ -433,3 +433,133 @@ describe('Pemindahan Massal (SCR-F03)', () => {
         ).toBeInTheDocument();
     });
 });
+
+describe('Pemindahan Massal dengan tujuan terisi (SCR-D02 -> SCR-F03, 5.7)', () => {
+    const preset = { id: ROOM_B, label: '0103 · Sakristi' };
+
+    it('mengisi tujuan semua dan pilihan awal baris yang bisa dipindah dengan lokasi berbeda', () => {
+        seedCart(uuid(1), uuid(2));
+        renderPage({
+            preset_destination: preset,
+            rows: [
+                row(1),
+                row(2, { blocked_reason: 'Dikunci' }),
+                row(3, {
+                    location_id: ROOM_B,
+                    location_label: '0103 · Sakristi',
+                }),
+            ],
+        });
+
+        // Tujuan semua terisi dari preset.
+        expect(
+            screen.getByLabelText('movement_bulk.destination_all'),
+        ).toHaveTextContent('0103 · Sakristi');
+        // Tanpa alasan bawaan (BR-141): Simpan masih terkunci.
+        expect(saveButton()).toHaveAttribute('disabled');
+        expect(
+            screen.getByText('movement_bulk.incomplete_hint'),
+        ).toBeInTheDocument();
+    });
+
+    it('menyimpan tujuan preset bersama alasan yang dipilih, dan melewati baris terhalang', () => {
+        seedCart(uuid(1), uuid(2));
+        renderPage({
+            preset_destination: preset,
+            rows: [row(1), row(2, { blocked_reason: 'Dikunci' })],
+        });
+
+        fireEvent.change(screen.getByLabelText('movement_bulk.reason_all'), {
+            target: { value: REASON },
+        });
+        fireEvent.click(screen.getAllByText('movement_bulk.apply_all')[1]);
+        fireEvent.click(saveButton());
+
+        expect(inertia.posts).toHaveLength(1);
+        expect(inertia.posts[0].data).toEqual({
+            items: [
+                {
+                    asset_id: uuid(1),
+                    to_location_id: ROOM_B,
+                    master_transfer_reason_id: REASON,
+                    expected_location_id: ROOM_A,
+                },
+            ],
+        });
+    });
+
+    it('baris yang sudah berada di ruangan tujuan tetap kosong dan menahan Simpan', () => {
+        seedCart(uuid(3));
+        renderPage({
+            preset_destination: preset,
+            rows: [
+                row(3, {
+                    location_id: ROOM_B,
+                    location_label: '0103 · Sakristi',
+                }),
+            ],
+        });
+
+        fireEvent.change(screen.getByLabelText('movement_bulk.reason_all'), {
+            target: { value: REASON },
+        });
+        fireEvent.click(screen.getAllByText('movement_bulk.apply_all')[1]);
+
+        expect(saveButton()).toHaveAttribute('disabled');
+        expect(
+            screen.getByText('movement_bulk.incomplete_hint'),
+        ).toBeInTheDocument();
+    });
+
+    it('memuat ulang dengan ids dan to, dan menautkan kembali ke halaman ruangan', () => {
+        seedCart(uuid(1), uuid(9));
+        renderPage({ preset_destination: preset, rows: [row(1)] });
+
+        expect(inertia.gets).toHaveLength(1);
+        expect(inertia.gets[0].data).toEqual({
+            ids: [uuid(1), uuid(9)],
+            to: ROOM_B,
+        });
+        expect(
+            screen.getByRole('link', { name: 'movement_bulk.preset_back' }),
+        ).toHaveAttribute('href', `/qr/ruangan/${ROOM_B}`);
+        expect(
+            screen.getByText(/movement_bulk.preset_notice/),
+        ).toBeInTheDocument();
+    });
+
+    it('pengguna yang mengosongkan tujuan satu baris: pilihannya menang atas preset', () => {
+        seedCart(uuid(1), uuid(2));
+        renderPage({ preset_destination: preset, rows: [row(1), row(2)] });
+
+        fireEvent.change(screen.getByLabelText('movement_bulk.reason_all'), {
+            target: { value: REASON },
+        });
+        fireEvent.click(screen.getAllByText('movement_bulk.apply_all')[1]);
+        expect(saveButton()).not.toHaveAttribute('disabled');
+
+        // Kosongkan tujuan baris pertama lewat opsi "semua" pada pemilihnya.
+        const group = screen.getAllByRole('group', {
+            name: /movement_bulk.destination_for.*000001/,
+        })[0];
+        fireEvent.click(within(group).getByRole('button'));
+        fireEvent.click(
+            screen.getByRole('option', {
+                name: 'asset_transfer.destination_placeholder',
+            }),
+        );
+
+        // Baris pertama kini kosong dan menahan Simpan; preset tidak mengisinya kembali.
+        expect(saveButton()).toHaveAttribute('disabled');
+    });
+
+    it('tanpa preset tidak ada pemberitahuan dan reload hanya membawa ids', () => {
+        seedCart(uuid(1), uuid(9));
+        renderPage({ rows: [row(1)] });
+
+        expect(inertia.gets[0].data).toEqual({ ids: [uuid(1), uuid(9)] });
+        expect(
+            screen.queryByText('movement_bulk.preset_back'),
+        ).not.toBeInTheDocument();
+    });
+});

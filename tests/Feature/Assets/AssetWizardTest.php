@@ -26,6 +26,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\Concerns\CapturesLogRecords;
@@ -775,5 +776,36 @@ class AssetWizardTest extends TestCase
 
         app(TenantContext::class)->set($this->tenant, remember: false);
         $this->assertSame(0, Asset::query()->count());
+    }
+
+    // -- 5.7: ruangan awal dari "Tambah Aset di Ruangan Ini" (SCR-D02) -----------
+
+    public function test_a_valid_room_in_location_id_becomes_the_preset_room(): void
+    {
+        $this->asInventaris()->get(route('assets.create', ['location_id' => strtoupper($this->room->id)]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('assets/create')
+                ->where('preset_location_id', $this->room->id));
+    }
+
+    public function test_the_preset_room_is_null_without_a_query_value(): void
+    {
+        $this->asInventaris()->get(route('assets.create'))
+            ->assertInertia(fn (Assert $page) => $page->where('preset_location_id', null));
+    }
+
+    public function test_an_unusable_location_id_gives_a_null_preset_room(): void
+    {
+        $inactive = Location::factory()->room(Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '95']))
+            ->create(['code' => '10', 'is_active' => false]);
+        $foreign = Location::factory()->room(Location::factory()->create(['tenant_id' => $this->other->id, 'code' => '96']))
+            ->create(['code' => '10']);
+
+        foreach ([$inactive->id, $foreign->id, 'abc', (string) Str::uuid7()] as $value) {
+            $this->asInventaris()->get(route('assets.create', ['location_id' => $value]))
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->where('preset_location_id', null));
+        }
     }
 }

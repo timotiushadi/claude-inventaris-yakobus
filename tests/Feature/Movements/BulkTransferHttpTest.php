@@ -496,4 +496,78 @@ class BulkTransferHttpTest extends TestCase
             $this->assertSame($allowed, Gate::forUser($user)->allows('move', $asset), "Role [{$role}]: pemeriksaan rute `asset.move` harus setara AssetPolicy::move.");
         }
     }
+
+    // -- 5.7: tujuan awal dari tombol "Pindahkan ke Sini" di SCR-D02 ----------------
+
+    public function test_a_usable_room_in_to_becomes_the_preset_destination(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '95', 'name' => 'Gereja']);
+        $sakristi = Location::factory()->room($main)->create(['code' => '10', 'name' => 'Sakristi']);
+        $asset = $this->asset();
+
+        $response = $this->actingAsRole('admin')->get(route('movements.bulk.create', ['ids' => [$asset->id], 'to' => $sakristi->id]))->assertOk();
+        $preset = $this->propsOf($response)['preset_destination'];
+
+        $this->assertSame(['id', 'label'], array_keys($preset));
+        $this->assertSame($sakristi->id, $preset['id']);
+        $this->assertSame("{$sakristi->fresh()->room_number} · Sakristi", $preset['label']);
+    }
+
+    public function test_the_preset_destination_key_exists_as_null_without_to(): void
+    {
+        $props = $this->propsOf($this->openCreate('admin')->assertOk());
+
+        $this->assertArrayHasKey('preset_destination', $props);
+        $this->assertNull($props['preset_destination']);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function unusableDestinations(): array
+    {
+        return [
+            'inactive room' => ['inactive'],
+            'placeholder room' => ['placeholder'],
+            'main location id' => ['main'],
+            'room of another tenant' => ['foreign'],
+            'not a uuid' => ['abc'],
+            'random uuid' => ['random'],
+        ];
+    }
+
+    #[DataProvider('unusableDestinations')]
+    public function test_an_unusable_to_gives_null_and_still_opens_the_page(string $kind): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '95', 'name' => 'Gereja']);
+
+        $to = match ($kind) {
+            'inactive' => Location::factory()->room($main)->create(['code' => '10', 'is_active' => false])->id,
+            'placeholder' => Location::factory()->room(
+                Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '99', 'name' => 'Tidak Diketahui'])
+            )->create(['code' => '99'])->id,
+            'main' => $main->id,
+            'foreign' => Location::factory()->room(
+                Location::factory()->create(['tenant_id' => $this->other->id, 'code' => '31'])
+            )->create(['code' => '10'])->id,
+            'abc' => 'abc',
+            'random' => (string) Str::uuid7(),
+        };
+
+        $props = $this->propsOf($this->actingAsRole('admin')->get(route('movements.bulk.create', ['to' => $to]))->assertOk());
+
+        $this->assertArrayHasKey('preset_destination', $props);
+        $this->assertNull($props['preset_destination']);
+    }
+
+    public function test_an_uppercase_to_resolves_to_the_lowercase_room_id(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '95']);
+        $room = Location::factory()->room($main)->create(['code' => '10']);
+
+        $props = $this->propsOf($this->actingAsRole('admin')->get(route('movements.bulk.create', ['to' => strtoupper($room->id)]))->assertOk());
+
+        $this->assertSame($room->id, $props['preset_destination']['id']);
+        $this->assertSame(strtolower($room->id), $props['preset_destination']['id']);
+    }
 }

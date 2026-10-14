@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\MasterData;
 
+use App\Models\Asset;
 use App\Models\Location;
 use App\Models\LocationCharacteristic;
 use App\Models\LocationCharacteristicHistory;
@@ -9,6 +10,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Lang;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
@@ -75,14 +77,15 @@ class RoomDetailTest extends TestCase
         $this->assertSame($expected, $this->room->fresh()?->qr_url);
     }
 
-    // -- Tautan tetap QR Ruangan (SCR-D02 placeholder, keputusan K-5) -------
+    // -- Tautan tetap QR Ruangan (SCR-D02 layar lapangan, keputusan K-5, 5.7) --
 
-    public function test_the_permanent_qr_link_is_reachable_and_shows_the_placeholder(): void
+    public function test_the_permanent_qr_link_is_reachable_and_shows_the_field_screen(): void
     {
+        // Semula menguji `qr/room-placeholder`; sejak 5.7 komponennya `qr/room` (berkas halamannya kini ada di disk).
         $this->as($this->viewer)->get(route('qr.rooms.show', ['room' => $this->room->id]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('qr/room-placeholder')
+                ->component('qr/room')
                 ->where('room.room_number', $this->room->fresh()?->room_number));
     }
 
@@ -177,6 +180,79 @@ class RoomDetailTest extends TestCase
         ])->assertRedirect(route('locations.rooms.index'));
 
         $this->assertSame(0, LocationCharacteristicHistory::query()->count());
+    }
+
+    // -- 5.7: tab Daftar Aset di SCR-E03, kunci bahasa, dan penanda placeholder di SCR-E02 ----
+
+    private function userWithAssetView(): User
+    {
+        return $this->userWithRole($this->tenant, $this->roleWith('pelihat-aset', ['location.view', 'asset.view']));
+    }
+
+    public function test_the_room_detail_carries_the_first_page_of_assets_in_the_same_row_shape_as_the_field_page(): void
+    {
+        Asset::factory()->count(30)->create(['tenant_id' => $this->tenant->id, 'location_id' => $this->room->id]);
+        $user = $this->userWithAssetView();
+
+        $detail = null;
+        $field = null;
+
+        $this->as($user)->get(route('locations.rooms.show', ['room' => $this->room->id]))
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use (&$detail) {
+                $detail = $page->toArray()['props'];
+            });
+        $this->as($user)->get(route('qr.rooms.show', $this->room))
+            ->assertInertia(function (Assert $page) use (&$field) {
+                $field = $page->toArray()['props'];
+            });
+
+        $this->assertCount(25, $detail['assets']['data']);
+        $this->assertSame(30, $detail['assets']['total']);
+        $this->assertSame(1, $detail['assets']['current_page']);
+        $this->assertNull($detail['assets']['prev_url']);
+        $this->assertNull($detail['assets']['next_url']);
+        $this->assertTrue($detail['can']['view_assets']);
+        $this->assertSame(array_keys($field['assets']['data'][0]), array_keys($detail['assets']['data'][0]));
+        $this->assertSame($field['assets']['data'][0], $detail['assets']['data'][0]);
+    }
+
+    public function test_the_room_detail_has_no_asset_sections_without_the_asset_view_capability(): void
+    {
+        Asset::factory()->create(['tenant_id' => $this->tenant->id, 'location_id' => $this->room->id]);
+
+        $this->as($this->viewer)->get(route('locations.rooms.show', ['room' => $this->room->id]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('assets', null)
+                ->where('archived', null)
+                ->where('can.view_assets', false));
+    }
+
+    public function test_the_room_qr_language_keys_resolve_and_the_old_placeholder_is_gone(): void
+    {
+        $key = 'ui.room_qr.move_here.blocked_inactive';
+
+        $this->assertNotSame($key, __($key));
+        // Dihapus bersama `pages/qr/room-placeholder.tsx` di tahap layar 5.7.
+        $this->assertFalse(Lang::has('ui.rooms.assets_placeholder'));
+        $this->assertFalse(Lang::has('ui.qr_room_placeholder.title'));
+    }
+
+    public function test_the_room_index_marks_a_placeholder_by_its_parent_not_by_its_own_code(): void
+    {
+        $unknownMain = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '99', 'name' => 'Tidak Diketahui']);
+        $placeholder = Location::factory()->room($unknownMain)->create(['code' => '99', 'name' => 'Tidak Diketahui']);
+        $ordinary = Location::factory()->room($this->main)->create(['code' => '99', 'name' => 'Ruangan Sembilan']);
+
+        $this->as($this->admin)->get(route('locations.rooms.index'))
+            ->assertOk()
+            ->assertInertia(function (Assert $page) use ($placeholder, $ordinary) {
+                $flags = collect($page->toArray()['props']['rooms'])->pluck('is_unknown_placeholder', 'id');
+
+                $this->assertTrue($flags[$placeholder->id]);
+                $this->assertFalse($flags[$ordinary->id]);
+            });
     }
 
     private function as(User $user): self

@@ -85,11 +85,16 @@ class BulkTransferController extends Controller
             ];
         }
 
+        $rooms = $this->options->rooms(null);
+
         return Inertia::render('movements/bulk', [
             'rows' => $rows,
             'unavailable_ids' => $unavailable,
             'truncated' => $truncated,
-            'options' => ['rooms' => $this->options->rooms(null), 'reasons' => $this->options->reasons()],
+            'options' => ['rooms' => $rooms, 'reasons' => $this->options->reasons()],
+            // Tujuan terisi dari tombol "Pindahkan ke Sini" di SCR-D02 (5.7): hanya bila `?to=` ada di pilihan tujuan
+            // yang sama dengan `options.rooms`; selain itu null, tanpa galat dan tanpa memantulkan nilainya.
+            'preset_destination' => $this->presetDestination($request->query('to'), $rooms),
             'max_assets' => AssetMover::MAX_BULK_ASSETS,
             'can' => [
                 'scan' => $this->abilities->has($user, 'asset.scan-qr'),
@@ -194,6 +199,25 @@ class BulkTransferController extends Controller
         $truncated = count($ids) > AssetMover::MAX_BULK_ASSETS;
 
         return array_slice($ids, 0, AssetMover::MAX_BULK_ASSETS);
+    }
+
+    /**
+     * @param  array<int, array{id: string, label: string, main_location: string|null}>  $rooms
+     * @return array{id: string, label: string}|null
+     */
+    protected function presetDestination(mixed $raw, array $rooms): ?array
+    {
+        if (! is_string($raw) || ! Str::isUuid($raw)) {
+            return null;
+        }
+
+        foreach ($rooms as $room) {
+            if ($room['id'] === strtolower($raw)) {
+                return ['id' => $room['id'], 'label' => $room['label']];
+            }
+        }
+
+        return null;
     }
 
     protected function roomLabel(Asset $asset): string

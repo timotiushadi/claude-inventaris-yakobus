@@ -81,22 +81,51 @@ class AssetListQuery
      */
     public function paginate(array $filters): LengthAwarePaginator
     {
-        $query = Asset::query()
-            ->with([
-                'item.category',
-                'category',
-                'location.parent',
-                'division',
-                'status',
-                'photos' => fn ($photos) => $photos->where('is_primary', true),
-                // Chip "Terlambat" (5.4b): satu kueri tambahan untuk seluruh halaman.
-                'openLoan:id,asset_id,planned_return_date,actual_return_date',
-            ]);
+        $query = $this->baseQuery();
 
         $this->applyFilters($query, $filters);
         $this->applySort($query, $filters['sort'] ?? 'created', $filters['dir'] ?? null);
 
         return $query->paginate(self::PER_PAGE)->withQueryString();
+    }
+
+    /**
+     * Aset di SATU Ruangan untuk Halaman QR Ruangan (SCR-D02) dan tab Daftar Aset Detail Ruangan (SCR-E03),
+     * checkpoint 5.7, urut nomor aset. `$counted` memisahkan aset yang masih dihitung (penanda
+     * `dihitung_aset_aktif = true`, daftar utama) dari aset yang sudah keluar (penanda `false`, bagian
+     * arsip: Dihibahkan, Dihapus, Nonaktif (Diganti), dan status buatan Admin berpenanda sama). Dasarnya
+     * PENANDA, bukan nama status (BR-165); status yang sudah dibuang tetap terbaca (aset lama menempel padanya).
+     * Dua kueri tetap per panggilan (hitung + halaman) ditambah eager-load, tidak tumbuh per baris.
+     *
+     * @param  int|null  $page  null = dari query string request; angka = dipaksa (E03 dan arsip: halaman pertama)
+     * @return LengthAwarePaginator<int, Asset>
+     */
+    public function paginateForRoom(Location $room, bool $counted, int $perPage = self::PER_PAGE, ?int $page = null): LengthAwarePaginator
+    {
+        $query = $this->baseQuery()
+            ->where('assets.location_id', $room->id)
+            ->whereIn('assets.master_status_id', MasterStatus::query()->withTrashed()->where('dihitung_aset_aktif', $counted)->select('id'));
+
+        $this->applySort($query, 'number', 'asc');
+
+        return $query->paginate($perPage, page: $page)->withQueryString();
+    }
+
+    /**
+     * @return Builder<Asset>
+     */
+    protected function baseQuery(): Builder
+    {
+        return Asset::query()->with([
+            'item.category',
+            'category',
+            'location.parent',
+            'division',
+            'status',
+            'photos' => fn ($photos) => $photos->where('is_primary', true),
+            // Chip "Terlambat" (5.4b): satu kueri tambahan untuk seluruh halaman.
+            'openLoan:id,asset_id,planned_return_date,actual_return_date',
+        ]);
     }
 
     /**
