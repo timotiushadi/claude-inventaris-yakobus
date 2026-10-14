@@ -172,3 +172,70 @@ describe('AssetCreate (wizard Catat Aset) ringkasan galat', () => {
         expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview-0');
     });
 });
+
+describe('AssetCreate Ruangan awal dari halaman ruangan (SCR-D02, 5.7)', () => {
+    const ROOM_ID = '00000000-0000-4000-8000-000000000900';
+    const rooms = [
+        { id: '00000000-0000-4000-8000-000000000901', label: '0101 · Aula' },
+        { id: ROOM_ID, label: '0102 · Sakristi' },
+    ];
+
+    const renderWith = (extra: Record<string, unknown> = {}) =>
+        render(
+            <AssetCreate
+                categories={[]}
+                rooms={rooms}
+                divisions={[]}
+                suppliers={[]}
+                donors={[]}
+                taxGroups={[]}
+                draft={null}
+                today="2026-09-30"
+                canAddItemType={false}
+                canAddPartner={false}
+                bulk={false}
+                maxUnits={100}
+                maxPhotos={5}
+                {...extra}
+            />,
+        );
+
+    it('preset_location_id mengisi pilihan Ruangan awal di wizard baru', () => {
+        renderWith({ preset_location_id: ROOM_ID });
+
+        expect(
+            screen.getByLabelText('asset_create.fields.room'),
+        ).toHaveTextContent('0102 · Sakristi');
+    });
+
+    it('tanpa preset Ruangan awal kosong (tampil placeholder)', () => {
+        renderWith({ preset_location_id: null });
+
+        const trigger = screen.getByLabelText('asset_create.fields.room');
+        expect(trigger).not.toHaveTextContent('Sakristi');
+        expect(trigger).toHaveTextContent('asset_create.placeholders.choose');
+    });
+
+    it('melanjutkan draft tidak tertimpa preset: Ruangan tersimpan di draft menang, draft kosong tetap kosong', () => {
+        const { unmount } = renderWith({
+            preset_location_id: ROOM_ID,
+            draft: {
+                id: 'd1',
+                payload: { location_id: rooms[0].id },
+                grant: null,
+            },
+        });
+        expect(
+            screen.getByLabelText('asset_create.fields.room'),
+        ).toHaveTextContent('0101 · Aula');
+        unmount();
+
+        renderWith({
+            preset_location_id: ROOM_ID,
+            draft: { id: 'd2', payload: {}, grant: null },
+        });
+        expect(
+            screen.getByLabelText('asset_create.fields.room'),
+        ).not.toHaveTextContent('Sakristi');
+    });
+});

@@ -2,6 +2,7 @@ import { Head } from '@inertiajs/react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 import LocationCharacteristicController from '@/actions/App/Http/Controllers/LocationCharacteristicController';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import RoomController from '@/actions/App/Http/Controllers/RoomController';
 import { index as locationsIndex } from '@/routes/locations';
 import InputError from '@/components/input-error';
@@ -10,6 +11,11 @@ import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
+import { RoomAssetList } from '@/components/rooms/room-asset-list';
+import type {
+    RoomArchive,
+    RoomAssetsPage,
+} from '@/components/rooms/room-asset-list';
 import { Label } from '@/components/ui/label';
 import {
     Table,
@@ -53,6 +59,10 @@ type Props = {
     characteristics: Characteristic[];
     history: HistoryEntry[];
     qrUrl: string;
+    /** Halaman pertama aset aktif + arsip; null tanpa `asset.view` (G-116): tab Daftar Aset tidak dirender. */
+    assets: RoomAssetsPage | null;
+    archived: RoomArchive | null;
+    can: { view_assets: boolean };
     canManageRoom: boolean;
     canManageCharacteristics: boolean;
 };
@@ -77,17 +87,22 @@ type Tab = (typeof TABS)[number];
  * checkpoint ini, bukan empat rute berbeda walau SCR-E05/E06/E07 tercatat
  * sebagai "layar" sendiri di UI Blueprint.
  *
+ * Tab Daftar Aset sungguhan sejak 5.7 (G-183): halaman pertama aset aktif
+ * dan bagian arsip lewat `RoomAssetList`, dengan tautan ke Daftar Aset
+ * bila isinya lebih banyak. Tab disembunyikan bagi peran tanpa `asset.view`.
+ *
  * Kelola Karakteristik (SCR-E05) adalah dialog di halaman ini, bukan rute
- * terpisah, submit ke `rooms.characteristics.update`. Tab Daftar Aset dan
- * tombol Mulai Audit sengaja tampil "belum tersedia": modul Aset dan
- * periode Audit belum ada (Fase 5/6), dan BR-58 melarang audit dimulai
- * otomatis -- termasuk dari tombol ini.
+ * terpisah, submit ke `rooms.characteristics.update`. Tombol Mulai Audit
+ * sengaja nonaktif: modul periode Audit belum ada (Fase 7), dan BR-58
+ * melarang audit dimulai otomatis -- termasuk dari tombol ini.
  */
 export default function RoomShow({
     room,
     characteristics,
     history,
     qrUrl,
+    assets,
+    archived,
     canManageRoom,
     canManageCharacteristics,
 }: Props) {
@@ -141,6 +156,8 @@ export default function RoomShow({
             },
         ]);
     };
+
+    const tabs = TABS.filter((value) => value !== 'assets' || assets !== null);
 
     const tabLabel: Record<Tab, string> = {
         characteristics: t('rooms.tab_characteristics'),
@@ -218,7 +235,7 @@ export default function RoomShow({
                     role="tablist"
                     className="border-divider flex flex-wrap gap-1 border-b"
                 >
-                    {TABS.map((value) => (
+                    {tabs.map((value) => (
                         <button
                             key={value}
                             type="button"
@@ -277,10 +294,15 @@ export default function RoomShow({
                     </Table>
                 )}
 
-                {tab === 'assets' && (
-                    <p className="bg-surface text-foreground w-full px-3 py-2.5 text-[13px]">
-                        {t('rooms.assets_placeholder')}
-                    </p>
+                {tab === 'assets' && assets !== null && (
+                    <RoomAssetList
+                        assets={assets}
+                        archived={archived}
+                        viewAllHref={
+                            AssetController.index({ query: { room: room.id } })
+                                .url
+                        }
+                    />
                 )}
 
                 {tab === 'qr' && (

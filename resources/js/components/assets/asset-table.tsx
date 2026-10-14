@@ -43,13 +43,20 @@ export type SortColumn = 'number' | 'name' | 'status' | 'value';
 type Props = {
     rows: AssetRow[];
     selectable: boolean;
-    selectedIds: string[];
-    onToggle: (id: string) => void;
-    onTogglePage: () => void;
-    sort: string;
-    dir: 'asc' | 'desc';
-    onSort: (column: SortColumn) => void;
+    selectedIds?: string[];
+    onToggle?: (id: string) => void;
+    onTogglePage?: () => void;
+    sort?: string;
+    dir?: 'asc' | 'desc';
+    onSort?: (column: SortColumn) => void;
+    /** false = judul kolom tanpa tombol urut (daftar tetap, mis. aset satu Ruangan di SCR-D02/E03). Bawaan true. */
+    sortable?: boolean;
+    /** false = kolom Ruangan dibuang (semua baris di Ruangan yang sama). Bawaan true. */
+    showRoom?: boolean;
 };
+
+const NO_SELECTION: string[] = [];
+const noop = () => {};
 
 function value(row: AssetRow): string {
     return row.book_value_accounting === null
@@ -166,12 +173,14 @@ function SortHeader({
 export function AssetTable({
     rows,
     selectable,
-    selectedIds,
-    onToggle,
-    onTogglePage,
-    sort,
-    dir,
-    onSort,
+    selectedIds = NO_SELECTION,
+    onToggle = noop,
+    onTogglePage = noop,
+    sort = 'number',
+    dir = 'asc',
+    onSort = noop,
+    sortable = true,
+    showRoom = true,
 }: Props) {
     const t = useTranslation();
     const allSelected =
@@ -198,49 +207,67 @@ export function AssetTable({
                                 </span>
                             </TableHead>
                             <TableHead>
-                                <SortHeader
-                                    column="number"
-                                    label={t('asset_list.columns.number')}
-                                    sort={sort}
-                                    dir={dir}
-                                    onSort={onSort}
-                                />
+                                {sortable ? (
+                                    <SortHeader
+                                        column="number"
+                                        label={t('asset_list.columns.number')}
+                                        sort={sort}
+                                        dir={dir}
+                                        onSort={onSort}
+                                    />
+                                ) : (
+                                    t('asset_list.columns.number')
+                                )}
                             </TableHead>
                             <TableHead>
-                                <SortHeader
-                                    column="name"
-                                    label={t('asset_list.columns.name')}
-                                    sort={sort}
-                                    dir={dir}
-                                    onSort={onSort}
-                                />
+                                {sortable ? (
+                                    <SortHeader
+                                        column="name"
+                                        label={t('asset_list.columns.name')}
+                                        sort={sort}
+                                        dir={dir}
+                                        onSort={onSort}
+                                    />
+                                ) : (
+                                    t('asset_list.columns.name')
+                                )}
                             </TableHead>
                             <TableHead>
-                                <SortHeader
-                                    column="status"
-                                    label={t('asset_list.columns.status')}
-                                    sort={sort}
-                                    dir={dir}
-                                    onSort={onSort}
-                                />
+                                {sortable ? (
+                                    <SortHeader
+                                        column="status"
+                                        label={t('asset_list.columns.status')}
+                                        sort={sort}
+                                        dir={dir}
+                                        onSort={onSort}
+                                    />
+                                ) : (
+                                    t('asset_list.columns.status')
+                                )}
                             </TableHead>
                             <TableHead className="hidden md:table-cell">
                                 {t('asset_list.columns.category')}
                             </TableHead>
-                            <TableHead>
-                                {t('asset_list.columns.room')}
-                            </TableHead>
+                            {showRoom && (
+                                <TableHead>
+                                    {t('asset_list.columns.room')}
+                                </TableHead>
+                            )}
                             <TableHead className="hidden lg:table-cell">
                                 {t('asset_list.columns.division')}
                             </TableHead>
                             <TableHead className="hidden text-right xl:table-cell">
-                                <SortHeader
-                                    column="value"
-                                    label={t('asset_list.columns.value')}
-                                    sort={sort}
-                                    dir={dir}
-                                    onSort={onSort}
-                                />
+                                {sortable ? (
+                                    <SortHeader
+                                        column="value"
+                                        label={t('asset_list.columns.value')}
+                                        sort={sort}
+                                        dir={dir}
+                                        onSort={onSort}
+                                    />
+                                ) : (
+                                    t('asset_list.columns.value')
+                                )}
                             </TableHead>
                         </TableRow>
                     </TableHeader>
@@ -288,7 +315,7 @@ export function AssetTable({
                                 <TableCell className="hidden md:table-cell">
                                     {row.category}
                                 </TableCell>
-                                <TableCell>{row.room}</TableCell>
+                                {showRoom && <TableCell>{row.room}</TableCell>}
                                 <TableCell className="hidden lg:table-cell">
                                     {row.division}
                                 </TableCell>
@@ -335,9 +362,9 @@ export function AssetTable({
                         </div>
                         <Markers row={row} />
                         <p className="text-foreground text-[13px]">
-                            {row.room}
+                            {showRoom && row.room}
                             <span className="text-foreground/70">
-                                {' · '}
+                                {showRoom && ' · '}
                                 {value(row)}
                             </span>
                         </p>

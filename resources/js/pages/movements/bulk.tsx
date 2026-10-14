@@ -3,6 +3,7 @@ import type { Page } from '@inertiajs/core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
+import QrRoomController from '@/actions/App/Http/Controllers/QrRoomController';
 import { FormErrorBox } from '@/components/assets/child-items/form-parts';
 import { BulkTransferResult } from '@/components/movements/bulk-transfer-result';
 import type { BulkTransferResultData } from '@/components/movements/bulk-transfer-result';
@@ -27,6 +28,8 @@ type Props = {
     unavailable_ids: string[];
     truncated: boolean;
     options: { rooms: BulkTransferRoom[]; reasons: BulkTransferReason[] };
+    /** Ruangan tujuan dari `?to=` (tombol "Pindahkan ke Sini" di SCR-D02, 5.7); null bila tidak ada atau tidak sah. */
+    preset_destination?: { id: string; label: string } | null;
     max_assets: number;
     can: { scan: boolean; view_history: boolean };
 };
@@ -45,12 +48,19 @@ const selectClass =
  * dikirim dan dihitung dilewati; server tetap menilai ulang semua yang
  * diterima. Satu permintaan tanpa progres per baris (penyimpangan ST-P6,
  * G-125). Dialog periode audit (BR-142) belum dirender: Fase 7.
+ *
+ * Tujuan terisi dari SCR-D02 (5.7, G-183): `preset_destination` mengisi
+ * "tujuan semua" dan menjadi pilihan awal baris yang bisa dipindah dengan
+ * lokasi berbeda. Pilihan awal itu diturunkan saat render, bukan disalin ke
+ * state, jadi baris yang dimuat belakangan ikut terisi dan pilihan pengguna
+ * selalu menang. Alasan tidak pernah terisi bawaan (BR-141).
  */
 export default function BulkTransfer({
     rows,
     unavailable_ids: unavailableIds,
     truncated,
     options,
+    preset_destination: preset = null,
     max_assets: maxAssets,
     can,
 }: Props) {
@@ -62,7 +72,7 @@ export default function BulkTransfer({
     const [choices, setChoices] = useState<
         Record<string, BulkTransferChoice | undefined>
     >({});
-    const [destinationAll, setDestinationAll] = useState('');
+    const [destinationAll, setDestinationAll] = useState(preset?.id ?? '');
     const [reasonAll, setReasonAll] = useState('');
     const [appliedCount, setAppliedCount] = useState<number | null>(null);
     const [processing, setProcessing] = useState(false);
@@ -98,7 +108,7 @@ export default function BulkTransfer({
         requested.current = signature;
         router.get(
             BulkTransferController.create().url,
-            { ids: cartIds },
+            { ids: cartIds, ...(preset ? { to: preset.id } : {}) },
             {
                 replace: true,
                 preserveState: true,
@@ -109,7 +119,7 @@ export default function BulkTransfer({
                 },
             },
         );
-    }, [needsLoad, cartIds]);
+    }, [needsLoad, cartIds, preset]);
 
     useEffect(() => {
         const gone = unavailableIds.filter((id) => cartIds.includes(id));
@@ -121,13 +131,34 @@ export default function BulkTransfer({
     }, [unavailableIds, cartIds, removeFromCart]);
 
     const cartSet = useMemo(() => new Set(cartIds), [cartIds]);
-    const visible = rows.filter((row) => cartSet.has(row.id));
-    const movable = visible.filter((row) => row.blocked_reason === null);
+    const visible = useMemo(
+        () => rows.filter((row) => cartSet.has(row.id)),
+        [rows, cartSet],
+    );
+    const movable = useMemo(
+        () => visible.filter((row) => row.blocked_reason === null),
+        [visible],
+    );
     const skippedCount = visible.length - movable.length;
     const loading = cart.count > 0 && needsLoad;
 
+    // Pilihan awal dari tujuan terisi: hanya baris yang bisa dipindah dan belum berada di sana.
+    const effective = useMemo(() => {
+        const base: Record<string, BulkTransferChoice | undefined> = {};
+
+        if (preset) {
+            for (const row of movable) {
+                if (row.location_id !== preset.id) {
+                    base[row.id] = { to: preset.id, reason: '' };
+                }
+            }
+        }
+
+        return { ...base, ...choices };
+    }, [preset, movable, choices]);
+
     const isComplete = (row: BulkTransferRow): boolean => {
-        const choice = choices[row.id];
+        const choice = effective[row.id];
 
         return (
             choice !== undefined &&
@@ -145,7 +176,13 @@ export default function BulkTransfer({
     const choose = (id: string, patch: Partial<BulkTransferChoice>) =>
         setChoices((current) => ({
             ...current,
-            [id]: { to: '', reason: '', ...current[id], ...patch },
+            [id]: {
+                to: '',
+                reason: '',
+                ...effective[id],
+                ...current[id],
+                ...patch,
+            },
         }));
 
     const applyDestinationToAll = () => {
@@ -159,6 +196,7 @@ export default function BulkTransfer({
             for (const row of targets) {
                 next[row.id] = {
                     reason: '',
+                    ...effective[row.id],
                     ...next[row.id],
                     to: destinationAll,
                 };
@@ -176,6 +214,7 @@ export default function BulkTransfer({
             for (const row of movable) {
                 next[row.id] = {
                     to: '',
+                    ...effective[row.id],
                     ...next[row.id],
                     reason: reasonAll,
                 };
@@ -196,8 +235,8 @@ export default function BulkTransfer({
         // Baris terhalang tidak dikirim (dilewati); yang dikirim membawa lokasi yang dilihat pengguna.
         const items = movable.map((row) => ({
             asset_id: row.id,
-            to_location_id: choices[row.id]?.to ?? '',
-            master_transfer_reason_id: choices[row.id]?.reason ?? '',
+            to_location_id: effective[row.id]?.to ?? '',
+            master_transfer_reason_id: effective[row.id]?.reason ?? '',
             expected_location_id: row.location_id,
         }));
         const skipped = skippedCount;
@@ -255,6 +294,22 @@ export default function BulkTransfer({
                         })}
                     </p>
                 </div>
+
+                {preset && (
+                    <div className="bg-surface text-foreground grid gap-1 px-3 py-2.5 text-[13px]">
+                        <p>
+                            {t('movement_bulk.preset_notice', {
+                                room: preset.label,
+                            })}
+                        </p>
+                        <Link
+                            href={QrRoomController.show(preset.id)}
+                            className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-0"
+                        >
+                            {t('movement_bulk.preset_back')}
+                        </Link>
+                    </div>
+                )}
 
                 {outcome && (
                     <BulkTransferResult
@@ -466,7 +521,7 @@ export default function BulkTransfer({
                             rows={visible}
                             rooms={rooms}
                             reasons={reasons}
-                            choices={choices}
+                            choices={effective}
                             disabled={processing}
                             onChoose={choose}
                             onRemove={(id) => removeFromCart([id])}

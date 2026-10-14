@@ -63,6 +63,8 @@ type BulkUnit = {
 type Props = {
     categories: Category[];
     rooms: Option[];
+    /** Ruangan awal dari "Tambah Aset di Ruangan Ini" di SCR-D02 (5.7); hanya Input Tunggal baru, null bila tidak sah. */
+    preset_location_id?: string | null;
     divisions: Option[];
     suppliers: Option[];
     donors: Option[];
@@ -208,6 +210,7 @@ function toCents(value: string): number | null {
 export default function AssetCreate({
     categories,
     rooms,
+    preset_location_id: presetLocationId = null,
     divisions,
     suppliers,
     donors,
@@ -276,7 +279,9 @@ export default function AssetCreate({
         acquired_day: text(payload.acquired_day),
         acquired_month: text(payload.acquired_month),
         acquired_year: text(payload.acquired_year),
-        location_id: text(payload.location_id),
+        location_id:
+            text(payload.location_id) ||
+            (draft === null && !bulk ? text(presetLocationId) : ''),
         division_id: text(payload.division_id),
         unit_type: text(payload.unit_type) || 'benda_sendiri',
         custom_fields: (payload.custom_fields ?? {}) as Record<string, string>,
