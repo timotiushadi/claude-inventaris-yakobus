@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\BuildsConcurrencyWorld;
 use Tests\Concerns\RequiresMySqlTestDatabase;
@@ -488,5 +489,205 @@ class InterTenantLedgerConcurrencyTest extends TestCase
         } catch (QueryException $e) {
             $this->assertSame('23000', (string) $e->getCode());
         }
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>, 1: bool}>
+     */
+    public static function borrowerChangesBehindALock(): array
+    {
+        return [
+            'cabut_internal' => [['internal_tenant_id' => null], true],
+            'nonaktif' => [['is_active' => false], false],
+        ];
+    }
+
+    /**
+     * M58 -- PENJAGA, bukan observasi (checkpoint 5.8b; G-166 butir 9 dan G-140 butir 3): `assertBorrowerUsable`
+     * membaca baris Peminjam dengan kunci BERSAMA. Penahan mengubah baris Peminjam Internal (menuju JP)
+     * TANPA commit -- hanya baris `borrowers` yang terkunci -- lalu pencatat pinjam dimulai dan DITUNGGU
+     * tertahan di baris itu SEBELUM penahan commit. Sesudah commit pencatat membaca nilai BARU: mencabut
+     * penanda Internal membuat peminjaman biasa (tanpa baris Buku, penghitung tetap 0); menonaktifkan
+     * Peminjam menolak `borrower_unavailable` tanpa peminjaman maupun baris Buku. Yang dibuktikan: baris
+     * Peminjam dibaca sebagai bacaan BERKUNCI, sehingga isinya nilai terbaru yang sudah di-commit, BUKAN
+     * bahwa pencatat menunggu. Tanpa `sharedLock()` pencatat membaca nilai LAMA tetapi tetap tertahan di
+     * INSERT `asset_loans` (pemeriksaan kunci asing `borrower_id` mengambil kunci bersama pada baris
+     * Peminjam); test merah karena HASIL AKHIR berbeda (`cabut_internal` menulis 1 baris Buku, `nonaktif`
+     * berhasil padahal harus `borrower_unavailable`), bukan karena `waitUntilBlocked`.
+     *
+     * @param  array<string, mixed>  $change
+     */
+    #[DataProvider('borrowerChangesBehindALock')]
+    public function test_m58_a_borrower_changed_behind_a_lock_is_read_fresh_by_the_recorder(array $change, bool $loanSucceeds): void
+    {
+        if (! $this->canObserveLockWaits()) {
+            $this->markTestSkipped('Butuh hak PROCESS untuk mengamati lock wait (INNODB_TRX).');
+        }
+
+        $asset = $this->makeAsset();
+        $borrower = $this->internalBorrower();
+        app(InterTenantTransferLedger::class)->prepare();
+
+        // Data awal: Peminjam memang Internal menuju JP dan aktif; penghitung SY ada dan 0.
+        $this->assertSame($this->jp()->id, $borrower->internal_tenant_id);
+        $this->assertTrue($borrower->is_active);
+        $this->assertSame(1, $this->rowCount('inter_tenant_transfer_counters', 'tenant_id', $this->sy->id));
+        $this->assertSame(0, (int) DB::table('inter_tenant_transfer_counters')->sum('last_number'));
+
+        $holder = $this->extraConnection('mysql_holder');
+        $holder->beginTransaction();
+        $holder->table('borrowers')->where('id', $borrower->id)->update($change);
+
+        try {
+            [$action, $params] = $this->recordJob($asset);
+            $handle = $this->startWorker($action, $params);
+            $this->waitUntilBlocked(1, 15);
+        } finally {
+            $holder->commit();
+        }
+
+        $result = $this->collectWorker($handle);
+
+        if ($loanSucceeds) {
+            $this->assertTrue($result['ok'], json_encode($result));
+            $this->assertSame(1, $this->rowCount('asset_loans', 'asset_id', $asset->id));
+            $this->assertSame(0, $this->rowCount('inter_tenant_transfers'));
+            $this->assertSame(0, (int) DB::table('inter_tenant_transfer_counters')->sum('last_number'));
+            $this->assertTrue($asset->fresh()->is_on_loan);
+            $this->assertNull(DB::table('borrowers')->where('id', $borrower->id)->value('internal_tenant_id'));
+
+            return;
+        }
+
+        $this->assertFalse($result['ok'], json_encode($result));
+        $this->assertSame(AssetLoanException::REASON_BORROWER_UNAVAILABLE, $result['exception']['reason']);
+        $this->assertSame(0, $this->rowCount('asset_loans', 'asset_id', $asset->id));
+        $this->assertSame(0, $this->rowCount('inter_tenant_transfers'));
+        $this->assertFalse($asset->fresh()->is_on_loan);
+    }
+
+    /**
+     * M58c -- OBSERVASI celah G-166 butir 6 (tanpa mutasi; DITERIMA sebagai utang, keputusan pemilik 14 Okt
+     * 2026): aturan `InternalBorrowerTenant` ("tidak boleh dicabut selama ada peminjaman terbuka") dibaca
+     * TANPA kunci, jadi dapat berlomba dengan pencatatan pinjam. Skenario: (1) penahan mengunci baris penghitung SY;
+     * (2) `record_loan` Internal sudah menyisipkan peminjaman (belum commit) dan memegang kunci bersama Peminjam,
+     * tertahan di penghitung; (3) `update_borrower` (aturan SAMA dengan `SaveBorrowerRequest`, lalu `update()`)
+     * mencabut penanda: aturan lolos karena peminjaman yang belum commit tidak terlihat, UPDATE tertahan di
+     * kunci bersama; (4) penahan commit. HARAPAN SEKARANG (celah ada): kedua pekerja berhasil, satu
+     * peminjaman terbuka, satu baris Buku menuju JP, dan Peminjam kini TANPA penanda Internal -- peminjaman
+     * Internal terbuka milik Peminjam yang sudah dicabut. Bila pemilik kelak menutup celah ini, harapan
+     * dibalik (update ditolak `has_open_loans`). KONTROL: sesudahnya `update_borrower` biasa (null -> AG) ditolak
+     * `has_open_loans`, membuktikan aksi benar-benar menjalankan aturannya.
+     */
+    public function test_m58c_observation_a_marker_removal_racing_an_internal_loan_slips_through_the_unlocked_rule(): void
+    {
+        if (! $this->canObserveLockWaits()) {
+            $this->markTestSkipped('Butuh hak PROCESS untuk mengamati lock wait (INNODB_TRX).');
+        }
+
+        $asset = $this->makeAsset();
+        $borrower = $this->internalBorrower();
+        app(InterTenantTransferLedger::class)->prepare();
+        $this->assertSame($this->jp()->id, $borrower->internal_tenant_id);
+
+        $holder = $this->extraConnection('mysql_holder');
+        $holder->beginTransaction();
+        $holder->table('inter_tenant_transfer_counters')->where('tenant_id', $this->sy->id)->lockForUpdate()->get();
+
+        try {
+            [$action, $params] = $this->recordJob($asset);
+            $recordHandle = $this->startWorker($action, $params);
+            $this->waitUntilBlocked(1, 15);
+
+            $updateHandle = $this->startWorker('update_borrower', [
+                'tenant_id' => $this->sy->id, 'borrower_id' => $borrower->id, 'internal_tenant_id' => null,
+            ]);
+            $this->waitUntilBlocked(2, 15);
+        } finally {
+            $holder->commit();
+        }
+
+        $record = $this->collectWorker($recordHandle);
+        $update = $this->collectWorker($updateHandle);
+
+        $this->assertTrue($record['ok'], json_encode($record));
+        $this->assertTrue($update['ok'], 'Celah diamati: pencabutan lolos. '.json_encode($update));
+        $this->assertSame(1, DB::table('asset_loans')->where('asset_id', $asset->id)->whereNull('actual_return_date')->count());
+        $this->assertSame(1, $this->rowCount('inter_tenant_transfers'));
+        $this->assertSame($this->jp()->id, DB::table('inter_tenant_transfers')->value('to_tenant_id'));
+        $this->assertNull(DB::table('borrowers')->where('id', $borrower->id)->value('internal_tenant_id'));
+
+        // Kontrol: dengan peminjaman terbuka sudah ter-commit, aturan yang SAMA menolak perubahan berikutnya.
+        $handle = $this->startWorker('update_borrower', [
+            'tenant_id' => $this->sy->id, 'borrower_id' => $borrower->id, 'internal_tenant_id' => Tenant::query()->where('code', 'AG')->value('id'),
+        ]);
+        $control = $this->collectWorker($handle);
+
+        $this->assertFalse($control['ok'], json_encode($control));
+        $this->assertSame([__('validation.custom.borrower_internal.has_open_loans')], $control['exception']['errors']['internal_tenant_id'] ?? null);
+        $this->assertNull(DB::table('borrowers')->where('id', $borrower->id)->value('internal_tenant_id'));
+    }
+
+    /**
+     * M59 -- OBSERVASI jalur cadangan penghitung pada pergantian tahun (G-166 butir 7; deadlock yang TIDAK
+     * dicakup M38b, karena di M38b penahan sudah menyisipkan baris penghitung). Tahun baru = tak ada baris
+     * penghitung. Dua pekerja `recordLoanOpened` TANPA `prepare()` (dua aset, dua peminjaman Internal terbuka tanpa
+     * Buku). Penahan mengunci (SY, tahun ini) lewat indeks unik `(tenant_id, year)` pada baris yang TIDAK ADA
+     * (kunci celah); W1 dan W2 mengambil kunci celah yang saling kompatibel, lalu INSERT IGNORE keduanya
+     * meminta kunci sisip yang saling menunggu: siklus. Diharapkan tepat satu berhasil (nomor 0001) dan satu
+     * jadi korban 1213 (sql_state 40001, jenis yang dikenali `ConcurrencyFailure`; di layar toast "coba lagi").
+     * Identitas korban TIDAK ditegaskan. Butuh hak PROCESS dan `innodb_deadlock_detect = 1`; tanpa itu SKIP.
+     */
+    public function test_m59_observation_a_new_year_without_a_counter_row_makes_the_fallback_path_deadlock_once(): void
+    {
+        if (! $this->canObserveLockWaits()) {
+            $this->markTestSkipped('Butuh hak PROCESS untuk mengamati lock wait (INNODB_TRX).');
+        }
+
+        if ((int) DB::selectOne('SELECT @@innodb_deadlock_detect AS d')->d !== 1) {
+            $this->markTestSkipped('Butuh innodb_deadlock_detect = 1: tanpa deteksi, siklus hanya berakhir lewat batas tunggu kunci.');
+        }
+
+        $loans = [];
+
+        foreach ([$this->makeAsset(), $this->makeAsset()] as $asset) {
+            $loans[] = $this->openLoanWithoutLedger($asset);
+        }
+
+        DB::table('inter_tenant_transfer_counters')->delete();
+        $year = FiscalCalendar::now()->year;
+
+        $holder = $this->extraConnection('mysql_holder');
+        $holder->beginTransaction();
+        $holder->table('inter_tenant_transfer_counters')->where('tenant_id', $this->sy->id)->where('year', $year)->lockForUpdate()->get();
+
+        try {
+            $handles = [];
+
+            foreach ($loans as $index => $loan) {
+                $handles[] = $this->startWorker('record_open_without_prepare', [
+                    'tenant_id' => $this->sy->id, 'loan_id' => $loan->id, 'user_id' => $this->admin->id,
+                ]);
+                $this->waitUntilBlocked($index + 1, 15);
+            }
+        } finally {
+            $holder->commit();
+        }
+
+        $results = array_map(fn (int $handle): array => $this->collectWorker($handle), $handles);
+        fwrite(STDERR, sprintf("\n[M59] W1=%s\n[M59] W2=%s\n", json_encode($results[0]), json_encode($results[1])));
+
+        $succeeded = array_values(array_filter($results, fn (array $r): bool => $r['ok']));
+        $failed = array_values(array_filter($results, fn (array $r): bool => ! $r['ok']));
+
+        $this->assertCount(1, $succeeded, 'Tepat satu pekerja selamat: '.json_encode($results));
+        $this->assertCount(1, $failed, json_encode($results));
+        $this->assertSame("SY-BP-{$year}-0001", $succeeded[0]['data']['transfer_number']);
+        $this->assertSame('40001', $failed[0]['exception']['sql_state']);
+        $this->assertStringContainsString('1213', $failed[0]['exception']['message']);
+
+        $this->assertSame(1, $this->rowCount('inter_tenant_transfer_counters'));
+        $this->assertSame(1, (int) DB::table('inter_tenant_transfer_counters')->value('last_number'));
+        $this->assertSame(1, $this->rowCount('inter_tenant_transfers'));
     }
 }

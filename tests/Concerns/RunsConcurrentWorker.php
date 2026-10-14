@@ -137,7 +137,7 @@ trait RunsConcurrentWorker
 
     /**
      * Tunggu sampai sedikitnya `$count` transaksi sedang menunggu kunci baris
-     * (milik anak, bukan penjaga). Gagal bila melewati batas waktu.
+     * (milik anak, bukan penjaga) pada database uji ini. Gagal bila melewati batas waktu.
      */
     protected function waitUntilBlocked(int $count = 1, int $timeoutSeconds = 30): void
     {
@@ -149,9 +149,20 @@ trait RunsConcurrentWorker
 
         $probe = $this->extraConnection('mysql_probe');
         $deadline = microtime(true) + $timeoutSeconds;
+        $database = $probe->getDatabaseName();
 
         do {
-            $waiting = (int) $probe->selectOne("SELECT COUNT(*) AS c FROM information_schema.INNODB_TRX WHERE trx_state = 'LOCK WAIT'")->c;
+            // Hanya LOCK WAIT dari sesi yang memakai database UJI ini: proses lain di server MySQL yang
+            // sama (G-140 butir 10) tidak ikut terhitung. `trx_mysql_thread_id` = `PROCESSLIST.ID`.
+            // Catatan: `information_schema.PROCESSLIST` sudah deprecated di MySQL 8.4 (tabel masih ada;
+            // hanya menaikkan penghitung `Deprecated_use_i_s_processlist_count`). Bila kelak dihapus, gantinya
+            // `performance_schema.threads` (`PROCESSLIST_ID`, `PROCESSLIST_DB`).
+            $waiting = (int) $probe->selectOne(
+                "SELECT COUNT(*) AS c FROM information_schema.INNODB_TRX t
+                 JOIN information_schema.PROCESSLIST p ON p.ID = t.trx_mysql_thread_id
+                 WHERE t.trx_state = 'LOCK WAIT' AND p.DB = ?",
+                [$database],
+            )->c;
 
             if ($waiting >= $count) {
                 return;
