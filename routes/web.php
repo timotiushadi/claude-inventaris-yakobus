@@ -462,9 +462,8 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Tautan tetap QR Ruangan (keputusan K-5): rute berbasis id Ruangan, tidak
-    // pernah berubah. Isinya sementara "segera hadir" -- diganti saat Halaman
-    // QR Ruangan sungguhan (Grup D) lahir, tanpa mengubah rute/QR yang sudah
-    // dicetak.
+    // pernah berubah supaya QR yang sudah dicetak tetap berlaku. Isinya SCR-D02
+    // Halaman QR Ruangan sungguhan sejak checkpoint 5.7 (QrRoomController).
     Route::get('qr/ruangan/{room}', [QrRoomController::class, 'show'])
         ->name('qr.rooms.show')
         ->middleware(['tenant', 'can:location.view']);
