@@ -1069,7 +1069,7 @@ class Fase5IntegrationTest extends TestCase
     }
 
     // =============================================================================
-    // F5-T9 -- KARAKTERISASI (G-184 butir 15, default arsitek P2-a): QR ruangan + wajib ganti kata sandi
+    // F5-T9 -- QR ruangan + wajib ganti kata sandi (G-184 butir 15; P2-a KEPUTUSAN PEMILIK 14 Okt 2026, G-185 butir 4)
     // =============================================================================
 
     /**
@@ -1081,7 +1081,7 @@ class Fase5IntegrationTest extends TestCase
     }
 
     /**
-     * Mengunci perilaku SEKARANG, bukan keputusan pemilik: pengguna yang wajib ganti kata sandi dan membuka QR
+     * Mengunci perilaku yang DIPUTUSKAN pemilik (P2-a, 14 Okt 2026, G-185 butir 4): pengguna yang wajib ganti kata sandi dan membuka QR
      * ruangan lebih dulu diarahkan ke Ubah Kata Sandi oleh `EnsurePasswordChanged` (jalan di grup `web`, sebelum
      * middleware `tenant`), sehingga tujuan QR TIDAK diingat; sesudah kata sandi diganti, memilih tenant
      * berakhir di dashboard. Bila pemilik memutuskan tujuan itu harus diingat (P2-b), test ini yang diubah.
