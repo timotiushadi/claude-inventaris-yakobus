@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { headerControlClass } from '@/components/assets/asset-menu';
+import {
+    desktopActionClass,
+    headerControlClass,
+} from '@/components/assets/asset-menu';
 import type { GrantBlock, GrantConditions } from '@/components/grants/types';
 import type { CurrentLoan } from '@/components/loans/types';
 import AssetsShow from './show';
@@ -139,6 +142,7 @@ type Extra = {
     currentLoan?: CurrentLoan | null;
     lendBlockedReason?: string | null;
     moveBlockedReason?: string | null;
+    changeBlockedReason?: string | null;
     loanOptions?: { borrowers: [] } | null;
     conditions?: GrantConditions;
     grant?: GrantBlock | null;
@@ -167,7 +171,7 @@ const renderShow = (extra: Extra = {}) =>
                     mengunci_transaksi: false,
                 },
             ]}
-            change_status_blocked_reason={null}
+            change_status_blocked_reason={extra.changeBlockedReason ?? null}
             child_items_a={[]}
             child_item_settlements={[]}
             child_items_locked_reason={null}
@@ -691,5 +695,176 @@ describe('Detail Aset: cabang desktop dan ponsel (L8)', () => {
                 name: 'asset_detail.actions.trigger',
             }),
         ).toBeVisible();
+    });
+});
+
+describe('Detail Aset: kluster aksi header desktop (D1 sampai D6, #196)', () => {
+    const moveBlocked = 'Aset sedang dipinjamkan.';
+    const lendBlocked = 'Aset terkunci transaksi.';
+    const changeBlocked = 'Status dikunci proses.';
+
+    const actionButtons = () => [
+        screen.getByRole('button', { name: 'asset_status_change.trigger' }),
+        screen.getByRole('button', { name: 'asset_transfer.trigger' }),
+        screen.getByRole('button', { name: 'asset_loan.trigger' }),
+        screen.getByRole('link', { name: 'asset_detail.grant.trigger' }),
+        screen.getByRole('link', { name: 'asset_detail.edit' }),
+        screen.getByRole('link', { name: 'asset_detail.print_sticker' }),
+    ];
+
+    it('D1: semua aksi dalam SATU kluster rata kanan yang bukan anak blok identitas, urutan DOM identitas lalu aksi', () => {
+        viewport(false);
+        renderShow({ grant: null });
+
+        const buttons = actionButtons();
+        const cluster = buttons[0].closest(
+            '[data-testid="asset-action-cluster"]',
+        ) as HTMLElement;
+
+        expect(cluster).not.toBeNull();
+
+        for (const button of buttons) {
+            expect(button.closest('[data-testid="asset-action-cluster"]')).toBe(
+                cluster,
+            );
+        }
+
+        expect(cluster.className).toMatch(/\bjustify-end\b/);
+        expect(cluster.className).toMatch(/\bflex-wrap\b/);
+
+        const number = screen.getByText('SY-030-000012-2025');
+        const identity = number.parentElement as HTMLElement;
+
+        expect(identity.contains(cluster)).toBe(false);
+        expect(cluster.contains(identity)).toBe(false);
+        expect(before(number, cluster)).toBe(true);
+        expect(screen.getByRole('heading', { level: 1 }).parentElement).toBe(
+            identity,
+        );
+        // Urutan: Ubah Status, Pindahkan, Pinjamkan, Hibahkan, Edit, Cetak Stiker.
+        for (let i = 1; i < buttons.length; i++) {
+            expect(before(buttons[i - 1], buttons[i])).toBe(true);
+        }
+    });
+
+    it('D2: setiap aksi membawa kelas tinggi bersama desktopActionClass', () => {
+        viewport(false);
+        renderShow({ grant: null });
+
+        const tokens = desktopActionClass.split(/\s+/);
+
+        expect(tokens.length).toBeGreaterThan(0);
+
+        for (const button of actionButtons()) {
+            for (const token of tokens) {
+                expect(button.classList).toContain(token);
+            }
+        }
+    });
+
+    it('D3: alasan terhalang di luar kluster, di wadah alasan, dan diacu aria-describedby', () => {
+        viewport(false);
+        renderShow({
+            grant: null,
+            moveBlockedReason: moveBlocked,
+            lendBlockedReason: lendBlocked,
+            changeBlockedReason: changeBlocked,
+        });
+
+        const cluster = screen.getByTestId('asset-action-cluster');
+        const slot = screen.getByTestId('asset-action-reasons');
+        const pairs: [string, string][] = [
+            ['asset_status_change.trigger', changeBlocked],
+            ['asset_transfer.trigger', moveBlocked],
+            ['asset_loan.trigger', lendBlocked],
+        ];
+        const reasons: HTMLElement[] = [];
+
+        for (const [name, text] of pairs) {
+            const button = screen.getByRole('button', { name });
+            const reason = screen.getByText(text);
+
+            expect(cluster.contains(reason)).toBe(false);
+            expect(slot.contains(reason)).toBe(true);
+            expect(button).toHaveAttribute('aria-describedby', reason.id);
+            reasons.push(reason);
+        }
+
+        expect(slot.className).toMatch(/\bw-full\b/);
+        expect(slot.className).toMatch(/\btext-right\b|\bitems-end\b/);
+        expect(before(cluster, slot)).toBe(true);
+        // Beberapa alasan sekaligus: urut seperti tombolnya, tanpa saling menimpa.
+        expect(before(reasons[0], reasons[1])).toBe(true);
+        expect(before(reasons[1], reasons[2])).toBe(true);
+        expect(new Set(reasons.map((reason) => reason.id)).size).toBe(3);
+    });
+
+    it('D3b: tanpa alasan terhalang wadah alasan kosong', () => {
+        viewport(false);
+        renderShow();
+
+        expect(
+            screen.getByTestId('asset-action-reasons'),
+        ).toBeEmptyDOMElement();
+    });
+
+    it('D4: tepat satu tombol Pindahkan, Pinjamkan, Edit, Cetak Stiker, dan satu h1', () => {
+        viewport(false);
+        renderShow({ grant: null });
+
+        expect(
+            screen.getAllByRole('button', { name: 'asset_transfer.trigger' }),
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByRole('button', { name: 'asset_loan.trigger' }),
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByRole('link', { name: 'asset_detail.edit' }),
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByRole('link', { name: 'asset_detail.print_sticker' }),
+        ).toHaveLength(1);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    });
+
+    it('D5: badge status di blok identitas, bukan di kluster, tepat satu', () => {
+        viewport(false);
+        renderShow();
+
+        const badges = document.querySelectorAll('[data-group]');
+        const cluster = screen.getByTestId('asset-action-cluster');
+        const identity = screen.getByText('SY-030-000012-2025')
+            .parentElement as HTMLElement;
+
+        expect(badges).toHaveLength(1);
+        expect(cluster.contains(badges[0])).toBe(false);
+        expect(identity.contains(badges[0])).toBe(true);
+        expect(
+            before(screen.getByRole('heading', { level: 1 }), badges[0]),
+        ).toBe(true);
+    });
+
+    it('D6: dipinjam: panel peminjaman (Kembalikan) di kluster, Pinjamkan tidak ada', () => {
+        viewport(false);
+        renderShow({ currentLoan: running });
+
+        const cluster = screen.getByTestId('asset-action-cluster');
+
+        expect(
+            within(cluster).getByRole('button', {
+                name: 'asset_loan.return_trigger',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'asset_loan.trigger' }),
+        ).toBeNull();
+    });
+
+    it('ponsel: tanpa kluster dan wadah alasan desktop', () => {
+        viewport(true);
+        renderShow();
+
+        expect(screen.queryByTestId('asset-action-cluster')).toBeNull();
+        expect(screen.queryByTestId('asset-action-reasons')).toBeNull();
     });
 });

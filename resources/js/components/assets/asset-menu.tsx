@@ -27,6 +27,14 @@ export const menuContentClass =
 export const headerControlClass = 'min-h-11 min-w-24';
 
 /**
+ * Tinggi tetap SEMUA tombol aksi di kluster header Detail Aset desktop (#196,
+ * G-191 butir 6): 44px, tanpa lebar minimum supaya tombol pendek (Edit) tidak
+ * melebar. Dipasang pada Ubah Status, Pindahkan, Pinjamkan, Hibahkan, Edit, dan
+ * Cetak Stiker; badge status tidak ikut kluster.
+ */
+export const desktopActionClass = 'h-11';
+
+/**
  * Aksi yang dijalankan SETELAH menu tertutup dan fokus kembali ke pemicu.
  * Dialog yang dibuka langsung dari `onSelect` berebut fokus dan kunci
  * pointer dengan menu yang sedang menutup; membukanya di `onCloseAutoFocus`

@@ -8,7 +8,10 @@ import AssetGrantController from '@/actions/App/Http/Controllers/Assets/AssetGra
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { AssetLoanHistory } from '@/components/assets/asset-loan-history';
 import { AssetActionsMenu } from '@/components/assets/asset-actions-menu';
-import { headerControlClass } from '@/components/assets/asset-menu';
+import {
+    desktopActionClass,
+    headerControlClass,
+} from '@/components/assets/asset-menu';
 import {
     AssetLoanTrigger,
     CurrentLoanPanel,
@@ -209,6 +212,8 @@ export default function AssetsShow({
         (photo) => photo.url === asset.photo_url,
     );
     const [tab, setTab] = useState(tabs[0] ?? 'summary');
+    // Wadah alasan terhalang di desktop (#196): alasan tiap pemicu di-portal ke sini, di luar kluster aksi.
+    const [reasonSlot, setReasonSlot] = useState<HTMLElement | null>(null);
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
     // Pola tab WAI-ARIA: panah kiri/kanan, Home, dan End memindahkan tab aktif.
@@ -240,6 +245,7 @@ export default function AssetsShow({
             className?: string;
             buttonClassName?: string;
             reasonClassName?: string;
+            reasonContainer?: HTMLElement | null;
         } = {},
     ) => (
         <AssetTransferTrigger
@@ -303,158 +309,201 @@ export default function AssetsShow({
                     </div>
                 )}
 
-                <div className="flex items-start gap-4">
-                    {asset.photo_url ? (
-                        <ZoomablePhoto
-                            photos={
-                                heroIndex >= 0
-                                    ? galleryPhotos
-                                    : [
-                                          {
-                                              url: asset.photo_url,
-                                              isPrimary: true,
-                                          },
-                                      ]
-                            }
-                            index={Math.max(0, heroIndex)}
-                            title={asset.asset_number}
-                            className="size-24 shrink-0"
-                            imgClassName="size-24 object-cover"
-                        />
-                    ) : (
-                        <div className="bg-surface text-foreground/70 flex size-24 shrink-0 flex-col items-center justify-center gap-1 text-center text-[11px]">
-                            <ImageOff aria-hidden="true" className="size-5" />
-                            {t('asset_detail.no_photo')}
-                        </div>
-                    )}
-
-                    {isMobileShell ? (
-                        /* Grid dua kolom (G-191): kolom kiri `minmax(0,1fr)`, kolom kanan `auto`. Baris 1 nomor aset (elipsis, teks penuh di DOM dan `title`) + Pindahkan; alasan terhalang selebar grid; nama selebar grid; badge kiri + Aksi kanan, sama tinggi. Pada tablet (`md`) ada kolom ketiga: Aksi pindah ke baris 1 di sebelah Pindahkan. Pembungkus Pindahkan `contents` supaya tombol dan alasannya menjadi item grid. */
-                        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
-                            <p
-                                className="min-w-0 truncate font-mono text-xs"
+                {/* Desktop (revisi #196, G-191 butir 6): kiri foto + identitas, kanan SATU kluster aksi rata kanan. Pembungkus kiri `contents` di ponsel supaya susunan ponsel tidak berubah. */}
+                <div
+                    className={
+                        isMobileShell
+                            ? 'flex items-start gap-4'
+                            : 'flex flex-wrap items-start gap-x-4 gap-y-2'
+                    }
+                >
+                    <div
+                        className={
+                            isMobileShell
+                                ? 'contents'
+                                : 'flex min-w-0 flex-1 basis-80 items-start gap-4'
+                        }
+                    >
+                        {asset.photo_url ? (
+                            <ZoomablePhoto
+                                photos={
+                                    heroIndex >= 0
+                                        ? galleryPhotos
+                                        : [
+                                              {
+                                                  url: asset.photo_url,
+                                                  isPrimary: true,
+                                              },
+                                          ]
+                                }
+                                index={Math.max(0, heroIndex)}
                                 title={asset.asset_number}
+                                className="size-24 shrink-0"
+                                imgClassName="size-24 object-cover"
+                            />
+                        ) : (
+                            <div className="bg-surface text-foreground/70 flex size-24 shrink-0 flex-col items-center justify-center gap-1 text-center text-[11px]">
+                                <ImageOff
+                                    aria-hidden="true"
+                                    className="size-5"
+                                />
+                                {t('asset_detail.no_photo')}
+                            </div>
+                        )}
+
+                        {isMobileShell ? (
+                            /* Grid dua kolom (G-191): kolom kiri `minmax(0,1fr)`, kolom kanan `auto`. Baris 1 nomor aset (elipsis, teks penuh di DOM dan `title`) + Pindahkan; alasan terhalang selebar grid; nama selebar grid; badge kiri + Aksi kanan, sama tinggi. Pada tablet (`md`) ada kolom ketiga: Aksi pindah ke baris 1 di sebelah Pindahkan. Pembungkus Pindahkan `contents` supaya tombol dan alasannya menjadi item grid. */
+                            <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                                <p
+                                    className="min-w-0 truncate font-mono text-xs"
+                                    title={asset.asset_number}
+                                >
+                                    {asset.asset_number}
+                                </p>
+                                {transferTrigger({
+                                    className: 'contents max-w-none',
+                                    buttonClassName: headerControlClass,
+                                    reasonClassName: 'col-span-full',
+                                })}
+                                <h1 className="text-h5 text-foreground col-span-full font-extrabold">
+                                    {asset.name}
+                                </h1>
+                                <div className="flex min-w-0 items-center">
+                                    <StatusBadge
+                                        status={asset.status}
+                                        className={cn(
+                                            headerControlClass,
+                                            'whitespace-normal',
+                                        )}
+                                    />
+                                </div>
+                                <div className="justify-self-end md:col-start-3 md:row-start-1">
+                                    <AssetActionsMenu
+                                        asset={loanAsset}
+                                        statusChange={{
+                                            allowed: can.change_status,
+                                            blockedReason,
+                                            asset,
+                                            statuses: changeableStatuses,
+                                        }}
+                                        loan={{
+                                            allowed: can.lend,
+                                            blockedReason: lendBlockedReason,
+                                            currentLoan,
+                                            canReturn: can.return_loan,
+                                            options: loanOptions,
+                                        }}
+                                        canGrant={
+                                            can.grant === true && grant === null
+                                        }
+                                        canEdit={can.edit}
+                                        canPrintSticker={can.print_sticker}
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            /* Identitas: nomor, nama, badge status. Tombol aksi sengaja bukan saudara blok ini, supaya nomor panjang tidak terpotong atau tertimpa. */
+                            <div className="grid min-w-0 flex-1 gap-2">
+                                <p className="font-mono text-xs break-all">
+                                    {asset.asset_number}
+                                </p>
+                                <h1 className="text-h5 text-foreground font-extrabold">
+                                    {asset.name}
+                                </h1>
+                                <div className="flex">
+                                    <StatusBadge status={asset.status} />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {!isMobileShell && (
+                        <>
+                            {/* SATU kluster aksi, rata kanan, satu tinggi (`desktopActionClass`); alasan terhalang di baris penuh sendiri di bawahnya. */}
+                            <div
+                                data-testid="asset-action-cluster"
+                                className="ml-auto flex max-w-full flex-wrap items-start justify-end gap-2"
                             >
-                                {asset.asset_number}
-                            </p>
-                            {transferTrigger({
-                                className: 'contents max-w-none',
-                                buttonClassName: headerControlClass,
-                                reasonClassName: 'col-span-full',
-                            })}
-                            <h1 className="text-h5 text-foreground col-span-full font-extrabold">
-                                {asset.name}
-                            </h1>
-                            <div className="flex min-w-0 items-center">
-                                <StatusBadge
-                                    status={asset.status}
-                                    className={cn(
-                                        headerControlClass,
-                                        'whitespace-normal',
-                                    )}
+                                <AssetStatusChangeTrigger
+                                    allowed={can.change_status}
+                                    blockedReason={blockedReason}
+                                    asset={asset}
+                                    statuses={changeableStatuses}
+                                    buttonClassName={desktopActionClass}
+                                    reasonContainer={reasonSlot}
                                 />
-                            </div>
-                            <div className="justify-self-end md:col-start-3 md:row-start-1">
-                                <AssetActionsMenu
+
+                                {transferTrigger({
+                                    buttonClassName: desktopActionClass,
+                                    reasonContainer: reasonSlot,
+                                })}
+
+                                <AssetLoanTrigger
+                                    allowed={can.lend}
+                                    blockedReason={lendBlockedReason}
+                                    currentLoan={currentLoan}
+                                    canReturn={can.return_loan}
                                     asset={loanAsset}
-                                    statusChange={{
-                                        allowed: can.change_status,
-                                        blockedReason,
-                                        asset,
-                                        statuses: changeableStatuses,
-                                    }}
-                                    loan={{
-                                        allowed: can.lend,
-                                        blockedReason: lendBlockedReason,
-                                        currentLoan,
-                                        canReturn: can.return_loan,
-                                        options: loanOptions,
-                                    }}
-                                    canGrant={
-                                        can.grant === true && grant === null
-                                    }
-                                    canEdit={can.edit}
-                                    canPrintSticker={can.print_sticker}
+                                    options={loanOptions}
+                                    buttonClassName={desktopActionClass}
+                                    reasonContainer={reasonSlot}
                                 />
+
+                                {can.grant === true && grant === null && (
+                                    <Button
+                                        variant="outline"
+                                        asChild
+                                        className={desktopActionClass}
+                                    >
+                                        <Link
+                                            href={AssetGrantController.create(
+                                                asset.id,
+                                            )}
+                                        >
+                                            {t('asset_detail.grant.trigger')}
+                                        </Link>
+                                    </Button>
+                                )}
+
+                                {can.edit && (
+                                    <Button
+                                        variant="outline"
+                                        asChild
+                                        className={desktopActionClass}
+                                    >
+                                        <Link
+                                            href={AssetEditController.edit(
+                                                asset.id,
+                                            )}
+                                        >
+                                            {t('asset_detail.edit')}
+                                        </Link>
+                                    </Button>
+                                )}
+
+                                {can.print_sticker && (
+                                    <Button
+                                        variant="outline"
+                                        asChild
+                                        className={desktopActionClass}
+                                    >
+                                        <Link
+                                            href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
+                                        >
+                                            {t('asset_detail.print_sticker')}
+                                        </Link>
+                                    </Button>
+                                )}
                             </div>
-                        </div>
-                    ) : (
-                        /* Hanya identitas: tombol aksi sengaja bukan saudara blok ini, supaya nomor panjang tidak terpotong atau tertimpa. */
-                        <div className="grid min-w-0 flex-1 gap-2">
-                            <p className="font-mono text-xs break-all">
-                                {asset.asset_number}
-                            </p>
-                            <h1 className="text-h5 text-foreground font-extrabold">
-                                {asset.name}
-                            </h1>
-                        </div>
+
+                            <div
+                                ref={setReasonSlot}
+                                data-testid="asset-action-reasons"
+                                className="flex w-full flex-col items-end gap-1 text-right empty:hidden"
+                            />
+                        </>
                     )}
                 </div>
-
-                {!isMobileShell && (
-                    <>
-                        <div className="flex flex-wrap items-start gap-2">
-                            <StatusBadge status={asset.status} />
-                            <AssetStatusChangeTrigger
-                                allowed={can.change_status}
-                                blockedReason={blockedReason}
-                                asset={asset}
-                                statuses={changeableStatuses}
-                            />
-                        </div>
-
-                        <div className="flex flex-wrap items-start gap-2">
-                            {transferTrigger()}
-
-                            <AssetLoanTrigger
-                                allowed={can.lend}
-                                blockedReason={lendBlockedReason}
-                                currentLoan={currentLoan}
-                                canReturn={can.return_loan}
-                                asset={loanAsset}
-                                options={loanOptions}
-                            />
-
-                            {can.grant === true && grant === null && (
-                                <Button
-                                    variant="outline"
-                                    asChild
-                                    className="min-h-11"
-                                >
-                                    <Link
-                                        href={AssetGrantController.create(
-                                            asset.id,
-                                        )}
-                                    >
-                                        {t('asset_detail.grant.trigger')}
-                                    </Link>
-                                </Button>
-                            )}
-
-                            {can.edit && (
-                                <Button variant="outline" asChild>
-                                    <Link
-                                        href={AssetEditController.edit(
-                                            asset.id,
-                                        )}
-                                    >
-                                        {t('asset_detail.edit')}
-                                    </Link>
-                                </Button>
-                            )}
-
-                            {can.print_sticker && (
-                                <Button variant="outline" asChild>
-                                    <Link
-                                        href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
-                                    >
-                                        {t('asset_detail.print_sticker')}
-                                    </Link>
-                                </Button>
-                            )}
-                        </div>
-                    </>
-                )}
 
                 {((isMobileShell && currentLoan !== null) ||
                     grant !== null) && (
