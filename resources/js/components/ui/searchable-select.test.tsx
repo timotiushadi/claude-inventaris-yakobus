@@ -315,4 +315,26 @@ describe('SearchableSelect', () => {
         expect(screen.getByRole('dialog', { name: 'Ruangan' })).toBeInTheDocument();
         expect(trigger()).not.toHaveAttribute('aria-haspopup', 'listbox');
     });
+
+    it('wheel di daftar tidak merambat ke document, di luar daftar tetap merambat (issue #194)', () => {
+        const onDocumentWheel = vi.fn();
+        document.addEventListener('wheel', onDocumentWheel);
+
+        try {
+            render(<Harness />);
+            open();
+
+            // Kontrol positif: pendengar terpasang dan wheel di kotak cari sampai.
+            fireEvent.wheel(search());
+            expect(onDocumentWheel).toHaveBeenCalledTimes(1);
+
+            onDocumentWheel.mockClear();
+
+            fireEvent.wheel(screen.getByRole('listbox'));
+            fireEvent.wheel(screen.getAllByRole('option')[0]);
+            expect(onDocumentWheel).not.toHaveBeenCalled();
+        } finally {
+            document.removeEventListener('wheel', onDocumentWheel);
+        }
+    });
 });
