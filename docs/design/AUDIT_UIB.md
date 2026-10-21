@@ -202,7 +202,7 @@ Satu baris per temuan. Rincian lengkap ada di §6.
 | U-97 | Minor | `Nanti` | Dua hal pada PO dan sesi kerja vendor tidak ditetapkan PRD-07: ambang peringatan "menjelang batas" sebelum sesi ditutup otomatis pada hari ke-60, dan nasib sesi kerja beserta tokennya saat PO dibatalkan | §5 Grup G · `docs/prd/07-mitra-po-pemeliharaan.md` | 8 | — | `Terbuka` | Ditulis sebagai catatan terbuka di elemen SCR-G09 dan SCR-G15 Blueprint v2.0; Blueprint tidak mengarang ambang maupun akibatnya |
 | U-98 | Major | `Nanti` | PRD-05 tidak menetapkan tindakan pemulihan bagi catatan Buku Perpindahan berstatus Tertahan selain melanjutkan lewat SCR-F12 dan SCR-F13, dan tidak menyebut langkah mana yang memindahkan catatan ke Ditutup di Asal | §5 Grup F · `docs/prd/05-pemindahan-aset.md` | 8 | — | `Terbuka` | Blueprint v2.0 menulis pemicu "Ditutup di Asal" sebagai akibat unggah BA Hibah final, dibaca dari urutan langkah PRD-05, dan mencatat tindakan pemulihan sebagai catatan terbuka di SCR-F11 |
 | U-99 | Major | `Sekarang` | Kode dua huruf pada Indikator Tenant Aktif (`text-ground` di atas warna tenant) tidak memenuhi kontras AA: SY 3,76:1, JP 3,52:1, AG 3,35:1, seluruhnya di bawah 4,5:1 — akar yang sama juga mengenai kelas Tombol utama `bg-accent text-ground` (3,76:1) | `FOUNDATION.md` §5 · §9 | 9 | 10 | `Ditutup` | Diputuskan pemilik proyek 22 September 2026 (sesi 10), setelah mock visual dua opsi dibandingkan di Figma: ukuran huruf dinaikkan ke ambang teks besar AA (≥18,67px tebal) — kode tenant 13px→20px, Tombol utama text-sm→20px — bukan mengubah warna. Ketiga rasio di atas sudah lolos ambang 3:1 untuk teks besar tanpa perubahan warna apa pun. `FOUNDATION.md` §5 diperbarui, komponen Indikator Tenant Aktif (Figma) sudah diperbaiki |
-| U-100 | Minor | `Nanti` | Label teks chip Kanal 2 untuk kedua varian (Terlambat Dikembalikan, Tertahan) tidak ditetapkan dokumen mana pun — Penanda Kondisi Transaksi digambar dengan label tetap nama kondisi induk, dibedakan hanya lewat bentuk (ikon + garis tepi accent-700), sehingga kata "Terlambat Dikembalikan" dan "Tertahan" tidak pernah muncul sebagai teks | PRD-02 · `lang/id/ui.condition.*` | 9 | — | `Terbuka` | Ditemukan saat menggambar varian Kanal 2 di Figma sesi 9; dibaca harfiah dari kalimat PRD-02 "menyandang satu chip ... dalam varian terlambat" sebagai pembenaran sementara, tapi tidak dinyatakan eksplisit |
+| U-100 | Minor | `Nanti` | Label teks chip Kanal 2 untuk kedua varian (Terlambat Dikembalikan, Tertahan) tidak ditetapkan dokumen mana pun — Penanda Kondisi Transaksi digambar dengan label tetap nama kondisi induk, dibedakan hanya lewat bentuk (ikon + garis tepi accent-700), sehingga kata "Terlambat Dikembalikan" dan "Tertahan" tidak pernah muncul sebagai teks | PRD-02 · `lang/id/ui.condition.*` | 9 | — | `Ditutup` _(sebagian, 20 Oktober 2026)_ | Ditemukan saat menggambar varian Kanal 2 di Figma sesi 9; dibaca harfiah dari kalimat PRD-02 "menyandang satu chip ... dalam varian terlambat" sebagai pembenaran sementara, tapi tidak dinyatakan eksplisit |
 | U-101 | Minor | `Nanti` | SCR-H03 tidak merinci isi Kartu Hasil Scan versi Portal Vendor; Blueprint hanya menulis "keranjang aset" tanpa menyatakan apakah Kanal 1 dan Kanal 2 ikut tampil ke vendor | §5 Grup H · `docs/prd/07-mitra-po-pemeliharaan.md` | 9 | — | `Ditutup` | Diputuskan pemilik proyek 22 September 2026: varian Portal Vendor digambar TANPA Kanal 1 dan Kanal 2 — hanya foto, nomor aset, nama, dan slot aksi, sejalan N-04/NFR-05. Digambar dengan saklar hidup-mati per elemen sehingga mudah diubah bila PRD-07 kelak memutuskan lain. Komponen Kartu Hasil Scan (Figma, sesi 9) sudah mengikuti ini |
 
 ### Rekapitulasi
@@ -4966,7 +4966,7 @@ Apakah kode tenant dan teks tombol utama pindah ke warna lain yang tetap dari ra
 
 ### U-100 — Label teks varian Kanal 2 tidak ditetapkan
 
-**Tingkat:** Minor · **Urgensi Fase:** `Nanti` · **Sesi:** 9 · **Status:** `Terbuka` · **Lintas-seksi:** —
+**Tingkat:** Minor · **Urgensi Fase:** `Nanti` · **Sesi:** 9 · **Status:** `Ditutup` _(sebagian untuk konteks popover, 20 Oktober 2026)_ · **Lintas-seksi:** —
 
 **Sumber**
 
@@ -4983,7 +4983,7 @@ Ditemukan saat menggambar Penanda Kondisi Transaksi di Figma sesi 9. Kalimat PRD
 
 Apakah label chip tetap nama kondisi induk (seperti digambar), atau varian butuh teks pembedanya sendiri di `ui.condition.*` — mempengaruhi jumlah kunci lang/id yang perlu ditulis nanti.
 
-**Catatan Penutupan:** —
+**Catatan Penutupan:** Diputuskan pemilik proyek 20 Oktober 2026 (issue #192, polesan uji asap Gate 5.9), **untuk konteks popover saja**: popover chip kondisi kompak (`ConditionChip compact`) BOLEH menampilkan teks varian "Terlambat Dikembalikan" / "Tertahan" di bawah nama kondisi induk, memakai kunci yang sudah ada `condition_chip.on_loan_overdue_sr` dan `condition_chip.grant_in_process_held_sr` (tanpa kunci baru). **Di luar popover** (chip penuh, badge, chip tanpa popover) aturan lama tetap: label tampil = nama kondisi induk, varian dibedakan lewat bentuk dan teks `sr-only`; bagian itu tidak diputuskan di sini. `FOUNDATION.md` §4 "Kanal 2" diperbarui.
 
 ### U-101 — Isi Kartu Hasil Scan versi Portal Vendor tidak dirinci
 
@@ -5216,6 +5216,6 @@ Sesi terakhir dari sepuluh sesi audit terjadwal — mencakup jatah Figma Grup A/
 
 **101 temuan — 93 `Ditutup`, 7 `Terbuka`, 1 `Ditunda`.**
 
-Terbuka: U-14 (tema gelap, menunggu ADR-0009), U-32 (dasar OCR, menunggu ROADMAP §9 butir 4.11), U-63 (angka pemakaian master per tenant, menunggu PRD-01/PRD-10), U-96/U-97/U-98 (lubang PRD Fase 5/6, menunggu sesi khusus sebelum fase itu), U-100 (label teks varian Kanal 2, menunggu PRD-02/`lang/id/`). Ditunda: U-60 (hibah keluar organisasi).
+Terbuka: U-14 (tema gelap, menunggu ADR-0009), U-32 (dasar OCR, menunggu ROADMAP §9 butir 4.11), U-63 (angka pemakaian master per tenant, menunggu PRD-01/PRD-10), U-96/U-97/U-98 (lubang PRD Fase 5/6, menunggu sesi khusus sebelum fase itu), U-100 (label teks varian Kanal 2 di luar popover; di dalam popover ditutup 20 Oktober 2026). Ditunda: U-60 (hibah keluar organisasi).
 
 **Audit sepuluh sesi (10 September – 22 September 2026) selesai.** Register ini tetap dipakai sebagai catatan hidup sesuai §1 — temuan tidak pernah dihapus, hanya berganti status — tapi tidak lagi mengikuti jadwal sepuluh-sesi yang disetujui 13 September 2026. Ketujuh temuan `Terbuka` dan satu `Ditunda` di atas dibawa sebagai catatan terbuka, ditinjau ulang tiap kali dokumen sumbernya berubah (ADR-0009 naik status, ROADMAP §9 butir 4.11 diputuskan, PRD-01/07/10 diperbarui). Pekerjaan Figma untuk grup layar lain (di luar Grup A/B/M) menyusul mengikuti fase `docs/ROADMAP.md`, di luar cakupan audit terjadwal ini — lihat `docs/design/UI_BLUEPRINT.md` §11.1.
