@@ -4,6 +4,8 @@
 
 **Hasil** dicatat di tabel di bawah (kolom "Hasil"), lalu dilaporkan ke sesi Claude. Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5"; temuan penghalang menunda tanda tangan Gate.
 
+**Status (21 Oktober 2026): SELESAI.** Pemilik menjalankan semua uji dan melaporkan lisan bahwa hasilnya sesuai ekspektasi, dengan satu temuan bukan-penghalang (roda mouse tidak menggulir dropdown Ruangan tujuan di dialog Pindahkan; issue #194). Kolom "Hasil" di tabel di bawah TIDAK diisi per baris; catatan hasil resmi ada di `docs/ROADMAP.md` §10 dan §6 "Utang dari Gate Fase 5" butir 6.
+
 ---
 
 ## 1. Persiapan data uji

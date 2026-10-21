@@ -1,22 +1,22 @@
 # Handoff — Penutupan Fase 5 dan Kickoff Fase 6 (Maintenance, PO & Vendor)
 
-**STATUS: DRAF SERAH-TERIMA — Gate Fase 5 BELUM ditandatangani.** Dokumen ini BUKAN rencana checkpoint Fase 6, dan BUKAN pernyataan bahwa Fase 5 tertutup. Sign-off ada di `docs/ROADMAP.md` §10 (status "SIAP TANDA TANGAN — menunggu uji asap peramban pemilik"); milestone M4 Asset Operations Ready belum ditandai tercapai. Setelah pemilik mengonfirmasi hasil uji asap (§2) dan Gate ditutup, ubah baris ini menjadi "FINAL".
+**STATUS: FINAL (21 Oktober 2026) — Gate Fase 5 DITANDATANGANI pemilik 21 Oktober 2026 setelah uji asap peramban lulus; milestone M4 Asset Operations Ready tercapai** (sign-off di `docs/ROADMAP.md` §10). Dokumen ini tetap BUKAN rencana checkpoint Fase 6. **KODE FASE 6 TIDAK DIMULAI sebelum perencanaan Fase 6 dibahas bersama pemilik dan rencananya disetujui** (§5 dan §6).
 
-Tanggal: 19 Oktober 2026
-Untuk: sesi Claude yang (a) menutup Gate Fase 5 setelah uji asap pemilik, lalu (b) merencanakan dan menjalankan Fase 6 (`docs/ROADMAP.md` §11: 6.1 sampai 6.12, PRD-07, dan grup layar UI Blueprint untuk Pemeliharaan/PO/Vendor yang dipilih saat perencanaan).
+Tanggal: 19 Oktober 2026 (disiapkan); difinalkan 21 Oktober 2026
+Untuk: sesi Claude yang merencanakan (bersama pemilik) dan kemudian menjalankan Fase 6 (Gate Fase 5 sudah ditutup 21 Oktober 2026) (`docs/ROADMAP.md` §11: 6.1 sampai 6.12, PRD-07, dan grup layar UI Blueprint untuk Pemeliharaan/PO/Vendor yang dipilih saat perencanaan).
 Ditulis oleh sesi yang menyiapkan checkpoint 5.9 (issue #190, branch `docs/190-gate-fase-5`, tingkat A: bukti dan sign-off).
 
 ## 1. Keadaan akhir Fase 5
 
-- Checkpoint 5.0 sampai 5.8c `[x]` (9-15 Oktober 2026; §20C). 5.9 (Gate) `[ ]`: bagian dokumen siap, menunggu uji asap pemilik lalu tanda tangan. `main` di `3c078f4` (merge PR #189) saat Gate disiapkan.
-- Empat butir Gate Fase 5 dikutip ke bukti di §10: tiga PASS; "cross-tenant operation tidak membypass tenant isolation" PASS DENGAN CATATAN (a) sampai (g). Catatan (d) (satu boolean Tertahan terlihat di sisi tujuan, G-169 butir 6) belum dikonfirmasi eksplisit oleh pemilik; catatan lain diterima 19 Oktober 2026 (G-189).
+- Checkpoint 5.0 sampai 5.8c `[x]` (9-15 Oktober 2026; §20C). 5.9 (Gate) `[x]` 21 Oktober 2026: Gate ditandatangani pemilik setelah uji asap peramban lulus (semua sesuai ekspektasi; satu temuan bukan-penghalang: roda mouse tidak menggulir dropdown Ruangan tujuan di dialog Pindahkan, issue #194, perbaikan di PR kecil terpisah dari `main`, §4 butir 7). `main` di `3c078f4` (merge PR #189) saat Gate disiapkan.
+- Empat butir Gate Fase 5 dikutip ke bukti di §10: tiga PASS; "cross-tenant operation tidak membypass tenant isolation" PASS DENGAN CATATAN (a) sampai (g). Catatan (d) (satu boolean Tertahan terlihat di sisi tujuan, G-169 butir 6) TIDAK dikonfirmasi eksplisit oleh pemilik, juga tidak saat tanda tangan; dibawa apa adanya sebagai catatan terbuka. Catatan lain diterima 19 Oktober 2026 (G-189).
 - Seed: 3 tenant / 7 role / 57 permission / 180 `role_permissions` (tidak berubah sepanjang Fase 5). Patokan test saat Gate disiapkan (dijalankan sesi utama 15 Oktober 2026): SQLite 2019 test (2018 lulus, 1 dilewati), grup `mysql` 97/97, vitest 611 test (71 berkas), PHPStan 0 galat, CI tiga job hijau.
 - Konflik OPEN: C19 (**arah pilihan A diputuskan 19 Oktober 2026**, tetap OPEN formal; tindak lanjut terjadwal sebelum Fase 7 dan migrasi data Fase 11), C21, C22, C23, C24, C25 (`docs/CONTEXT_VALIDATION_CONFLICTS.md`). Keputusan Gate lengkap: `docs/ROADMAP.md` §20C G-189.
 - Yang SENGAJA belum ada: notifikasi telat pinjam (Fase 10); dashboard sungguhan untuk peminjaman, Tertahan, dan antrian TTD BA (pita Tertahan masih FIXTURE, hanya tautan hidup); pemeriksaan PO aktif (Fase 6) dan Periode Stock Opname berjalan (Fase 7) lewat kontrak G-71; SSR Inertia mati (`INERTIA_SSR_ENABLED=false`, G-188).
 
 ## 2. Uji asap peramban oleh pemilik (SEBELUM tanda tangan Gate)
 
-Layar Fase 5 tidak pernah dibuka di peramban oleh agen mana pun; yang terbukti hanya vitest dan test HTTP/Inertia. Uji berikut dilakukan pemilik di desktop DAN ponsel (lebar sempit), dengan akun ber-role sesuai (mis. Inventaris atau Admin SY; tenant kedua untuk uji dua sisi). Hasil dicatat di `docs/ROADMAP.md` §10, ganti baris "Uji asap peramban pemilik: MENUNGGU HASIL".
+**Hasil (21 Oktober 2026): pemilik menjalankan semua uji di bawah; hasilnya sesuai ekspektasi, dengan satu temuan bukan-penghalang (issue #194, lihat §1 dan ROADMAP §6 butir 6).** Daftar di bawah dipertahankan sebagai dokumentasi uji. Kondisi saat daftar disusun: layar Fase 5 tidak pernah dibuka di peramban oleh agen mana pun; yang terbukti hanya vitest dan test HTTP/Inertia. Uji berikut dilakukan pemilik di desktop DAN ponsel (lebar sempit), dengan akun ber-role sesuai (mis. Inventaris atau Admin SY; tenant kedua untuk uji dua sisi). Hasil dicatat di `docs/ROADMAP.md` §10, ganti baris "Uji asap peramban pemilik: MENUNGGU HASIL".
 
 | # | Uji | Yang diperiksa |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Layar Fase 5 tidak pernah dibuka di peramban oleh agen mana pun; yang terbukti h
 | 7 | Panel "Pindahkan ke ruangan ini" | Di halaman ruangan (SCR-D02) dengan keranjang berisi aset: tombol membuka SCR-F03 dengan tujuan terisi; keranjang kosong = tombol nonaktif beralasan |
 | 8 | Tampilan ponsel | Halaman ruangan (SCR-D02) dan Buku (SCR-F11): urutan, tombol tidak terpotong, target sentuh, tabel/kartu terbaca; ingat utang yang sudah dikenal: anak menu Pemindahan tidak terjangkau dari laci menu ponsel (hanya lewat tautan header), isian tanggal filter <44px |
 
-Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5" butir 6; temuan penghalang menunda tanda tangan dan perlu keputusan pemilik.
+Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5" butir 6 (sudah: satu temuan, issue #194); temuan penghalang menunda tanda tangan dan perlu keputusan pemilik.
 
 ## 3. Konvensi yang diwarisi (ringkas; rujukan lengkap di `CLAUDE.md` §Konvensi Coding)
 
@@ -48,6 +48,7 @@ Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5
 4. **Celah pembaruan massal `assets`**: bila Fase 6 menyentuh `assets` lewat kueri massal, jangan melewati penjaga kolom terkunci; pertimbangkan builder penjaga seperti `AssetLoanBuilder`.
 5. **PHPStan untuk `tests/`**: `phpstan.neon` hanya memindai `tests/Fixtures/`; berkas test Fase 5 tidak dianalisis (temuan lama: `match.unhandled` di `AssetMoverTest`, offset array di `AssetTransferConcurrencyTest`).
 6. Utang dari Fase 4 yang tetap berlaku (G-66 celah cek-lalu-buang ke Fase 12, C24 penanda status komponen, C25 J06) dan C19 (tindak lanjut: catatan PRD-12/BR-159 dan perubahan `AssetMover`, sebelum Fase 7). Daftar default arsitek yang TETAP terbuka satu per satu: ROADMAP §6 butir 7 dan G-189 butir 5.
+7. **Temuan uji asap Gate (issue #194)**: roda mouse tidak menggulir dropdown daftar Ruangan tujuan di dialog Pindahkan (dugaan: panel `SearchableSelect` di portal di luar dialog modal, terkunci gulir; belum dibuktikan di peramban). Diperbaiki di PR kecil terpisah dari `main`; bukan penghalang Gate (ROADMAP §6 butir 6).
 
 ## 5. Kesiapan Fase 6 (ROADMAP §11)
 
@@ -58,7 +59,7 @@ Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5
 
 ## 6. Keputusan pemilik yang dibutuhkan di awal Fase 6 (jangan diisi sendiri)
 
-- Hasil uji asap (§2) dan konfirmasi catatan (d) saat tanda tangan Gate 5.9.
+- ~~Hasil uji asap (§2) dan konfirmasi catatan (d) saat tanda tangan Gate 5.9.~~ Uji asap lulus dan Gate ditandatangani 21 Oktober 2026; catatan (d) tidak dikonfirmasi eksplisit dan dibawa apa adanya sebagai catatan terbuka (pemilik masih dapat memutuskannya kapan saja).
 - Pemecahan checkpoint Fase 6 dan urutan kerja; checkpoint berisiko tinggi (sesi/token vendor, PO lifecycle, penggantian jawaban PO aktif pada `AssetTransactionConditions`).
 - Perlu ADR sesi/token vendor atau tidak (pemilik memutuskan; `arsitek-opus` menilai).
 - Kapan menutup utang penjaga statis Policy (usulan: checkpoint pertama Fase 6) dan PHPStan untuk `tests/`.
@@ -68,7 +69,7 @@ Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5
 
 - Apakah PO bisa melibatkan lebih dari satu tenant (PRD-07 membatasi pengelolaan Mitra ke Admin tenant SY; lingkup tenant PO dan sesi vendor perlu dibaca dari PRD-07 dan diputuskan bila belum tegas).
 - Definisi tertulis "tingkat A/B/C" (pola kerja) tidak ditemukan di dokumen mana pun selain penyebutan di ROADMAP (mis. 5.8c "tingkat B") dan `CLAUDE.md`; yang dipakai di 5.9: tingkat A = bukti dan sign-off, tanpa perubahan perilaku. Bila ingin dipakai sebagai konvensi Fase 6, tuliskan definisinya.
-- Tanggal tutup Gate dan bunyi final sign-off: ditentukan saat pemilik mengonfirmasi uji asap.
+- ~~Tanggal tutup Gate dan bunyi final sign-off.~~ Ditentukan 21 Oktober 2026 (sign-off `docs/ROADMAP.md` §10).
 
 ## 8. Alur kerja (tidak berubah)
 
