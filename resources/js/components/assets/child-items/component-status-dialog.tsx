@@ -68,7 +68,7 @@ export function ComponentStatusDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className={cn(
-                    'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[700px]',
+                    'bg-ground gap-5 p-6 sm:max-w-[700px]',
                     processing && '[&>button]:hidden',
                 )}
             >

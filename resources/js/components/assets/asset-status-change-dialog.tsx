@@ -77,7 +77,7 @@ export function AssetStatusChangeDialog({
                     }
                 }}
                 className={cn(
-                    'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[700px]',
+                    'bg-ground gap-5 p-6 sm:max-w-[700px]',
                     // Tombol X bawaan tidak boleh tampak aktif saat dialog terkunci.
                     processing && '[&>button]:hidden',
                 )}

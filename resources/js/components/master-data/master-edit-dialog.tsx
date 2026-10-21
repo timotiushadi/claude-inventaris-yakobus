@@ -57,13 +57,7 @@ export function MasterEditDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                className={
-                    wide
-                        ? 'max-h-[90vh] overflow-y-auto sm:max-w-lg'
-                        : 'sm:max-w-md'
-                }
-            >
+            <DialogContent className={wide ? 'sm:max-w-lg' : 'sm:max-w-md'}>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                 </DialogHeader>
