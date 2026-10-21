@@ -199,7 +199,10 @@ export function SearchableSelect({
     };
 
     return (
-        <Popover open={open} onOpenChange={onOpenChange}>
+        // `modal`: panel dirender di portal, di luar dialog modal. Tanpa ini
+        // penguncian gulir dialog memblokir roda mouse pada daftar; mode modal
+        // memberi panel penguncian gulirnya sendiri (issue #194).
+        <Popover modal open={open} onOpenChange={onOpenChange}>
             <PopoverTrigger asChild>
                 <button
                     ref={triggerRef}
@@ -260,11 +263,6 @@ export function SearchableSelect({
                     id={listId}
                     role="listbox"
                     aria-label={label}
-                    // Panel dirender di portal, di luar pohon DOM dialog modal;
-                    // penguncian gulir dialog (react-remove-scroll) memblokir
-                    // wheel di luar kontennya. Hentikan perambatan agar daftar
-                    // tetap bisa digulir dengan roda mouse (issue #194).
-                    onWheel={(event) => event.stopPropagation()}
                     className="max-h-64 overflow-y-auto"
                 >
                     {rows.map((row, index) => {
