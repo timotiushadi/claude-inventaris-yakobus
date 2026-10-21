@@ -51,7 +51,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="left"
-                className="bg-surface flex w-64 flex-col p-0"
+                className="bg-surface flex w-64 flex-col p-0 shadow-none data-[state=closed]:duration-200 data-[state=open]:duration-200"
             >
                 <SheetHeader className="border-divider border-b-[1.5px] px-4 py-3 text-left">
                     <SheetTitle className="text-[13px] font-semibold">

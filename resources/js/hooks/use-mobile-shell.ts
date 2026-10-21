@@ -29,9 +29,9 @@ function getSnapshot(): boolean {
 
 /**
  * True bila layar memakai tata letak ponsel shell (di bawah `lg`). Dipakai
- * layar yang menyusun aksi berbeda di ponsel dan desktop dengan MERENDER
- * SATU CABANG, bukan menyembunyikan lewat CSS (dua set dialog dan peran di
- * DOM). `useSyncExternalStore` membaca `matchMedia` sinkron pada render
+ * App Shell (`app-sidebar-layout.tsx`, satu kerangka) dan layar yang
+ * menyusun aksi berbeda di ponsel dan desktop dengan MERENDER SATU CABANG,
+ * bukan menyembunyikan lewat CSS (dua set dialog dan peran di DOM). `useSyncExternalStore` membaca `matchMedia` sinkron pada render
  * pertama di klien (Inertia tanpa SSR, `INERTIA_SSR_ENABLED=false`), jadi
  * tidak ada kedipan cabang salah. Tanpa `matchMedia` (SSR, jsdom) dianggap
  * desktop.
