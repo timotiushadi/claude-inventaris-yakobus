@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AssetTransferDialog } from '@/components/assets/asset-transfer-dialog';
 import type {
     TransferAsset,
@@ -22,6 +23,8 @@ type Props = {
     buttonClassName?: string;
     /** Kelas tambahan paragraf alasan terhalang (mis. `col-span-full` bila pembungkus `contents`). */
     reasonClassName?: string;
+    /** Bila ada (termasuk null), alasan terhalang dirender di wadah ini lewat portal, bukan di bawah tombol (header desktop, #196). */
+    reasonContainer?: HTMLElement | null;
 };
 
 /**
@@ -40,6 +43,7 @@ export function AssetTransferTrigger({
     className,
     buttonClassName,
     reasonClassName,
+    reasonContainer,
 }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
@@ -50,6 +54,18 @@ export function AssetTransferTrigger({
     }
 
     const blocked = blockedReason !== null;
+    const reasonNode = (
+        <p
+            id={blockedId}
+            className={cn('text-foreground text-xs', reasonClassName)}
+        >
+            {blockedReason}
+        </p>
+    );
+    const reason =
+        reasonContainer === undefined
+            ? reasonNode
+            : reasonContainer && createPortal(reasonNode, reasonContainer);
 
     return (
         <div
@@ -71,14 +87,7 @@ export function AssetTransferTrigger({
             >
                 {t('asset_transfer.trigger')}
             </Button>
-            {blocked && (
-                <p
-                    id={blockedId}
-                    className={cn('text-foreground text-xs', reasonClassName)}
-                >
-                    {blockedReason}
-                </p>
-            )}
+            {blocked && reason}
             {!blocked && options !== null && (
                 <AssetTransferDialog
                     open={open}

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AssetLoanDialog } from '@/components/assets/asset-loan-dialog';
 import { InternalBorrowerTag } from '@/components/loans/internal-borrower-tag';
 import { LoanDue } from '@/components/loans/loan-due';
@@ -12,6 +13,7 @@ import type {
 import { Button } from '@/components/ui/button';
 import { formatCalendarDate } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 
 type Props = {
     /** `can.lend` dari server; false tanpa peminjaman berjalan = tidak dirender sama sekali. */
@@ -25,6 +27,10 @@ type Props = {
     asset: LoanAsset;
     /** `loan_options`; null bila terhalang, sudah dipinjam, atau tanpa wewenang. */
     options: LoanOptions | null;
+    /** Kelas tambahan tombol Pinjamkan (tinggi seragam header desktop, #196); tanpa ini tampilan lama. */
+    buttonClassName?: string;
+    /** Bila ada (termasuk null), alasan terhalang dirender di wadah ini lewat portal (header desktop, #196). */
+    reasonContainer?: HTMLElement | null;
 };
 
 /** Keadaan aksi peminjaman yang ditampilkan (satu predikat, G-143). */
@@ -162,6 +168,8 @@ export function AssetLoanTrigger({
     canReturn,
     asset,
     options,
+    buttonClassName,
+    reasonContainer,
 }: Props) {
     const t = useTranslation();
     const [lendOpen, setLendOpen] = useState(false);
@@ -191,6 +199,15 @@ export function AssetLoanTrigger({
     }
 
     const blocked = state === 'lend_blocked';
+    const reasonNode = (
+        <p id={blockedId} className="text-foreground text-xs">
+            {blockedReason}
+        </p>
+    );
+    const reason =
+        reasonContainer === undefined
+            ? reasonNode
+            : reasonContainer && createPortal(reasonNode, reasonContainer);
 
     return (
         <div className="grid max-w-64 justify-items-start gap-1">
@@ -203,15 +220,14 @@ export function AssetLoanTrigger({
                         setLendOpen(true);
                     }
                 }}
-                className="aria-disabled:hover:bg-primary min-h-11 aria-disabled:opacity-45"
+                className={cn(
+                    'aria-disabled:hover:bg-primary min-h-11 aria-disabled:opacity-45',
+                    buttonClassName,
+                )}
             >
                 {t('asset_loan.trigger')}
             </Button>
-            {blocked && (
-                <p id={blockedId} className="text-foreground text-xs">
-                    {blockedReason}
-                </p>
-            )}
+            {blocked && reason}
             {!blocked && options !== null && (
                 <AssetLoanDialog
                     open={lendOpen}

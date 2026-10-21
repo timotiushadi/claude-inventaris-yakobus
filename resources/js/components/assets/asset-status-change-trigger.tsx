@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AssetStatusChangeDialog } from '@/components/assets/asset-status-change-dialog';
 import type { ChangeableStatus } from '@/components/assets/asset-status-change-dialog';
 import type { AssetStatus } from '@/components/assets/status-badge';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 
 type Props = {
     /** `can.change_status` dari server; false = tombol tidak dirender sama sekali. */
@@ -12,6 +14,10 @@ type Props = {
     blockedReason: string | null;
     asset: { id: string; asset_number: string; status: AssetStatus };
     statuses: ChangeableStatus[];
+    /** Kelas tambahan tombol (mis. tinggi seragam header desktop, #196); tanpa ini tampilan lama. */
+    buttonClassName?: string;
+    /** Bila ada (termasuk null), alasan terhalang dirender di wadah ini lewat portal, bukan di bawah tombol; null = wadah belum terpasang, alasan menunggu. */
+    reasonContainer?: HTMLElement | null;
 };
 
 /**
@@ -26,6 +32,8 @@ export function AssetStatusChangeTrigger({
     blockedReason,
     asset,
     statuses,
+    buttonClassName,
+    reasonContainer,
 }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
@@ -36,6 +44,15 @@ export function AssetStatusChangeTrigger({
     }
 
     const blocked = blockedReason !== null;
+    const reasonNode = (
+        <p id={blockedId} className="text-foreground text-xs">
+            {blockedReason}
+        </p>
+    );
+    const reason =
+        reasonContainer === undefined
+            ? reasonNode
+            : reasonContainer && createPortal(reasonNode, reasonContainer);
 
     return (
         <div className="grid max-w-64 justify-items-start gap-1">
@@ -48,15 +65,14 @@ export function AssetStatusChangeTrigger({
                         setOpen(true);
                     }
                 }}
-                className="aria-disabled:hover:bg-primary min-h-11 aria-disabled:opacity-45"
+                className={cn(
+                    'aria-disabled:hover:bg-primary min-h-11 aria-disabled:opacity-45',
+                    buttonClassName,
+                )}
             >
                 {t('asset_status_change.trigger')}
             </Button>
-            {blocked && (
-                <p id={blockedId} className="text-foreground text-xs">
-                    {blockedReason}
-                </p>
-            )}
+            {blocked && reason}
             {!blocked && (
                 <AssetStatusChangeDialog
                     open={open}
