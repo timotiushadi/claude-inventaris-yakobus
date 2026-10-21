@@ -314,6 +314,21 @@ describe('AssetEdit', () => {
         });
     });
 
+    it('tanggal pembelian tampil dd/mm/yyyy dan dikirim ISO dari ketikan', () => {
+        renderPage();
+
+        const field = screen.getByLabelText(
+            'asset_edit.fields.purchase_date',
+        ) as HTMLInputElement;
+
+        expect(field).toHaveValue('03/04/2020');
+
+        fireEvent.change(field, { target: { value: '17/03/2026' } });
+        submitForm();
+
+        expect(inertia.posted).toMatchObject({ purchase_date: '2026-03-17' });
+    });
+
     it('ganti sumber ke Donasi mengosongkan data pembelian yang dikirim', () => {
         renderPage();
 

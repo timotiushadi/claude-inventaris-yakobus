@@ -106,7 +106,7 @@ describe('LoanReturnDialog', () => {
         expect(within(summary).getByText('Untuk misa')).toBeInTheDocument();
         expect(
             screen.getByLabelText('asset_loan.return.actual_return_date'),
-        ).toHaveValue('2026-10-11');
+        ).toHaveValue('11/10/2026');
         expect(
             screen.getByText('asset_loan.return.notice.closes'),
         ).toBeInTheDocument();

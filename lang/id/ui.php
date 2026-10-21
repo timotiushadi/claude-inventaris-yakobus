@@ -1074,6 +1074,16 @@ return [
         'label' => 'Halaman daftar',
     ],
 
+    // Daftar yang dimuat tertunda (`Inertia::defer`, issue #192, G-191): kerangka,
+    // galat dengan pilihan Coba Lagi, dan halaman kosong di luar jangkauan. Satu grup
+    // untuk keempat layar daftar (Daftar Aset, Riwayat Pemindahan, Buku, Peminjaman Aktif).
+    'deferred_list' => [
+        'loading' => 'Memuat daftar...',
+        'failed' => 'Daftar gagal dimuat. Filter Anda tetap tersimpan.',
+        'retry' => 'Coba Lagi',
+        'out_of_range' => 'Halaman ini tidak memuat baris. Gunakan tombol halaman untuk kembali ke daftar.',
+    ],
+
     // Kanal 1 -- badge status (FOUNDATION.md §4). Kelompok dihitung dari tiga
     // penanda perilaku, bukan dari nama status (BR-165); teksnya hanya untuk
     // pembaca layar supaya makna kelompok tidak bergantung pada warna.
@@ -2015,6 +2025,15 @@ return [
     // Dibacakan pembaca layar, jadi tetap wajib bahasa Indonesia (ADR-0010).
     'component' => [
         'close' => 'Tutup',
+
+        // Isian tanggal dd/mm/yyyy (polesan #192, G-191).
+        'date_field' => [
+            'placeholder' => 'dd/mm/yyyy',
+            'open_calendar' => 'Buka kalender',
+            'calendar_label' => 'Pilih tanggal',
+            'previous_month' => 'Bulan sebelumnya',
+            'next_month' => 'Bulan berikutnya',
+        ],
     ],
 
     // Remah roti halaman Aset (checkpoint 4.4b, utang dilunasi #127). Diberikan

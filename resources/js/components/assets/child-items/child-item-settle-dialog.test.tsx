@@ -107,9 +107,16 @@ const submit = () =>
         }),
     );
 
-const setPaid = (value: string) =>
+// Menerima ISO demi keterbacaan, tetapi mengetik dd/mm/yyyy seperti pengguna.
+const setPaid = (iso: string) => {
+    const [year, month, day] = iso.split('-');
+
+    typePaid(`${day}/${month}/${year}`);
+};
+
+const typePaid = (text: string) =>
     fireEvent.change(screen.getByLabelText('child_item.settle.paid_date'), {
-        target: { value },
+        target: { value: text },
     });
 
 const flushDebounce = () =>
@@ -125,6 +132,15 @@ const warning = {
 };
 
 beforeEach(() => {
+    // Popper Radix (kalender) membutuhkan ResizeObserver, yang tidak ada di jsdom.
+    vi.stubGlobal(
+        'ResizeObserver',
+        class {
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        },
+    );
     // 1 Oktober 2026 10:00 WIB = 03:00 UTC.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     vi.setSystemTime(new Date('2026-10-01T03:00:00Z'));
@@ -180,9 +196,35 @@ describe('ChildItemSettleDialog: kiriman', () => {
 
         const paid = screen.getByLabelText('child_item.settle.paid_date');
 
-        expect(paid).toHaveValue('2026-10-01');
-        expect(paid).toHaveAttribute('max', '2026-10-01');
-        expect(paid).toHaveAttribute('min', '2000-01-01');
+        expect(paid).toHaveValue('01/10/2026');
+
+        // Batas ada di kalender: besok dan sebelum 2000 nonaktif, hari ini aktif.
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'component.date_field.open_calendar',
+            }),
+        );
+
+        expect(
+            screen.getByRole('gridcell', { name: '1 Oktober 2026' }),
+        ).toBeEnabled();
+        expect(
+            screen.getByRole('gridcell', { name: '2 Oktober 2026' }),
+        ).toBeDisabled();
+    });
+
+    it('teks belum lengkap (0110) tidak memicu pratinjau dan teks mentah dipertahankan', async () => {
+        render(dialog(item()));
+        await flushDebounce();
+        expect(requests).toHaveLength(1);
+
+        typePaid('0110');
+        await flushDebounce();
+
+        expect(
+            screen.getByLabelText('child_item.settle.paid_date'),
+        ).toHaveValue('01/10');
+        expect(requests).toHaveLength(1);
     });
 
     it('biaya dikirim sebagai string desimal bila diisi, catatan hanya bila ada', () => {

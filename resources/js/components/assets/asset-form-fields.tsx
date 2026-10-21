@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
 import { MoneyInput } from '@/components/money-input';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -102,6 +103,16 @@ export function TextField({
             <Label htmlFor={id}>{label}</Label>
             {money ? (
                 <MoneyInput id={id} value={value} onValueChange={onChange} />
+            ) : type === 'date' ? (
+                <DateField
+                    id={id}
+                    value={value}
+                    onChange={onChange}
+                    max={rest.max}
+                    className="aria-invalid:border-2"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `${id}-error` : undefined}
+                />
             ) : (
                 <Input
                     id={id}

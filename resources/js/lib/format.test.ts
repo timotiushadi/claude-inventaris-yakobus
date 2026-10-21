@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
     formatCalendarDate,
     formatDateTimeWib,
+    formatDisplayDate,
     formatRupiah,
     formatRupiahExact,
+    isIsoDate,
+    parseDisplayDate,
     todayInWib,
 } from './format';
 
@@ -41,6 +44,32 @@ describe('formatCalendarDate', () => {
         expect(formatCalendarDate('')).toBe('—');
         expect(formatCalendarDate('bukan tanggal')).toBe('—');
         expect(formatCalendarDate('2026-02-30')).toBe('—');
+    });
+});
+
+describe('parseDisplayDate / formatDisplayDate / isIsoDate (F14)', () => {
+    it('mengubah dd/mm/yyyy sah ke ISO dan menolak yang tidak sah', () => {
+        expect(parseDisplayDate('29/02/2024')).toBe('2024-02-29');
+        expect(parseDisplayDate('29/02/2026')).toBeNull();
+        expect(parseDisplayDate('00/01/2026')).toBeNull();
+        expect(parseDisplayDate('1/2/2026')).toBeNull();
+        expect(parseDisplayDate('17/03')).toBeNull();
+        expect(parseDisplayDate('')).toBeNull();
+    });
+
+    it('memformat ISO ke dd/mm/yyyy dan mengosongkan selain ISO', () => {
+        expect(formatDisplayDate('2026-03-01')).toBe('01/03/2026');
+        expect(formatDisplayDate('2026-02-30')).toBe('');
+        expect(formatDisplayDate('17/03/2026')).toBe('');
+        expect(formatDisplayDate(null)).toBe('');
+    });
+
+    it('isIsoDate hanya menerima YYYY-MM-DD sah', () => {
+        expect(isIsoDate('2026-03-17')).toBe(true);
+        expect(isIsoDate('2026-03-17T00:00:00Z')).toBe(false);
+        expect(isIsoDate('2026-02-30')).toBe(false);
+        expect(isIsoDate('17/03')).toBe(false);
+        expect(isIsoDate(undefined)).toBe(false);
     });
 });
 

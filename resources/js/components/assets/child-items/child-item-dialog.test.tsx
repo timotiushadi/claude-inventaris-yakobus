@@ -108,7 +108,7 @@ describe('ChildItemDialog: Tambah', () => {
             target: { value: 'KIR' },
         });
         fireEvent.change(screen.getByLabelText('child_item.form.due_date'), {
-            target: { value: '2026-03-17' },
+            target: { value: '17/03/2026' },
         });
         save();
 

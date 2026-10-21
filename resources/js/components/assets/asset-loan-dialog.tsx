@@ -20,6 +20,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { todayInWib } from '@/lib/format';
@@ -78,7 +79,7 @@ export function AssetLoanDialog({
                     }
                 }}
                 className={cn(
-                    'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[700px]',
+                    'bg-ground gap-5 p-6 sm:max-w-[700px]',
                     // Tombol X bawaan tidak boleh tampak aktif saat dialog terkunci.
                     processing && '[&>button]:hidden',
                 )}
@@ -273,13 +274,12 @@ function LoanForm({
                             <Label htmlFor={id('loan_date')}>
                                 {t('asset_loan.record.loan_date')}
                             </Label>
-                            <input
+                            <DateField
                                 id={id('loan_date')}
-                                type="date"
                                 value={data.loan_date}
                                 max={today}
-                                onChange={(event) =>
-                                    setData('loan_date', event.target.value)
+                                onChange={(value) =>
+                                    setData('loan_date', value)
                                 }
                                 required
                                 aria-invalid={
@@ -302,16 +302,12 @@ function LoanForm({
                             <Label htmlFor={id('planned_return_date')}>
                                 {t('asset_loan.record.planned_return_date')}
                             </Label>
-                            <input
+                            <DateField
                                 id={id('planned_return_date')}
-                                type="date"
                                 value={data.planned_return_date}
                                 min={data.loan_date || undefined}
-                                onChange={(event) =>
-                                    setData(
-                                        'planned_return_date',
-                                        event.target.value,
-                                    )
+                                onChange={(value) =>
+                                    setData('planned_return_date', value)
                                 }
                                 required
                                 aria-invalid={

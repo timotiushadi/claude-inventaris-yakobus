@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { AcquisitionDateFields } from './acquisition-date-fields';
 import { FieldError, SelectField, TextField } from './asset-form-fields';
@@ -30,6 +30,33 @@ describe('TextField', () => {
         expect(message).toHaveAttribute('id', 'asset-brand-error');
         expect(message).not.toHaveAttribute('role');
         expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('type="date" memakai DateField: tampil dd/mm/yyyy, onChange ISO, galat tetap terhubung', () => {
+        const onChange = vi.fn();
+        render(
+            <TextField
+                id="asset-purchase-date"
+                label="Tanggal Pembelian"
+                type="date"
+                value="2020-04-03"
+                onChange={onChange}
+                error="Tanggal tidak sah."
+            />,
+        );
+
+        const input = screen.getByLabelText('Tanggal Pembelian');
+        expect(input).toHaveValue('03/04/2020');
+        expect(input).toHaveAttribute('type', 'text');
+        expect(input).toHaveAttribute('aria-invalid', 'true');
+        expect(input).toHaveAttribute(
+            'aria-describedby',
+            'asset-purchase-date-error',
+        );
+
+        fireEvent.change(input, { target: { value: '17/03/2026' } });
+
+        expect(onChange).toHaveBeenLastCalledWith('2026-03-17');
     });
 
     it('tanpa galat: tidak ada penanda galat maupun pesan', () => {
