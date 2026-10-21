@@ -12,6 +12,7 @@ import type {
     LedgerStepKey,
     LedgerType,
 } from '@/components/transfer-ledger/types';
+import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -320,47 +321,21 @@ export default function TransferLedgerIndex({
                     <>
                         <LedgerTable rows={transfers.data} />
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                            <span>
-                                {t('transfer_ledger.range', {
-                                    from: transfers.from ?? 0,
-                                    to: transfers.to ?? 0,
-                                    total: transfers.total,
-                                })}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <span>
-                                    {t('transfer_ledger.page', {
-                                        page: transfers.current_page,
-                                        last: transfers.last_page,
-                                    })}
-                                </span>
-                                {transfers.prev_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={transfers.prev_url}>
-                                            {t('transfer_ledger.previous')}
-                                        </Link>
-                                    </Button>
-                                )}
-                                {transfers.next_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={transfers.next_url}>
-                                            {t('transfer_ledger.next')}
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+                        <PaginationBar
+                            rangeText={t('transfer_ledger.range', {
+                                from: transfers.from ?? 0,
+                                to: transfers.to ?? 0,
+                                total: transfers.total,
+                            })}
+                            pageText={t('transfer_ledger.page', {
+                                page: transfers.current_page,
+                                last: transfers.last_page,
+                            })}
+                            prevHref={transfers.prev_url}
+                            nextHref={transfers.next_url}
+                            prevLabel={t('transfer_ledger.previous')}
+                            nextLabel={t('transfer_ledger.next')}
+                        />
                     </>
                 )}
             </div>

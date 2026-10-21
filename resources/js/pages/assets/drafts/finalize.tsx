@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetFinalizationController from '@/actions/App/Http/Controllers/Assets/AssetFinalizationController';
 import { DraftBanner } from '@/components/assets/draft-banner';
@@ -300,11 +301,15 @@ export default function AssetFinalize({
     );
 }
 
-AssetFinalize.layout = {
+/**
+ * Butir terakhir = URL halaman ini sendiri (draft yang dikonfirmasi), supaya
+ * `aria-current="page"` benar (issue #192). "Aset" menuju Daftar Aset.
+ */
+AssetFinalize.layout = (props: { draft: { id: string } }) => ({
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.drafts',
@@ -312,7 +317,7 @@ AssetFinalize.layout = {
         },
         {
             titleKey: 'asset_breadcrumb.finalize',
-            href: AssetDraftController.index(),
+            href: AssetFinalizationController.show(props.draft.id),
         },
     ],
-};
+});

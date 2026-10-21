@@ -1063,6 +1063,17 @@ return [
         ],
     ],
 
+    // Kolom pencarian bersama (`SearchField`, issue #192 R3).
+    'search_field' => [
+        'submit' => 'Cari',
+    ],
+
+    // Paginasi bersama (`PaginationBar`, issue #192): nama bawaan landmark <nav>
+    // bila pemakai tidak memberi nama sendiri.
+    'pagination' => [
+        'label' => 'Halaman daftar',
+    ],
+
     // Kanal 1 -- badge status (FOUNDATION.md §4). Kelompok dihitung dari tiga
     // penanda perilaku, bukan dari nama status (BR-165); teksnya hanya untuk
     // pembaca layar supaya makna kelompok tidak bergantung pada warna.
@@ -1097,6 +1108,8 @@ return [
         'search_label' => 'Pencarian',
         'filters' => [
             'title' => 'Filter',
+            // Penanda jumlah filter aktif (kata cari, urutan, halaman tidak dihitung).
+            'title_active' => 'Filter (:count)',
             'category' => 'Kategori Induk',
             'subcategory' => 'Sub-kategori',
             'item' => 'Jenis Barang',
@@ -1116,7 +1129,6 @@ return [
             'unit' => 'Bentuk barang',
             'condition' => 'Kondisi transaksi',
             'all' => 'Semua',
-            'apply' => 'Terapkan',
             'reset' => 'Atur Ulang Filter',
         ],
         'source' => [
@@ -1155,6 +1167,8 @@ return [
         'empty' => 'Belum ada aset tercatat. Mulai dengan Catat Aset Baru, atau minta Admin mengimpor aset dari Excel.',
         'empty_readonly' => 'Belum ada aset tercatat di tenant ini. Aset dicatat oleh Admin, Inventaris, atau Sie Sarpras; hubungi salah satunya bila menurut Anda seharusnya sudah ada.',
         'no_results' => 'Tidak ada aset yang cocok dengan pencarian atau filter. Ubah kata kunci, atau atur ulang filter.',
+        // Nama pendek tombol catatan; isi popover tetap kalimat lengkap `value_note`.
+        'value_note_label' => 'Tentang nilai buku',
         'value_note' => 'Nilai buku jalur pembukuan; nilai buku pajak ada di Detail Aset.',
     ],
 
@@ -1173,11 +1187,16 @@ return [
                 'open' => 'Buka BA Hibah',
             ],
         ],
+        // Menu Aksi di tata letak ponsel (issue #192, 20 Oktober 2026): memuat Pinjamkan, Hibahkan, Edit, Cetak Stiker.
+        'actions' => [
+            'trigger' => 'Aksi',
+        ],
         'print_sticker' => 'Cetak Stiker',
         'edit' => 'Edit',
         'no_photo' => 'Foto belum ada',
         // Belum dipakai; dipakai dialog Ubah Status (SCR-C16) yang menunggu rancangan Figma.
         'no_photo_note' => 'Aset ini belum punya foto.',
+        'tabs_label' => 'Bagian Detail Aset',
         'tabs' => [
             'summary' => 'Ringkasan & Custom Field',
             'child_a' => 'Item Anak Tipe A',
@@ -1270,6 +1289,8 @@ return [
         'current_status' => 'Status Saat Ini',
         'new_status' => 'Status Baru',
         'status_placeholder' => 'Pilih status baru',
+        // Butir Ubah Status di menu Aksi ponsel (issue #192): keterangan bila server tidak menyediakan status lain (default arsitek).
+        'none_available' => 'Tidak ada status lain yang dapat dipilih.',
         'note' => 'Catatan (wajib)',
         'note_placeholder' => 'Jelaskan alasan perubahan status...',
         'preview_title' => 'Pratinjau Akibat Status Terpilih',

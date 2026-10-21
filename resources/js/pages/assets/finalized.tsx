@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
+import AssetFinalizationController from '@/actions/App/Http/Controllers/Assets/AssetFinalizationController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/translations';
@@ -130,15 +131,16 @@ export default function AssetFinalized({ asset }: Props) {
     );
 }
 
-AssetFinalized.layout = {
+/** Butir terakhir = URL halaman ini sendiri (issue #192); "Aset" menuju Daftar Aset. */
+AssetFinalized.layout = (props: { asset: { id: string } }) => ({
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.finalized',
-            href: AssetDraftController.index(),
+            href: AssetFinalizationController.finalized(props.asset.id),
         },
     ],
-};
+});

@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/search-field';
 import {
     Table,
     TableBody,
@@ -207,14 +207,11 @@ export function MasterTable<Row extends { id: string }>({
     return (
         <div className="flex w-full flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Input
-                    type="search"
+                <SearchField
                     value={String(table.state.globalFilter ?? '')}
-                    onChange={(event) =>
-                        table.setGlobalFilter(event.target.value)
-                    }
+                    onChange={(value) => table.setGlobalFilter(value)}
                     placeholder={searchPlaceholder}
-                    aria-label={searchPlaceholder}
+                    label={searchPlaceholder}
                     className="w-full sm:w-60"
                 />
                 {action}

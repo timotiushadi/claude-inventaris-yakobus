@@ -5,6 +5,7 @@ import { index as locationsIndex } from '@/routes/locations';
 import InputError from '@/components/input-error';
 import { MasterEditDialog } from '@/components/master-data/master-edit-dialog';
 import { Button } from '@/components/ui/button';
+import { SearchField } from '@/components/search-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -112,16 +113,14 @@ export default function RoomsIndex({ rooms, mainLocations, canManage }: Props) {
                 </div>
 
                 <div className="flex flex-wrap items-end gap-3">
-                    <div className="grid gap-1">
-                        <Label htmlFor="room-search">{t('rooms.search')}</Label>
-                        <Input
-                            id="room-search"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder={t('rooms.search')}
-                            className="w-56"
-                        />
-                    </div>
+                    <SearchField
+                        id="room-search"
+                        value={search}
+                        onChange={setSearch}
+                        placeholder={t('rooms.search')}
+                        label={t('rooms.search')}
+                        className="w-full sm:w-56"
+                    />
                     <div className="grid gap-1">
                         <Label>{t('rooms.filter_main_location')}</Label>
                         <Select

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import AssetsShow from './show';
 
 vi.mock('@inertiajs/react', () => ({
@@ -193,5 +193,224 @@ describe('Detail Aset: tab Item Anak', () => {
         expect(
             screen.getByText('asset_detail.placeholder.schedule'),
         ).toBeInTheDocument();
+    });
+});
+
+describe('Detail Aset: baris tab (TabStrip)', () => {
+    const NINE_TABS = [
+        'summary',
+        'child_a',
+        'child_b',
+        'status_history',
+        'movement_history',
+        'files',
+        'schedule',
+        'maintenance_history',
+        'depreciation_history',
+    ];
+    const scrollTo = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'scrollTo',
+    );
+    const originalScrollIntoView = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'scrollIntoView',
+    );
+    const scrollIntoView = vi.fn();
+    const windowScrollTo = vi.fn();
+
+    const prepare = () => {
+        Object.defineProperty(HTMLElement.prototype, 'scrollTo', {
+            configurable: true,
+            writable: true,
+            value: scrollTo,
+        });
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+            configurable: true,
+            writable: true,
+            value: scrollIntoView,
+        });
+        vi.stubGlobal('scrollTo', windowScrollTo);
+        scrollTo.mockClear();
+    };
+
+    afterEach(() => {
+        if (original) {
+            Object.defineProperty(HTMLElement.prototype, 'scrollTo', original);
+        } else {
+            delete (HTMLElement.prototype as unknown as Record<string, unknown>)
+                .scrollTo;
+        }
+
+        // Pulihkan scrollIntoView yang dipasang prepare() (jangan bocor antar test).
+        if (originalScrollIntoView) {
+            Object.defineProperty(
+                HTMLElement.prototype,
+                'scrollIntoView',
+                originalScrollIntoView,
+            );
+        } else {
+            delete (HTMLElement.prototype as unknown as Record<string, unknown>)
+                .scrollIntoView;
+        }
+
+        vi.unstubAllGlobals();
+        scrollIntoView.mockClear();
+        windowScrollTo.mockClear();
+    });
+
+    it('T1 sembilan tab satu garis: tepat satu terpilih, tidak membungkus, tiap tab target sentuh 44px', () => {
+        renderShow(false, NINE_TABS);
+
+        const list = screen.getByRole('tablist', {
+            name: 'asset_detail.tabs_label',
+        });
+        const tabs = screen.getAllByRole('tab');
+
+        expect(tabs).toHaveLength(9);
+        expect(
+            tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true'),
+        ).toHaveLength(1);
+        expect(list.classList).toContain('flex-nowrap');
+        expect(list.classList).toContain('overflow-x-auto');
+        expect(list.classList).not.toContain('flex-wrap');
+        for (const tab of tabs) {
+            expect(tab.classList).toContain('min-h-11');
+            expect(tab.classList).toContain('shrink-0');
+            expect(tab.classList).toContain('whitespace-nowrap');
+        }
+    });
+
+    it('T1b garis fokus keyboard ke DALAM tombol di kedua cabang kelas (tab aktif dan tidak aktif), supaya tidak terpotong overflow-x-auto', () => {
+        renderShow(false, NINE_TABS);
+
+        const tabs = screen.getAllByRole('tab');
+        const active = tabs.filter(
+            (tab) => tab.getAttribute('aria-selected') === 'true',
+        );
+        const inactive = tabs.filter(
+            (tab) => tab.getAttribute('aria-selected') !== 'true',
+        );
+
+        expect(active).toHaveLength(1);
+        expect(inactive.length).toBeGreaterThan(0);
+        for (const tab of [...active, ...inactive]) {
+            expect(tab.classList).toContain('focus-visible:-outline-offset-2');
+        }
+    });
+
+    it('T1c remah roti terakhir menunjuk Detail Aset yang sedang dibuka (bukan Daftar Aset)', () => {
+        const layout = (
+            AssetsShow as unknown as {
+                layout: (props: { asset: { id: string } }) => {
+                    breadcrumbs: { href: { url: string } }[];
+                };
+            }
+        ).layout({ asset: { id: 'a-9' } });
+
+        expect(layout.breadcrumbs[0].href.url.endsWith('/assets')).toBe(true);
+        expect(layout.breadcrumbs[1].href.url.endsWith('/assets/a-9')).toBe(
+            true,
+        );
+    });
+
+    it('T2 tab aktif digulir lewat scrollTo milik daftar (bukan scrollIntoView / jendela)', () => {
+        prepare();
+        renderShow(false, NINE_TABS);
+
+        const list = screen.getByRole('tablist');
+        const eighth = screen.getAllByRole('tab')[7];
+        Object.defineProperty(list, 'clientWidth', {
+            configurable: true,
+            value: 390,
+        });
+        Object.defineProperty(eighth, 'offsetLeft', {
+            configurable: true,
+            value: 700,
+        });
+        Object.defineProperty(eighth, 'offsetWidth', {
+            configurable: true,
+            value: 100,
+        });
+        scrollTo.mockClear();
+
+        fireEvent.click(eighth);
+
+        // 700 - (390 - 100) / 2
+        expect(scrollTo).toHaveBeenCalledTimes(1);
+        expect(scrollTo).toHaveBeenCalledWith({ left: 555 });
+        expect(scrollTo.mock.contexts[0]).toBe(list);
+        expect(scrollIntoView).toHaveBeenCalledTimes(0);
+        expect(windowScrollTo).toHaveBeenCalledTimes(0);
+    });
+
+    it('T3 End lalu ArrowRight kembali ke tab pertama: fokus pindah dan daftar digulir ke kiri', () => {
+        prepare();
+        renderShow(false, NINE_TABS);
+
+        const tabs = screen.getAllByRole('tab');
+        fireEvent.keyDown(tabs[0], { key: 'End' });
+        expect(tabs[8]).toHaveAttribute('aria-selected', 'true');
+        expect(tabs[8]).toHaveFocus();
+
+        scrollTo.mockClear();
+        fireEvent.keyDown(tabs[8], { key: 'ArrowRight' });
+
+        expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+        expect(tabs[0]).toHaveFocus();
+        expect(scrollTo).toHaveBeenCalledTimes(1);
+        expect(scrollTo).toHaveBeenCalledWith({ left: 0 });
+    });
+
+    it('T4 bayangan tepi mengikuti posisi gulir: awal terbuka di kiri, terbalik di ujung kanan', () => {
+        const widths = { scrollWidth: 900, clientWidth: 390 };
+        const saved = ['scrollWidth', 'clientWidth'].map((name) => [
+            name,
+            Object.getOwnPropertyDescriptor(Element.prototype, name),
+        ]) as [string, PropertyDescriptor | undefined][];
+        for (const [name] of saved) {
+            Object.defineProperty(Element.prototype, name, {
+                configurable: true,
+                get() {
+                    return (this as Element).getAttribute('role') === 'tablist'
+                        ? widths[name as keyof typeof widths]
+                        : 0;
+                },
+            });
+        }
+
+        try {
+            renderShow(false, NINE_TABS);
+
+            const list = screen.getByRole('tablist');
+            const strip = list.parentElement as HTMLElement;
+
+            // Diukur saat dipasang (scrollLeft 0, 390 < 900).
+            expect(strip).toHaveAttribute('data-overflow-start', 'false');
+            expect(strip).toHaveAttribute('data-overflow-end', 'true');
+            const shadows = strip.querySelectorAll('[aria-hidden="true"]');
+            expect(shadows).toHaveLength(2);
+            for (const shadow of Array.from(shadows)) {
+                expect(shadow.classList).toContain('pointer-events-none');
+                expect(shadow.className).toContain('from-background');
+            }
+
+            Object.defineProperty(list, 'scrollLeft', {
+                configurable: true,
+                writable: true,
+                value: 510,
+            });
+            fireEvent.scroll(list);
+
+            expect(strip).toHaveAttribute('data-overflow-start', 'true');
+            expect(strip).toHaveAttribute('data-overflow-end', 'false');
+        } finally {
+            for (const [name, descriptor] of saved) {
+                if (descriptor) {
+                    Object.defineProperty(Element.prototype, name, descriptor);
+                }
+            }
+        }
     });
 });

@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { Button } from '@/components/ui/button';
@@ -584,15 +585,25 @@ function bracketStyle(position: string, thickness: number): CSSProperties {
     }
 }
 
-AssetStickers.layout = {
+/**
+ * Butir terakhir = URL halaman ini sendiri, termasuk `?ids[]=` pilihan saat
+ * ini (dibaca dari props `assets`, urutan sama dengan permintaan), supaya
+ * mengkliknya tidak membuka halaman tanpa pilihan (issue #192).
+ */
+AssetStickers.layout = (props: { assets: { id: string }[] }) => ({
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.stickers',
-            href: AssetStickerController.index(),
+            href:
+                props.assets.length === 0
+                    ? AssetStickerController.index()
+                    : `${AssetStickerController.index().url}?${props.assets
+                          .map((a) => `ids[]=${encodeURIComponent(a.id)}`)
+                          .join('&')}`,
         },
     ],
-};
+});

@@ -16,9 +16,9 @@ export type MenuItem = {
     key: string;
     href: string;
     /**
-     * Anak menu (checkpoint 3.1) -- sementara hanya Master Data. Dirender
-     * menu samping desktop; drawer ponsel sengaja tetap datar dan memakai
-     * `href` grup (halaman pintu masuk).
+     * Anak menu (checkpoint 3.1): Aset, Pemindahan, dan Master Data. Dirender
+     * `MenuTree` -- menu samping desktop dan drawer ponsel (bercabang sama,
+     * keputusan pemilik 19 Oktober 2026); `href` grup = halaman pintu masuk.
      */
     children?: SubMenuItem[];
 };

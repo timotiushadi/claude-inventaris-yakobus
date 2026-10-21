@@ -6,6 +6,7 @@ import type {
 } from '@/components/assets/asset-transfer-dialog';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 
 type Props = {
     /** `can.move` dari server; false = tombol tidak dirender sama sekali. */
@@ -15,6 +16,8 @@ type Props = {
     asset: TransferAsset;
     /** `transfer_options`; null bila terhalang atau tanpa wewenang. */
     options: TransferOptions | null;
+    /** Hanya tata letak pembungkus (mis. batas lebar di kolom sempit ponsel); tanpa pengaruh pada logika. */
+    className?: string;
 };
 
 /**
@@ -30,6 +33,7 @@ export function AssetTransferTrigger({
     blockedReason,
     asset,
     options,
+    className,
 }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
@@ -42,7 +46,9 @@ export function AssetTransferTrigger({
     const blocked = blockedReason !== null;
 
     return (
-        <div className="grid max-w-64 justify-items-start gap-1">
+        <div
+            className={cn('grid max-w-64 justify-items-start gap-1', className)}
+        >
             <Button
                 type="button"
                 aria-disabled={blocked}

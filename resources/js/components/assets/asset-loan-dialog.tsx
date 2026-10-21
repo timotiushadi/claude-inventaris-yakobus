@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { useId, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, RefObject } from 'react';
 import AssetLoanController from '@/actions/App/Http/Controllers/Assets/AssetLoanController';
 import {
     Field,
@@ -31,6 +31,12 @@ type Props = {
     onOpenChange: (open: boolean) => void;
     asset: LoanAsset;
     options: LoanOptions;
+    /**
+     * Pemicu yang menerima fokus saat dialog ditutup. Radix Dialog hanya tahu
+     * `DialogTrigger`; dialog terkendali yang dibuka dari menu tanpa itu
+     * mengembalikan fokus ke <body>.
+     */
+    restoreFocusTo?: RefObject<HTMLElement | null>;
 };
 
 /** Bidang yang punya tempatnya sendiri; sisanya (asset) masuk kotak form. */
@@ -45,7 +51,13 @@ const FIELD_KEYS = ['borrower_id', 'loan_date', 'planned_return_date', 'note'];
  * berubah oleh peminjaman, dan itu ditegaskan di panel penegas. Id aset dan
  * Ruangan dibekukan saat dialog dibuka.
  */
-export function AssetLoanDialog({ open, onOpenChange, asset, options }: Props) {
+export function AssetLoanDialog({
+    open,
+    onOpenChange,
+    asset,
+    options,
+    restoreFocusTo,
+}: Props) {
     const t = useTranslation();
     const [processing, setProcessing] = useState(false);
 
@@ -59,6 +71,12 @@ export function AssetLoanDialog({ open, onOpenChange, asset, options }: Props) {
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
+                onCloseAutoFocus={(event) => {
+                    if (restoreFocusTo?.current) {
+                        event.preventDefault();
+                        restoreFocusTo.current.focus();
+                    }
+                }}
                 className={cn(
                     'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[700px]',
                     // Tombol X bawaan tidak boleh tampak aktif saat dialog terkunci.

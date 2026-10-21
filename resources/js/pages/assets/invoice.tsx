@@ -1,6 +1,7 @@
 import { Head, router, useHttp } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetInvoiceController from '@/actions/App/Http/Controllers/Assets/AssetInvoiceController';
 import InputError from '@/components/input-error';
@@ -867,7 +868,7 @@ AssetInvoice.layout = {
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.invoice',

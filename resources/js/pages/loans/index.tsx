@@ -7,6 +7,7 @@ import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/T
 import { WarningBanner } from '@/components/dashboard/warning-banner';
 import { LoanTable } from '@/components/loans/loan-table';
 import type { LoanListRow } from '@/components/loans/loan-table';
+import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/translations';
@@ -202,47 +203,21 @@ export default function LoansIndex({
                             canReturn={can.return}
                         />
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                            <span>
-                                {t('loan_active.range', {
-                                    from: loans.from ?? 0,
-                                    to: loans.to ?? 0,
-                                    total: loans.total,
-                                })}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <span>
-                                    {t('loan_active.page', {
-                                        page: loans.current_page,
-                                        last: loans.last_page,
-                                    })}
-                                </span>
-                                {loans.prev_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={loans.prev_url}>
-                                            {t('loan_active.previous')}
-                                        </Link>
-                                    </Button>
-                                )}
-                                {loans.next_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={loans.next_url}>
-                                            {t('loan_active.next')}
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+                        <PaginationBar
+                            rangeText={t('loan_active.range', {
+                                from: loans.from ?? 0,
+                                to: loans.to ?? 0,
+                                total: loans.total,
+                            })}
+                            pageText={t('loan_active.page', {
+                                page: loans.current_page,
+                                last: loans.last_page,
+                            })}
+                            prevHref={loans.prev_url}
+                            nextHref={loans.next_url}
+                            prevLabel={t('loan_active.previous')}
+                            nextLabel={t('loan_active.next')}
+                        />
                     </>
                 )}
             </div>

@@ -176,15 +176,22 @@ describe('Halaman QR Ruangan (SCR-D02)', () => {
         expect(
             screen.getByRole('heading', { name: /room_assets.title/ }),
         ).toHaveTextContent('room_assets.count {"count":3}');
-        for (const number of [
-            'SY-070-000001-2026',
-            'SY-070-000002-2026',
-            'SY-070-000003-2026',
+        for (const [number, name] of [
+            ['SY-070-000001-2026', 'Kursi 1'],
+            ['SY-070-000002-2026', 'Kursi 2'],
+            ['SY-070-000003-2026', 'Kursi 3'],
         ]) {
-            // Tabel desktop dan kartu ponsel sama-sama memuat tautan nomor.
-            expect(screen.getAllByRole('link', { name: number })).toHaveLength(
-                2,
-            );
+            // Tabel desktop dan kartu ponsel sama-sama memuat nomor dan
+            // tautan (tautan ada di NAMA aset, bukan di nomor).
+            // (Nomor juga ada sebagai teks sr-only di dalam tautan, S3: tidak dihitung.)
+            expect(
+                screen
+                    .getAllByText(number)
+                    .filter((element) => !element.closest('.sr-only')),
+            ).toHaveLength(2);
+            expect(
+                screen.getAllByRole('link', { name: `${name} ${number}` }),
+            ).toHaveLength(2);
         }
         expect(
             screen.queryByRole('button', { name: /asset_list.sort_by/ }),
@@ -357,7 +364,12 @@ describe('Halaman QR Ruangan (SCR-D02)', () => {
 
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
         expect(
-            screen.getAllByRole('link', { name: 'SY-ARSIP-7' }),
+            screen
+                .getAllByText('SY-ARSIP-7')
+                .filter((element) => !element.closest('.sr-only')),
+        ).toHaveLength(2);
+        expect(
+            screen.getAllByRole('link', { name: 'Kursi 7 SY-ARSIP-7' }),
         ).toHaveLength(2);
         expect(
             screen.getByText('room_assets.archived_count {"count":2}'),

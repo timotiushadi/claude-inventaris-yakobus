@@ -8,6 +8,7 @@ import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/T
 import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { MovementTable } from '@/components/movements/movement-table';
 import type { MovementRow } from '@/components/movements/movement-table';
+import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -251,47 +252,21 @@ export default function MovementsIndex({
                             correctionOptions={correctionOptions}
                         />
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                            <span>
-                                {t('movement_history.range', {
-                                    from: movements.from ?? 0,
-                                    to: movements.to ?? 0,
-                                    total: movements.total,
-                                })}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <span>
-                                    {t('movement_history.page', {
-                                        page: movements.current_page,
-                                        last: movements.last_page,
-                                    })}
-                                </span>
-                                {movements.prev_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={movements.prev_url}>
-                                            {t('movement_history.previous')}
-                                        </Link>
-                                    </Button>
-                                )}
-                                {movements.next_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={movements.next_url}>
-                                            {t('movement_history.next')}
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+                        <PaginationBar
+                            rangeText={t('movement_history.range', {
+                                from: movements.from ?? 0,
+                                to: movements.to ?? 0,
+                                total: movements.total,
+                            })}
+                            pageText={t('movement_history.page', {
+                                page: movements.current_page,
+                                last: movements.last_page,
+                            })}
+                            prevHref={movements.prev_url}
+                            nextHref={movements.next_url}
+                            prevLabel={t('movement_history.previous')}
+                            nextLabel={t('movement_history.next')}
+                        />
                     </>
                 )}
             </div>

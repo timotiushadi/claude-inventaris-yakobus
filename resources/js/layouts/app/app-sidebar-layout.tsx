@@ -31,7 +31,7 @@ export default function AppSidebarLayout({
 
     return (
         <>
-            <div className="hidden h-screen flex-col lg:flex">
+            <div className="hidden h-dvh flex-col lg:flex">
                 <DesktopTopBar />
                 <div className="flex flex-1 overflow-hidden">
                     <DesktopSidebar />
@@ -51,10 +51,14 @@ export default function AppSidebarLayout({
                 </div>
             </div>
 
-            <div className="flex h-screen flex-col lg:hidden">
+            <div className="flex h-dvh flex-col lg:hidden">
                 <MobileHeader onOpenMenu={() => setDrawerOpen(true)} />
-                {/* `relative`: alasan sama dengan main desktop di atas. */}
-                <main className="relative min-w-0 flex-1 overflow-x-clip overflow-y-auto p-4 pb-[78px]">
+                {/* `relative`: alasan sama dengan main desktop di atas. Bilah
+                    bawah adalah anak flex terakhir (bukan `fixed`) dan wadah
+                    memakai `h-dvh` (bukan `h-screen`/100vh, yang lebih tinggi
+                    dari area terlihat di peramban ponsel), jadi konten tidak
+                    perlu `padding` bawah cadangan. */}
+                <main className="relative min-w-0 flex-1 overflow-x-clip overflow-y-auto p-4">
                     {breadcrumbs.length > 0 && (
                         <div className="mb-4">
                             <Breadcrumbs breadcrumbs={breadcrumbs} />
