@@ -6,7 +6,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { useCurrentUrl } from '@/hooks/use-current-url';
+import { MenuTree } from '@/components/shell/menu-tree';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { clearAllMoveCarts } from '@/hooks/use-move-cart';
 import { useTranslation } from '@/lib/translations';
@@ -22,8 +22,11 @@ type Props = {
 /**
  * Drawer "Menu Lainnya" mobile (UI Blueprint §4.2) -- bagian atas daftar
  * `shell.menu` yang sama dengan menu samping desktop, sudah tersaring
- * kapabilitas dan rute terdaftar (N-06) di server (`MenuBuilder`). Dibuka
- * dari tombol ☰ di header maupun slot "Lainnya" di navigasi bawah -- satu
+ * kapabilitas dan rute terdaftar (N-06) di server (`MenuBuilder`). Bercabang
+ * seperti menu desktop (`MenuTree`, keputusan pemilik 19 Oktober 2026):
+ * tulisan induk membuka halaman induk, panah membuka/menutup anak, dan
+ * drawer menutup setelah tulisan atau anak diketuk (bukan saat panah).
+ * Dibuka dari tombol ☰ di header maupun slot "Lainnya" di navigasi bawah -- satu
  * drawer, dua pemicu.
  *
  * Bagian bawah (Profil/Ubah Kata Sandi/Keluar) menggantikan menu profil
@@ -33,8 +36,7 @@ type Props = {
  * (klarifikasi pemilik proyek 23 September 2026).
  */
 export function MobileMenuDrawer({ open, onOpenChange }: Props) {
-    const { shell, auth } = usePage().props;
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth } = usePage().props;
     const t = useTranslation();
     const cleanup = useMobileNavigation();
 
@@ -49,7 +51,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="left"
-                className="bg-surface flex w-64 flex-col p-0"
+                className="bg-surface flex w-64 flex-col p-0 shadow-none data-[state=closed]:duration-200 data-[state=open]:duration-200"
             >
                 <SheetHeader className="border-divider border-b-[1.5px] px-4 py-3 text-left">
                     <SheetTitle className="text-[13px] font-semibold">
@@ -58,24 +60,10 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                 </SheetHeader>
 
                 <nav className="flex-1 overflow-y-auto py-2">
-                    {shell?.menu.map((item) => {
-                        const active = isCurrentOrParentUrl(item.href);
-
-                        return (
-                            <Link
-                                key={item.key}
-                                href={item.href}
-                                onClick={() => onOpenChange(false)}
-                                className={`block px-4 py-2.5 text-[13px] ${
-                                    active
-                                        ? 'bg-accent text-foreground font-semibold'
-                                        : 'text-foreground hover:bg-ink/[0.07] font-normal'
-                                }`}
-                            >
-                                {t(`shell.menu.${item.key}`)}
-                            </Link>
-                        );
-                    })}
+                    <MenuTree
+                        density="touch"
+                        onNavigate={() => onOpenChange(false)}
+                    />
                 </nav>
 
                 {auth.user && (
@@ -84,7 +72,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                             href={edit()}
                             prefetch
                             onClick={() => onOpenChange(false)}
-                            className="text-foreground hover:bg-ink/[0.07] flex items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
+                            className="text-foreground hover:bg-ink/[0.07] flex min-h-11 items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
                         >
                             <UserRound className="size-4" />
                             {t('shell.profile_menu.profile')}
@@ -93,7 +81,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                             href={editSecurity()}
                             prefetch
                             onClick={() => onOpenChange(false)}
-                            className="text-foreground hover:bg-ink/[0.07] flex items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
+                            className="text-foreground hover:bg-ink/[0.07] flex min-h-11 items-center gap-2 px-4 py-2.5 text-[13px] font-normal"
                         >
                             <KeyRound className="size-4" />
                             {t('shell.profile_menu.change_password')}
@@ -103,7 +91,7 @@ export function MobileMenuDrawer({ open, onOpenChange }: Props) {
                             as="button"
                             onClick={handleLogout}
                             data-test="logout-button"
-                            className="text-foreground hover:bg-ink/[0.07] flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] font-normal"
+                            className="text-foreground hover:bg-ink/[0.07] flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] font-normal"
                         >
                             <LogOut className="size-4" />
                             {t('shell.profile_menu.logout')}

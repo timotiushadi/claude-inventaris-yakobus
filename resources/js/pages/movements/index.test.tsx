@@ -1,14 +1,21 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllMoveCarts } from '@/hooks/use-move-cart';
+import { resetSkeletonRows } from '@/lib/list-skeleton-rows';
+import {
+    deferredReloads,
+    resetDeferred,
+    setDeferredPage,
+} from '@/tests/inertia-deferred';
 import MovementsIndex from './index';
 
 const inertia = vi.hoisted(() => ({
     gets: [] as { url: string; params: unknown; options: unknown }[],
 }));
 
-vi.mock('@inertiajs/react', () => ({
+vi.mock('@inertiajs/react', async () => ({
     Head: () => null,
     Link: ({
         href,
@@ -20,10 +27,13 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: { auth: { user: { id: 7 }, active_tenant: { id: 'sy' } } },
     }),
+    // Tiruan bersama yang meniru keputusan `<Deferred>` asli (G-191).
+    Deferred: (await import('@/tests/inertia-deferred')).Deferred,
     router: {
         get: (url: string, params: unknown, options: unknown) => {
             inertia.gets.push({ url, params, options });
         },
+        reload: (await import('@/tests/inertia-deferred')).reload,
     },
 }));
 
@@ -54,9 +64,16 @@ const row = (overrides: Record<string, unknown> = {}) => ({
     ...overrides,
 });
 
-const page = (props: Partial<Parameters<typeof MovementsIndex>[0]> = {}) => (
-    <MovementsIndex
-        movements={{
+/**
+ * `movements: undefined` = baris belum tiba (tertunda, G-191); `rescued` = server gagal
+ * memuatnya. Props yang sama diberikan ke tiruan `<Deferred>` supaya keputusannya sama.
+ */
+const page = (
+    props: Partial<Parameters<typeof MovementsIndex>[0]> = {},
+    rescued = false,
+) => {
+    const merged = {
+        movements: {
             data: [row()],
             current_page: 1,
             last_page: 1,
@@ -65,14 +82,18 @@ const page = (props: Partial<Parameters<typeof MovementsIndex>[0]> = {}) => (
             to: 1,
             prev_url: null,
             next_url: null,
-        }}
-        filters={{}}
-        has_any
-        can={{ move_cta: true, view_asset: true, move: true }}
-        correction_options={null}
-        {...props}
-    />
-);
+        },
+        filters: {},
+        has_any: true,
+        can: { move_cta: true, view_asset: true, move: true },
+        correction_options: null,
+        ...props,
+    };
+
+    setDeferredPage(merged, rescued ? ['movements'] : []);
+
+    return <MovementsIndex {...merged} />;
+};
 
 const empty = {
     data: [],
@@ -86,6 +107,8 @@ const empty = {
 };
 
 beforeEach(() => {
+    resetDeferred();
+    resetSkeletonRows();
     inertia.gets = [];
     clearAllMoveCarts();
     window.sessionStorage.clear();
@@ -197,16 +220,18 @@ describe('Riwayat Pemindahan (SCR-F01)', () => {
         ).toBe('');
     });
 
-    it('Terapkan mengirim from dan to ke router.get dengan preserveState', () => {
+    it('Terapkan mengirim from dan to ke router.get dengan preserveState', async () => {
         render(page());
 
-        fireEvent.change(
+        // Diketik angka demi angka: membuktikan masker dan penguraian dd/mm/yyyy.
+        await userEvent.type(
             screen.getByLabelText('movement_history.filters.from'),
-            { target: { value: '2026-10-01' } },
+            '01102026',
         );
-        fireEvent.change(screen.getByLabelText('movement_history.filters.to'), {
-            target: { value: '2026-10-09' },
-        });
+        await userEvent.type(
+            screen.getByLabelText('movement_history.filters.to'),
+            '09/10/2026',
+        );
         fireEvent.click(
             screen.getByRole('button', {
                 name: 'movement_history.filters.apply',
@@ -408,5 +433,132 @@ describe('Riwayat Pemindahan: peminjaman (5.4b)', () => {
         expect(
             screen.queryByRole('button', { name: /movement_correction/ }),
         ).toBeNull();
+    });
+});
+
+describe('Riwayat Pemindahan: baris tertunda (G-191)', () => {
+    const skeletonRows = () =>
+        screen
+            .getByTestId('list-skeleton')
+            .querySelectorAll('[data-skeleton-row]');
+
+    it('V1: sebelum baris tiba, kerangka tampil dan tidak ada status kosong, paginasi, atau tabel', () => {
+        render(page({ movements: undefined }));
+
+        const skeleton = screen.getByTestId('list-skeleton');
+
+        expect(skeleton).toHaveAttribute('aria-busy', 'true');
+        expect(within(skeleton).getByText('deferred_list.loading')).toHaveClass(
+            'sr-only',
+        );
+        expect(
+            screen.getByRole('heading', { name: 'movement_history.title' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('search')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', {
+                name: 'movement_history.filters.apply',
+            }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('movement_history.no_results')).toBeNull();
+        expect(screen.queryByText('movement_history.empty')).toBeNull();
+        expect(
+            screen.queryByText('movement_history.empty_readonly'),
+        ).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('navigation')).toBeNull();
+    });
+
+    it('V2: kerangka sebanyak baris terakhir yang tampil, dan 5 baris pada muat pertama', () => {
+        const { unmount } = render(page({ movements: undefined }));
+        expect(skeletonRows()).toHaveLength(5);
+        unmount();
+
+        const three = {
+            ...empty,
+            data: [row({ id: 'a' }), row({ id: 'b' }), row({ id: 'c' })],
+            total: 3,
+            from: 1,
+            to: 3,
+        };
+        const { rerender } = render(page({ movements: three }));
+        expect(screen.getByRole('table')).toBeInTheDocument();
+
+        rerender(page({ movements: undefined }));
+
+        expect(skeletonRows()).toHaveLength(3);
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V3: ganti filter lewat router.get dipanggil dan kerangka tampil lagi', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(page());
+        expect(screen.getByRole('table')).toBeInTheDocument();
+
+        await user.selectOptions(
+            screen.getByLabelText('movement_history.filters.kind'),
+            'massal',
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: 'movement_history.filters.apply',
+            }),
+        );
+
+        expect(inertia.gets.at(-1)?.params).toEqual({ kind: 'massal' });
+
+        // Inertia mengosongkan prop baris pada kunjungan baru: kerangka, bukan tabel lama.
+        rerender(page({ movements: undefined, filters: { kind: 'massal' } }));
+        expect(screen.getByTestId('list-skeleton')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V4: bila server gagal, pesan dan Coba Lagi memuat ulang hanya prop movements', () => {
+        render(page({ movements: undefined }, true));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'deferred_list.failed',
+        );
+        expect(screen.queryByTestId('list-skeleton')).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.getByRole('search')).toBeInTheDocument();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'deferred_list.retry' }),
+        );
+
+        expect(deferredReloads()).toEqual([{ only: ['movements'] }]);
+    });
+
+    it('V5: tombol Pemindahan Massal tetap membaca isi keranjang saat baris memuat', () => {
+        window.sessionStorage.setItem(
+            'inventaris.move-cart.v1:sy:7',
+            JSON.stringify({
+                v: 1,
+                ids: [
+                    '00000000-0000-4000-8000-000000000001',
+                    '00000000-0000-4000-8000-000000000002',
+                ],
+            }),
+        );
+        render(page({ movements: undefined }));
+
+        expect(screen.getByTestId('list-skeleton')).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', {
+                name: 'movement_history.bulk_cta_count {"count":2}',
+            }),
+        ).toBeInTheDocument();
+    });
+
+    it('halaman tanpa baris padahal total > 0 bukan "belum ada" maupun "tidak ada hasil"', () => {
+        render(page({ movements: { ...empty, total: 9, last_page: 1 } }));
+
+        expect(
+            screen.getByText('deferred_list.out_of_range'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('movement_history.no_results')).toBeNull();
+        expect(screen.queryByText('movement_history.empty')).toBeNull();
+        expect(screen.getByRole('navigation')).toBeInTheDocument();
     });
 });

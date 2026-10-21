@@ -577,10 +577,11 @@ export default function RoomShow({
     );
 }
 
-RoomShow.layout = {
+// Fungsi supaya butir terakhir menunjuk Detail Ruangan yang sedang dibuka.
+RoomShow.layout = (props: { room: { id: string } }) => ({
     breadcrumbs: [
         { title: 'Lokasi & Ruangan', href: locationsIndex() },
         { title: 'Daftar Ruangan', href: RoomController.index() },
-        { title: 'Detail Ruangan', href: locationsIndex() },
+        { title: 'Detail Ruangan', href: RoomController.show(props.room.id) },
     ],
-};
+});

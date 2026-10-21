@@ -103,7 +103,8 @@ describe('Detail Ruangan tab Daftar Aset (SCR-E03, 5.7)', () => {
             screen.getByRole('heading', { name: /room_assets.title/ }),
         ).toHaveTextContent('room_assets.count {"count":2}');
         expect(
-            screen.getAllByRole('link', { name: 'SY-070-000001-2026' }),
+            // Tautan Detail Aset ada di NAMA aset (tabel desktop + kartu ponsel).
+            screen.getAllByRole('link', { name: /^Kursi 1 / }),
         ).toHaveLength(2);
         expect(
             screen.queryByText('rooms.assets_placeholder'),
@@ -166,5 +167,22 @@ describe('Detail Ruangan tab Daftar Aset (SCR-E03, 5.7)', () => {
         expect(
             screen.getByRole('button', { name: 'rooms.start_audit' }),
         ).toBeDisabled();
+    });
+});
+
+describe('Detail Ruangan remah roti (issue #192 R4)', () => {
+    it('butir terakhir menunjuk Detail Ruangan yang sedang dibuka, bukan Lokasi & Ruangan', () => {
+        const layout = (
+            RoomShow as unknown as {
+                layout: (props: { room: { id: string } }) => {
+                    breadcrumbs: { href: { url: string } }[];
+                };
+            }
+        ).layout({ room: { id: 'r-5' } });
+
+        expect(layout.breadcrumbs).toHaveLength(3);
+        expect(layout.breadcrumbs[2].href.url.endsWith('/rooms/r-5')).toBe(
+            true,
+        );
     });
 });

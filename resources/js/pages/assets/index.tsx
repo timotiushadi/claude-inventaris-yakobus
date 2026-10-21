@@ -1,7 +1,12 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { TriangleAlert } from 'lucide-react';
+import {
+    ArrowRightLeft,
+    Printer,
+    SlidersHorizontal,
+    TriangleAlert,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
@@ -9,7 +14,14 @@ import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetS
 import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
 import { AssetTable } from '@/components/assets/asset-table';
 import type { AssetRow, SortColumn } from '@/components/assets/asset-table';
+import {
+    DeferredList,
+    OutOfRangeNotice,
+    useRememberListRows,
+} from '@/components/deferred-list';
+import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
+import { SearchField } from '@/components/search-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchableSelect } from '@/components/ui/searchable-select';
@@ -35,17 +47,20 @@ type Filters = {
     dir?: string;
 };
 
+type AssetsProp = {
+    data: AssetRow[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_url: string | null;
+    next_url: string | null;
+};
+
 type Props = {
-    assets: {
-        data: AssetRow[];
-        current_page: number;
-        last_page: number;
-        total: number;
-        from: number | null;
-        to: number | null;
-        prev_url: string | null;
-        next_url: string | null;
-    };
+    /** Tertunda (G-191): undefined sampai permintaan kedua selesai; dibungkus `<Deferred>`. */
+    assets?: AssetsProp;
     filters: Filters;
     options: {
         categories: {
@@ -129,12 +144,19 @@ export default function AssetsIndex({
     const [selected, setSelected] = useState<string[]>([]);
     const [yearFrom, setYearFrom] = useState(filters.year_from ?? '');
     const [yearTo, setYearTo] = useState(filters.year_to ?? '');
+    // null = ikuti ada-tidaknya filter (terbuka bila ada filter); true/false = pilihan pengguna.
+    const [filterPanel, setFilterPanel] = useState<boolean | null>(null);
 
     const sort = filters.sort ?? 'created';
     const dir: 'asc' | 'desc' = filters.dir === 'asc' ? 'asc' : 'desc';
-    const hasFilter = Object.keys(filters).some(
-        (key) => !['sort', 'dir', 'page'].includes(key),
-    );
+    // Hanya filter sungguhan: urutan, halaman, dan kata cari (q) bukan filter,
+    // jadi mencari saja tidak membuka panel dan tidak menambah penanda jumlah.
+    const activeFilterCount = Object.entries(filters).filter(
+        ([key, value]) =>
+            !['sort', 'dir', 'page', 'q'].includes(key) && Boolean(value),
+    ).length;
+    const hasFilter = activeFilterCount > 0;
+    const filtersOpen = filterPanel ?? hasFilter;
 
     const visit = (next: Filters) => {
         const params = Object.fromEntries(
@@ -151,8 +173,7 @@ export default function AssetsIndex({
 
     const change = (patch: Filters) => visit({ ...filters, ...patch });
 
-    const submitSearch = (event: FormEvent) => {
-        event.preventDefault();
+    const submitSearch = () => {
         change({ q: search.trim() });
     };
 
@@ -160,6 +181,7 @@ export default function AssetsIndex({
         setSearch('');
         setYearFrom('');
         setYearTo('');
+        setFilterPanel(null);
         visit({});
     };
 
@@ -184,9 +206,8 @@ export default function AssetsIndex({
                 : [...current, id],
         );
 
-    const togglePage = () => {
-        const ids = assets.data.map((row) => row.id);
-
+    // Ids halaman diberikan anak (yang membaca baris); induk tidak pernah menyentuh `assets`.
+    const togglePageIds = (ids: string[]) => {
         setSelected((current) =>
             ids.every((id) => current.includes(id))
                 ? current.filter((id) => !ids.includes(id))
@@ -250,39 +271,52 @@ export default function AssetsIndex({
                     </p>
                 )}
 
-                <form
-                    onSubmit={submitSearch}
-                    className="flex flex-wrap items-end gap-2"
-                    role="search"
-                >
-                    <div className="grid min-w-56 flex-1 gap-1.5">
-                        <Label htmlFor="asset-search">
-                            {t('asset_list.search_label')}
-                        </Label>
-                        <Input
-                            id="asset-search"
-                            type="search"
-                            value={search}
-                            maxLength={100}
-                            placeholder={t('asset_list.search')}
-                            onChange={(event) => setSearch(event.target.value)}
-                        />
-                    </div>
-                    <Button type="submit">
-                        {t('asset_list.filters.apply')}
+                {/* Satu baris: kolom pencarian (tombol cari = ikon di dalamnya)
+                    dan pemicu panel Filter. */}
+                <div className="flex items-center gap-2">
+                    <SearchField
+                        id="asset-search"
+                        className="min-w-0 flex-1"
+                        value={search}
+                        maxLength={100}
+                        label={t('asset_list.search_label')}
+                        placeholder={t('asset_list.search')}
+                        onChange={setSearch}
+                        onSubmit={submitSearch}
+                    />
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-11 shrink-0 md:h-9"
+                        aria-expanded={filtersOpen}
+                        aria-controls="asset-filter-panel"
+                        onClick={() => setFilterPanel(!filtersOpen)}
+                    >
+                        <SlidersHorizontal aria-hidden="true" />
+                        {hasFilter
+                            ? t('asset_list.filters.title_active', {
+                                  count: activeFilterCount,
+                              })
+                            : t('asset_list.filters.title')}
                     </Button>
+                </div>
+
+                <div
+                    id="asset-filter-panel"
+                    className="border-divider border p-3"
+                    hidden={!filtersOpen}
+                >
                     {hasFilter && (
-                        <Button type="button" variant="outline" onClick={reset}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="mb-3 h-11 md:h-9"
+                            onClick={reset}
+                        >
                             {t('asset_list.filters.reset')}
                         </Button>
                     )}
-                </form>
-
-                <details className="border-divider border p-3" open={hasFilter}>
-                    <summary className="cursor-pointer text-sm font-bold">
-                        {t('asset_list.filters.title')}
-                    </summary>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         <FilterSelect
                             id="filter-category"
                             label={t('asset_list.filters.category')}
@@ -452,12 +486,31 @@ export default function AssetsIndex({
                             />
                         </div>
                     </div>
-                </details>
+                </div>
 
+                {/* Wilayah status yang SELALU terpasang (bukan ikut muncul bersama
+                    bilah), supaya perubahan jumlah terpilih diumumkan ke pembaca layar. */}
+                <p
+                    role="status"
+                    data-slot="selection-announcer"
+                    className="sr-only"
+                >
+                    {selected.length > 0
+                        ? t('asset_list.selected_count', {
+                              count: selected.length,
+                          })
+                        : ''}
+                </p>
+
+                {/* Bilah aksi pilihan: SATU baris (jumlah terpilih + tiga ikon
+                    44px), tanpa membungkus; ikon dijelaskan aria-label + title. */}
                 {selected.length > 0 &&
                     (can.print_sticker || can.move_bulk) && (
-                        <div className="bg-surface flex flex-wrap items-center gap-3 px-3 py-2.5">
-                            <span className="text-sm font-bold">
+                        <div
+                            data-slot="selection-bar"
+                            className="bg-surface flex flex-nowrap items-center gap-2 px-3 py-1"
+                        >
+                            <span className="min-w-0 flex-1 truncate text-sm font-bold">
                                 {t('asset_list.selected_count', {
                                     count: selected.length,
                                 })}
@@ -465,94 +518,152 @@ export default function AssetsIndex({
                             {can.print_sticker && (
                                 <Button
                                     asChild
-                                    size="sm"
-                                    className="h-11 md:h-8"
+                                    size="icon"
+                                    className="size-11 shrink-0 md:size-9"
                                 >
-                                    <Link href={stickerUrl}>
-                                        {t('asset_list.print_sticker')}
+                                    <Link
+                                        href={stickerUrl}
+                                        aria-label={t(
+                                            'asset_list.print_sticker',
+                                        )}
+                                        title={t('asset_list.print_sticker')}
+                                    >
+                                        <Printer aria-hidden="true" />
                                     </Link>
                                 </Button>
                             )}
                             {can.move_bulk && (
                                 <Button
                                     type="button"
-                                    size="sm"
-                                    className="h-11 md:h-8"
+                                    size="icon"
+                                    className="size-11 shrink-0 md:size-9"
+                                    aria-label={t('asset_list.move_bulk')}
+                                    title={t('asset_list.move_bulk')}
                                     onClick={moveBulk}
                                 >
-                                    {t('asset_list.move_bulk')}
+                                    <ArrowRightLeft aria-hidden="true" />
                                 </Button>
                             )}
                             <Button
                                 type="button"
-                                size="sm"
+                                size="icon"
                                 variant="outline"
-                                className="h-11 md:h-8"
+                                className="size-11 shrink-0 md:size-9"
+                                aria-label={t('asset_list.clear_selection')}
+                                title={t('asset_list.clear_selection')}
                                 onClick={() => setSelected([])}
                             >
-                                {t('asset_list.clear_selection')}
+                                <X aria-hidden="true" />
                             </Button>
                         </div>
                     )}
 
-                {assets.data.length === 0 ? (
-                    <p className="text-foreground py-8 text-center text-sm">
-                        {hasAnyAsset
-                            ? t('asset_list.no_results')
-                            : can.create
-                              ? t('asset_list.empty')
-                              : t('asset_list.empty_readonly')}
-                    </p>
-                ) : (
-                    <>
-                        <AssetTable
-                            rows={assets.data}
-                            selectable={can.print_sticker || can.move_bulk}
-                            selectedIds={selected}
-                            onToggle={toggle}
-                            onTogglePage={togglePage}
-                            sort={sort}
-                            dir={dir}
-                            onSort={onSort}
-                        />
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                            <span>
-                                {t('asset_list.range', {
-                                    from: assets.from ?? 0,
-                                    to: assets.to ?? 0,
-                                    total: assets.total,
-                                })}
-                            </span>
-                            <span className="text-foreground/70">
-                                {t('asset_list.value_note')}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <span>
-                                    {t('asset_list.page', {
-                                        page: assets.current_page,
-                                        last: assets.last_page,
-                                    })}
-                                </span>
-                                {assets.prev_url && (
-                                    <Button asChild size="sm" variant="outline">
-                                        <Link href={assets.prev_url}>
-                                            {t('asset_list.previous')}
-                                        </Link>
-                                    </Button>
-                                )}
-                                {assets.next_url && (
-                                    <Button asChild size="sm" variant="outline">
-                                        <Link href={assets.next_url}>
-                                            {t('asset_list.next')}
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    </>
-                )}
+                {/* Baris dimuat tertunda (G-191): tabel, paginasi, status kosong, dan kotak
+                    pilih semua (membaca baris) ada di dalam; `selected` dan bilahnya tetap di induk. */}
+                <DeferredList data="assets">
+                    <AssetsList
+                        assets={assets}
+                        hasAnyAsset={hasAnyAsset}
+                        can={can}
+                        selected={selected}
+                        onToggle={toggle}
+                        onTogglePageIds={togglePageIds}
+                        sort={sort}
+                        dir={dir}
+                        onSort={onSort}
+                    />
+                </DeferredList>
             </div>
+        </>
+    );
+}
+
+/** Tabel, paginasi, dan status kosong (ST-P1); hanya dirender setelah `assets` tiba. */
+function AssetsList({
+    assets,
+    hasAnyAsset,
+    can,
+    selected,
+    onToggle,
+    onTogglePageIds,
+    sort,
+    dir,
+    onSort,
+}: {
+    assets: AssetsProp | undefined;
+    hasAnyAsset: boolean;
+    can: Props['can'];
+    selected: string[];
+    onToggle: (id: string) => void;
+    onTogglePageIds: (ids: string[]) => void;
+    sort: string;
+    dir: 'asc' | 'desc';
+    onSort: (column: SortColumn) => void;
+}) {
+    const t = useTranslation();
+    useRememberListRows('assets', assets?.data.length ?? 0);
+
+    if (assets === undefined) {
+        return null;
+    }
+
+    const pagination = (
+        <PaginationBar
+            rangeText={t('asset_list.range', {
+                from: assets.from ?? 0,
+                to: assets.to ?? 0,
+                total: assets.total,
+            })}
+            pageText={t('asset_list.page', {
+                page: assets.current_page,
+                last: assets.last_page,
+            })}
+            prevHref={assets.prev_url}
+            nextHref={assets.next_url}
+            prevLabel={t('asset_list.previous')}
+            nextLabel={t('asset_list.next')}
+            note={t('asset_list.value_note')}
+            noteLabel={t('asset_list.value_note_label')}
+        />
+    );
+
+    // Halaman di luar jangkauan (layar ini tidak mengalihkan): bukan "tidak ada hasil".
+    if (assets.data.length === 0 && assets.total > 0) {
+        return (
+            <>
+                <OutOfRangeNotice />
+                {pagination}
+            </>
+        );
+    }
+
+    if (assets.data.length === 0) {
+        return (
+            <p className="text-foreground py-8 text-center text-sm">
+                {hasAnyAsset
+                    ? t('asset_list.no_results')
+                    : can.create
+                      ? t('asset_list.empty')
+                      : t('asset_list.empty_readonly')}
+            </p>
+        );
+    }
+
+    return (
+        <>
+            <AssetTable
+                rows={assets.data}
+                selectable={can.print_sticker || can.move_bulk}
+                selectedIds={selected}
+                onToggle={onToggle}
+                onTogglePage={() =>
+                    onTogglePageIds(assets.data.map((row) => row.id))
+                }
+                sort={sort}
+                dir={dir}
+                onSort={onSort}
+            />
+            {pagination}
         </>
     );
 }

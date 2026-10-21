@@ -41,30 +41,44 @@ class MovementController extends Controller
         $filters = Validator::make($request->query(), MovementHistoryQuery::rules())->valid();
         $user = $request->user();
         $canCorrect = $this->abilities->has($user, 'asset.move');
-        $rows = $this->query->paginate($filters);
+        $page = (int) ($filters['page'] ?? 1);
 
         // Halaman di luar jangkauan (mis. ?page=99) bukan "tidak ada hasil":
-        // arahkan ke halaman terakhir supaya layar tidak menuduh ada filter.
-        if ($rows->total() > 0 && $rows->isEmpty() && $rows->currentPage() > $rows->lastPage()) {
-            return redirect()->to($request->fullUrlWithQuery(['page' => $rows->lastPage()]));
+        // arahkan ke halaman terakhir supaya layar tidak menuduh ada filter. Baris dimuat
+        // tertunda, jadi jumlahnya dihitung lewat total() (union yang sama dengan paginate())
+        // HANYA bila page > 1; halaman 1 tanpa COUNT tambahan (G-191).
+        if ($page > 1) {
+            $total = $this->query->total($filters);
+            $lastPage = max(1, (int) ceil($total / MovementHistoryQuery::PER_PAGE));
+
+            if ($total > 0 && $page > $lastPage) {
+                return redirect()->to($request->fullUrlWithQuery(['page' => $lastPage]));
+            }
         }
 
         return Inertia::render('movements/index', [
-            'movements' => [
-                'data' => $rows->getCollection()->map(fn (AssetTransfer|AssetLoan $entry): array => $entry instanceof AssetLoan ? $this->loanRow($entry) : $this->row($entry, $canCorrect))->values()->all(),
-                'current_page' => $rows->currentPage(),
-                'last_page' => $rows->lastPage(),
-                'per_page' => $rows->perPage(),
-                'total' => $rows->total(),
-                'from' => $rows->firstItem(),
-                'to' => $rows->lastItem(),
-                'prev_url' => $rows->previousPageUrl(),
-                'next_url' => $rows->nextPageUrl(),
-            ],
+            // Seluruh kerja baris (union, hydrate, payload, petunjuk koreksi per baris) DI DALAM
+            // closure supaya kerangka tampil lebih dulu (ST-P1, G-191).
+            'movements' => Inertia::defer(function () use ($filters, $canCorrect): array {
+                $rows = $this->query->paginate($filters);
+
+                return [
+                    'data' => $rows->getCollection()->map(fn (AssetTransfer|AssetLoan $entry): array => $entry instanceof AssetLoan ? $this->loanRow($entry) : $this->row($entry, $canCorrect))->values()->all(),
+                    'current_page' => $rows->currentPage(),
+                    'last_page' => $rows->lastPage(),
+                    'per_page' => $rows->perPage(),
+                    'total' => $rows->total(),
+                    'from' => $rows->firstItem(),
+                    'to' => $rows->lastItem(),
+                    'prev_url' => $rows->previousPageUrl(),
+                    'next_url' => $rows->nextPageUrl(),
+                ];
+            }, rescue: true),
             'filters' => array_filter(array_intersect_key($filters, array_flip(['from', 'to', 'kind'])), fn (mixed $value): bool => filled($value)),
-            'has_any' => $this->query->hasAny(),
+            // Berkuery: dibungkus fn supaya permintaan parsial tidak menjalankannya lagi.
+            'has_any' => fn (): bool => $this->query->hasAny(),
             // Pilihan Alasan dialog Koreksi (SCR-F09): hanya bagi pemegang `asset.move` (S-01).
-            'correction_options' => $canCorrect ? ['reasons' => $this->options->reasons()] : null,
+            'correction_options' => fn (): ?array => $canCorrect ? ['reasons' => $this->options->reasons()] : null,
             'can' => [
                 'move_cta' => $this->abilities->has($user, 'asset.move') && $this->abilities->has($user, 'asset.scan-qr'),
                 'view_asset' => $this->abilities->has($user, 'asset.view'),

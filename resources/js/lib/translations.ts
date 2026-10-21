@@ -23,12 +23,17 @@ function resolve(bag: Translations, key: string): string | undefined {
 }
 
 /**
- * Ganti placeholder gaya Laravel (`:seconds`) dengan nilainya.
+ * Ganti placeholder gaya Laravel (`:seconds`) dengan nilainya, satu kali jalan
+ * atas token utuh. Mengganti per kunci berurutan salah: `:to` ikut menimpa
+ * awal `:total` ("25tal", issue #192). Kunci tak dikenal dibiarkan apa adanya,
+ * dan nilai pengganti tidak diperiksa ulang (tidak rekursif).
  */
-function apply(line: string, replacements: Replacements): string {
-    return Object.entries(replacements).reduce(
-        (carry, [key, value]) => carry.replaceAll(`:${key}`, String(value)),
-        line,
+export function applyReplacements(
+    line: string,
+    replacements: Replacements,
+): string {
+    return line.replace(/:([A-Za-z_]\w*)/g, (token, key: string) =>
+        Object.hasOwn(replacements, key) ? String(replacements[key]) : token,
     );
 }
 
@@ -45,6 +50,6 @@ export function useTranslation() {
     return (key: string, replacements: Replacements = {}): string => {
         const line = resolve(translations, key);
 
-        return line === undefined ? key : apply(line, replacements);
+        return line === undefined ? key : applyReplacements(line, replacements);
     };
 }

@@ -36,50 +36,64 @@ class TransferLedgerController extends Controller
         // Query string bukan formulir: nilai tak valid diabaikan, bukan galat.
         $filters = Validator::make($request->query(), TransferLedgerListQuery::rules())->valid();
         $user = $request->user();
-        $rows = $this->query->paginate($filters);
-
-        // Halaman di luar jangkauan: arahkan ke halaman terakhir (pola LoanController).
-        if ($rows->total() > 0 && $rows->isEmpty() && $rows->currentPage() > $rows->lastPage()) {
-            return redirect()->to($request->fullUrlWithQuery(['page' => $rows->lastPage()]));
-        }
-
-        $activeId = $this->context->id();
-        $transfers = $rows->getCollection();
+        $page = (int) ($filters['page'] ?? 1);
         $canViewAsset = $this->abilities->has($user, 'asset.view');
 
-        // Jumlah query tetap: satu untuk penanda Tertahan seluruh halaman, satu untuk kode
-        // tenant, satu untuk nama pelaku SISI ASAL saja.
-        $heldIds = array_flip($this->query->heldIds($transfers->pluck('id')->all()));
-        $codes = $this->query->tenantCodes();
-        $actorIds = $transfers
-            ->filter(fn (InterTenantTransfer $transfer): bool => $transfer->from_tenant_id === $activeId)
-            ->flatMap(fn (InterTenantTransfer $transfer) => $transfer->steps->pluck('actor_id'))
-            ->all();
-        $actorNames = $this->query->actorNames($actorIds)->all();
+        // Halaman di luar jangkauan: arahkan ke halaman terakhir (pola LoanController). Baris
+        // dimuat tertunda, jadi jumlahnya dihitung lewat total() (pembangun kueri yang sama
+        // dengan paginate()) HANYA bila page > 1; halaman 1 tanpa COUNT tambahan (G-191).
+        if ($page > 1) {
+            $total = $this->query->total($filters);
+            $lastPage = max(1, (int) ceil($total / TransferLedgerListQuery::PER_PAGE));
+
+            if ($total > 0 && $page > $lastPage) {
+                return redirect()->to($request->fullUrlWithQuery(['page' => $lastPage]));
+            }
+        }
 
         return Inertia::render('transfer-ledger/index', [
-            'transfers' => [
-                'data' => $transfers->map(function (InterTenantTransfer $transfer) use ($activeId, $heldIds, $codes, $actorNames, $canViewAsset, $user): array {
-                    $held = isset($heldIds[$transfer->id]);
-                    // Langkah yang belum selesai diturunkan dari rumus tunggal TransferLedgerState; tanpa query.
-                    $heldStep = $held ? TransferLedgerState::heldStep($transfer->status, $transfer->type)?->value : null;
+            // SELURUH kerja baris DI DALAM closure (kueri, penanda Tertahan, kode tenant, nama
+            // pelaku, `can` per baris): kerangka tampil lebih dulu (ST-P1, G-191). Isolasi dua sisi
+            // tidak berubah: kueri tetap lewat TransferLedgerSideScope dan payload daftar putih.
+            'transfers' => Inertia::defer(function () use ($filters, $user, $canViewAsset): array {
+                $rows = $this->query->paginate($filters);
+                $activeId = $this->context->id();
+                $transfers = $rows->getCollection();
 
-                    return $transfer->from_tenant_id === $activeId
-                        ? $this->payload->forOrigin($transfer, (string) $codes->get($transfer->to_tenant_id), $held, $heldStep, $actorNames, $canViewAsset, $user->can('viewGrantDocument', $transfer))
-                        : $this->payload->forDestination($transfer, (string) $codes->get($transfer->from_tenant_id), $held, $heldStep, $user->can('receiveGrant', $transfer), $canViewAsset);
-                })->values()->all(),
-                'current_page' => $rows->currentPage(),
-                'last_page' => $rows->lastPage(),
-                'per_page' => $rows->perPage(),
-                'total' => $rows->total(),
-                'from' => $rows->firstItem(),
-                'to' => $rows->lastItem(),
-                'prev_url' => $rows->previousPageUrl(),
-                'next_url' => $rows->nextPageUrl(),
-            ],
+                // Jumlah query tetap: satu untuk penanda Tertahan seluruh halaman, satu untuk kode
+                // tenant, satu untuk nama pelaku SISI ASAL saja.
+                $heldIds = array_flip($this->query->heldIds($transfers->pluck('id')->all()));
+                $codes = $this->query->tenantCodes();
+                $actorIds = $transfers
+                    ->filter(fn (InterTenantTransfer $transfer): bool => $transfer->from_tenant_id === $activeId)
+                    ->flatMap(fn (InterTenantTransfer $transfer) => $transfer->steps->pluck('actor_id'))
+                    ->all();
+                $actorNames = $this->query->actorNames($actorIds)->all();
+
+                return [
+                    'data' => $transfers->map(function (InterTenantTransfer $transfer) use ($activeId, $heldIds, $codes, $actorNames, $canViewAsset, $user): array {
+                        $held = isset($heldIds[$transfer->id]);
+                        // Langkah yang belum selesai diturunkan dari rumus tunggal TransferLedgerState; tanpa query.
+                        $heldStep = $held ? TransferLedgerState::heldStep($transfer->status, $transfer->type)?->value : null;
+
+                        return $transfer->from_tenant_id === $activeId
+                            ? $this->payload->forOrigin($transfer, (string) $codes->get($transfer->to_tenant_id), $held, $heldStep, $actorNames, $canViewAsset, $user->can('viewGrantDocument', $transfer))
+                            : $this->payload->forDestination($transfer, (string) $codes->get($transfer->from_tenant_id), $held, $heldStep, $user->can('receiveGrant', $transfer), $canViewAsset);
+                    })->values()->all(),
+                    'current_page' => $rows->currentPage(),
+                    'last_page' => $rows->lastPage(),
+                    'per_page' => $rows->perPage(),
+                    'total' => $rows->total(),
+                    'from' => $rows->firstItem(),
+                    'to' => $rows->lastItem(),
+                    'prev_url' => $rows->previousPageUrl(),
+                    'next_url' => $rows->nextPageUrl(),
+                ];
+            }, rescue: true),
             'filters' => array_filter(array_intersect_key($filters, array_flip(['type', 'direction', 'status', 'from', 'to'])), fn (mixed $value): bool => filled($value)),
-            'has_any' => $this->query->hasAny(),
-            'held_count' => $this->query->heldCount(),
+            // Berkuery: dibungkus fn supaya permintaan parsial tidak menjalankannya lagi.
+            'has_any' => fn (): bool => $this->query->hasAny(),
+            'held_count' => fn (): int => $this->query->heldCount(),
             'can' => [
                 // Hanya petunjuk tautan sisi asal; tujuan tidak pernah menerima tautan aset (BR-145).
                 'view_asset' => $canViewAsset,

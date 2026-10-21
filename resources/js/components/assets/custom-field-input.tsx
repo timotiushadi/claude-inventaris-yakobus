@@ -1,4 +1,6 @@
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
+import { formatDisplayDate, isIsoDate } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 import { SelectField, TextField } from './asset-form-fields';
 import type { CustomField } from './asset-form-types';
@@ -127,19 +129,42 @@ export function UnitCustomFieldInput({
         );
     }
 
+    const placeholder =
+        shared !== ''
+            ? t('asset_create.bulk.same_value', { value: shared })
+            : t('asset_create.bulk.same_general');
+
+    if (field.data_type === 'date') {
+        const datePlaceholder =
+            shared !== ''
+                ? t('asset_create.bulk.same_value', {
+                      value: isIsoDate(shared)
+                          ? formatDisplayDate(shared)
+                          : shared,
+                  })
+                : t('asset_create.bulk.same_general');
+
+        return (
+            <DateField
+                id={id}
+                aria-label={label}
+                className="min-w-32"
+                placeholder={datePlaceholder}
+                value={value}
+                onChange={onChange}
+            />
+        );
+    }
+
     return (
         <Input
             id={id}
             aria-label={label}
             className="min-w-32"
-            type={field.data_type === 'date' ? 'date' : 'text'}
+            type="text"
             inputMode={field.data_type === 'number' ? 'decimal' : 'text'}
             maxLength={255}
-            placeholder={
-                shared !== ''
-                    ? t('asset_create.bulk.same_value', { value: shared })
-                    : t('asset_create.bulk.same_general')
-            }
+            placeholder={placeholder}
             value={value}
             onChange={(event) => onChange(event.target.value)}
         />

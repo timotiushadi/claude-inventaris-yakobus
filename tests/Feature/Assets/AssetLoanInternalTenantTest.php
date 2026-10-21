@@ -25,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ use Tests\TestCase;
  */
 class AssetLoanInternalTenantTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $sy;
 
@@ -258,10 +259,12 @@ class AssetLoanInternalTenantTest extends TestCase
         $this->assertSame($expected, $payload->history($fresh)[0]['borrower']);
 
         $session = [TenantContext::SESSION_KEY => $this->sy->id];
-        $listed = $this->actingAs($user)->withSession($session)->get(route('loans.index'))->viewData('page')['props'];
+        // Baris kedua layar dimuat tertunda: dibaca dari respons TERTUNDA (G-191).
+        $this->rememberActor($user, $session);
+        $listed = $this->getScreen(route('loans.index'))->viewData('page')['props'];
         $this->assertSame($expected, $listed['loans']['data'][0]['borrower']);
 
-        $history = $this->actingAs($user)->withSession($session)->get(route('movements.index'))->viewData('page')['props'];
+        $history = $this->getScreen(route('movements.index'))->viewData('page')['props'];
         $this->assertSame($expected, collect($history['movements']['data'])->firstWhere('type', 'loan')['borrower']);
 
         // Telepon dan alamat tetap tidak pernah ikut.

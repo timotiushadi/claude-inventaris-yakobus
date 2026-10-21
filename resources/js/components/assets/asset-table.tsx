@@ -65,9 +65,24 @@ function value(row: AssetRow): string {
 }
 
 /**
- * Thumbnail foto. Tombol zoom berdiri sendiri: thumbnail bukan anak `<a>`
- * dan baris tidak bisa diklik, jadi tidak ada tombol-dalam-tautan dan klik
- * tidak bocor ke navigasi. `ZoomablePhoto` hanya merender dialog saat dibuka.
+ * Tautan ke Detail Aset ada di NAMA aset dan areanya diperluas ke seluruh
+ * baris (`after:absolute after:inset-0` pada tautan, baris `relative`).
+ * Kontrol lain di baris (kotak centang, foto) `relative z-10` supaya berdiri
+ * di atas lapisan tautan; di tabel desktop seluruh SEL centang dan SEL foto
+ * yang `relative z-10` (bukan hanya kontrolnya), supaya ketukan yang meleset
+ * dari kontrol tidak membuka Detail Aset.
+ *
+ * Cadangan bila `<tr relative>` bermasalah di Safari lama (TIDAK aktif): ganti
+ * `relative` pada TableRow menjadi `relative` pada TableCell nama saja, dan
+ * tautan hanya meluas ke sel nama. Selama tidak ada laporan, seluruh baris
+ * desktop memang bisa diklik (disetujui pemilik).
+ */
+const STRETCHED_LINK = "after:absolute after:inset-0 after:content-['']";
+
+/**
+ * Thumbnail foto. Tombol zoom berdiri sendiri: thumbnail bukan anak `<a>`,
+ * jadi tidak ada tombol-dalam-tautan dan klik tidak bocor ke navigasi.
+ * `ZoomablePhoto` hanya merender dialog saat dibuka.
  */
 function Thumbnail({
     row,
@@ -84,7 +99,7 @@ function Thumbnail({
                 photos={[{ url: row.photo_url }]}
                 title={row.asset_number}
                 label={t('photo_zoom.open_asset', { name: row.name })}
-                className={`${sizeClassName} shrink-0`}
+                className={`relative z-10 ${sizeClassName} shrink-0`}
                 imgClassName={`${sizeClassName} object-cover`}
             />
         );
@@ -101,32 +116,53 @@ function Thumbnail({
     );
 }
 
+/** Chip kondisi (Kanal 2); null bila tidak ada kondisi. */
+function Chips({ row }: { row: AssetRow }) {
+    if (
+        !(
+            row.is_on_loan ||
+            row.loan_overdue ||
+            row.conditions?.grant_in_process ||
+            row.imported_without_photo
+        )
+    ) {
+        return null;
+    }
+
+    // Chip ikon (compact): label penuh di popover. Jarak 16px + area ketuk
+    // yang menjorok 8px per sisi membuat tiap target 44px tanpa tumpang tindih.
+    return (
+        <div
+            data-slot="condition-chips"
+            className="flex flex-wrap items-center gap-4"
+        >
+            {(row.is_on_loan || row.loan_overdue) && (
+                <ConditionChip
+                    compact
+                    kind="on_loan"
+                    variant={row.loan_overdue ? 'overdue' : undefined}
+                />
+            )}
+            {row.conditions?.grant_in_process && (
+                <ConditionChip
+                    compact
+                    kind="grant_in_process"
+                    variant={row.conditions.held ? 'held' : undefined}
+                />
+            )}
+            {row.imported_without_photo && (
+                <ConditionChip compact kind="imported_without_photo" />
+            )}
+        </div>
+    );
+}
+
+/** Sel Status desktop: badge Kanal 1, lalu chip ikon Kanal 2 di baris yang sama (membungkus bila sempit). */
 function Markers({ row }: { row: AssetRow }) {
     return (
-        <div className="grid justify-items-start gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <StatusBadge status={row.status} />
-            {(row.is_on_loan ||
-                row.loan_overdue ||
-                row.conditions?.grant_in_process ||
-                row.imported_without_photo) && (
-                <div className="flex flex-wrap gap-1.5">
-                    {(row.is_on_loan || row.loan_overdue) && (
-                        <ConditionChip
-                            kind="on_loan"
-                            variant={row.loan_overdue ? 'overdue' : undefined}
-                        />
-                    )}
-                    {row.conditions?.grant_in_process && (
-                        <ConditionChip
-                            kind="grant_in_process"
-                            variant={row.conditions.held ? 'held' : undefined}
-                        />
-                    )}
-                    {row.imported_without_photo && (
-                        <ConditionChip kind="imported_without_photo" />
-                    )}
-                </div>
-            )}
+            <Chips row={row} />
         </div>
     );
 }
@@ -165,8 +201,11 @@ function SortHeader({
  * Tabel Daftar Aset (SCR-C01). Di desktop berupa tabel; di ponsel menjadi
  * kartu vertikal, tidak pernah tabel yang digulir menyamping. Urutan kartu
  * dikunci FOUNDATION.md §7: nomor aset (mono) -> nama -> Kanal 1 -> Kanal 2
- * -> ruangan dan nilai. Kolom yang dibuang saat menyempit, berurutan: nilai
- * buku -> divisi -> kategori. Kanal 1 dan Kanal 2 ditumpuk di baris berbeda.
+ * -> ruangan dan nilai. Kartu dua baris: baris 1 (foto, nomor, nama, badge
+ * status) dan baris 2 (chip Kanal 2 utuh, lalu ruangan dan nilai); chip
+ * tidak pernah di baris badge (FOUNDATION §4). Tautan Detail Aset ada di
+ * nama dan meluas ke seluruh baris (desktop dan ponsel). Kolom yang dibuang
+ * saat menyempit, berurutan: nilai buku -> divisi -> kategori.
  * Tanpa ubah nilai langsung di sel: perubahan hanya lewat transaksi resmi
  * (BR-19).
  */
@@ -273,9 +312,9 @@ export function AssetTable({
                     </TableHeader>
                     <TableBody>
                         {rows.map((row) => (
-                            <TableRow key={row.id}>
+                            <TableRow key={row.id} className="relative">
                                 {selectable && (
-                                    <TableCell>
+                                    <TableCell className="relative z-10">
                                         <Checkbox
                                             checked={selectedIds.includes(
                                                 row.id,
@@ -290,19 +329,22 @@ export function AssetTable({
                                         />
                                     </TableCell>
                                 )}
-                                <TableCell>
+                                <TableCell className="relative z-10">
                                     <Thumbnail row={row} />
                                 </TableCell>
                                 <TableCell className="font-mono text-xs whitespace-nowrap">
-                                    <Link
-                                        href={AssetController.show(row.id)}
-                                        className="underline-offset-2 hover:underline"
-                                    >
-                                        {row.asset_number}
-                                    </Link>
+                                    {row.asset_number}
                                 </TableCell>
                                 <TableCell className="font-bold">
-                                    {row.name}
+                                    <Link
+                                        href={AssetController.show(row.id)}
+                                        className={`underline-offset-2 hover:underline ${STRETCHED_LINK}`}
+                                    >
+                                        {row.name}{' '}
+                                        <span className="sr-only">
+                                            {row.asset_number}
+                                        </span>
+                                    </Link>
                                     {row.name_note && (
                                         <span className="text-foreground/70 block text-xs font-normal">
                                             {row.name_note}
@@ -328,16 +370,24 @@ export function AssetTable({
                 </Table>
             </div>
 
-            <ul className="grid gap-3 md:hidden">
+            {/* `grid-cols-1` (= minmax(0,1fr)) di ul DAN li: tanpa itu kolom
+                implisit grid berukuran `auto` dan tidak mau lebih sempit dari
+                isi terpendeknya (min-content). Badge status `nowrap shrink-0`
+                memaksa kolom melebar melewati layar, lalu `main overflow-x-clip`
+                memotongnya: kartu meluap kanan dan tidak bisa digulir. */}
+            <ul className="grid min-w-0 grid-cols-1 gap-3 md:hidden">
                 {rows.map((row) => (
                     <li
                         key={row.id}
-                        className="border-divider grid min-h-11 gap-1.5 border-b pb-2.5"
+                        className="border-divider relative grid min-h-11 min-w-0 grid-cols-1 gap-1.5 border-b pb-2.5"
                     >
-                        <div className="flex items-start gap-3">
+                        <div
+                            data-slot="asset-card-head"
+                            className="flex min-w-0 items-start gap-3"
+                        >
                             {selectable && (
                                 /* Target sentuh 44x44px (FOUNDATION §9); kotak centangnya sendiri 16px. */
-                                <label className="flex size-11 shrink-0 items-center justify-center">
+                                <label className="relative z-10 flex size-11 shrink-0 items-center justify-center">
                                     <Checkbox
                                         checked={selectedIds.includes(row.id)}
                                         onCheckedChange={() => onToggle(row.id)}
@@ -349,25 +399,44 @@ export function AssetTable({
                             )}
                             <Thumbnail row={row} sizeClassName="size-11" />
                             <div className="min-w-0 flex-1">
-                                <Link
-                                    href={AssetController.show(row.id)}
-                                    className="font-mono text-xs underline-offset-2 hover:underline"
+                                <span
+                                    aria-hidden="true"
+                                    className="block font-mono text-xs break-all"
                                 >
                                     {row.asset_number}
+                                </span>
+                                <Link
+                                    href={AssetController.show(row.id)}
+                                    className={`text-foreground block font-bold break-words underline-offset-2 hover:underline ${STRETCHED_LINK}`}
+                                >
+                                    {row.name}{' '}
+                                    <span className="sr-only">
+                                        {row.asset_number}
+                                    </span>
                                 </Link>
-                                <p className="text-foreground font-bold">
-                                    {row.name}
-                                </p>
+                            </div>
+                            {/* Badge boleh membungkus ke beberapa baris dan menyusut
+                                (maks. 45% lebar baris) alih-alih memaksa kartu melebar. */}
+                            <div className="max-w-[45%] min-w-0 shrink">
+                                <StatusBadge
+                                    status={row.status}
+                                    className="h-auto max-w-full break-words whitespace-normal"
+                                />
                             </div>
                         </div>
-                        <Markers row={row} />
-                        <p className="text-foreground text-[13px]">
-                            {showRoom && row.room}
-                            <span className="text-foreground/70">
-                                {showRoom && ' · '}
-                                {value(row)}
+                        <div
+                            data-slot="asset-card-meta"
+                            className="text-foreground flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[13px]"
+                        >
+                            <Chips row={row} />
+                            <span className="min-w-0 break-words">
+                                {showRoom && row.room}
+                                <span className="text-foreground/70">
+                                    {showRoom && ' · '}
+                                    {value(row)}
+                                </span>
                             </span>
-                        </p>
+                        </div>
                     </li>
                 ))}
             </ul>

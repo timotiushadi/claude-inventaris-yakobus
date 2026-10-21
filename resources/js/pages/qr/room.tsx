@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { useId } from 'react';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
+import QrRoomController from '@/actions/App/Http/Controllers/QrRoomController';
 import RoomController from '@/actions/App/Http/Controllers/RoomController';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
 import { MoveHerePanel } from '@/components/rooms/move-here-panel';
@@ -295,11 +296,12 @@ export default function QrRoom({
     );
 }
 
-QrRoom.layout = {
+/** Butir terakhir = URL halaman QR Ruangan ini sendiri (issue #192). */
+QrRoom.layout = (props: { room: { id: string } }) => ({
     breadcrumbs: [
         {
             titleKey: 'room_qr.breadcrumb',
-            href: RoomController.index(),
+            href: QrRoomController.show(props.room.id),
         },
     ],
-};
+});

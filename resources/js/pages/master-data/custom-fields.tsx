@@ -252,10 +252,14 @@ export default function CustomFields({
     );
 }
 
-CustomFields.layout = {
+// Fungsi supaya butir terakhir menunjuk halaman Custom Field kategori ini.
+CustomFields.layout = (props: { category: { id: string } }) => ({
     breadcrumbs: [
         { title: 'Master Data', href: masterDataIndex() },
         { title: 'Kategori', href: CategoryController.index() },
-        { title: 'Custom Field', href: CategoryController.index() },
+        {
+            title: 'Custom Field',
+            href: CustomFieldController.index(props.category.id),
+        },
     ],
-};
+});

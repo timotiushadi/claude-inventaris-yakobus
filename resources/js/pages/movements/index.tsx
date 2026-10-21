@@ -5,11 +5,17 @@ import BulkTransferController from '@/actions/App/Http/Controllers/Movements/Bul
 import LoanController from '@/actions/App/Http/Controllers/Movements/LoanController';
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
 import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/TransferLedgerController';
+import {
+    DeferredList,
+    OutOfRangeNotice,
+    useRememberListRows,
+} from '@/components/deferred-list';
 import type { CorrectionOptions } from '@/components/movements/movement-correction-dialog';
 import { MovementTable } from '@/components/movements/movement-table';
 import type { MovementRow } from '@/components/movements/movement-table';
+import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
 import { useMoveCart } from '@/hooks/use-move-cart';
 import { useTranslation } from '@/lib/translations';
@@ -22,17 +28,20 @@ const KINDS = ['permanen', 'massal', 'peminjaman'] as const;
 const selectClass =
     'bg-surface border-divider text-foreground focus-visible:border-primary h-11 w-full border px-2.5 text-sm md:h-9';
 
+type MovementsProp = {
+    data: MovementRow[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_url: string | null;
+    next_url: string | null;
+};
+
 type Props = {
-    movements: {
-        data: MovementRow[];
-        current_page: number;
-        last_page: number;
-        total: number;
-        from: number | null;
-        to: number | null;
-        prev_url: string | null;
-        next_url: string | null;
-    };
+    /** Tertunda (G-191): undefined sampai permintaan kedua selesai; dibungkus `<Deferred>`. */
+    movements?: MovementsProp;
     filters: Filters;
     /** Ada riwayat sama sekali di tenant ini (ST-P1: beda dengan hasil filter kosong). */
     has_any: boolean;
@@ -160,26 +169,22 @@ export default function MovementsIndex({
                             <Label htmlFor="movement-from">
                                 {t('movement_history.filters.from')}
                             </Label>
-                            <Input
+                            <DateField
                                 id="movement-from"
-                                type="date"
                                 value={from}
                                 max={to || undefined}
-                                onChange={(event) =>
-                                    setFrom(event.target.value)
-                                }
+                                onChange={setFrom}
                             />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="movement-to">
                                 {t('movement_history.filters.to')}
                             </Label>
-                            <Input
+                            <DateField
                                 id="movement-to"
-                                type="date"
                                 value={to}
                                 min={from || undefined}
-                                onChange={(event) => setTo(event.target.value)}
+                                onChange={setTo}
                             />
                         </div>
                         <div className="grid gap-1.5">
@@ -223,78 +228,104 @@ export default function MovementsIndex({
                     </form>
                 )}
 
-                {movements.data.length === 0 ? (
-                    <div className="grid justify-items-center gap-3 py-8 text-center">
-                        <p className="text-foreground text-sm">
-                            {hasAny
-                                ? t('movement_history.no_results')
-                                : can.move_cta
-                                  ? t('movement_history.empty')
-                                  : t('movement_history.empty_readonly')}
-                        </p>
-                        {hasAny && hasFilter && (
-                            <Button
-                                type="button"
-                                className="h-11 md:h-9"
-                                variant="outline"
-                                onClick={reset}
-                            >
-                                {t('movement_history.filters.reset')}
-                            </Button>
-                        )}
-                    </div>
-                ) : (
-                    <>
-                        <MovementTable
-                            rows={movements.data}
-                            canViewAsset={can.view_asset}
-                            correctionOptions={correctionOptions}
-                        />
+                {/* Baris dimuat tertunda (G-191): semua yang membaca `movements` ada di dalam. */}
+                <DeferredList data="movements">
+                    <MovementsList
+                        movements={movements}
+                        hasAny={hasAny}
+                        hasFilter={hasFilter}
+                        can={can}
+                        correctionOptions={correctionOptions}
+                        onReset={reset}
+                    />
+                </DeferredList>
+            </div>
+        </>
+    );
+}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                            <span>
-                                {t('movement_history.range', {
-                                    from: movements.from ?? 0,
-                                    to: movements.to ?? 0,
-                                    total: movements.total,
-                                })}
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <span>
-                                    {t('movement_history.page', {
-                                        page: movements.current_page,
-                                        last: movements.last_page,
-                                    })}
-                                </span>
-                                {movements.prev_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={movements.prev_url}>
-                                            {t('movement_history.previous')}
-                                        </Link>
-                                    </Button>
-                                )}
-                                {movements.next_url && (
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-11 md:h-8"
-                                    >
-                                        <Link href={movements.next_url}>
-                                            {t('movement_history.next')}
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
-                    </>
+/** Tabel, paginasi, dan status kosong (ST-P1); hanya dirender setelah `movements` tiba. */
+function MovementsList({
+    movements,
+    hasAny,
+    hasFilter,
+    can,
+    correctionOptions,
+    onReset,
+}: {
+    movements: MovementsProp | undefined;
+    hasAny: boolean;
+    hasFilter: boolean;
+    can: Props['can'];
+    correctionOptions: CorrectionOptions | null;
+    onReset: () => void;
+}) {
+    const t = useTranslation();
+    useRememberListRows('movements', movements?.data.length ?? 0);
+
+    if (movements === undefined) {
+        return null;
+    }
+
+    const pagination = (
+        <PaginationBar
+            rangeText={t('movement_history.range', {
+                from: movements.from ?? 0,
+                to: movements.to ?? 0,
+                total: movements.total,
+            })}
+            pageText={t('movement_history.page', {
+                page: movements.current_page,
+                last: movements.last_page,
+            })}
+            prevHref={movements.prev_url}
+            nextHref={movements.next_url}
+            prevLabel={t('movement_history.previous')}
+            nextLabel={t('movement_history.next')}
+        />
+    );
+
+    if (movements.data.length === 0 && movements.total > 0) {
+        return (
+            <>
+                <OutOfRangeNotice />
+                {pagination}
+            </>
+        );
+    }
+
+    if (movements.data.length === 0) {
+        return (
+            <div className="grid justify-items-center gap-3 py-8 text-center">
+                <p className="text-foreground text-sm">
+                    {hasAny
+                        ? t('movement_history.no_results')
+                        : can.move_cta
+                          ? t('movement_history.empty')
+                          : t('movement_history.empty_readonly')}
+                </p>
+                {hasAny && hasFilter && (
+                    <Button
+                        type="button"
+                        className="h-11 md:h-9"
+                        variant="outline"
+                        onClick={onReset}
+                    >
+                        {t('movement_history.filters.reset')}
+                    </Button>
                 )}
             </div>
+        );
+    }
+
+    return (
+        <>
+            <MovementTable
+                rows={movements.data}
+                canViewAsset={can.view_asset}
+                correctionOptions={correctionOptions}
+            />
+            {pagination}
         </>
     );
 }

@@ -18,11 +18,11 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\TenantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -32,7 +32,7 @@ use Tests\TestCase;
  */
 class TransferLedgerScreenTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $sy;
 
@@ -53,6 +53,7 @@ class TransferLedgerScreenTest extends TestCase
         $this->ag = Tenant::query()->where('code', 'AG')->firstOrFail();
         app(TenantContext::class)->set($this->sy, remember: false);
         $this->travelTo('2026-10-12 03:00:00');
+        $this->deferredScreenKeys = ['transfers'];
     }
 
     protected function tearDown(): void
@@ -67,7 +68,10 @@ class TransferLedgerScreenTest extends TestCase
         $tenant ??= $this->sy;
         $user = $this->userWithRole($tenant, Role::query()->where('code', $roleCode)->firstOrFail());
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
+        $session = [TenantContext::SESSION_KEY => $tenant->id];
+        $this->rememberActor($user, $session);
+
+        return $this->actingAs($user)->withSession($session);
     }
 
     /**
@@ -128,7 +132,7 @@ class TransferLedgerScreenTest extends TestCase
      */
     private function props(array $query = [], string $role = 'admin', ?Tenant $tenant = null): array
     {
-        return $this->actingAsRole($role, $tenant)->get(route('transfer-ledger.index', $query))->assertOk()->viewData('page')['props'];
+        return $this->actingAsRole($role, $tenant)->getScreen(route('transfer-ledger.index', $query))->assertOk()->viewData('page')['props'];
     }
 
     /**
@@ -157,7 +161,7 @@ class TransferLedgerScreenTest extends TestCase
     #[DataProvider('roles')]
     public function test_every_role_with_movement_view_opens_the_screen(string $role): void
     {
-        $this->actingAsRole($role)->get(route('transfer-ledger.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole($role)->getScreen(route('transfer-ledger.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('transfer-ledger/index')
             ->has('transfers.data')
             ->has('filters')
@@ -304,12 +308,21 @@ class TransferLedgerScreenTest extends TestCase
         $user = $this->userWithRole($this->sy, Role::query()->where('code', 'admin')->firstOrFail());
         $this->userWithRole($this->jp, Role::query()->where('code', 'admin')->firstOrFail(), $user);
 
-        $response = $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $this->jp->id])
-            ->get(route('transfer-ledger.index'))->assertOk();
+        $session = [TenantContext::SESSION_KEY => $this->jp->id];
+        $this->rememberActor($user, $session);
+        $response = $this->actingAs($user)->withSession($session)
+            ->getScreen(route('transfer-ledger.index'))->assertOk();
         $json = json_encode($response->viewData('page')['props'], JSON_THROW_ON_ERROR);
 
         $this->assertStringNotContainsString('RUANG-RAHASIA-QQ1', $json);
         $this->assertStringNotContainsString('CATATAN-QQ1', $json);
+        // Kontrol positif: baris tujuan memang ada di respons tertunda, dan sisi asal (sesi SY) memuat nilai itu.
+        $this->assertSame('in', $response->viewData('page')['props']['transfers']['data'][0]['direction']);
+        $this->assertStringContainsString('"direction":"in"', $this->lastDeferredPartial->getContent());
+        $this->assertStringNotContainsString('RUANG-RAHASIA-QQ1', $this->lastDeferredPartial->getContent());
+        $this->rememberActor($user, [TenantContext::SESSION_KEY => $this->sy->id]);
+        $originJson = json_encode($this->getScreen(route('transfer-ledger.index'))->viewData('page')['props'], JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('RUANG-RAHASIA-QQ1', $originJson);
         $this->assertSame('in', $response->viewData('page')['props']['transfers']['data'][0]['direction']);
     }
 
@@ -323,8 +336,10 @@ class TransferLedgerScreenTest extends TestCase
 
         // Asal tanpa asset.view: kunci ada tetapi null.
         $user = $this->userWithRole($this->sy, $this->roleWith('uji-lihat-buku', ['movement.view']));
-        $response = $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $this->sy->id])
-            ->get(route('transfer-ledger.index'))->assertOk();
+        $session = [TenantContext::SESSION_KEY => $this->sy->id];
+        $this->rememberActor($user, $session);
+        $response = $this->actingAs($user)->withSession($session)
+            ->getScreen(route('transfer-ledger.index'))->assertOk();
         $this->assertNull($response->viewData('page')['props']['transfers']['data'][0]['asset_href']);
         $this->assertFalse($response->viewData('page')['props']['can']['view_asset']);
     }
@@ -391,7 +406,7 @@ class TransferLedgerScreenTest extends TestCase
     {
         $row = $this->transfer($this->sy, $this->jp);
 
-        $props = $this->actingAsRole('admin')->get('/transfer-ledger?type[]=hibah&status[]=tertahan&direction[]=in')->assertOk()->viewData('page')['props'];
+        $props = $this->actingAsRole('admin')->getScreen('/transfer-ledger?type[]=hibah&status[]=tertahan&direction[]=in')->assertOk()->viewData('page')['props'];
 
         $this->assertSame([$row->id], collect($props['transfers']['data'])->pluck('id')->all());
         $this->assertSame([], $props['filters']);
@@ -465,30 +480,34 @@ class TransferLedgerScreenTest extends TestCase
         $actor = User::factory()->create();
         $this->transfer($this->sy, $this->jp, [], [[InterTenantTransferStatus::Diajukan, '2026-10-09 03:00:00', $actor], [InterTenantTransferStatus::Berjalan, '2026-10-09 03:00:00', $actor]]);
 
-        $countFor = function (string $role, Tenant $tenant): int {
-            $request = $this->actingAsRole($role, $tenant);
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $request->get(route('transfer-ledger.index'))->assertOk();
-            $count = count(DB::getQueryLog());
-            DB::disableQueryLog();
+        // Data campuran: tenant aktif sebagai ASAL (SY -> JP) dan sebagai TUJUAN (JP -> SY).
+        $this->transfer($this->jp, $this->sy, [], [[InterTenantTransferStatus::Berjalan, '2026-10-09 03:00:00']]);
 
-            return $count;
+        // Diukur pada permintaan TERTUNDA; jumlah baris diverifikasi (rescue membuat gagal tetap 200).
+        $countFor = function (string $role, Tenant $tenant, int $rows): int {
+            $this->actingAsRole($role, $tenant);
+
+            return count($this->deferredQueries(route('transfer-ledger.index'), ['transfers'], $this->deferredActor, $this->deferredSession, 'transfers.data', $rows));
         };
 
-        $originSmall = $countFor('admin', $this->sy);
-        $destinationSmall = $countFor('admin', $this->jp);
+        $originSmall = $countFor('admin', $this->sy, 3);
+        $destinationSmall = $countFor('admin', $this->jp, 3);
 
         for ($i = 0; $i < 8; $i++) {
-            if ($i < 3) {
+            if ($i < 1) {
                 $this->loanTransfer(InterTenantTransferStatus::Selesai, loanReturned: false);
+            }
+
+            if ($i < 4) {
+                $this->transfer($this->jp, $this->sy, [], [[InterTenantTransferStatus::Berjalan, '2026-10-09 03:00:00']]);
             }
 
             $this->transfer($this->sy, $this->jp, [], [[InterTenantTransferStatus::Diajukan, '2026-10-09 03:00:00', User::factory()->create()], [InterTenantTransferStatus::Berjalan, '2026-10-09 03:00:00']]);
         }
 
-        $this->assertSame($originSmall, $countFor('admin', $this->sy));
-        $this->assertSame($destinationSmall, $countFor('admin', $this->jp));
+        // 3 awal + 8 transfer + 1 pinjam + 4 arah balik = 16 baris, di kedua sisi (kode Lokasi pabrik hanya 10 nilai: sedikit aset).
+        $this->assertSame($originSmall, $countFor('admin', $this->sy, 16));
+        $this->assertSame($destinationSmall, $countFor('admin', $this->jp, 16));
     }
 
     public function test_there_is_no_write_route_under_the_screen_uri(): void

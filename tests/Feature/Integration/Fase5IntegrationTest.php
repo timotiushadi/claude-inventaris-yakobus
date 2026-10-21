@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsIntegrationFlow;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -47,7 +48,7 @@ use Tests\TestCase;
  */
 class Fase5IntegrationTest extends TestCase
 {
-    use BuildsIntegrationFlow, RefreshDatabase;
+    use BuildsIntegrationFlow, LoadsDeferredInertiaProps, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -274,14 +275,14 @@ class Fase5IntegrationTest extends TestCase
         // 7. Lima hari kemudian: peminjaman terlambat 2 hari (rencana kembali 18 Okt, hari ini 20 Okt).
         $this->travelTo(Carbon::parse('2026-10-20 03:00:00'));
 
-        $this->get(route('loans.index', ['state' => 'overdue']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('loans.index', ['state' => 'overdue']))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('loans/index')
             ->where('loans.total', 1)
             ->where('loans.data.0.asset.id', $a->id)
             ->where('loans.data.0.state', 'overdue')
             ->where('loans.data.0.days_overdue', 2)
             ->where('overdue_count', 1));
-        $this->get(route('assets.index', ['condition' => 'on_loan_overdue']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index', ['condition' => 'on_loan_overdue']))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('assets.total', 1)
             ->where('assets.data.0.id', $a->id)
             ->where('assets.data.0.loan_overdue', true));
@@ -303,7 +304,7 @@ class Fase5IntegrationTest extends TestCase
         $history = $this->assertLocationMatchesHistory($a->id, $r1->id, $history, 'kembali');
         $this->assertCount(3, $history);
 
-        $feed = $this->props($this->get(route('movements.index'))->assertOk())['movements'];
+        $feed = $this->props($this->getScreen(route('movements.index'))->assertOk())['movements'];
         $ofA = array_values(array_filter($feed['data'], fn (array $row): bool => $row['asset']['id'] === $a->id));
         $this->assertCount(4, $ofA);
         $types = array_count_values(array_column($ofA, 'type'));
@@ -386,7 +387,7 @@ class Fase5IntegrationTest extends TestCase
         $this->assertSame([$this->sy->id, $this->jp->id, $asset->id], [$ledger->from_tenant_id, $ledger->to_tenant_id, $ledger->from_asset_id]);
 
         // 2. Sisi asal (F11): 15 kunci baris, penanda rahasia TAMPIL.
-        $origin = $this->get(route('transfer-ledger.index'))->assertOk();
+        $origin = $this->getScreen(route('transfer-ledger.index'))->assertOk();
         $originPage = $this->props($origin);
         $this->assertSame(1, $originPage['transfers']['total']);
         $this->assertCount(1, $originPage['transfers']['data']);
@@ -404,7 +405,7 @@ class Fase5IntegrationTest extends TestCase
         $this->assertStringContainsString(self::SECRET_ROOM, $row['from_room_text']);
         // Catatan pinjam tinggal di asset_loans.note (F05 dan Detail Aset sisi asal); kolom `note` Buku tidak
         // diisi pencatat peminjaman, jadi penanda catatan dibuktikan tampil di F05 sisi asal.
-        $originLoans = $this->props($this->get(route('loans.index'))->assertOk())['loans']['data'];
+        $originLoans = $this->props($this->getScreen(route('loans.index'))->assertOk())['loans']['data'];
         $this->assertCount(1, $originLoans);
         $this->assertSame(self::SECRET_NOTE, $originLoans[0]['note']);
         // Perilaku sekarang (catatan pinjam tidak masuk Buku), bukan keputusan; bila kelak dibawa ke Buku, test ini diubah secara sadar.
@@ -414,7 +415,7 @@ class Fase5IntegrationTest extends TestCase
 
         // 3. Sisi tujuan (JP): 10 kunci, tanpa ruangan/catatan/id/pelaku/tautan aset.
         $this->selectTenant($this->jp);
-        $destination = $this->get(route('transfer-ledger.index'))->assertOk();
+        $destination = $this->getScreen(route('transfer-ledger.index'))->assertOk();
         $destinationPage = $this->props($destination);
         $this->assertSame(1, $destinationPage['transfers']['total']);
         $this->assertCount(1, $destinationPage['transfers']['data']);
@@ -450,13 +451,13 @@ class Fase5IntegrationTest extends TestCase
         $this->assertSame($missingMessage, session('errors')->get('code'));
         $leaky->assertRedirect(route('scan.index'));
 
-        $this->get(route('loans.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('loans.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('loans/index')->where('loans.total', 0)->where('has_any', false));
 
         // 4. Tenant ketiga (AG) tidak melihat apa pun.
         $this->signOut();
         $this->signIn($agUser, $this->ag);
-        $this->get(route('transfer-ledger.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('transfer-ledger.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('transfer-ledger/index')
             ->where('transfers.total', 0)
             ->where('held_count', 0)
@@ -474,12 +475,12 @@ class Fase5IntegrationTest extends TestCase
         $ledger = InterTenantTransfer::query()->withoutGlobalScopes()->sole();
         $this->assertSame('selesai', $ledger->status->value);
         $this->assertSame(['diajukan', 'berjalan', 'dikembalikan', 'selesai'], $this->stepNames($ledger));
-        $originRow = $this->props($this->get(route('transfer-ledger.index'))->assertOk())['transfers']['data'][0];
+        $originRow = $this->props($this->getScreen(route('transfer-ledger.index'))->assertOk())['transfers']['data'][0];
         $this->assertSame('selesai', $originRow['status']);
         $this->assertSame(['diajukan', 'berjalan', 'dikembalikan', 'selesai'], array_column($originRow['steps'], 'step'));
 
         $this->selectTenant($this->jp);
-        $destinationRows = $this->props($this->get(route('transfer-ledger.index'))->assertOk())['transfers']['data'];
+        $destinationRows = $this->props($this->getScreen(route('transfer-ledger.index'))->assertOk())['transfers']['data'];
         $this->assertCount(1, $destinationRows);
         $this->assertSame('selesai', $destinationRows[0]['status']);
         $this->assertCount(1, $this->loansOf($asset->id), 'Pengembalian tidak menghapus catatan peminjaman.');
@@ -515,7 +516,7 @@ class Fase5IntegrationTest extends TestCase
             ->assertStatus(409)->assertJsonPath('reason', InterTenantGrantException::REASON_GRANT_ALREADY_OPEN);
         $this->assertSame(1, InterTenantTransfer::query()->withoutGlobalScopes()->where('type', 'hibah')->count(), 'Satu aset paling banyak satu hibah aktif (G-172).');
 
-        $this->get(route('assets.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('assets.total', 1)
             ->where('assets.data.0.id', $asset->id)
             ->where('assets.data.0.conditions.grant_in_process', true)
@@ -619,7 +620,7 @@ class Fase5IntegrationTest extends TestCase
         // 6. Isolasi: tiap sisi hanya melihat asetnya sendiri; baris F11 tujuan 13 kunci.
         $this->get(route('assets.show', $asset->id))->assertNotFound();
         $this->get(route('grants.show', $grant->id))->assertNotFound();
-        $ledgerRows = $this->props($this->get(route('transfer-ledger.index'))->assertOk())['transfers']['data'];
+        $ledgerRows = $this->props($this->getScreen(route('transfer-ledger.index'))->assertOk())['transfers']['data'];
         $this->assertCount(1, $ledgerRows);
         $this->assertSame([
             'asset_number', 'counterparty_code', 'direction', 'held', 'held_step', 'item_description', 'receive_href',
@@ -951,13 +952,13 @@ class Fase5IntegrationTest extends TestCase
         $this->assertSame($before, $jpSnapshot(), 'Tidak satu pun pintu tulis SY boleh mengubah aset, riwayat, atau peminjaman JP.');
 
         // 7. F01 dan F05 hanya memuat baris SY, dengan jumlah persis (1 pemindahan massal + 1 peminjaman).
-        $feed = $this->props($this->get(route('movements.index'))->assertOk())['movements'];
+        $feed = $this->props($this->getScreen(route('movements.index'))->assertOk())['movements'];
         $this->assertSame(2, $feed['total']);
         $this->assertCount(2, $feed['data']);
         $this->assertEqualsCanonicalizing([$sy1->id, $sy2->id], array_column(array_column($feed['data'], 'asset'), 'id'));
         $this->assertSame(['loan' => 1, 'transfer' => 1], collect($feed['data'])->countBy('type')->sortKeys()->all());
 
-        $loans = $this->props($this->get(route('loans.index'))->assertOk())['loans'];
+        $loans = $this->props($this->getScreen(route('loans.index'))->assertOk())['loans'];
         $this->assertSame(1, $loans['total']);
         $this->assertCount(1, $loans['data']);
         $this->assertSame($sy2->id, $loans['data'][0]['asset']['id']);
@@ -1015,7 +1016,7 @@ class Fase5IntegrationTest extends TestCase
         $this->assertSame('success', session('inertia.flash_data.toast.type'));
         $this->assertTrue($trashed(TransferReason::class, $reason->id));
 
-        $rows = $this->props($this->get(route('movements.index'))->assertOk())['movements']['data'];
+        $rows = $this->props($this->getScreen(route('movements.index'))->assertOk())['movements']['data'];
         $transferRows = array_values(array_filter($rows, fn (array $row): bool => $row['type'] === 'transfer'));
         $this->assertCount(1, $transferRows);
         $this->assertSame('Alasan Uji Riwayat', $transferRows[0]['reason']);

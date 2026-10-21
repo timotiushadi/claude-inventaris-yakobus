@@ -53,6 +53,23 @@ describe('MobileBottomNav', () => {
         );
     });
 
+    it('L2 bilah bawah ikut aliran flex (bukan fixed) dan menghormati safe-area', () => {
+        setPage('/dashboard', {
+            menu: [{ key: 'dashboard', href: '/dashboard' }],
+        });
+
+        const { container } = render(<MobileBottomNav onOpenMenu={() => {}} />);
+        const nav = container.querySelector('nav') as HTMLElement;
+
+        expect(nav.classList).not.toContain('fixed');
+        expect(nav.classList).not.toContain('bottom-0');
+        expect(nav.classList).toContain('shrink-0');
+        expect(nav.classList).toContain(
+            'h-[calc(62px+env(safe-area-inset-bottom))]',
+        );
+        expect(nav.classList).toContain('pb-[env(safe-area-inset-bottom)]');
+    });
+
     it('slot keempat kosong (tanpa tautan) ketika shell.menu tidak memuat task maupun notification', () => {
         setPage('/dashboard', {
             menu: [{ key: 'dashboard', href: '/dashboard' }],

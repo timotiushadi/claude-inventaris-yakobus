@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\TransferReason;
 use App\Support\Assets\FiscalCalendar;
+use App\Support\Movements\MovementHistoryQuery;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,7 @@ use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\BuildsConcurrencyWorld;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\Concerns\RequiresMySqlTestDatabase;
 use Tests\TestCase;
 
@@ -31,13 +33,17 @@ use Tests\TestCase;
 #[Group('mysql')]
 class MovementHistoryUnionMySqlTest extends TestCase
 {
-    use BuildsConcurrencyWorld, BuildsTenantRoles, RequiresMySqlTestDatabase;
+    use BuildsConcurrencyWorld, BuildsTenantRoles, LoadsDeferredInertiaProps, RequiresMySqlTestDatabase;
 
     private function actingAsAdmin(Tenant $tenant): static
     {
         $user = $this->userWithRole($tenant, Role::query()->where('code', 'admin')->firstOrFail());
 
-        return $this->withoutVite()->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
+        $session = [TenantContext::SESSION_KEY => $tenant->id];
+        $this->rememberActor($user, $session);
+        $this->deferredScreenKeys = ['movements'];
+
+        return $this->withoutVite()->actingAs($user)->withSession($session);
     }
 
     public function test_the_union_paginates_filters_and_isolates_tenants_on_mysql(): void
@@ -93,26 +99,41 @@ class MovementHistoryUnionMySqlTest extends TestCase
         ]);
         AssetLoan::factory()->returned()->create(['asset_id' => $jpAsset->id, 'created_at' => $base->copy()->addHour()]);
 
-        $first = $this->actingAsAdmin($this->sy)->get(route('movements.index'))->assertOk()->viewData('page')['props']['movements'];
-        $second = $this->actingAsAdmin($this->sy)->get(route('movements.index', ['page' => 2]))->assertOk()->viewData('page')['props']['movements'];
+        $first = $this->actingAsAdmin($this->sy)->getScreen(route('movements.index'))->assertOk()->viewData('page')['props']['movements'];
+        $second = $this->actingAsAdmin($this->sy)->getScreen(route('movements.index', ['page' => 2]))->assertOk()->viewData('page')['props']['movements'];
 
         $this->assertSame(27, $first['total']);
         $this->assertCount(25, $first['data']);
         $this->assertCount(2, $second['data']);
         $this->assertSame($expected, array_merge(array_column($first['data'], 'id'), array_column($second['data'], 'id')));
 
-        $onlyLoans = $this->actingAsAdmin($this->sy)->get(route('movements.index', ['kind' => 'peminjaman']))->viewData('page')['props']['movements'];
+        $onlyLoans = $this->actingAsAdmin($this->sy)->getScreen(route('movements.index', ['kind' => 'peminjaman']))->viewData('page')['props']['movements'];
         $this->assertSame(14, $onlyLoans['total']);
         $this->assertSame(['loan'], array_values(array_unique(array_column($onlyLoans['data'], 'type'))));
 
-        $onlyTransfers = $this->actingAsAdmin($this->sy)->get(route('movements.index', ['kind' => 'permanen']))->viewData('page')['props']['movements'];
+        $onlyTransfers = $this->actingAsAdmin($this->sy)->getScreen(route('movements.index', ['kind' => 'permanen']))->viewData('page')['props']['movements'];
         $this->assertSame(13, $onlyTransfers['total']);
 
-        $inside = $this->actingAsAdmin($this->sy)->get(route('movements.index', ['from' => '2026-09-15', 'to' => '2026-09-15']))->viewData('page')['props']['movements'];
+        $inside = $this->actingAsAdmin($this->sy)->getScreen(route('movements.index', ['from' => '2026-09-15', 'to' => '2026-09-15']))->viewData('page')['props']['movements'];
         $this->assertSame(27, $inside['total']);
 
-        $outside = $this->actingAsAdmin($this->sy)->get(route('movements.index', ['from' => '2026-09-16']))->viewData('page')['props']['movements'];
+        $outside = $this->actingAsAdmin($this->sy)->getScreen(route('movements.index', ['from' => '2026-09-16']))->viewData('page')['props']['movements'];
         $this->assertSame(0, $outside['total']);
+
+        // total() (union yang sama dengan paginate(), `getCountForPagination`) di MySQL: tanpa dan dengan
+        // filter Bentuk, serta rentang tanggal; harus sama dengan `total` paginasi di atas.
+        app(TenantContext::class)->set($this->sy);
+        $query = app(MovementHistoryQuery::class);
+        $this->assertSame(27, $query->total([]));
+        $this->assertSame(14, $query->total(['kind' => 'peminjaman']));
+        $this->assertSame(13, $query->total(['kind' => 'permanen']));
+        $this->assertSame(27, $query->total(['from' => '2026-09-15', 'to' => '2026-09-15']));
+        $this->assertSame(0, $query->total(['from' => '2026-09-16']));
+
+        // Pengalihan halaman di luar jangkauan memakai total() itu: 27 baris -> halaman 3 ke halaman 2.
+        $this->actingAsAdmin($this->sy)->get(route('movements.index', ['page' => 3]))
+            ->assertRedirect(route('movements.index', ['page' => 2]));
+        $this->actingAsAdmin($this->sy)->get(route('movements.index', ['page' => 2]))->assertOk();
     }
 
     public function test_the_overdue_comparison_works_on_a_real_date_column(): void
@@ -130,12 +151,12 @@ class MovementHistoryUnionMySqlTest extends TestCase
         $this->assertSame([$overdue->id], AssetLoan::query()->overdue($todayWib)->pluck('id')->all());
         $this->assertEqualsCanonicalizing([$overdue->id, $dueToday->id, $future->id], AssetLoan::query()->open()->pluck('id')->all());
 
-        $list = $this->actingAsAdmin($this->sy)->get(route('loans.index', ['state' => 'overdue']))->assertOk()->viewData('page')['props'];
+        $list = $this->actingAsAdmin($this->sy)->getScreen(route('loans.index', ['state' => 'overdue']), ['loans'])->assertOk()->viewData('page')['props'];
         $this->assertSame([$overdue->id], array_column($list['loans']['data'], 'id'));
         $this->assertSame(1, $list['overdue_count']);
         $this->assertNotContains($foreign->id, array_column($list['loans']['data'], 'id'));
 
-        $assets = $this->actingAsAdmin($this->sy)->get(route('assets.index', ['condition' => 'on_loan_overdue']))->assertOk()->viewData('page')['props']['assets'];
+        $assets = $this->actingAsAdmin($this->sy)->getScreen(route('assets.index', ['condition' => 'on_loan_overdue']))->assertOk()->viewData('page')['props']['assets'];
         $this->assertSame([$overdue->asset_id], array_column($assets['data'], 'id'));
         $this->assertTrue($assets['data'][0]['loan_overdue']);
     }

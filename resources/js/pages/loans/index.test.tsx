@@ -1,7 +1,20 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within,
+} from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LoanListRow } from '@/components/loans/loan-table';
+import { resetSkeletonRows } from '@/lib/list-skeleton-rows';
+import {
+    deferredReloads,
+    resetDeferred,
+    setDeferredPage,
+    setDeferredReloading,
+} from '@/tests/inertia-deferred';
 import LoansIndex from './index';
 
 type Visit = { url: string; data: unknown };
@@ -25,10 +38,13 @@ vi.mock('@inertiajs/react', async () => {
         }) => (
             <a href={typeof href === 'string' ? href : href.url}>{children}</a>
         ),
+        // Tiruan bersama yang meniru keputusan `<Deferred>` asli (G-191).
+        Deferred: (await import('@/tests/inertia-deferred')).Deferred,
         router: {
             get: (url: string, data: unknown) => {
                 inertia.gets.push({ url, data });
             },
+            reload: (await import('@/tests/inertia-deferred')).reload,
         },
         useForm: (initial: Record<string, unknown>) => {
             const [data, setState] = React.useState(initial);
@@ -77,36 +93,51 @@ const page = (
         overdueCount?: number;
         canReturn?: boolean;
         viewAsset?: boolean;
+        /** Baris belum tiba (permintaan tertunda belum selesai). */
+        pending?: boolean;
+        /** Server gagal memuat baris (`rescuedProps`). */
+        rescued?: boolean;
+        /** Total server berbeda dari jumlah baris (halaman di luar jangkauan). */
+        total?: number;
     } = {},
 ) => {
     const rows = props.rows ?? [row()];
+    const pageProps = {
+        ...(props.pending || props.rescued
+            ? {}
+            : {
+                  loans: {
+                      data: rows,
+                      current_page: 1,
+                      last_page: 2,
+                      total: props.total ?? rows.length,
+                      from: rows.length > 0 ? 1 : null,
+                      to: rows.length > 0 ? rows.length : null,
+                      prev_url: null,
+                      next_url: '/loans?page=2',
+                  },
+              }),
+        filters: props.filters ?? {},
+        has_any: props.hasAny ?? true,
+        overdue_count: props.overdueCount ?? 0,
+        can: {
+            return: props.canReturn ?? true,
+            view_asset: props.viewAsset ?? true,
+        },
+    };
+
+    setDeferredPage(pageProps, props.rescued ? ['loans'] : []);
 
     return (
         <LoansIndex
-            {...({
-                loans: {
-                    data: rows,
-                    current_page: 1,
-                    last_page: 2,
-                    total: rows.length,
-                    from: rows.length > 0 ? 1 : null,
-                    to: rows.length > 0 ? rows.length : null,
-                    prev_url: null,
-                    next_url: '/loans?page=2',
-                },
-                filters: props.filters ?? {},
-                has_any: props.hasAny ?? true,
-                overdue_count: props.overdueCount ?? 0,
-                can: {
-                    return: props.canReturn ?? true,
-                    view_asset: props.viewAsset ?? true,
-                },
-            } as ComponentProps<typeof LoansIndex>)}
+            {...(pageProps as unknown as ComponentProps<typeof LoansIndex>)}
         />
     );
 };
 
 beforeEach(() => {
+    resetDeferred();
+    resetSkeletonRows();
     inertia.gets.length = 0;
     inertia.posts.length = 0;
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -384,5 +415,105 @@ describe('Daftar Peminjaman Aktif (SCR-F05)', () => {
         expect(text.indexOf('asset_loan.state.remaining')).toBeLessThan(
             text.indexOf('movement_history.loan.borrower'),
         );
+    });
+});
+
+describe('Baris tertunda (G-191)', () => {
+    it('V1: sebelum baris tiba, kerangka tampil dan tidak ada status kosong, paginasi, atau tabel', () => {
+        render(page({ pending: true }));
+
+        const skeleton = screen.getByTestId('list-skeleton');
+
+        expect(skeleton).toHaveAttribute('aria-busy', 'true');
+        expect(within(skeleton).getByText('deferred_list.loading')).toHaveClass(
+            'sr-only',
+        );
+        // Bagian layar yang tidak membaca baris tetap tampil.
+        expect(
+            screen.getByRole('heading', { name: 'loan_active.title' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('search')).toBeInTheDocument();
+        // Tidak ada yang menuduh "belum ada"/"tidak ada hasil", tidak ada paginasi/tabel.
+        expect(screen.queryByText(/loan_active\.empty/)).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('navigation')).toBeNull();
+    });
+
+    it('V2: kerangka sebanyak baris terakhir yang tampil, dan 5 baris pada muat pertama', () => {
+        const { unmount } = render(page({ pending: true }));
+        expect(
+            screen
+                .getByTestId('list-skeleton')
+                .querySelectorAll('[data-skeleton-row]'),
+        ).toHaveLength(5);
+        unmount();
+
+        const { rerender } = render(
+            page({ rows: [row(), row({ id: 'l2' }), row({ id: 'l3' })] }),
+        );
+        expect(screen.getByRole('table')).toBeInTheDocument();
+
+        rerender(page({ pending: true }));
+
+        expect(
+            screen
+                .getByTestId('list-skeleton')
+                .querySelectorAll('[data-skeleton-row]'),
+        ).toHaveLength(3);
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V4: bila server gagal, pesan dan Coba Lagi memuat ulang hanya prop loans', () => {
+        render(page({ rescued: true }));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'deferred_list.failed',
+        );
+        expect(screen.queryByTestId('list-skeleton')).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        // Filter tetap tersimpan: formulir tetap ada.
+        expect(screen.getByRole('search')).toBeInTheDocument();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'deferred_list.retry' }),
+        );
+
+        expect(deferredReloads()).toEqual([{ only: ['loans'] }]);
+    });
+
+    it('Coba Lagi: saat memuat ulang tombol aria-disabled dan klik tidak memanggil router.reload lagi', () => {
+        render(page({ rescued: true }));
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'deferred_list.retry' }),
+        );
+        expect(deferredReloads()).toHaveLength(1);
+
+        // Inertia melaporkan memuat ulang sedang berjalan.
+        setDeferredReloading(true);
+        cleanup();
+        render(page({ rescued: true }));
+        setDeferredReloading(true);
+
+        const button = screen.getByRole('button', {
+            name: 'deferred_list.loading',
+        });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+
+        fireEvent.click(button);
+        fireEvent.click(button);
+
+        expect(deferredReloads()).toHaveLength(1);
+    });
+
+    it('halaman tanpa baris padahal total > 0 bukan "belum ada" maupun "tidak ada hasil"', () => {
+        render(page({ rows: [], total: 7 }));
+
+        expect(
+            screen.getByText('deferred_list.out_of_range'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/loan_active\.empty/)).toBeNull();
+        // Paginasi tetap ada supaya pengguna bisa kembali.
+        expect(screen.getByRole('navigation')).toBeInTheDocument();
     });
 });

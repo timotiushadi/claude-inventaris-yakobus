@@ -4,6 +4,7 @@ namespace App\Support\Loans;
 
 use App\Models\AssetLoan;
 use App\Support\Assets\FiscalCalendar;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\Rule;
 
@@ -43,8 +44,7 @@ class LoanListQuery
      */
     public function paginate(array $filters): LengthAwarePaginator
     {
-        $query = AssetLoan::query()
-            ->open()
+        return $this->filtered($filters)
             ->with([
                 'asset:id,tenant_id,asset_number,master_item_id',
                 'asset.item:id,name',
@@ -52,13 +52,38 @@ class LoanListQuery
             ])
             ->orderBy('planned_return_date')
             ->orderBy('loan_date')
-            ->orderBy('id');
+            ->orderBy('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+    }
+
+    /**
+     * Jumlah baris yang lolos filter, dari pembangun kueri yang SAMA dengan
+     * {@see self::paginate()}. Dipakai pengalihan "halaman di luar jangkauan"
+     * di permintaan awal, karena baris sendiri dimuat tertunda.
+     *
+     * @param  array<string, mixed>  $filters  hasil validasi {@see self::rules()}
+     */
+    public function total(array $filters): int
+    {
+        return $this->filtered($filters)->count();
+    }
+
+    /**
+     * Himpunan baris (peminjaman terbuka + filter), bagian bersama paginate() dan total().
+     *
+     * @param  array<string, mixed>  $filters
+     * @return Builder<AssetLoan>
+     */
+    protected function filtered(array $filters): Builder
+    {
+        $query = AssetLoan::query()->open();
 
         if (($filters['state'] ?? null) === self::STATE_OVERDUE) {
             $query->overdue($this->today());
         }
 
-        return $query->paginate(self::PER_PAGE)->withQueryString();
+        return $query;
     }
 
     /**

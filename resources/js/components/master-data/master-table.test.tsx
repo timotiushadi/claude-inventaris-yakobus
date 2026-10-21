@@ -54,6 +54,20 @@ const names = () =>
  * sebagai kunci karena kantong terjemahan kosong di test.
  */
 describe('MasterTable', () => {
+    it('pencarian memakai SearchField bersama (issue #192 R3): kolom ber-nama, ikon hiasan, tanpa tombol submit palsu', () => {
+        renderTable();
+
+        const field = screen.getByRole('searchbox', { name: 'Cari satuan...' });
+
+        expect(field.closest('form')).toHaveAttribute('role', 'search');
+        expect(
+            field
+                .closest('form')
+                ?.querySelector('[data-slot="search-field-icon"]'),
+        ).not.toBeNull();
+        expect(field.closest('form')?.querySelector('button')).toBeNull();
+    });
+
     it('menyaring baris lewat pencarian tanpa membedakan huruf besar', () => {
         renderTable();
 

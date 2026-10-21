@@ -7,7 +7,12 @@ import AssetEditController from '@/actions/App/Http/Controllers/Assets/AssetEdit
 import AssetGrantController from '@/actions/App/Http/Controllers/Assets/AssetGrantController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { AssetLoanHistory } from '@/components/assets/asset-loan-history';
-import { AssetLoanTrigger } from '@/components/assets/asset-loan-trigger';
+import { AssetActionsMenu } from '@/components/assets/asset-actions-menu';
+import { headerControlClass } from '@/components/assets/asset-menu';
+import {
+    AssetLoanTrigger,
+    CurrentLoanPanel,
+} from '@/components/assets/asset-loan-trigger';
 import { AssetStatusTimeline } from '@/components/assets/asset-status-timeline';
 import type { StatusHistoryEntry } from '@/components/assets/asset-status-timeline';
 import { AssetStatusChangeTrigger } from '@/components/assets/asset-status-change-trigger';
@@ -36,9 +41,12 @@ import type {
     LoanOptions,
 } from '@/components/loans/types';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
+import { TabStrip } from '@/components/tab-strip';
 import { Button } from '@/components/ui/button';
+import { useIsMobileShell } from '@/hooks/use-mobile-shell';
 import { formatRupiah } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 
 type Asset = {
     id: string;
@@ -180,6 +188,19 @@ export default function AssetsShow({
     can,
 }: Props) {
     const t = useTranslation();
+    // Satu cabang saja yang dirender (bukan dua set disembunyikan CSS): ponsel = menu, desktop = tombol lebar tetap.
+    const isMobileShell = useIsMobileShell();
+    const showChips =
+        asset.is_on_loan ||
+        currentLoan !== null ||
+        conditions?.grant_in_process === true ||
+        asset.imported_without_photo;
+    const loanAsset = {
+        id: asset.id,
+        asset_number: asset.asset_number,
+        room: asset.room,
+        main_location: asset.main_location,
+    };
     const galleryPhotos = asset.photos.map((photo) => ({
         url: photo.url,
         isPrimary: photo.is_primary,
@@ -213,6 +234,29 @@ export default function AssetsShow({
         tabRefs.current[tabs[target]]?.focus();
     };
 
+    // Tombol Pindahkan dipakai di dua susunan (ponsel: di samping nomor aset; desktop: baris tombol).
+    const transferTrigger = (
+        classes: {
+            className?: string;
+            buttonClassName?: string;
+            reasonClassName?: string;
+        } = {},
+    ) => (
+        <AssetTransferTrigger
+            allowed={can.move}
+            blockedReason={moveBlockedReason}
+            asset={{
+                id: asset.id,
+                asset_number: asset.asset_number,
+                location_id: asset.location_id,
+                room: asset.room,
+                main_location: asset.main_location,
+            }}
+            options={transferOptions}
+            {...classes}
+        />
+    );
+
     const money = (amount: string | null) =>
         amount === null
             ? t('asset_detail.empty_value')
@@ -235,7 +279,31 @@ export default function AssetsShow({
                     {t('asset_detail.back')}
                 </Link>
 
-                <div className="flex flex-wrap items-start gap-4">
+                {showChips && (
+                    <div className="flex flex-wrap gap-1.5">
+                        {(asset.is_on_loan || currentLoan !== null) && (
+                            <ConditionChip
+                                kind="on_loan"
+                                variant={
+                                    currentLoan?.state === 'overdue'
+                                        ? 'overdue'
+                                        : undefined
+                                }
+                            />
+                        )}
+                        {conditions?.grant_in_process && (
+                            <ConditionChip
+                                kind="grant_in_process"
+                                variant={conditions.held ? 'held' : undefined}
+                            />
+                        )}
+                        {asset.imported_without_photo && (
+                            <ConditionChip kind="imported_without_photo" />
+                        )}
+                    </div>
+                )}
+
+                <div className="flex items-start gap-4">
                     {asset.photo_url ? (
                         <ZoomablePhoto
                             photos={
@@ -260,167 +328,211 @@ export default function AssetsShow({
                         </div>
                     )}
 
-                    <div className="grid min-w-0 flex-1 gap-2">
-                        <p className="font-mono text-xs">
-                            {asset.asset_number}
-                        </p>
-                        <h1 className="text-h5 text-foreground font-extrabold">
-                            {asset.name}
-                        </h1>
-                        <div className="grid justify-items-start gap-1.5">
-                            <StatusBadge status={asset.status} />
-                            {(asset.is_on_loan ||
-                                currentLoan !== null ||
-                                conditions?.grant_in_process ||
-                                asset.imported_without_photo) && (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {(asset.is_on_loan ||
-                                        currentLoan !== null) && (
-                                        <ConditionChip
-                                            kind="on_loan"
-                                            variant={
-                                                currentLoan?.state === 'overdue'
-                                                    ? 'overdue'
-                                                    : undefined
-                                            }
-                                        />
-                                    )}
-                                    {conditions?.grant_in_process && (
-                                        <ConditionChip
-                                            kind="grant_in_process"
-                                            variant={
-                                                conditions.held
-                                                    ? 'held'
-                                                    : undefined
-                                            }
-                                        />
-                                    )}
-                                    {asset.imported_without_photo && (
-                                        <ConditionChip kind="imported_without_photo" />
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    <AssetStatusChangeTrigger
-                        allowed={can.change_status}
-                        blockedReason={blockedReason}
-                        asset={asset}
-                        statuses={changeableStatuses}
-                    />
-
-                    <AssetTransferTrigger
-                        allowed={can.move}
-                        blockedReason={moveBlockedReason}
-                        asset={{
-                            id: asset.id,
-                            asset_number: asset.asset_number,
-                            location_id: asset.location_id,
-                            room: asset.room,
-                            main_location: asset.main_location,
-                        }}
-                        options={transferOptions}
-                    />
-
-                    <AssetLoanTrigger
-                        allowed={can.lend}
-                        blockedReason={lendBlockedReason}
-                        currentLoan={currentLoan}
-                        canReturn={can.return_loan}
-                        asset={{
-                            id: asset.id,
-                            asset_number: asset.asset_number,
-                            room: asset.room,
-                            main_location: asset.main_location,
-                        }}
-                        options={loanOptions}
-                    />
-
-                    {can.grant === true && grant === null && (
-                        <Button variant="outline" asChild className="min-h-11">
-                            <Link href={AssetGrantController.create(asset.id)}>
-                                {t('asset_detail.grant.trigger')}
-                            </Link>
-                        </Button>
-                    )}
-
-                    {grant !== null && (
-                        <section
-                            aria-label={t('asset_detail.grant.panel.title')}
-                            className="bg-surface text-foreground grid w-full max-w-72 gap-1.5 px-3 py-2.5 text-[13px]"
-                        >
-                            <h2 className="text-[13px] font-bold">
-                                {t('asset_detail.grant.panel.title')}
-                            </h2>
-                            <dl className="grid gap-1">
-                                <div className="flex flex-wrap gap-x-1.5">
-                                    <dt className="text-foreground/70">
-                                        {t('asset_detail.grant.panel.status')}:
-                                    </dt>
-                                    <dd>
-                                        {t(
-                                            `transfer_ledger.status.${grant.status}`,
-                                        )}
-                                    </dd>
-                                </div>
-                                {grant.to_tenant_code !== null && (
-                                    <div className="flex flex-wrap gap-x-1.5">
-                                        <dt className="text-foreground/70">
-                                            {t(
-                                                'asset_detail.grant.panel.target',
-                                            )}
-                                            :
-                                        </dt>
-                                        <dd>{grant.to_tenant_code}</dd>
-                                    </div>
-                                )}
-                                {grant.ba_status !== null && (
-                                    <div className="flex flex-wrap gap-x-1.5">
-                                        <dt className="text-foreground/70">
-                                            {t('asset_detail.grant.panel.ba')}:
-                                        </dt>
-                                        <dd>
-                                            {t(
-                                                `grant_document.preview.ba_status_value.${grant.ba_status}`,
-                                            )}
-                                        </dd>
-                                    </div>
-                                )}
-                            </dl>
-                            {grant.href !== null && (
-                                <Link
-                                    href={grant.href}
-                                    className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
-                                >
-                                    {t('asset_detail.grant.panel.open')}
-                                </Link>
-                            )}
-                        </section>
-                    )}
-
-                    {can.edit && (
-                        <Button variant="outline" asChild>
-                            <Link href={AssetEditController.edit(asset.id)}>
-                                {t('asset_detail.edit')}
-                            </Link>
-                        </Button>
-                    )}
-
-                    {can.print_sticker && (
-                        <Button variant="outline" asChild>
-                            <Link
-                                href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
+                    {isMobileShell ? (
+                        /* Grid dua kolom (G-191): kolom kiri `minmax(0,1fr)`, kolom kanan `auto`. Baris 1 nomor aset (elipsis, teks penuh di DOM dan `title`) + Pindahkan; alasan terhalang selebar grid; nama selebar grid; badge kiri + Aksi kanan, sama tinggi. Pada tablet (`md`) ada kolom ketiga: Aksi pindah ke baris 1 di sebelah Pindahkan. Pembungkus Pindahkan `contents` supaya tombol dan alasannya menjadi item grid. */
+                        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                            <p
+                                className="min-w-0 truncate font-mono text-xs"
+                                title={asset.asset_number}
                             >
-                                {t('asset_detail.print_sticker')}
-                            </Link>
-                        </Button>
+                                {asset.asset_number}
+                            </p>
+                            {transferTrigger({
+                                className: 'contents max-w-none',
+                                buttonClassName: headerControlClass,
+                                reasonClassName: 'col-span-full',
+                            })}
+                            <h1 className="text-h5 text-foreground col-span-full font-extrabold">
+                                {asset.name}
+                            </h1>
+                            <div className="flex min-w-0 items-center">
+                                <StatusBadge
+                                    status={asset.status}
+                                    className={cn(
+                                        headerControlClass,
+                                        'whitespace-normal',
+                                    )}
+                                />
+                            </div>
+                            <div className="justify-self-end md:col-start-3 md:row-start-1">
+                                <AssetActionsMenu
+                                    asset={loanAsset}
+                                    statusChange={{
+                                        allowed: can.change_status,
+                                        blockedReason,
+                                        asset,
+                                        statuses: changeableStatuses,
+                                    }}
+                                    loan={{
+                                        allowed: can.lend,
+                                        blockedReason: lendBlockedReason,
+                                        currentLoan,
+                                        canReturn: can.return_loan,
+                                        options: loanOptions,
+                                    }}
+                                    canGrant={
+                                        can.grant === true && grant === null
+                                    }
+                                    canEdit={can.edit}
+                                    canPrintSticker={can.print_sticker}
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        /* Hanya identitas: tombol aksi sengaja bukan saudara blok ini, supaya nomor panjang tidak terpotong atau tertimpa. */
+                        <div className="grid min-w-0 flex-1 gap-2">
+                            <p className="font-mono text-xs break-all">
+                                {asset.asset_number}
+                            </p>
+                            <h1 className="text-h5 text-foreground font-extrabold">
+                                {asset.name}
+                            </h1>
+                        </div>
                     )}
                 </div>
 
-                <div
-                    role="tablist"
-                    className="border-divider flex flex-wrap gap-1 border-b"
+                {!isMobileShell && (
+                    <>
+                        <div className="flex flex-wrap items-start gap-2">
+                            <StatusBadge status={asset.status} />
+                            <AssetStatusChangeTrigger
+                                allowed={can.change_status}
+                                blockedReason={blockedReason}
+                                asset={asset}
+                                statuses={changeableStatuses}
+                            />
+                        </div>
+
+                        <div className="flex flex-wrap items-start gap-2">
+                            {transferTrigger()}
+
+                            <AssetLoanTrigger
+                                allowed={can.lend}
+                                blockedReason={lendBlockedReason}
+                                currentLoan={currentLoan}
+                                canReturn={can.return_loan}
+                                asset={loanAsset}
+                                options={loanOptions}
+                            />
+
+                            {can.grant === true && grant === null && (
+                                <Button
+                                    variant="outline"
+                                    asChild
+                                    className="min-h-11"
+                                >
+                                    <Link
+                                        href={AssetGrantController.create(
+                                            asset.id,
+                                        )}
+                                    >
+                                        {t('asset_detail.grant.trigger')}
+                                    </Link>
+                                </Button>
+                            )}
+
+                            {can.edit && (
+                                <Button variant="outline" asChild>
+                                    <Link
+                                        href={AssetEditController.edit(
+                                            asset.id,
+                                        )}
+                                    >
+                                        {t('asset_detail.edit')}
+                                    </Link>
+                                </Button>
+                            )}
+
+                            {can.print_sticker && (
+                                <Button variant="outline" asChild>
+                                    <Link
+                                        href={`${AssetStickerController.index().url}?ids[]=${encodeURIComponent(asset.id)}`}
+                                    >
+                                        {t('asset_detail.print_sticker')}
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                    </>
+                )}
+
+                {((isMobileShell && currentLoan !== null) ||
+                    grant !== null) && (
+                    <div className="flex flex-wrap items-start gap-4">
+                        {isMobileShell && currentLoan !== null && (
+                            <CurrentLoanPanel
+                                currentLoan={currentLoan}
+                                canReturn={can.return_loan}
+                                asset={loanAsset}
+                            />
+                        )}
+
+                        {grant !== null && (
+                            <section
+                                aria-label={t('asset_detail.grant.panel.title')}
+                                className="bg-surface text-foreground grid w-full max-w-72 gap-1.5 px-3 py-2.5 text-[13px]"
+                            >
+                                <h2 className="text-[13px] font-bold">
+                                    {t('asset_detail.grant.panel.title')}
+                                </h2>
+                                <dl className="grid gap-1">
+                                    <div className="flex flex-wrap gap-x-1.5">
+                                        <dt className="text-foreground/70">
+                                            {t(
+                                                'asset_detail.grant.panel.status',
+                                            )}
+                                            :
+                                        </dt>
+                                        <dd>
+                                            {t(
+                                                `transfer_ledger.status.${grant.status}`,
+                                            )}
+                                        </dd>
+                                    </div>
+                                    {grant.to_tenant_code !== null && (
+                                        <div className="flex flex-wrap gap-x-1.5">
+                                            <dt className="text-foreground/70">
+                                                {t(
+                                                    'asset_detail.grant.panel.target',
+                                                )}
+                                                :
+                                            </dt>
+                                            <dd>{grant.to_tenant_code}</dd>
+                                        </div>
+                                    )}
+                                    {grant.ba_status !== null && (
+                                        <div className="flex flex-wrap gap-x-1.5">
+                                            <dt className="text-foreground/70">
+                                                {t(
+                                                    'asset_detail.grant.panel.ba',
+                                                )}
+                                                :
+                                            </dt>
+                                            <dd>
+                                                {t(
+                                                    `grant_document.preview.ba_status_value.${grant.ba_status}`,
+                                                )}
+                                            </dd>
+                                        </div>
+                                    )}
+                                </dl>
+                                {grant.href !== null && (
+                                    <Link
+                                        href={grant.href}
+                                        className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
+                                    >
+                                        {t('asset_detail.grant.panel.open')}
+                                    </Link>
+                                )}
+                            </section>
+                        )}
+                    </div>
+                )}
+
+                <TabStrip
+                    activeValue={tab}
+                    aria-label={t('asset_detail.tabs_label')}
+                    className="gap-1"
                 >
                     {tabs.map((value, index) => (
                         <button
@@ -438,14 +550,14 @@ export default function AssetsShow({
                             onKeyDown={(event) => onTabKeyDown(event, index)}
                             className={
                                 tab === value
-                                    ? 'text-foreground border-foreground -mb-px border-b-2 px-3 py-2 text-[13px] font-bold'
-                                    : 'text-foreground/70 px-3 py-2 text-[13px]'
+                                    ? 'text-foreground border-foreground min-h-11 shrink-0 border-b-2 px-3 py-2 text-[13px] font-bold whitespace-nowrap focus-visible:-outline-offset-2'
+                                    : 'text-foreground/70 min-h-11 shrink-0 px-3 py-2 text-[13px] whitespace-nowrap focus-visible:-outline-offset-2'
                             }
                         >
                             {t(`asset_detail.tabs.${value}`)}
                         </button>
                     ))}
-                </div>
+                </TabStrip>
 
                 <div
                     id="asset-tabpanel"
@@ -728,9 +840,15 @@ export default function AssetsShow({
     );
 }
 
-AssetsShow.layout = {
+// Fungsi (bukan objek) supaya butir terakhir menunjuk Detail Aset yang sedang
+// dibuka (butir terakhir kini tautan ke halamannya sendiri, issue #192 R4);
+// Inertia memanggilnya dengan props halaman.
+AssetsShow.layout = (props: { asset: { id: string } }) => ({
     breadcrumbs: [
         { titleKey: 'asset_breadcrumb.asset', href: AssetController.index() },
-        { titleKey: 'asset_breadcrumb.detail', href: AssetController.index() },
+        {
+            titleKey: 'asset_breadcrumb.detail',
+            href: AssetController.show(props.asset.id),
+        },
     ],
-};
+});

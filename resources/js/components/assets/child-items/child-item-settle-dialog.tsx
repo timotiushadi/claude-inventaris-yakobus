@@ -15,8 +15,9 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
-import { formatCalendarDate, todayInWib } from '@/lib/format';
+import { formatCalendarDate, isIsoDate, todayInWib } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 import {
@@ -73,7 +74,7 @@ export function ChildItemSettleDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className={cn(
-                    'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[640px]',
+                    'bg-ground gap-5 p-6 sm:max-w-[640px]',
                     processing && '[&>button]:hidden',
                 )}
             >
@@ -255,7 +256,14 @@ function SettleForm({
     const busy = processing || form.processing;
     const confirming = warning !== null && warning.paid_date === data.paid_date;
 
-    const dateValid = data.paid_date >= MIN_DATE && data.paid_date <= today;
+    // Teks mentah ('01/10') bukan ISO. Perbandingan string tanggal wajib
+    // didahului isIsoDate (G-191); masker saat ini sudah membuat teks mentah
+    // selalu lebih kecil dari MIN_DATE, tetapi aturan ini tidak boleh
+    // bergantung pada bentuk masker.
+    const dateValid =
+        isIsoDate(data.paid_date) &&
+        data.paid_date >= MIN_DATE &&
+        data.paid_date <= today;
     const preview = usePreview(asset, item, data.paid_date, dateValid);
     const previewLoading =
         dateValid && (preview === null || preview.forDate !== data.paid_date);
@@ -343,15 +351,12 @@ function SettleForm({
                 <Label htmlFor={id('paid_date')}>
                     {t('child_item.settle.paid_date')}
                 </Label>
-                <input
+                <DateField
                     id={id('paid_date')}
-                    type="date"
                     min={MIN_DATE}
                     max={today}
                     value={data.paid_date}
-                    onChange={(event) =>
-                        setData('paid_date', event.target.value)
-                    }
+                    onChange={(value) => setData('paid_date', value)}
                     required
                     aria-invalid={errors.paid_date ? true : undefined}
                     aria-describedby={describedBy('paid_date')}

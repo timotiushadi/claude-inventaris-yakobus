@@ -12,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/translations';
@@ -71,7 +72,7 @@ export function ChildItemDialog({ open, onOpenChange, asset, item }: Props) {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className={cn(
-                    'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[640px]',
+                    'bg-ground gap-5 p-6 sm:max-w-[640px]',
                     processing && '[&>button]:hidden',
                 )}
             >
@@ -358,15 +359,12 @@ function ChildItemForm({
                 <Label htmlFor={id('due_date')}>
                     {t('child_item.form.due_date')}
                 </Label>
-                <Input
+                <DateField
                     id={id('due_date')}
-                    type="date"
                     min="2000-01-01"
                     max="2099-12-31"
                     value={data.due_date}
-                    onChange={(event) =>
-                        setData('due_date', event.target.value)
-                    }
+                    onChange={(value) => setData('due_date', value)}
                     disabled={dueDateLocked}
                     required={!dueDateLocked}
                     aria-invalid={errors.due_date ? true : undefined}

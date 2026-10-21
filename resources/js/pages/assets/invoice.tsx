@@ -1,11 +1,13 @@
 import { Head, router, useHttp } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetInvoiceController from '@/actions/App/Http/Controllers/Assets/AssetInvoiceController';
 import InputError from '@/components/input-error';
 import { MoneyInput } from '@/components/money-input';
 import { Button } from '@/components/ui/button';
+import { DateField } from '@/components/ui/date-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatRupiah } from '@/lib/format';
@@ -867,7 +869,7 @@ AssetInvoice.layout = {
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.invoice',
@@ -900,6 +902,8 @@ function Field({
             <Label htmlFor={id}>{label}</Label>
             {money ? (
                 <MoneyInput id={id} value={value} onValueChange={onChange} />
+            ) : type === 'date' ? (
+                <DateField id={id} value={value} onChange={onChange} />
             ) : (
                 <Input
                     id={id}

@@ -1,17 +1,24 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     IncomingRow,
     OutgoingRow,
 } from '@/components/transfer-ledger/types';
+import { resetSkeletonRows } from '@/lib/list-skeleton-rows';
+import {
+    deferredReloads,
+    resetDeferred,
+    setDeferredPage,
+} from '@/tests/inertia-deferred';
 import TransferLedgerIndex from './index';
 
 type Visit = { url: string; data: unknown };
 
 const inertia = vi.hoisted(() => ({ gets: [] as Visit[] }));
 
-vi.mock('@inertiajs/react', () => ({
+vi.mock('@inertiajs/react', async () => ({
     Head: () => null,
     Link: ({
         href,
@@ -29,10 +36,13 @@ vi.mock('@inertiajs/react', () => ({
             {children}
         </a>
     ),
+    // Tiruan bersama yang meniru keputusan `<Deferred>` asli (G-191).
+    Deferred: (await import('@/tests/inertia-deferred')).Deferred,
     router: {
         get: (url: string, data: unknown) => {
             inertia.gets.push({ url, data });
         },
+        reload: (await import('@/tests/inertia-deferred')).reload,
     },
 }));
 
@@ -85,36 +95,54 @@ const page = (
         hasAny?: boolean;
         heldCount?: number;
         receiveGrant?: boolean;
+        /** Baris belum tiba (permintaan tertunda belum selesai). */
+        pending?: boolean;
+        /** Server gagal memuat baris (`rescuedProps`). */
+        rescued?: boolean;
+        /** Total server berbeda dari bawaan 60 (mis. halaman di luar jangkauan). */
+        total?: number;
     } = {},
 ) => {
     const rows = props.rows ?? [out, incoming];
+    const pageProps = {
+        ...(props.pending || props.rescued
+            ? {}
+            : {
+                  transfers: {
+                      data: rows,
+                      current_page: 2,
+                      last_page: 3,
+                      // Daftar kosong sungguhan = total 0; `total` eksplisit memodelkan halaman di luar jangkauan.
+                      total: props.total ?? (rows.length === 0 ? 0 : 60),
+                      from: rows.length > 0 ? 26 : null,
+                      to: rows.length > 0 ? 25 + rows.length : null,
+                      prev_url: '/transfer-ledger?page=1',
+                      next_url: '/transfer-ledger?page=3',
+                  },
+              }),
+        filters: props.filters ?? {},
+        has_any: props.hasAny ?? true,
+        held_count: props.heldCount ?? 0,
+        can: {
+            view_asset: true,
+            receive_grant: props.receiveGrant ?? false,
+        },
+    };
+
+    setDeferredPage(pageProps, props.rescued ? ['transfers'] : []);
 
     return (
         <TransferLedgerIndex
-            {...({
-                transfers: {
-                    data: rows,
-                    current_page: 2,
-                    last_page: 3,
-                    total: 60,
-                    from: rows.length > 0 ? 26 : null,
-                    to: rows.length > 0 ? 25 + rows.length : null,
-                    prev_url: '/transfer-ledger?page=1',
-                    next_url: '/transfer-ledger?page=3',
-                },
-                filters: props.filters ?? {},
-                has_any: props.hasAny ?? true,
-                held_count: props.heldCount ?? 0,
-                can: {
-                    view_asset: true,
-                    receive_grant: props.receiveGrant ?? false,
-                },
-            } as ComponentProps<typeof TransferLedgerIndex>)}
+            {...(pageProps as unknown as ComponentProps<
+                typeof TransferLedgerIndex
+            >)}
         />
     );
 };
 
 beforeEach(() => {
+    resetDeferred();
+    resetSkeletonRows();
     inertia.gets.length = 0;
 });
 
@@ -159,8 +187,17 @@ describe('Buku Antar Tenant (SCR-F11)', () => {
         render(page());
 
         expect(
-            screen.getAllByRole('button').map((button) => button.textContent),
-        ).toEqual(['transfer_ledger.filters.apply']);
+            screen
+                .getAllByRole('button')
+                .map(
+                    (button) =>
+                        button.getAttribute('aria-label') ?? button.textContent,
+                ),
+        ).toEqual([
+            'component.date_field.open_calendar',
+            'component.date_field.open_calendar',
+            'transfer_ledger.filters.apply',
+        ]);
     });
 
     it('pita amber hanya bila ada Tertahan, dengan tautan ke ?status=tertahan', () => {
@@ -195,7 +232,7 @@ describe('Buku Antar Tenant (SCR-F11)', () => {
         ).toBeNull();
     });
 
-    it('filter dikirim lewat router.get dan Atur Ulang mengosongkannya', () => {
+    it('filter dikirim lewat router.get dan Atur Ulang mengosongkannya', async () => {
         render(page({ filters: { type: 'pinjam', status: 'tertahan' } }));
 
         expect(
@@ -225,9 +262,10 @@ describe('Buku Antar Tenant (SCR-F11)', () => {
             screen.getByLabelText('transfer_ledger.filters.direction'),
             { target: { value: 'in' } },
         );
-        fireEvent.change(
+        // Diketik angka demi angka: membuktikan masker dan penguraian dd/mm/yyyy.
+        await userEvent.type(
             screen.getByLabelText('transfer_ledger.filters.from'),
-            { target: { value: '2026-10-01' } },
+            '01102026',
         );
         fireEvent.submit(status.closest('form') as HTMLFormElement);
 
@@ -296,5 +334,96 @@ describe('Buku Antar Tenant tautan balik ke Terima Hibah (5.6b)', () => {
                 name: 'transfer_ledger.receive_link',
             }),
         ).toBeNull();
+    });
+});
+
+describe('Buku Antar Tenant: baris tertunda (G-191)', () => {
+    const skeletonRows = () =>
+        screen
+            .getByTestId('list-skeleton')
+            .querySelectorAll('[data-skeleton-row]');
+
+    it('V1: sebelum baris tiba, kerangka tampil dan tidak ada status kosong, paginasi, atau tabel', () => {
+        render(page({ pending: true, heldCount: 2 }));
+
+        const skeleton = screen.getByTestId('list-skeleton');
+
+        expect(skeleton).toHaveAttribute('aria-busy', 'true');
+        expect(within(skeleton).getByText('deferred_list.loading')).toHaveClass(
+            'sr-only',
+        );
+        expect(
+            screen.getByRole('heading', { name: 'transfer_ledger.title' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('search')).toBeInTheDocument();
+        // Pita Tertahan (held_count) tidak menunggu baris.
+        expect(
+            screen.getByText('transfer_ledger.held_banner {"count":2}'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/transfer_ledger\.empty/)).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('navigation')).toBeNull();
+    });
+
+    it('V2: kerangka sebanyak baris terakhir yang tampil, dan 5 baris pada muat pertama', () => {
+        const { unmount } = render(page({ pending: true }));
+        expect(skeletonRows()).toHaveLength(5);
+        unmount();
+
+        const { rerender } = render(page({ rows: [out, incoming, out] }));
+        expect(screen.getByRole('table')).toBeInTheDocument();
+
+        rerender(page({ pending: true }));
+
+        expect(skeletonRows()).toHaveLength(3);
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V3: ganti filter lewat router.get dan kerangka tampil lagi', async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(page());
+
+        await user.selectOptions(
+            screen.getByLabelText('transfer_ledger.filters.type'),
+            'hibah',
+        );
+        await user.click(
+            screen.getByRole('button', {
+                name: 'transfer_ledger.filters.apply',
+            }),
+        );
+
+        expect(inertia.gets.at(-1)?.data).toEqual({ type: 'hibah' });
+
+        rerender(page({ pending: true, filters: { type: 'hibah' } }));
+        expect(screen.getByTestId('list-skeleton')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V4: bila server gagal, pesan dan Coba Lagi memuat ulang hanya prop transfers', () => {
+        render(page({ rescued: true }));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'deferred_list.failed',
+        );
+        expect(screen.queryByTestId('list-skeleton')).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.getByRole('search')).toBeInTheDocument();
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'deferred_list.retry' }),
+        );
+
+        expect(deferredReloads()).toEqual([{ only: ['transfers'] }]);
+    });
+
+    it('halaman tanpa baris padahal total > 0 bukan "belum ada" maupun "tidak ada hasil"', () => {
+        render(page({ rows: [], total: 9 }));
+
+        expect(
+            screen.getByText('deferred_list.out_of_range'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/transfer_ledger\.empty/)).toBeNull();
+        expect(screen.getByRole('navigation')).toBeInTheDocument();
     });
 });

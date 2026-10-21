@@ -76,6 +76,18 @@ class TransferLedgerListQuery
     }
 
     /**
+     * Jumlah catatan yang lolos filter, dari pembangun kueri {@see self::filtered()} YANG SAMA
+     * dengan paginate() (termasuk cabang `status=tertahan` lewat `held()`). Dipakai pengalihan
+     * "halaman di luar jangkauan" di permintaan awal, karena baris dimuat tertunda (G-191).
+     *
+     * @param  array<string, mixed>  $filters  hasil validasi {@see self::rules()}
+     */
+    public function total(array $filters): int
+    {
+        return $this->filtered($filters)->count();
+    }
+
+    /**
      * Ada catatan Buku apa pun yang menyangkut tenant aktif (tanpa filter): pembeda dua
      * keadaan kosong, "belum ada" dan "tersaring habis".
      */

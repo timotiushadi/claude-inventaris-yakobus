@@ -21,6 +21,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
 import { formatCalendarDate, todayInWib } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
@@ -72,7 +73,7 @@ export function LoanReturnDialog({
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent
                 className={cn(
-                    'bg-ground max-h-[90vh] max-w-full gap-5 overflow-y-auto p-6 sm:max-w-[700px]',
+                    'bg-ground gap-5 p-6 sm:max-w-[700px]',
                     // Tombol X bawaan tidak boleh tampak aktif saat dialog terkunci.
                     processing && '[&>button]:hidden',
                 )}
@@ -226,15 +227,12 @@ function ReturnForm({
                 <Label htmlFor={id('actual_return_date')}>
                     {t('asset_loan.return.actual_return_date')}
                 </Label>
-                <input
+                <DateField
                     id={id('actual_return_date')}
-                    type="date"
                     value={data.actual_return_date}
                     min={seen.loan_date}
                     max={today}
-                    onChange={(event) =>
-                        setData('actual_return_date', event.target.value)
-                    }
+                    onChange={(value) => setData('actual_return_date', value)}
                     required
                     aria-invalid={errors.actual_return_date ? true : undefined}
                     aria-describedby={describedBy('actual_return_date')}

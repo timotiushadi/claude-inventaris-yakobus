@@ -18,7 +18,7 @@ import {
 import { ItemDialog } from '@/components/master-data/item-dialog';
 import { ScopeNotice } from '@/components/master-data/scope-notice';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/search-field';
 import {
     Table,
     TableBody,
@@ -291,12 +291,11 @@ export default function Categories({
                 <ScopeNotice scope="mixed" />
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Input
-                        type="search"
+                    <SearchField
                         value={query}
-                        onChange={(event) => setQuery(event.target.value)}
+                        onChange={setQuery}
                         placeholder={t('master_data.categories.search')}
-                        aria-label={t('master_data.categories.search')}
+                        label={t('master_data.categories.search')}
                         className="w-full sm:w-60"
                     />
                     {canManage && (

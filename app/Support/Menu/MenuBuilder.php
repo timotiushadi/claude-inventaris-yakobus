@@ -36,8 +36,8 @@ use Illuminate\Support\Facades\Route;
  * `children`. Grup semacam itu muncul hanya bila minimal satu anak lolos
  * kedua saringan di atas; kapabilitas grupnya sendiri tidak ada, karena
  * turunan dari anak-anaknya. `href` grup menuju halaman pintu masuknya
- * (dirender menu samping desktop saat tulisan grup diklik, dan satu-satunya
- * tujuan di drawer ponsel yang sengaja tetap datar).
+ * (dirender `MenuTree` di menu samping desktop dan drawer ponsel; keduanya
+ * bercabang, keputusan pemilik 19 Oktober 2026 menggantikan drawer datar).
  *
  * Grup Aset (checkpoint 4.2a) juga membawa `children`, tetapi dari daftar
  * tetap {@see self::ASSET_CHILDREN} mengikuti susunan UI Blueprint §3 (3.1

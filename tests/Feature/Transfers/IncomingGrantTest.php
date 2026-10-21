@@ -42,6 +42,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use LogicException;
 use RuntimeException;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -52,7 +53,7 @@ use Tests\TestCase;
  */
 class IncomingGrantTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $sy;
 
@@ -110,8 +111,10 @@ class IncomingGrantTest extends TestCase
         $tenant ??= $this->jp;
         $user = $this->userWithRole($tenant, Role::query()->where('code', $roleCode)->firstOrFail());
         $this->asTenant($tenant);
+        $session = [TenantContext::SESSION_KEY => $tenant->id];
+        $this->rememberActor($user, $session);
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
+        return $this->actingAs($user)->withSession($session);
     }
 
     private function originAsset(): Asset
@@ -969,7 +972,7 @@ class IncomingGrantTest extends TestCase
         $this->fillDraft($draft);
         $asset = $this->finalize($draft);
 
-        $row = $this->actingAsRole('admin')->get(route('transfer-ledger.index'))->assertOk()->viewData('page')['props']['transfers']['data'][0];
+        $row = $this->actingAsRole('admin')->getScreen(route('transfer-ledger.index'))->assertOk()->viewData('page')['props']['transfers']['data'][0];
 
         $this->assertSame('selesai', $row['status']);
         $this->assertNull($row['receive_href']);
@@ -979,7 +982,7 @@ class IncomingGrantTest extends TestCase
         $this->assertStringNotContainsString($grant->from_asset_id, $json);
 
         // Asal melihat nomor aset baru sebagai teks tanpa tautan ke aset tujuan.
-        $originRow = $this->actingAsRole('admin', $this->sy)->get(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
+        $originRow = $this->actingAsRole('admin', $this->sy)->getScreen(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
         $this->assertSame($asset->asset_number, $originRow['to_asset_number']);
         $this->assertStringNotContainsString($asset->id, (string) json_encode($originRow));
     }
@@ -988,10 +991,10 @@ class IncomingGrantTest extends TestCase
     {
         $grant = $this->closedGrant();
 
-        $admin = $this->actingAsRole('admin')->get(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
+        $admin = $this->actingAsRole('admin')->getScreen(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
         $this->assertSame(route('grants.incoming.receive', $grant->transfer_number, absolute: false), $admin['receive_href']);
 
-        $viewer = $this->actingAsRole('romo')->get(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
+        $viewer = $this->actingAsRole('romo')->getScreen(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
         $this->assertNull($viewer['receive_href']);
     }
 
@@ -1160,10 +1163,10 @@ class IncomingGrantTest extends TestCase
     {
         $this->closedGrant();
 
-        $admin = $this->actingAsRole('admin')->get(route('transfer-ledger.index'))->viewData('page')['props']['can'];
+        $admin = $this->actingAsRole('admin')->getScreen(route('transfer-ledger.index'))->viewData('page')['props']['can'];
         $this->assertTrue($admin['receive_grant']);
 
-        $viewer = $this->actingAsRole('romo')->get(route('transfer-ledger.index'))->viewData('page')['props']['can'];
+        $viewer = $this->actingAsRole('romo')->getScreen(route('transfer-ledger.index'))->viewData('page')['props']['can'];
         $this->assertFalse($viewer['receive_grant']);
     }
 

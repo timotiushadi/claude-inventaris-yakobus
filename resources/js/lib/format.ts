@@ -47,6 +47,63 @@ export function formatCalendarDate(value: string | null | undefined): string {
     return calendarDate.format(date);
 }
 
+/**
+ * Tanggal kalender sah dalam bentuk 'YYYY-MM-DD' persis (bukan datetime).
+ * Satu-satunya aturan "ISO sah" untuk isian tanggal (polesan #192, G-191):
+ * perbandingan string tanggal wajib didahului ini, supaya teks mentah seperti
+ * '17/03' tidak ikut terbanding.
+ */
+export function isIsoDate(value: unknown): value is string {
+    const match =
+        typeof value === 'string'
+            ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+            : null;
+
+    if (!match) {
+        return false;
+    }
+
+    const [, year, month, day] = match.map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+
+    return (
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
+    );
+}
+
+/**
+ * 'YYYY-MM-DD' sah menjadi 'dd/mm/yyyy' untuk isian tanggal; selain itu
+ * string kosong. Dipecah dari string, tanpa `new Date(string)`.
+ */
+export function formatDisplayDate(iso: string | null | undefined): string {
+    if (!isIsoDate(iso)) {
+        return '';
+    }
+
+    const [year, month, day] = iso.split('-');
+
+    return `${day}/${month}/${year}`;
+}
+
+/**
+ * 'dd/mm/yyyy' lengkap dan sah (dicek bolak-balik lewat Date.UTC, jadi
+ * 29/02/2026 ditolak) menjadi 'YYYY-MM-DD'; selain itu null. Dua digit hari
+ * dan bulan wajib ('1/2/2026' ditolak).
+ */
+export function parseDisplayDate(text: string): string | null {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+
+    if (!match) {
+        return null;
+    }
+
+    const iso = `${match[3]}-${match[2]}-${match[1]}`;
+
+    return isIsoDate(iso) ? iso : null;
+}
+
 const dateTimeWib = new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'long',
     timeStyle: 'short',

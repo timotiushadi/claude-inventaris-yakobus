@@ -173,7 +173,7 @@ describe('AssetLoanDialog', () => {
         ).toHaveTextContent('Gedung Utama › 0102 · Aula');
         expect(
             screen.getByLabelText('asset_loan.record.loan_date'),
-        ).toHaveValue('2026-10-11');
+        ).toHaveValue('11/10/2026');
         expect(
             screen.getByLabelText('asset_loan.record.planned_return_date'),
         ).toHaveValue('');
@@ -200,7 +200,7 @@ describe('AssetLoanDialog', () => {
 
         expect(
             screen.getByLabelText('asset_loan.record.loan_date'),
-        ).toHaveValue('2026-10-12');
+        ).toHaveValue('12/10/2026');
     });
 
     it('tombol simpan terkunci sampai Peminjam dan rencana kembali terisi', () => {
@@ -211,14 +211,14 @@ describe('AssetLoanDialog', () => {
         chooseBorrower('b1');
         expect(saveButton()).toBeDisabled();
 
-        setPlanned('2026-10-20');
+        setPlanned('20/10/2026');
         expect(saveButton()).toBeEnabled();
     });
 
     it('mengirim ke rute peminjaman dengan isian apa adanya', () => {
         render(dialog());
         chooseBorrower('b2');
-        setPlanned('2026-10-20');
+        setPlanned('20/10/2026');
         fireEvent.change(screen.getByLabelText('asset_loan.record.note'), {
             target: { value: 'Untuk misa' },
         });
@@ -237,7 +237,7 @@ describe('AssetLoanDialog', () => {
     it('id aset (URL) dan Ruangan dibekukan walau prop aset berganti', () => {
         const { rerender } = render(dialog());
         chooseBorrower('b1');
-        setPlanned('2026-10-20');
+        setPlanned('20/10/2026');
 
         rerender(
             dialog({
@@ -262,7 +262,7 @@ describe('AssetLoanDialog', () => {
     it('tidak mengirim dua kali pada klik beruntun', () => {
         render(dialog());
         chooseBorrower('b1');
-        setPlanned('2026-10-20');
+        setPlanned('20/10/2026');
         const form = saveButton().closest('form') as HTMLFormElement;
         fireEvent.submit(form);
         fireEvent.submit(form);
@@ -311,7 +311,7 @@ describe('AssetLoanDialog', () => {
         inertia.processing = true;
         render(dialog());
         chooseBorrower('b1');
-        setPlanned('2026-10-20');
+        setPlanned('20/10/2026');
 
         expect(saveButton()).toBeDisabled();
         expect(saveButton()).toHaveTextContent('asset_loan.record.saving');

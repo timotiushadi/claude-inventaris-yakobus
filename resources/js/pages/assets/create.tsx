@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetInvoiceController from '@/actions/App/Http/Controllers/Assets/AssetInvoiceController';
 import { AcquisitionDateFields } from '@/components/assets/acquisition-date-fields';
@@ -1599,7 +1600,7 @@ AssetCreate.layout = {
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.create',

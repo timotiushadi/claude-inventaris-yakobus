@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useId, useState } from 'react';
 import { AssetTable } from '@/components/assets/asset-table';
 import type { AssetRow } from '@/components/assets/asset-table';
-import { Button } from '@/components/ui/button';
+import { PaginationBar } from '@/components/pagination-bar';
 import { useTranslation } from '@/lib/translations';
 
 /** Halaman daftar aset aktif satu Ruangan, bentuk `RoomAssetsPayload` (checkpoint 5.7). */
@@ -118,26 +118,19 @@ export function RoomAssetList({
                     )}
 
                     {hasPagination && (
-                        <nav
-                            aria-label={t('room_assets.pagination_label')}
-                            className="flex flex-wrap items-center gap-2"
-                        >
-                            <PageLink
-                                href={assets.prev_url}
-                                label={t('room_assets.previous')}
-                            />
-                            <p className="text-foreground text-xs">
-                                {t('room_assets.page_info', {
-                                    from: assets.from ?? 0,
-                                    to: assets.to ?? 0,
-                                    total: assets.total,
-                                })}
-                            </p>
-                            <PageLink
-                                href={assets.next_url}
-                                label={t('room_assets.next')}
-                            />
-                        </nav>
+                        <PaginationBar
+                            navLabel={t('room_assets.pagination_label')}
+                            rangeText={t('room_assets.page_info', {
+                                from: assets.from ?? 0,
+                                to: assets.to ?? 0,
+                                total: assets.total,
+                            })}
+                            prevHref={assets.prev_url}
+                            nextHref={assets.next_url}
+                            prevLabel={t('room_assets.previous')}
+                            nextLabel={t('room_assets.next')}
+                            preserveScroll
+                        />
                     )}
                 </>
             )}
@@ -194,29 +187,5 @@ export function RoomAssetList({
                 </div>
             )}
         </section>
-    );
-}
-
-/** Tautan halaman sebelumnya/berikutnya; di ujung daftar menjadi tombol nonaktif (`aria-disabled`). */
-function PageLink({ href, label }: { href: string | null; label: string }) {
-    if (href === null) {
-        return (
-            <Button
-                type="button"
-                variant="outline"
-                aria-disabled="true"
-                className="min-h-11 aria-disabled:opacity-45 md:min-h-9"
-            >
-                {label}
-            </Button>
-        );
-    }
-
-    return (
-        <Button asChild variant="outline" className="min-h-11 md:min-h-9">
-            <Link href={href} preserveScroll>
-                {label}
-            </Link>
-        </Button>
     );
 }

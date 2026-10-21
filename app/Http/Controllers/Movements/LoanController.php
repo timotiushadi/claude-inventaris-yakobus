@@ -33,28 +33,44 @@ class LoanController extends Controller
         // Query string bukan formulir: nilai tak valid diabaikan, bukan galat.
         $filters = Validator::make($request->query(), LoanListQuery::rules())->valid();
         $user = $request->user();
-        $rows = $this->query->paginate($filters);
+        $page = (int) ($filters['page'] ?? 1);
 
         // Halaman di luar jangkauan: arahkan ke halaman terakhir (pola MovementController).
-        if ($rows->total() > 0 && $rows->isEmpty() && $rows->currentPage() > $rows->lastPage()) {
-            return redirect()->to($request->fullUrlWithQuery(['page' => $rows->lastPage()]));
+        // Baris sendiri dimuat tertunda, jadi jumlahnya dihitung lewat total() (pembangun
+        // kueri yang sama dengan paginate()) HANYA bila page > 1; halaman 1 tanpa COUNT tambahan.
+        if ($page > 1) {
+            $total = $this->query->total($filters);
+            $lastPage = max(1, (int) ceil($total / LoanListQuery::PER_PAGE));
+
+            if ($total > 0 && $page > $lastPage) {
+                return redirect()->to($request->fullUrlWithQuery(['page' => $lastPage]));
+            }
         }
 
         return Inertia::render('loans/index', [
-            'loans' => [
-                'data' => $rows->getCollection()->map(fn (AssetLoan $loan): array => $this->row($loan))->values()->all(),
-                'current_page' => $rows->currentPage(),
-                'last_page' => $rows->lastPage(),
-                'per_page' => $rows->perPage(),
-                'total' => $rows->total(),
-                'from' => $rows->firstItem(),
-                'to' => $rows->lastItem(),
-                'prev_url' => $rows->previousPageUrl(),
-                'next_url' => $rows->nextPageUrl(),
-            ],
+            // Seluruh kerja baris (kueri, payload, penilaian keterlambatan) terjadi DI DALAM
+            // closure supaya kerangka tampil lebih dulu (ST-P1, G-191). `rescue` menyalakan
+            // pesan gagal + Coba Lagi di klien; galatnya tetap dilaporkan (report()).
+            'loans' => Inertia::defer(function () use ($filters): array {
+                $rows = $this->query->paginate($filters);
+
+                return [
+                    'data' => $rows->getCollection()->map(fn (AssetLoan $loan): array => $this->row($loan))->values()->all(),
+                    'current_page' => $rows->currentPage(),
+                    'last_page' => $rows->lastPage(),
+                    'per_page' => $rows->perPage(),
+                    'total' => $rows->total(),
+                    'from' => $rows->firstItem(),
+                    'to' => $rows->lastItem(),
+                    'prev_url' => $rows->previousPageUrl(),
+                    'next_url' => $rows->nextPageUrl(),
+                ];
+            }, rescue: true),
             'filters' => array_filter(array_intersect_key($filters, array_flip(['state'])), fn (mixed $value): bool => filled($value)),
-            'has_any' => $this->query->hasAny(),
-            'overdue_count' => $this->query->overdueCount(),
+            // Berkuery, jadi dibungkus fn: permintaan parsial (hanya `loans`) tidak
+            // menjalankannya lagi (Inertia hanya menyelesaikan closure yang diminta).
+            'has_any' => fn (): bool => $this->query->hasAny(),
+            'overdue_count' => fn (): int => $this->query->overdueCount(),
             'can' => [
                 // Setara AssetPolicy::recordLoan (kapabilitas `asset.loan.record`, tanpa batasan
                 // tambahan per aset), jadi Policy tidak dipanggil per baris. Hanya petunjuk

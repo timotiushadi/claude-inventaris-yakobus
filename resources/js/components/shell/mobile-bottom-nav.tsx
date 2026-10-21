@@ -43,7 +43,7 @@ export function MobileBottomNav({ onOpenMenu }: Props) {
     const fourthKey = taskItem ? 'task' : 'notification';
 
     return (
-        <nav className="bg-background border-divider fixed inset-x-0 bottom-0 flex h-[62px] items-stretch justify-between border-t-[1.5px] px-3">
+        <nav className="bg-background border-divider flex h-[calc(62px+env(safe-area-inset-bottom))] shrink-0 items-stretch justify-between border-t-[1.5px] px-3 pb-[env(safe-area-inset-bottom)]">
             <NavSlot
                 item={dashboardItem}
                 icon={LayoutGrid}

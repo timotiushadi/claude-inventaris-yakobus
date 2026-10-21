@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetDraftController from '@/actions/App/Http/Controllers/Assets/AssetDraftController';
 import AssetFinalizationController from '@/actions/App/Http/Controllers/Assets/AssetFinalizationController';
 import { DraftBanner } from '@/components/assets/draft-banner';
@@ -255,7 +256,7 @@ AssetDraftsIndex.layout = {
     breadcrumbs: [
         {
             titleKey: 'asset_breadcrumb.asset',
-            href: AssetDraftController.index(),
+            href: AssetController.index(),
         },
         {
             titleKey: 'asset_breadcrumb.drafts',
