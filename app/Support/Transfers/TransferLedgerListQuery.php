@@ -133,8 +133,11 @@ class TransferLedgerListQuery
     }
 
     /**
-     * Peta id => nama pelaku untuk id yang diminta. Pemanggil hanya mengirim pelaku langkah
-     * baris SISI ASAL; nama pelaku sisi tujuan tidak pernah dimuat (`users` tabel bersama, G-159).
+     * Peta id => nama pelaku untuk id yang diminta. Pemanggil hanya mengirim pelaku semua langkah
+     * baris yang tenant asalnya adalah tenant aktif (SISI ASAL); baris sisi tujuan tidak pernah
+     * menerima nama pelaku siapa pun (`users` tabel bersama, G-159). Catatan Hibah: nama petugas
+     * tenant tujuan yang mengisi langkah `terbit_di_tujuan`/`selesai` ikut dimuat dan tampil di sisi
+     * asal (diterima pemilik 19 Okt 2026, G-182 butir 5a).
      *
      * @param  array<int, mixed>  $actorIds
      * @return Collection<string, string>

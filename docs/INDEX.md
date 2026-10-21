@@ -33,20 +33,20 @@ Laporkan konflik terlebih dahulu.
 
 # Current Development Phase
 
-Phase 5 — Movement & Loan (Group F), berjalan (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) dan 5.5b Layar Buku Perpindahan Antar Tenant (issue #176) pada 12 Oktober 2026; 5.6 PR-1 (5.6a, Hibah Antar Tenant sisi asal, issue #178) dan 5.6 PR-2 (5.6b, sisi tujuan: Terima Hibah, issue #178) selesai 13 Oktober 2026 (checkpoint 5.6 selesai seluruhnya); 5.7 Halaman Ruangan lapangan (SCR-D02 penuh, tab Daftar Aset SCR-E03, tujuan terisi; issue #181) selesai 14 Oktober 2026 (sudah dimerge, PR #182); 5.8a Test Integrasi Fase 5 -- SQLite (issue #183) selesai 14 Oktober 2026 (dimerge, PR #184); 5.8b Test Konkurensi MySQL Fase 5 (issue #185, tanpa kode produksi) selesai 14 Oktober 2026 (dimerge, PR #187); 5.8c SSR Inertia dimatikan eksplisit (issue #186) selesai 15 Oktober 2026, berikutnya 5.9 (Phase Gate); keputusan pemilik 12 Oktober 2026 tentang hibah dan Buku (C33, C35 Closed; G-168) dicatat di `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
+Phase 5 — Movement & Loan (Group F) tertutup 21 Oktober 2026 (Gate 5.9 ditandatangani pemilik; M4 Asset Operations Ready tercapai); berikutnya perencanaan Phase 6 bersama pemilik (kode Phase 6 belum dimulai). Riwayat Phase 5 (checkpoint 5.0 sampai 5.4b selesai, lalu 5.5-dok (issue #170, dokumen saja; C30 diputuskan pemilik, ADR-0012) dan 5.5a Backend Buku Perpindahan & Pinjam Antar Tenant (issue #172) dan 5.5b Layar Buku Perpindahan Antar Tenant (issue #176) pada 12 Oktober 2026; 5.6 PR-1 (5.6a, Hibah Antar Tenant sisi asal, issue #178) dan 5.6 PR-2 (5.6b, sisi tujuan: Terima Hibah, issue #178) selesai 13 Oktober 2026 (checkpoint 5.6 selesai seluruhnya); 5.7 Halaman Ruangan lapangan (SCR-D02 penuh, tab Daftar Aset SCR-E03, tujuan terisi; issue #181) selesai 14 Oktober 2026 (sudah dimerge, PR #182); 5.8a Test Integrasi Fase 5 -- SQLite (issue #183) selesai 14 Oktober 2026 (dimerge, PR #184); 5.8b Test Konkurensi MySQL Fase 5 (issue #185, tanpa kode produksi) selesai 14 Oktober 2026 (dimerge, PR #187); 5.8c SSR Inertia dimatikan eksplisit (issue #186) selesai 15 Oktober 2026 (dimerge, PR #189); 5.9 Phase Gate Fase 5 (issue #190) disiapkan 19 Oktober 2026 dan ditandatangani 21 Oktober 2026 setelah uji asap peramban pemilik lulus (milestone M4 tercapai); keputusan pemilik 12 Oktober 2026 tentang hibah dan Buku (C33, C35 Closed; G-168) dicatat di `docs/ROADMAP.md` §20C); Phase 4 — Asset Core & Acquisition (Group C) tertutup 8 Oktober 2026
 
-> _(Diperbarui 15 Oktober 2026, issue #186; sebelumnya 14 Oktober 2026, issue #183; sebelumnya 14 Oktober 2026, issue #181; sebelumnya 12 Oktober 2026, issue #174; sebelumnya 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
+> _(Diperbarui 21 Oktober 2026, issue #190 (Gate 5.9 ditandatangani); sebelumnya 19 Oktober 2026, issue #190; sebelumnya 15 Oktober 2026, issue #186; sebelumnya 14 Oktober 2026, issue #183; sebelumnya 14 Oktober 2026, issue #181; sebelumnya 12 Oktober 2026, issue #174; sebelumnya 12 Oktober 2026, issue #170; sebelumnya 11 Oktober 2026, issue #168; sebelumnya 10 Oktober 2026, issue #164; sebelumnya 9 Oktober 2026, issue #154.)_ Sebelumnya (8 Oktober 2026, issue #152) bagian ini menulis
 > "Phase 5 — Movement & Loan (Group F), berikutnya"; sebelum itu (5 Oktober 2026, issue #140)
 > "Phase 4 — Asset Core & Acquisition (Group C), berjalan". Gate Fase 4 ditandatangani 8 Oktober 2026
 > (`docs/ROADMAP.md` §9) dan milestone M3 Asset Registry Ready tercapai. Phase 5 kini punya daftar
 > checkpoint kerja di `docs/ROADMAP.md` §20C (5.0 selesai 9 Oktober 2026, dokumen saja; 5.1a selesai 9 Oktober 2026; kemajuan terkini
-> sampai 5.8c, berikutnya 5.9;
-> serah-terima `docs/handoff/2026-10-08-fase-5-kickoff.md`). Status kemajuan terkini selalu
+> sampai 5.8c selesai dan 5.9 (Gate) ditandatangani 21 Oktober 2026;
+> serah-terima `docs/handoff/2026-10-08-fase-5-kickoff.md`, dan ke Fase 6 `docs/handoff/2026-10-19-fase-6-kickoff.md`). Status kemajuan terkini selalu
 > dibaca dari `docs/ROADMAP.md` §20C dan §24, bukan dari berkas ini. Riwayat: teks "Phase 2 — Group A+B"
 > dan "Semua Group C dan setelahnya belum boleh diimplementasikan" usang sejak konflik C26,
 > `docs/CONTEXT_VALIDATION_CONFLICTS.md`.
 
-Phase 0, 1, 2 (Group A+B), 3 (Master Data Foundation), dan 4 (Asset Core & Acquisition, checkpoint 4.1 sampai 4.8)
+Phase 0, 1, 2 (Group A+B), 3 (Master Data Foundation), 4 (Asset Core & Acquisition, checkpoint 4.1 sampai 4.8), dan 5 (Movement & Loan, checkpoint 5.0 sampai 5.9)
 sudah tertutup lewat Gate masing-masing.
 
 ## In Scope
