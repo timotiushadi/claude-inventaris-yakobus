@@ -199,7 +199,10 @@ export function SearchableSelect({
     };
 
     return (
-        <Popover open={open} onOpenChange={onOpenChange}>
+        // `modal`: panel dirender di portal, di luar dialog modal. Tanpa ini
+        // penguncian gulir dialog memblokir roda mouse pada daftar; mode modal
+        // memberi panel penguncian gulirnya sendiri (issue #194).
+        <Popover modal open={open} onOpenChange={onOpenChange}>
             <PopoverTrigger asChild>
                 <button
                     ref={triggerRef}

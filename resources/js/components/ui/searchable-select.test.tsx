@@ -2,7 +2,18 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { SearchableSelect } from '@/components/ui/searchable-select';
+
+// DialogContent memakai useTranslation (tombol Tutup); cukup kunci apa adanya.
+vi.mock('@/lib/translations', () => ({
+    useTranslation: () => (key: string) => key,
+}));
 
 const options = [
     { value: 'r1', label: '010-01 · Sakristi' },
@@ -57,7 +68,7 @@ function Harness({
     );
 }
 
-const trigger = () => screen.getByRole('button', { name: /^Ruangan/ });
+const trigger = () => screen.getByRole('button', { name: /^Ruangan/, hidden: true });
 const open = () => fireEvent.click(trigger());
 const search = () => screen.getByRole('combobox');
 
@@ -220,7 +231,7 @@ describe('SearchableSelect', () => {
         expect(search()).toHaveAttribute('aria-activedescendant', optionIds[0]);
     });
 
-    it('Tab dan Shift+Tab menutup panel dan mengembalikan fokus ke tombol', () => {
+    it('Tab dan Shift+Tab menutup panel dan mengembalikan fokus ke tombol', async () => {
         const onChange = vi.fn();
         render(<Harness onChange={onChange} />);
         open();
@@ -228,7 +239,8 @@ describe('SearchableSelect', () => {
         fireEvent.keyDown(search(), { key: 'Tab' });
 
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-        expect(trigger()).toHaveFocus();
+        // Mode modal: Radix mengembalikan fokus sesudah panel dilepas (async).
+        await waitFor(() => expect(trigger()).toHaveFocus());
         expect(onChange).not.toHaveBeenCalled();
 
         open();
@@ -237,7 +249,7 @@ describe('SearchableSelect', () => {
         fireEvent.keyDown(search(), { key: 'Tab', shiftKey: true });
 
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-        expect(trigger()).toHaveFocus();
+        await waitFor(() => expect(trigger()).toHaveFocus());
     });
 
     it('klik di luar panel menutupnya tanpa mengubah pilihan', async () => {
@@ -245,7 +257,10 @@ describe('SearchableSelect', () => {
         render(<Harness onChange={onChange} />);
         open();
 
-        await userEvent.click(document.body);
+        // Mode modal memberi body `pointer-events: none` selama panel terbuka.
+        await userEvent
+            .setup({ pointerEventsCheck: 0 })
+            .click(document.body);
 
         await waitFor(() =>
             expect(screen.queryByRole('listbox')).not.toBeInTheDocument(),
@@ -314,5 +329,52 @@ describe('SearchableSelect', () => {
         );
         expect(screen.getByRole('dialog', { name: 'Ruangan' })).toBeInTheDocument();
         expect(trigger()).not.toHaveAttribute('aria-haspopup', 'listbox');
+    });
+
+    it('daftar di dalam dialog modal tetap bisa digulir roda mouse (issue #194)', () => {
+        const outside = document.createElement('div');
+        document.body.appendChild(outside);
+
+        try {
+            render(
+                <Dialog open>
+                    <DialogContent>
+                        <DialogTitle>Pindahkan</DialogTitle>
+                        <DialogDescription>Uji gulir</DialogDescription>
+                        <Harness />
+                    </DialogContent>
+                </Dialog>,
+            );
+            open();
+
+            const wheel = () =>
+                new WheelEvent('wheel', {
+                    bubbles: true,
+                    cancelable: true,
+                    deltaY: 40,
+                });
+
+            // Kontrol positif: penguncian gulir dialog aktif, wheel di luar
+            // dialog dan panel dibatalkan.
+            const outsideEvent = wheel();
+            outside.dispatchEvent(outsideEvent);
+            expect(outsideEvent.defaultPrevented).toBe(true);
+
+            // Daftar di panel (portal) tidak boleh dibatalkan: gulir diizinkan.
+            // jsdom tanpa layout: jadikan daftar benar-benar dapat digulir
+            // (seperti max-h-64 overflow-y-auto di peramban), kalau tidak
+            // penguncian gulir membatalkan wheel karena "tidak ada yang bisa
+            // digulir" dan hasilnya tidak mewakili peramban.
+            const listbox = screen.getByRole('listbox');
+            listbox.style.overflowY = 'auto';
+            Object.defineProperty(listbox, 'scrollHeight', { value: 500 });
+            Object.defineProperty(listbox, 'clientHeight', { value: 256 });
+
+            const listEvent = wheel();
+            listbox.dispatchEvent(listEvent);
+            expect(listEvent.defaultPrevented).toBe(false);
+        } finally {
+            outside.remove();
+        }
     });
 });
