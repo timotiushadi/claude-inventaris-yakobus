@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { headerControlClass } from '@/components/assets/asset-menu';
 import type { GrantBlock, GrantConditions } from '@/components/grants/types';
 import type { CurrentLoan } from '@/components/loans/types';
 import AssetsShow from './show';
@@ -137,6 +138,7 @@ type Extra = {
     asset?: Partial<typeof baseAsset>;
     currentLoan?: CurrentLoan | null;
     lendBlockedReason?: string | null;
+    moveBlockedReason?: string | null;
     loanOptions?: { borrowers: [] } | null;
     conditions?: GrantConditions;
     grant?: GrantBlock | null;
@@ -177,7 +179,7 @@ const renderShow = (extra: Extra = {}) =>
                 pieces: 1,
             }}
             child_item_b_options={null}
-            move_blocked_reason={null}
+            move_blocked_reason={extra.moveBlockedReason ?? null}
             transfer_options={{ rooms: [], reasons: [] }}
             transfers={[]}
             current_loan={extra.currentLoan ?? null}
@@ -303,13 +305,26 @@ describe('Detail Aset: nomor aset tidak terpotong (L4)', () => {
         ).toBeNull();
     });
 
-    it('L4b ponsel: kolom identitas grid min-w-0 dengan kolom nomor minmax(0,1fr) dan kolom tombol auto; nomor break-all', () => {
+    it('L4b ponsel (amandemen G-191): kolom identitas grid min-w-0, kolom nomor minmax(0,1fr) dan kolom tombol auto; nomor terpotong elipsis tetapi teks penuh ada di DOM dan title', () => {
         viewport(true);
         renderShow();
 
         const number = screen.getByText('SY-030-000012-2025');
 
-        noClipping(number);
+        // Nomor sendiri sengaja truncate; tidak ada leluhur yang memotong.
+        expect(number.className).toMatch(/\btruncate\b/);
+        expect(number.className).toMatch(/\bfont-mono\b/);
+        expect(number.className).not.toMatch(/\bbreak-all\b/);
+
+        for (
+            let node = number.parentElement;
+            node && node !== document.body;
+            node = node.parentElement
+        ) {
+            expect(node.className).not.toMatch(
+                /\btruncate\b|whitespace-nowrap|overflow-hidden|text-ellipsis/,
+            );
+        }
 
         const identity = number.parentElement as HTMLElement;
 
@@ -355,7 +370,7 @@ describe('Detail Aset: ponsel (L5 sampai L7, M4)', () => {
         expect(cellOf(move)).toBe(cellOf(number) + 1);
         expect(cellOf(actions)).toBe(cellOf(badge) + 1);
         expect(cellOf(heading)).toBe(cellOf(move) + 1);
-        expect(heading.className).toMatch(/\bcol-span-2\b/);
+        expect(heading.className).toMatch(/\bcol-span-full\b/);
         expect(actions).toHaveAttribute('aria-haspopup', 'menu');
         expect(actions).not.toHaveAttribute('data-group');
     });
@@ -498,6 +513,119 @@ describe('Detail Aset: ponsel (L5 sampai L7, M4)', () => {
             screen.queryByRole('button', { name: 'asset_loan.return_trigger' }),
         ).toBeNull();
         expect(screen.queryByRole('menuitem', { name: /return/ })).toBeNull();
+    });
+});
+
+describe('Detail Aset: kontrol header ponsel dan tablet (H1 sampai H4, G-191)', () => {
+    const blocked = 'Aset sedang dipinjamkan.';
+
+    it('H1: satu Pindahkan, satu Aksi, satu badge; urutan DOM nomor, Pindahkan, alasan, nama, badge, Aksi', () => {
+        viewport(true);
+        renderShow({ moveBlockedReason: blocked });
+
+        expect(
+            screen.getAllByRole('button', { name: 'asset_transfer.trigger' }),
+        ).toHaveLength(1);
+        expect(
+            screen.getAllByRole('button', {
+                name: 'asset_detail.actions.trigger',
+            }),
+        ).toHaveLength(1);
+        expect(document.querySelectorAll('[data-group]')).toHaveLength(1);
+
+        const number = screen.getByText('SY-030-000012-2025');
+        const move = screen.getByRole('button', {
+            name: 'asset_transfer.trigger',
+        });
+        const reason = screen.getByText(blocked);
+        const heading = screen.getByRole('heading', { level: 1 });
+        const badge = document.querySelector('[data-group]') as HTMLElement;
+        const actions = screen.getByRole('button', {
+            name: 'asset_detail.actions.trigger',
+        });
+
+        expect(before(number, move)).toBe(true);
+        expect(before(move, reason)).toBe(true);
+        expect(before(reason, heading)).toBe(true);
+        expect(before(heading, badge)).toBe(true);
+        expect(before(badge, actions)).toBe(true);
+    });
+
+    it('H2: alasan terhalang diacu aria-describedby Pindahkan, selebar grid, dan bukan keturunan pembungkus ber-max-w lama', () => {
+        viewport(true);
+        renderShow({ moveBlockedReason: blocked });
+
+        const move = screen.getByRole('button', {
+            name: 'asset_transfer.trigger',
+        });
+        const reason = screen.getByText(blocked);
+
+        expect(move).toHaveAttribute('aria-describedby', reason.id);
+        expect(reason.className).toMatch(/\bcol-span-full\b/);
+
+        for (
+            let node = reason.parentElement;
+            node && node !== document.body;
+            node = node.parentElement
+        ) {
+            expect(node.className).not.toMatch(/\bmax-w-64\b/);
+        }
+    });
+
+    it('H3: elemen nomor ber-title nomor lengkap dan teks lengkap tetap di DOM', () => {
+        viewport(true);
+        renderShow();
+
+        const number = screen.getByText('SY-030-000012-2025');
+
+        expect(number).toHaveAttribute('title', 'SY-030-000012-2025');
+        expect(number.textContent).toBe('SY-030-000012-2025');
+    });
+
+    it('H4: Pindahkan, Aksi, dan badge memakai headerControlClass yang sama', () => {
+        viewport(true);
+        renderShow();
+
+        const tokens = headerControlClass.split(/\s+/);
+        const move = screen.getByRole('button', {
+            name: 'asset_transfer.trigger',
+        });
+        const actions = screen.getByRole('button', {
+            name: 'asset_detail.actions.trigger',
+        });
+        const badge = document.querySelector('[data-group]') as HTMLElement;
+
+        expect(tokens.length).toBeGreaterThan(0);
+
+        for (const token of tokens) {
+            expect(move.classList).toContain(token);
+            expect(actions.classList).toContain(token);
+            expect(badge.classList).toContain(token);
+        }
+
+        // Badge boleh membungkus teks panjang tetapi tidak jadi tombol.
+        expect(badge.classList).toContain('whitespace-normal');
+        // Badge bukan kontrol: bukan tombol atau tautan, tanpa kursor tunjuk.
+        expect(['A', 'BUTTON']).not.toContain(badge.tagName);
+        expect(badge.className).not.toMatch(/cursor-pointer/);
+    });
+
+    it('tablet: kolom ketiga auto dan Aksi di baris 1 kolom 3 (md); urutan DOM tetap', () => {
+        viewport(true);
+        renderShow();
+
+        const number = screen.getByText('SY-030-000012-2025');
+        const identity = number.parentElement as HTMLElement;
+        const actions = screen.getByRole('button', {
+            name: 'asset_detail.actions.trigger',
+        });
+
+        expect(identity.className).toContain(
+            'md:grid-cols-[minmax(0,1fr)_auto_auto]',
+        );
+        expect((actions.parentElement as HTMLElement).className).toMatch(
+            /\bmd:col-start-3\b[\s\S]*\bmd:row-start-1\b|\bmd:row-start-1\b[\s\S]*\bmd:col-start-3\b/,
+        );
     });
 });
 

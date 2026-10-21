@@ -11,7 +11,7 @@ import { loanActionState } from '@/components/assets/asset-loan-trigger';
 import {
     menuContentClass,
     menuItemClass,
-    menuTriggerClass,
+    headerControlClass,
     useDeferredMenuAction,
 } from '@/components/assets/asset-menu';
 import type { AssetStatus } from '@/components/assets/status-badge';
@@ -110,7 +110,7 @@ export function AssetActionsMenu({
                         ref={triggerRef}
                         type="button"
                         variant="outline"
-                        className={menuTriggerClass}
+                        className={headerControlClass}
                     >
                         {t('asset_detail.actions.trigger')}
                         <ChevronDown aria-hidden="true" />

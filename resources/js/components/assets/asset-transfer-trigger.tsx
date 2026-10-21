@@ -18,6 +18,10 @@ type Props = {
     options: TransferOptions | null;
     /** Hanya tata letak pembungkus (mis. batas lebar di kolom sempit ponsel); tanpa pengaruh pada logika. */
     className?: string;
+    /** Kelas tambahan tombol (mis. `headerControlClass` di header ponsel, G-191); tanpa ini tampilan lama. */
+    buttonClassName?: string;
+    /** Kelas tambahan paragraf alasan terhalang (mis. `col-span-full` bila pembungkus `contents`). */
+    reasonClassName?: string;
 };
 
 /**
@@ -34,6 +38,8 @@ export function AssetTransferTrigger({
     asset,
     options,
     className,
+    buttonClassName,
+    reasonClassName,
 }: Props) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
@@ -58,12 +64,18 @@ export function AssetTransferTrigger({
                         setOpen(true);
                     }
                 }}
-                className="aria-disabled:hover:bg-primary min-h-11 aria-disabled:opacity-45"
+                className={cn(
+                    'aria-disabled:hover:bg-primary min-h-11 aria-disabled:opacity-45',
+                    buttonClassName,
+                )}
             >
                 {t('asset_transfer.trigger')}
             </Button>
             {blocked && (
-                <p id={blockedId} className="text-foreground text-xs">
+                <p
+                    id={blockedId}
+                    className={cn('text-foreground text-xs', reasonClassName)}
+                >
                     {blockedReason}
                 </p>
             )}

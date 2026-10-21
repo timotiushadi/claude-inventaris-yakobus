@@ -19,8 +19,12 @@ export const menuItemClass =
 export const menuContentClass =
     'bg-popover text-popover-foreground min-w-48 max-w-[calc(100vw-2rem)] rounded-none p-0';
 
-/** Kelas tombol pemicu menu (sekunder, 44px, panah bawah di sebelah label). */
-export const menuTriggerClass = 'min-h-11';
+/**
+ * Kelas kontrol header Detail Aset di ponsel dan tablet (G-191, amandemen
+ * FOUNDATION §5): Pindahkan, pemicu Aksi, dan badge status memakai satu
+ * ukuran, 44px tinggi dan lebar minimum, supaya baris badge + Aksi sama tinggi.
+ */
+export const headerControlClass = 'min-h-11 min-w-24';
 
 /**
  * Aksi yang dijalankan SETELAH menu tertutup dan fokus kembali ke pemicu.

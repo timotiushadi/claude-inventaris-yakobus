@@ -8,6 +8,7 @@ import AssetGrantController from '@/actions/App/Http/Controllers/Assets/AssetGra
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
 import { AssetLoanHistory } from '@/components/assets/asset-loan-history';
 import { AssetActionsMenu } from '@/components/assets/asset-actions-menu';
+import { headerControlClass } from '@/components/assets/asset-menu';
 import {
     AssetLoanTrigger,
     CurrentLoanPanel,
@@ -45,6 +46,7 @@ import { Button } from '@/components/ui/button';
 import { useIsMobileShell } from '@/hooks/use-mobile-shell';
 import { formatRupiah } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 
 type Asset = {
     id: string;
@@ -233,7 +235,13 @@ export default function AssetsShow({
     };
 
     // Tombol Pindahkan dipakai di dua susunan (ponsel: di samping nomor aset; desktop: baris tombol).
-    const transferTrigger = (className?: string) => (
+    const transferTrigger = (
+        classes: {
+            className?: string;
+            buttonClassName?: string;
+            reasonClassName?: string;
+        } = {},
+    ) => (
         <AssetTransferTrigger
             allowed={can.move}
             blockedReason={moveBlockedReason}
@@ -245,7 +253,7 @@ export default function AssetsShow({
                 main_location: asset.main_location,
             }}
             options={transferOptions}
-            className={className}
+            {...classes}
         />
     );
 
@@ -321,19 +329,32 @@ export default function AssetsShow({
                     )}
 
                     {isMobileShell ? (
-                        /* Grid dua kolom: kolom kiri `minmax(0,1fr)` (nomor aset, nama, badge), kolom kanan `auto` (Pindahkan, Aksi). Nomor boleh membungkus ke baris sendiri (break-all) dan tombol tidak pernah menimpanya; pola lama (tombol saudara blok identitas dalam flex-wrap, basis 0) menimbulkan tumpang tindih. */
-                        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2">
-                            <p className="font-mono text-xs break-all">
+                        /* Grid dua kolom (G-191): kolom kiri `minmax(0,1fr)`, kolom kanan `auto`. Baris 1 nomor aset (elipsis, teks penuh di DOM dan `title`) + Pindahkan; alasan terhalang selebar grid; nama selebar grid; badge kiri + Aksi kanan, sama tinggi. Pada tablet (`md`) ada kolom ketiga: Aksi pindah ke baris 1 di sebelah Pindahkan. Pembungkus Pindahkan `contents` supaya tombol dan alasannya menjadi item grid. */
+                        <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                            <p
+                                className="min-w-0 truncate font-mono text-xs"
+                                title={asset.asset_number}
+                            >
                                 {asset.asset_number}
                             </p>
-                            {transferTrigger('justify-self-end max-w-32')}
-                            <h1 className="text-h5 text-foreground col-span-2 font-extrabold">
+                            {transferTrigger({
+                                className: 'contents max-w-none',
+                                buttonClassName: headerControlClass,
+                                reasonClassName: 'col-span-full',
+                            })}
+                            <h1 className="text-h5 text-foreground col-span-full font-extrabold">
                                 {asset.name}
                             </h1>
-                            <div className="min-w-0">
-                                <StatusBadge status={asset.status} />
+                            <div className="flex min-w-0 items-center">
+                                <StatusBadge
+                                    status={asset.status}
+                                    className={cn(
+                                        headerControlClass,
+                                        'whitespace-normal',
+                                    )}
+                                />
                             </div>
-                            <div className="justify-self-end">
+                            <div className="justify-self-end md:col-start-3 md:row-start-1">
                                 <AssetActionsMenu
                                     asset={loanAsset}
                                     statusChange={{
