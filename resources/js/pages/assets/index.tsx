@@ -14,6 +14,11 @@ import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetS
 import BulkTransferController from '@/actions/App/Http/Controllers/Movements/BulkTransferController';
 import { AssetTable } from '@/components/assets/asset-table';
 import type { AssetRow, SortColumn } from '@/components/assets/asset-table';
+import {
+    DeferredList,
+    OutOfRangeNotice,
+    useRememberListRows,
+} from '@/components/deferred-list';
 import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/search-field';
@@ -42,17 +47,20 @@ type Filters = {
     dir?: string;
 };
 
+type AssetsProp = {
+    data: AssetRow[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_url: string | null;
+    next_url: string | null;
+};
+
 type Props = {
-    assets: {
-        data: AssetRow[];
-        current_page: number;
-        last_page: number;
-        total: number;
-        from: number | null;
-        to: number | null;
-        prev_url: string | null;
-        next_url: string | null;
-    };
+    /** Tertunda (G-191): undefined sampai permintaan kedua selesai; dibungkus `<Deferred>`. */
+    assets?: AssetsProp;
     filters: Filters;
     options: {
         categories: {
@@ -198,9 +206,8 @@ export default function AssetsIndex({
                 : [...current, id],
         );
 
-    const togglePage = () => {
-        const ids = assets.data.map((row) => row.id);
-
+    // Ids halaman diberikan anak (yang membaca baris); induk tidak pernah menyentuh `assets`.
+    const togglePageIds = (ids: string[]) => {
         setSelected((current) =>
             ids.every((id) => current.includes(id))
                 ? current.filter((id) => !ids.includes(id))
@@ -551,47 +558,112 @@ export default function AssetsIndex({
                         </div>
                     )}
 
-                {assets.data.length === 0 ? (
-                    <p className="text-foreground py-8 text-center text-sm">
-                        {hasAnyAsset
-                            ? t('asset_list.no_results')
-                            : can.create
-                              ? t('asset_list.empty')
-                              : t('asset_list.empty_readonly')}
-                    </p>
-                ) : (
-                    <>
-                        <AssetTable
-                            rows={assets.data}
-                            selectable={can.print_sticker || can.move_bulk}
-                            selectedIds={selected}
-                            onToggle={toggle}
-                            onTogglePage={togglePage}
-                            sort={sort}
-                            dir={dir}
-                            onSort={onSort}
-                        />
-
-                        <PaginationBar
-                            rangeText={t('asset_list.range', {
-                                from: assets.from ?? 0,
-                                to: assets.to ?? 0,
-                                total: assets.total,
-                            })}
-                            pageText={t('asset_list.page', {
-                                page: assets.current_page,
-                                last: assets.last_page,
-                            })}
-                            prevHref={assets.prev_url}
-                            nextHref={assets.next_url}
-                            prevLabel={t('asset_list.previous')}
-                            nextLabel={t('asset_list.next')}
-                            note={t('asset_list.value_note')}
-                            noteLabel={t('asset_list.value_note_label')}
-                        />
-                    </>
-                )}
+                {/* Baris dimuat tertunda (G-191): tabel, paginasi, status kosong, dan kotak
+                    pilih semua (membaca baris) ada di dalam; `selected` dan bilahnya tetap di induk. */}
+                <DeferredList data="assets">
+                    <AssetsList
+                        assets={assets}
+                        hasAnyAsset={hasAnyAsset}
+                        can={can}
+                        selected={selected}
+                        onToggle={toggle}
+                        onTogglePageIds={togglePageIds}
+                        sort={sort}
+                        dir={dir}
+                        onSort={onSort}
+                    />
+                </DeferredList>
             </div>
+        </>
+    );
+}
+
+/** Tabel, paginasi, dan status kosong (ST-P1); hanya dirender setelah `assets` tiba. */
+function AssetsList({
+    assets,
+    hasAnyAsset,
+    can,
+    selected,
+    onToggle,
+    onTogglePageIds,
+    sort,
+    dir,
+    onSort,
+}: {
+    assets: AssetsProp | undefined;
+    hasAnyAsset: boolean;
+    can: Props['can'];
+    selected: string[];
+    onToggle: (id: string) => void;
+    onTogglePageIds: (ids: string[]) => void;
+    sort: string;
+    dir: 'asc' | 'desc';
+    onSort: (column: SortColumn) => void;
+}) {
+    const t = useTranslation();
+    useRememberListRows('assets', assets?.data.length ?? 0);
+
+    if (assets === undefined) {
+        return null;
+    }
+
+    const pagination = (
+        <PaginationBar
+            rangeText={t('asset_list.range', {
+                from: assets.from ?? 0,
+                to: assets.to ?? 0,
+                total: assets.total,
+            })}
+            pageText={t('asset_list.page', {
+                page: assets.current_page,
+                last: assets.last_page,
+            })}
+            prevHref={assets.prev_url}
+            nextHref={assets.next_url}
+            prevLabel={t('asset_list.previous')}
+            nextLabel={t('asset_list.next')}
+            note={t('asset_list.value_note')}
+            noteLabel={t('asset_list.value_note_label')}
+        />
+    );
+
+    // Halaman di luar jangkauan (layar ini tidak mengalihkan): bukan "tidak ada hasil".
+    if (assets.data.length === 0 && assets.total > 0) {
+        return (
+            <>
+                <OutOfRangeNotice />
+                {pagination}
+            </>
+        );
+    }
+
+    if (assets.data.length === 0) {
+        return (
+            <p className="text-foreground py-8 text-center text-sm">
+                {hasAnyAsset
+                    ? t('asset_list.no_results')
+                    : can.create
+                      ? t('asset_list.empty')
+                      : t('asset_list.empty_readonly')}
+            </p>
+        );
+    }
+
+    return (
+        <>
+            <AssetTable
+                rows={assets.data}
+                selectable={can.print_sticker || can.move_bulk}
+                selectedIds={selected}
+                onToggle={onToggle}
+                onTogglePage={() =>
+                    onTogglePageIds(assets.data.map((row) => row.id))
+                }
+                sort={sort}
+                dir={dir}
+                onSort={onSort}
+            />
+            {pagination}
         </>
     );
 }

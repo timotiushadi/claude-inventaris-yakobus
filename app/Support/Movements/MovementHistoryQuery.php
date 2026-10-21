@@ -81,6 +81,35 @@ class MovementHistoryQuery
      */
     public function paginate(array $filters): LengthAwarePaginator
     {
+        $page = $this->union($filters)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        return $page->setCollection($this->hydrate($page->getCollection()));
+    }
+
+    /**
+     * Jumlah baris (pemindahan + peminjaman) yang lolos filter: `getCountForPagination()` atas
+     * union YANG SAMA dengan {@see self::paginate()} (bukan hitung per bagian lalu dijumlahkan),
+     * jadi pengalihan "halaman di luar jangkauan" selalu setuju dengan `total` paginasi (G-191).
+     *
+     * @param  array<string, mixed>  $filters  hasil validasi {@see self::rules()}
+     */
+    public function total(array $filters): int
+    {
+        return $this->union($filters)->getCountForPagination();
+    }
+
+    /**
+     * Union ringan (`row_type`, `id`, `created_at`) bagian bersama paginate() dan total().
+     * Tiap bagian `toBase()` dari model ber-TenantScope.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    protected function union(array $filters): BaseBuilder
+    {
         $kind = filled($filters['kind'] ?? null) ? (string) $filters['kind'] : null;
         $parts = [];
 
@@ -98,13 +127,7 @@ class MovementHistoryQuery
             $union->unionAll($part);
         }
 
-        $page = $union
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
-
-        return $page->setCollection($this->hydrate($page->getCollection()));
+        return $union;
     }
 
     /**

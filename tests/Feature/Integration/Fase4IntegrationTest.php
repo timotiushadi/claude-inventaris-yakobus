@@ -41,6 +41,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionMethod;
 use Tests\Concerns\BuildsUsageWorld;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -56,7 +57,7 @@ use Tests\TestCase;
  */
 class Fase4IntegrationTest extends TestCase
 {
-    use BuildsUsageWorld, RefreshDatabase;
+    use BuildsUsageWorld, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private const YEAR = 2024;
 
@@ -413,7 +414,7 @@ class Fase4IntegrationTest extends TestCase
             ->assertRedirect(route('assets.drafts.index'));
         $draft = $this->latestDraft($this->sy);
         $this->assertSame(0, Asset::query()->withoutGlobalScopes()->count());
-        $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->component('assets/index')
             ->where('assets.total', 0)
             ->where('has_any_asset', false)
@@ -460,7 +461,7 @@ class Fase4IntegrationTest extends TestCase
         $check('finalized');
 
         // 5. Daftar dan Detail.
-        $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('assets.total', 1)
             ->where('assets.data.0.asset_number', $number)
             ->where('assets.data.0.status.name', 'Baik')
@@ -477,7 +478,7 @@ class Fase4IntegrationTest extends TestCase
             'bulk_units' => array_fill(0, 5, ['serial_number' => '', 'location_id' => '']),
         ]))->assertSessionHasNoErrors();
         $this->assertSame(1, AssetDraft::query()->withoutGlobalScopes()->count());
-        $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('assets.total', 1)->where('draft_count', 1));
         $this->assertSame($pieceCountBefore, $this->props($this->get(route('assets.show', $asset->id)))['piece_count']);
         $this->post(route('scan.resolve'), ['code' => 'SY-'.$kode.'-000002-'.self::YEAR])->assertSessionHasErrors('code');
@@ -735,12 +736,12 @@ class Fase4IntegrationTest extends TestCase
         $agAsset = $this->assetOf($this->ag, $this->itemIn($this->ag, $this->seededSub()), ['master_status_id' => $this->statusOf('BAIK')->id]);
 
         // JP aktif: hanya aset JP.
-        $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('assets.total', 1)->where('assets.data.0.asset_number', $jpAsset->asset_number));
 
         // Kembali ke SY: aset SY terlihat, aset JP/AG tidak.
         $this->selectTenant($this->sy);
-        $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('assets.total', 2)
             ->where('assets.data', fn ($rows) => collect($rows)->every(fn ($row) => str_starts_with($row['asset_number'], 'SY-'))));
 
@@ -926,7 +927,7 @@ class Fase4IntegrationTest extends TestCase
         ], $this->props($detail)['can'], "can.* Detail untuk role {$roleCode}");
 
         // Daftar: tombol Catat/Stiker mengikuti asset.manage.
-        $this->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('can.create', $manages)->where('can.print_sticker', $manages)->where('can.move_bulk', $manages));
 
         // Menu Scan ada hanya bagi pemegang asset.scan-qr.

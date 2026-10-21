@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -32,7 +33,7 @@ use Tests\TestCase;
  */
 class GrantPayloadsTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $sy;
 
@@ -60,7 +61,10 @@ class GrantPayloadsTest extends TestCase
         $tenant ??= $this->sy;
         $user = $this->userWithRole($tenant, Role::query()->where('code', $roleCode)->firstOrFail());
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
+        $session = [TenantContext::SESSION_KEY => $tenant->id];
+        $this->rememberActor($user, $session);
+
+        return $this->actingAs($user)->withSession($session);
     }
 
     private function asset(): Asset
@@ -97,7 +101,7 @@ class GrantPayloadsTest extends TestCase
      */
     private function listConditions(string $role = 'admin', array $query = []): array
     {
-        $props = $this->actingAsRole($role)->get(route('assets.index', $query))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAsRole($role)->getScreen(route('assets.index', $query))->assertOk()->viewData('page')['props'];
 
         return collect($props['assets']['data'])->mapWithKeys(fn (array $row): array => [$row['asset_number'] => $row['conditions']])->all();
     }
@@ -143,7 +147,7 @@ class GrantPayloadsTest extends TestCase
         $granted = $this->asset();
         $this->request($granted);
 
-        $numbers = collect($this->actingAsRole('admin')->get(route('assets.index', ['condition' => 'grant_in_process']))->assertOk()->viewData('page')['props']['assets']['data'])->pluck('asset_number')->all();
+        $numbers = collect($this->actingAsRole('admin')->getScreen(route('assets.index', ['condition' => 'grant_in_process']))->assertOk()->viewData('page')['props']['assets']['data'])->pluck('asset_number')->all();
 
         $this->assertSame([$granted->asset_number], $numbers);
         $this->assertNotContains($plain->asset_number, $numbers);
@@ -152,16 +156,21 @@ class GrantPayloadsTest extends TestCase
     public function test_the_list_query_count_does_not_grow_with_the_number_of_grants(): void
     {
         $assets = [$this->asset(), $this->asset(), $this->asset()];
-        $this->actingAsRole('admin');
 
-        $without = $this->queries(fn () => $this->get(route('assets.index'))->assertOk());
+        // Diukur pada permintaan TERTUNDA (kondisi hibah dihitung di dalam closure), 3 baris diverifikasi.
+        $measure = function (): int {
+            $this->actingAsRole('admin');
+
+            return count($this->deferredQueries(route('assets.index'), ['assets'], $this->deferredActor, $this->deferredSession, 'assets.data', 3));
+        };
+
+        $without = $measure();
 
         foreach ($assets as $asset) {
             $this->request($asset);
         }
 
-        $this->actingAsRole('admin');
-        $with = $this->queries(fn () => $this->get(route('assets.index'))->assertOk());
+        $with = $measure();
 
         $this->assertSame($without, $with);
     }
@@ -251,7 +260,7 @@ class GrantPayloadsTest extends TestCase
         $jpAsset = Asset::factory()->create(['tenant_id' => $this->jp->id, 'master_status_id' => MasterStatus::query()->where('code', 'BAIK')->firstOrFail()->id]);
         app(TenantContext::class)->set($this->sy, remember: false);
 
-        $props = $this->actingAsRole('admin', $this->jp)->get(route('assets.index', ['condition' => 'grant_in_process']))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAsRole('admin', $this->jp)->getScreen(route('assets.index', ['condition' => 'grant_in_process']))->assertOk()->viewData('page')['props'];
         $this->assertSame([], $props['assets']['data']);
         $this->assertNotNull($grant);
         $this->assertNotNull($jpAsset);
@@ -269,7 +278,7 @@ class GrantPayloadsTest extends TestCase
         $grant = $this->close($this->request($this->asset()));
         DB::table('inter_tenant_transfers')->where('id', $grant->id)->update(['note' => 'CATATAN-RAHASIA', 'cancel_reason' => 'ALASAN-RAHASIA']);
 
-        $response = $this->actingAsRole('admin', $this->jp)->get(route('transfer-ledger.index'))->assertOk();
+        $response = $this->actingAsRole('admin', $this->jp)->getScreen(route('transfer-ledger.index'))->assertOk();
         $props = $response->viewData('page')['props'];
         $row = $props['transfers']['data'][0];
 
@@ -298,7 +307,7 @@ class GrantPayloadsTest extends TestCase
         $asset = $this->asset();
         $grant = $this->close($this->request($asset));
 
-        $row = $this->actingAsRole('admin')->get(route('transfer-ledger.index'))->assertOk()->viewData('page')['props']['transfers']['data'][0];
+        $row = $this->actingAsRole('admin')->getScreen(route('transfer-ledger.index'))->assertOk()->viewData('page')['props']['transfers']['data'][0];
 
         $this->assertSame(
             collect(['id', 'direction', 'type', 'status', 'held', 'held_step', 'transfer_number', 'asset_number', 'item_description', 'counterparty_code', 'from_room_text', 'note', 'backfilled', 'asset_href', 'steps', 'ba_status', 'ba_number', 'cancel_reason', 'to_asset_number', 'grant_href'])->sort()->values()->all(),
@@ -319,13 +328,13 @@ class GrantPayloadsTest extends TestCase
         $grant = $this->request($this->asset());
         app(InterTenantGrantor::class)->cancel($grant, 'Salah aset', $this->actor);
 
-        $row = $this->actingAsRole('auditor')->get(route('transfer-ledger.index'))->assertOk()->viewData('page')['props']['transfers']['data'][0];
+        $row = $this->actingAsRole('auditor')->getScreen(route('transfer-ledger.index'))->assertOk()->viewData('page')['props']['transfers']['data'][0];
 
         $this->assertNull($row['grant_href']);
         $this->assertSame('dibatalkan', $row['status']);
         $this->assertSame('Salah aset', $row['cancel_reason']);
 
-        $destination = $this->actingAsRole('admin', $this->jp)->get(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
+        $destination = $this->actingAsRole('admin', $this->jp)->getScreen(route('transfer-ledger.index'))->viewData('page')['props']['transfers']['data'][0];
         $this->assertSame('dibatalkan', $destination['status']);
         $this->assertStringNotContainsString('Salah aset', (string) json_encode($destination));
     }
@@ -335,8 +344,8 @@ class GrantPayloadsTest extends TestCase
         $grant = $this->close($this->request($this->asset()));
         DB::table('inter_tenant_transfers')->where('id', $grant->id)->update(['to_draft_id' => (string) fake()->uuid()]);
 
-        $origin = $this->actingAsRole('admin')->get(route('transfer-ledger.index'))->viewData('page')['props'];
-        $destination = $this->actingAsRole('admin', $this->jp)->get(route('transfer-ledger.index'))->viewData('page')['props'];
+        $origin = $this->actingAsRole('admin')->getScreen(route('transfer-ledger.index'))->viewData('page')['props'];
+        $destination = $this->actingAsRole('admin', $this->jp)->getScreen(route('transfer-ledger.index'))->viewData('page')['props'];
 
         $this->assertTrue($origin['transfers']['data'][0]['held']);
         $this->assertSame('terbit_di_tujuan', $origin['transfers']['data'][0]['held_step']);
@@ -349,7 +358,7 @@ class GrantPayloadsTest extends TestCase
     {
         $this->close($this->request($this->asset()));
 
-        $props = $this->actingAsRole('admin', $this->ag)->get(route('transfer-ledger.index'))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAsRole('admin', $this->ag)->getScreen(route('transfer-ledger.index'))->assertOk()->viewData('page')['props'];
 
         $this->assertSame([], $props['transfers']['data']);
     }
@@ -359,7 +368,7 @@ class GrantPayloadsTest extends TestCase
         $grant = $this->request($this->asset());
         app(InterTenantGrantor::class)->cancel($grant, 'Salah aset', $this->actor);
 
-        $rows = $this->actingAsRole('admin')->get(route('transfer-ledger.index', ['status' => 'dibatalkan']))->assertOk()->viewData('page')['props']['transfers']['data'];
+        $rows = $this->actingAsRole('admin')->getScreen(route('transfer-ledger.index', ['status' => 'dibatalkan']))->assertOk()->viewData('page')['props']['transfers']['data'];
 
         $this->assertCount(1, $rows);
         $this->assertSame('dibatalkan', $rows[0]['status']);

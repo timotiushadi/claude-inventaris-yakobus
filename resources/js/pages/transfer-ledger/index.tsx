@@ -6,6 +6,11 @@ import LoanController from '@/actions/App/Http/Controllers/Movements/LoanControl
 import MovementController from '@/actions/App/Http/Controllers/Movements/MovementController';
 import TransferLedgerController from '@/actions/App/Http/Controllers/Movements/TransferLedgerController';
 import { WarningBanner } from '@/components/dashboard/warning-banner';
+import {
+    DeferredList,
+    OutOfRangeNotice,
+    useRememberListRows,
+} from '@/components/deferred-list';
 import { LedgerTable } from '@/components/transfer-ledger/ledger-table';
 import type {
     LedgerRow,
@@ -14,7 +19,7 @@ import type {
 } from '@/components/transfer-ledger/types';
 import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DateField } from '@/components/ui/date-field';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/translations';
 
@@ -42,17 +47,20 @@ const STATUS_HELD = 'tertahan';
 const selectClass =
     'bg-surface border-divider text-foreground focus-visible:border-primary h-11 w-full border px-2.5 text-sm md:h-9';
 
+type TransfersProp = {
+    data: LedgerRow[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_url: string | null;
+    next_url: string | null;
+};
+
 type Props = {
-    transfers: {
-        data: LedgerRow[];
-        current_page: number;
-        last_page: number;
-        total: number;
-        from: number | null;
-        to: number | null;
-        prev_url: string | null;
-        next_url: string | null;
-    };
+    /** Tertunda (G-191): undefined sampai permintaan kedua selesai; dibungkus `<Deferred>`. */
+    transfers?: TransfersProp;
     filters: Filters;
     /** Ada catatan Buku sama sekali di sisi tenant ini (ST-P1: beda dengan hasil filter kosong). */
     has_any: boolean;
@@ -256,26 +264,22 @@ export default function TransferLedgerIndex({
                             <Label htmlFor="ledger-from">
                                 {t('transfer_ledger.filters.from')}
                             </Label>
-                            <Input
+                            <DateField
                                 id="ledger-from"
-                                type="date"
                                 value={from}
                                 max={to || undefined}
-                                onChange={(event) =>
-                                    setFrom(event.target.value)
-                                }
+                                onChange={setFrom}
                             />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor="ledger-to">
                                 {t('transfer_ledger.filters.to')}
                             </Label>
-                            <Input
+                            <DateField
                                 id="ledger-to"
-                                type="date"
                                 value={to}
                                 min={from || undefined}
-                                onChange={(event) => setTo(event.target.value)}
+                                onChange={setTo}
                             />
                         </div>
                         <Button type="submit" className="h-11 md:h-9">
@@ -294,51 +298,97 @@ export default function TransferLedgerIndex({
                     </form>
                 )}
 
-                {transfers.data.length === 0 ? (
-                    <div className="grid justify-items-center gap-3 py-8 text-center">
-                        <h2 className="text-foreground text-sm font-bold">
-                            {hasAny
-                                ? t('transfer_ledger.empty.filtered_title')
-                                : t('transfer_ledger.empty.none_title')}
-                        </h2>
-                        <p className="text-foreground max-w-prose text-sm">
-                            {hasAny
-                                ? t('transfer_ledger.empty.filtered_body')
-                                : t('transfer_ledger.empty.none_body')}
-                        </p>
-                        {hasAny && hasFilter && (
-                            <Button
-                                type="button"
-                                className="h-11 md:h-9"
-                                variant="outline"
-                                onClick={reset}
-                            >
-                                {t('transfer_ledger.filters.reset')}
-                            </Button>
-                        )}
-                    </div>
-                ) : (
-                    <>
-                        <LedgerTable rows={transfers.data} />
+                {/* Baris dimuat tertunda (G-191): semua yang membaca `transfers` ada di dalam. */}
+                <DeferredList data="transfers">
+                    <TransfersList
+                        transfers={transfers}
+                        hasAny={hasAny}
+                        hasFilter={hasFilter}
+                        onReset={reset}
+                    />
+                </DeferredList>
+            </div>
+        </>
+    );
+}
 
-                        <PaginationBar
-                            rangeText={t('transfer_ledger.range', {
-                                from: transfers.from ?? 0,
-                                to: transfers.to ?? 0,
-                                total: transfers.total,
-                            })}
-                            pageText={t('transfer_ledger.page', {
-                                page: transfers.current_page,
-                                last: transfers.last_page,
-                            })}
-                            prevHref={transfers.prev_url}
-                            nextHref={transfers.next_url}
-                            prevLabel={t('transfer_ledger.previous')}
-                            nextLabel={t('transfer_ledger.next')}
-                        />
-                    </>
+/** Tabel, paginasi, dan status kosong (ST-P1); hanya dirender setelah `transfers` tiba. */
+function TransfersList({
+    transfers,
+    hasAny,
+    hasFilter,
+    onReset,
+}: {
+    transfers: TransfersProp | undefined;
+    hasAny: boolean;
+    hasFilter: boolean;
+    onReset: () => void;
+}) {
+    const t = useTranslation();
+    useRememberListRows('transfers', transfers?.data.length ?? 0);
+
+    if (transfers === undefined) {
+        return null;
+    }
+
+    const pagination = (
+        <PaginationBar
+            rangeText={t('transfer_ledger.range', {
+                from: transfers.from ?? 0,
+                to: transfers.to ?? 0,
+                total: transfers.total,
+            })}
+            pageText={t('transfer_ledger.page', {
+                page: transfers.current_page,
+                last: transfers.last_page,
+            })}
+            prevHref={transfers.prev_url}
+            nextHref={transfers.next_url}
+            prevLabel={t('transfer_ledger.previous')}
+            nextLabel={t('transfer_ledger.next')}
+        />
+    );
+
+    if (transfers.data.length === 0 && transfers.total > 0) {
+        return (
+            <>
+                <OutOfRangeNotice />
+                {pagination}
+            </>
+        );
+    }
+
+    if (transfers.data.length === 0) {
+        return (
+            <div className="grid justify-items-center gap-3 py-8 text-center">
+                <h2 className="text-foreground text-sm font-bold">
+                    {hasAny
+                        ? t('transfer_ledger.empty.filtered_title')
+                        : t('transfer_ledger.empty.none_title')}
+                </h2>
+                <p className="text-foreground max-w-prose text-sm">
+                    {hasAny
+                        ? t('transfer_ledger.empty.filtered_body')
+                        : t('transfer_ledger.empty.none_body')}
+                </p>
+                {hasAny && hasFilter && (
+                    <Button
+                        type="button"
+                        className="h-11 md:h-9"
+                        variant="outline"
+                        onClick={onReset}
+                    >
+                        {t('transfer_ledger.filters.reset')}
+                    </Button>
                 )}
             </div>
+        );
+    }
+
+    return (
+        <>
+            <LedgerTable rows={transfers.data} />
+            {pagination}
         </>
     );
 }

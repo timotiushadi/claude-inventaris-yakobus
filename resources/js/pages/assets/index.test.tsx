@@ -2,6 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAllMoveCarts } from '@/hooks/use-move-cart';
+import { resetSkeletonRows } from '@/lib/list-skeleton-rows';
+import {
+    deferredReloads,
+    resetDeferred,
+    setDeferredPage,
+} from '@/tests/inertia-deferred';
 import AssetsIndex from './index';
 
 type Visit = { url: string; data: unknown };
@@ -11,7 +17,7 @@ const inertia = vi.hoisted(() => ({
     toasts: [] as string[],
 }));
 
-vi.mock('@inertiajs/react', () => ({
+vi.mock('@inertiajs/react', async () => ({
     Head: () => null,
     Link: ({
         href,
@@ -28,10 +34,13 @@ vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
         props: { auth: { user: { id: 7 }, active_tenant: { id: 'sy' } } },
     }),
+    // Tiruan bersama yang meniru keputusan `<Deferred>` asli (G-191).
+    Deferred: (await import('@/tests/inertia-deferred')).Deferred,
     router: {
         get: (url: string, data: unknown) => {
             inertia.gets.push({ url, data });
         },
+        reload: (await import('@/tests/inertia-deferred')).reload,
     },
 }));
 
@@ -72,40 +81,57 @@ const asset = (n: number) => ({
     photo_url: null,
 });
 
+/**
+ * `state`: 'ready' (baris sudah tiba), 'pending' (tertunda, G-191: prop `assets` belum ada),
+ * atau 'rescued' (server gagal memuatnya). `rows` mengganti isi baris saat 'ready'.
+ */
 const page = (
     can: Record<string, boolean>,
     filters: Record<string, string> = {},
-) => (
-    <AssetsIndex
-        {...({
-            assets: {
-                data: [asset(1), asset(2), asset(3)],
-                current_page: 1,
-                last_page: 1,
-                total: 3,
-                from: 1,
-                to: 3,
-                prev_url: null,
-                next_url: null,
-            },
-            filters,
-            options: {
-                categories: [],
-                rooms: [],
-                divisions: [],
-                statuses: [],
-            },
-            has_any_asset: true,
-            draft_count: null,
-            can: {
-                create: false,
-                print_sticker: false,
-                move_bulk: false,
-                ...can,
-            },
-        } as unknown as ComponentProps<typeof AssetsIndex>)}
-    />
-);
+    state: 'ready' | 'pending' | 'rescued' = 'ready',
+    rows: ReturnType<typeof asset>[] = [asset(1), asset(2), asset(3)],
+    total: number = rows.length,
+) => {
+    const pageProps = {
+        ...(state === 'ready'
+            ? {
+                  assets: {
+                      data: rows,
+                      current_page: 1,
+                      last_page: 1,
+                      total,
+                      from: rows.length > 0 ? 1 : null,
+                      to: rows.length > 0 ? rows.length : null,
+                      prev_url: null,
+                      next_url: null,
+                  },
+              }
+            : {}),
+        filters,
+        options: {
+            categories: [],
+            rooms: [],
+            divisions: [],
+            statuses: [],
+        },
+        has_any_asset: true,
+        draft_count: null,
+        can: {
+            create: false,
+            print_sticker: false,
+            move_bulk: false,
+            ...can,
+        },
+    };
+
+    setDeferredPage(pageProps, state === 'rescued' ? ['assets'] : []);
+
+    return (
+        <AssetsIndex
+            {...(pageProps as unknown as ComponentProps<typeof AssetsIndex>)}
+        />
+    );
+};
 
 const selectRow = (n: number) =>
     fireEvent.click(
@@ -120,6 +146,8 @@ const openFilters = () =>
     );
 
 beforeEach(() => {
+    resetDeferred();
+    resetSkeletonRows();
     inertia.gets.length = 0;
     inertia.toasts.length = 0;
     clearAllMoveCarts();
@@ -469,5 +497,108 @@ describe('Daftar Aset: penanda filter aktif dan wilayah status (issue #192)', ()
         expect(
             screen.queryByRole('button', { name: 'asset_list.value_note' }),
         ).toBeNull();
+    });
+});
+
+describe('Daftar Aset: baris tertunda (G-191)', () => {
+    const skeletonRows = () =>
+        screen
+            .getByTestId('list-skeleton')
+            .querySelectorAll('[data-skeleton-row]');
+
+    it('V1: sebelum baris tiba, kerangka tampil dan tidak ada status kosong, paginasi, atau kotak pilih semua', () => {
+        render(page({ print_sticker: true, move_bulk: true }, {}, 'pending'));
+
+        const skeleton = screen.getByTestId('list-skeleton');
+
+        expect(skeleton).toHaveAttribute('aria-busy', 'true');
+        expect(skeleton).toHaveTextContent('deferred_list.loading');
+        // Kolom cari, tombol Filter, dan judul tidak menunggu baris.
+        expect(
+            screen.getByRole('heading', { name: 'asset_list.title' }),
+        ).toBeInTheDocument();
+        expect(screen.getByRole('searchbox')).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', { name: 'asset_list.filters.title' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('asset_list.no_results')).toBeNull();
+        expect(screen.queryByText('asset_list.empty')).toBeNull();
+        expect(screen.queryByText('asset_list.empty_readonly')).toBeNull();
+        expect(screen.queryByRole('navigation')).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        expect(screen.queryByRole('checkbox')).toBeNull();
+    });
+
+    it('V2: kerangka sebanyak baris terakhir yang tampil, dan 5 baris pada muat pertama', () => {
+        const { unmount } = render(page({}, {}, 'pending'));
+        expect(skeletonRows()).toHaveLength(5);
+        unmount();
+
+        const { rerender } = render(page({}));
+        expect(screen.getByRole('table')).toBeInTheDocument();
+
+        rerender(page({}, {}, 'pending'));
+
+        expect(skeletonRows()).toHaveLength(3);
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V3: baris tampil, pilih 2, ganti filter: router.get dipanggil dan bilah pilihan hilang', () => {
+        const { rerender } = render(page({ move_bulk: true }));
+
+        selectRow(1);
+        selectRow(2);
+        expect(
+            document.querySelector('[data-slot="selection-bar"]'),
+        ).not.toBeNull();
+
+        fireEvent.change(screen.getByLabelText('asset_list.search_label'), {
+            target: { value: 'meja' },
+        });
+        fireEvent.submit(
+            screen.getByLabelText('asset_list.search_label').closest('form') ??
+                document.body,
+        );
+
+        expect(inertia.gets.at(-1)?.data).toEqual({ q: 'meja' });
+        expect(
+            document.querySelector('[data-slot="selection-bar"]'),
+        ).toBeNull();
+
+        // Kunjungan baru mengosongkan prop baris: kerangka, bukan tabel lama.
+        rerender(page({ move_bulk: true }, { q: 'meja' }, 'pending'));
+        expect(screen.getByTestId('list-skeleton')).toBeInTheDocument();
+        expect(screen.queryByRole('table')).toBeNull();
+    });
+
+    it('V4: bila server gagal, pesan dan Coba Lagi memuat ulang hanya prop assets', () => {
+        render(page({}, { q: 'meja' }, 'rescued'));
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+            'deferred_list.failed',
+        );
+        expect(screen.queryByTestId('list-skeleton')).toBeNull();
+        expect(screen.queryByRole('table')).toBeNull();
+        // Filter tetap tersimpan: kata cari masih terisi.
+        expect(screen.getByLabelText('asset_list.search_label')).toHaveValue(
+            'meja',
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', { name: 'deferred_list.retry' }),
+        );
+
+        expect(deferredReloads()).toEqual([{ only: ['assets'] }]);
+    });
+
+    it('halaman tanpa baris padahal total > 0 bukan "belum ada" maupun "tidak ada hasil"', () => {
+        render(page({}, {}, 'ready', [], 7));
+
+        expect(
+            screen.getByText('deferred_list.out_of_range'),
+        ).toBeInTheDocument();
+        expect(screen.queryByText('asset_list.no_results')).toBeNull();
+        expect(screen.queryByText('asset_list.empty')).toBeNull();
+        expect(screen.getByRole('navigation')).toBeInTheDocument();
     });
 });

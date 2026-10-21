@@ -13,9 +13,9 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\TenantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -25,7 +25,7 @@ use Tests\TestCase;
  */
 class AssetListLoanOverdueTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -52,7 +52,11 @@ class AssetListLoanOverdueTest extends TestCase
     {
         $user = $this->userWithRole($this->tenant, Role::query()->where('code', 'admin')->firstOrFail());
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $this->tenant->id]);
+        $session = [TenantContext::SESSION_KEY => $this->tenant->id];
+        $this->rememberActor($user, $session);
+        $this->deferredScreenKeys = ['assets'];
+
+        return $this->actingAs($user)->withSession($session);
     }
 
     /**
@@ -74,7 +78,7 @@ class AssetListLoanOverdueTest extends TestCase
      */
     private function listedIds(array $query): array
     {
-        return collect($this->actingAsAdmin()->get(route('assets.index', $query))->assertOk()->viewData('page')['props']['assets']['data'])->pluck('id')->all();
+        return collect($this->actingAsAdmin()->getScreen(route('assets.index', $query))->assertOk()->viewData('page')['props']['assets']['data'])->pluck('id')->all();
     }
 
     public function test_the_filter_follows_the_wib_day_boundary(): void
@@ -117,12 +121,12 @@ class AssetListLoanOverdueTest extends TestCase
         $this->travelTo('2026-10-20 03:00:00');
         $this->loaned('2026-10-10');
 
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->actingAsAdmin()->get(route('assets.index', ['condition' => 'on_loan_overdue']))->assertOk();
+        // Kueri daftar kini dijalankan di permintaan TERTUNDA, jadi log diambil dari sana (1 baris diharapkan).
+        $this->actingAsAdmin();
+        $log = $this->deferredQueryLog(route('assets.index', ['condition' => 'on_loan_overdue']), ['assets'], $this->deferredActor, $this->deferredSession, 'assets.data', 1);
 
         // Subkueri "asset_loans" di dalam whereIn harus ber-tenant_id sendiri, bukan hanya kueri luarnya.
-        $listing = collect(DB::getQueryLog())->first(fn (array $query): bool => str_contains($query['query'], 'in (select')
+        $listing = collect($log)->first(fn (array $query): bool => str_contains($query['query'], 'in (select')
             && str_contains($query['query'], 'asset_loans'));
 
         $this->assertNotNull($listing, 'Kueri daftar dengan subkueri peminjaman tidak ditemukan.');
@@ -155,27 +159,26 @@ class AssetListLoanOverdueTest extends TestCase
         $onTime = $this->loaned('2026-10-25');
         $free = Asset::factory()->create(['tenant_id' => $this->tenant->id]);
 
-        $this->actingAsAdmin()->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsAdmin()->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('assets.data', function ($rows) use ($late, $onTime, $free): bool {
                 $flags = collect($rows)->pluck('loan_overdue', 'id')->all();
 
                 return $flags[$late->id] === true && $flags[$onTime->id] === false && $flags[$free->id] === false;
             }));
 
-        $count = function (): int {
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->get(route('assets.index'))->assertOk();
+        // Diukur pada permintaan TERTUNDA, dengan jumlah baris diverifikasi (rescue membuat gagal tetap 200).
+        $count = function (int $rows): int {
+            $this->actingAsAdmin();
 
-            return count(DB::getQueryLog());
+            return count($this->deferredQueries(route('assets.index'), ['assets'], $this->deferredActor, $this->deferredSession, 'assets.data', $rows));
         };
 
-        $one = $count();
+        $one = $count(3);
 
         for ($i = 0; $i < 2; $i++) {
             $this->loaned('2026-10-10');
         }
 
-        $this->assertSame($one, $count());
+        $this->assertSame($one, $count(5));
     }
 }

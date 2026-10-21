@@ -27,6 +27,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -36,7 +37,7 @@ use Tests\TestCase;
  */
 class MovementHistoryTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -50,6 +51,7 @@ class MovementHistoryTest extends TestCase
         $this->tenant = Tenant::query()->where('code', 'SY')->firstOrFail();
         $this->other = Tenant::query()->where('code', 'JP')->firstOrFail();
         app(TenantContext::class)->set($this->tenant);
+        $this->deferredScreenKeys = ['movements'];
     }
 
     protected function tearDown(): void
@@ -63,7 +65,10 @@ class MovementHistoryTest extends TestCase
     {
         $user = $this->userWithRole($this->tenant, Role::query()->where('code', $roleCode)->firstOrFail());
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $this->tenant->id]);
+        $session = [TenantContext::SESSION_KEY => $this->tenant->id];
+        $this->rememberActor($user, $session);
+
+        return $this->actingAs($user)->withSession($session);
     }
 
     private function room(Location $main, string $name): Location
@@ -125,7 +130,7 @@ class MovementHistoryTest extends TestCase
     #[DataProvider('roles')]
     public function test_every_role_with_movement_view_can_open_the_screen(string $role): void
     {
-        $this->actingAsRole($role)->get(route('movements.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('movements/index'));
+        $this->actingAsRole($role)->getScreen(route('movements.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('movements/index'));
     }
 
     public function test_a_role_without_movement_view_is_forbidden(): void
@@ -153,7 +158,7 @@ class MovementHistoryTest extends TestCase
             'master_transfer_reason_id' => $foreign['reason']->id,
         ]);
 
-        $this->actingAsRole('admin')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->has('movements.data', 1)
             ->where('movements.total', 1)
             ->where('movements.data.0.asset.id', $mine['asset']->id));
@@ -168,7 +173,7 @@ class MovementHistoryTest extends TestCase
         // Aset berada di tujuan baris ini, jadi koreksinya tidak terhalang.
         DB::table('assets')->where('id', $world['asset']->id)->update(['location_id' => $world['to']->id]);
 
-        $this->actingAsRole('inventaris')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('inventaris')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('movements.data.0', [
                 'id' => $transfer->id,
                 'type' => 'transfer',
@@ -197,14 +202,16 @@ class MovementHistoryTest extends TestCase
 
     public function test_the_cta_needs_both_move_and_scan_and_the_asset_link_needs_asset_view(): void
     {
-        $this->actingAsRole('auditor')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('auditor')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('can.move_cta', false)
             ->where('can.move', false)
             ->where('can.view_asset', true));
 
         $moveOnly = $this->userWithRole($this->tenant, $this->roleWith('uji-pindah', ['movement.view', 'asset.move']));
-        $this->actingAs($moveOnly)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
-            ->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $session = [TenantContext::SESSION_KEY => $this->tenant->id];
+        $this->rememberActor($moveOnly, $session);
+        $this->actingAs($moveOnly)->withSession($session)
+            ->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('can.move_cta', false)
             ->where('can.move', true)
             ->where('can.view_asset', false));
@@ -218,7 +225,7 @@ class MovementHistoryTest extends TestCase
         DB::table('locations')->whereIn('id', [$world['from']->id, $world['to']->id])->update(['deleted_at' => now()]);
         DB::table('master_transfer_reasons')->where('id', $world['reason']->id)->update(['deleted_at' => now()]);
 
-        $this->actingAsRole('admin')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('movements.data.0.from_room', "{$world['from']->room_number} · Ruang Asal")
             ->where('movements.data.0.to_room', "{$world['to']->room_number} · Ruang Tujuan")
             ->where('movements.data.0.reason', 'Renovasi'));
@@ -233,7 +240,7 @@ class MovementHistoryTest extends TestCase
         $tieA = $this->transfer($world, ['id' => '00000000-0000-7000-8000-000000000001']);
         $tieB = $this->transfer($world, ['id' => '00000000-0000-7000-8000-000000000002']);
 
-        $this->actingAsRole('admin')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('movements.data', fn ($rows): bool => collect($rows)->pluck('id')->all() === [$tieB->id, $tieA->id, $oldest->id]));
     }
 
@@ -255,9 +262,9 @@ class MovementHistoryTest extends TestCase
             'created_at' => $now->copy()->subMinutes($i),
         ])->all());
 
-        $this->actingAsRole('admin')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->has('movements.data', 25)->where('movements.total', 26)->where('movements.last_page', 2)->where('movements.prev_url', null));
-        $this->actingAsRole('admin')->get(route('movements.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('movements.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page
             ->has('movements.data', 1)->where('movements.current_page', 2));
     }
 
@@ -279,7 +286,7 @@ class MovementHistoryTest extends TestCase
         $inside = $this->transfer($world, ['created_at' => '2026-10-09 16:30:00']);
         $outside = $this->transfer($world, ['created_at' => '2026-10-09 17:30:00']);
 
-        $ids = fn (array $query): array => collect($this->actingAsRole('admin')->get(route('movements.index', $query))->viewData('page')['props']['movements']['data'])->pluck('id')->all();
+        $ids = fn (array $query): array => collect($this->actingAsRole('admin')->getScreen(route('movements.index', $query))->viewData('page')['props']['movements']['data'])->pluck('id')->all();
 
         $this->assertSame([$inside->id, $early->id], $ids(['from' => '2026-10-09', 'to' => '2026-10-09']));
         $this->assertSame([$outside->id], $ids(['from' => '2026-10-10', 'to' => '2026-10-10']));
@@ -291,7 +298,7 @@ class MovementHistoryTest extends TestCase
     {
         $this->transfer($this->world());
 
-        $this->actingAsRole('admin')->get(route('movements.index', ['from' => 'bukan-tanggal', 'to' => '2026-02-31', 'page' => 'x']))
+        $this->actingAsRole('admin')->getScreen(route('movements.index', ['from' => 'bukan-tanggal', 'to' => '2026-02-31', 'page' => 'x']))
             ->assertOk()->assertInertia(fn (Assert $page) => $page->has('movements.data', 1)->where('filters', []));
     }
 
@@ -301,7 +308,7 @@ class MovementHistoryTest extends TestCase
         $permanent = $this->transfer($world, ['kind' => 'permanen', 'created_at' => '2026-10-09 10:00:00']);
         $bulk = $this->transfer($world, ['kind' => 'massal', 'created_at' => '2026-10-09 11:00:00']);
 
-        $visit = fn (array $query) => $this->actingAsRole('admin')->get(route('movements.index', $query));
+        $visit = fn (array $query) => $this->actingAsRole('admin')->getScreen(route('movements.index', $query));
         $ids = fn (array $query): array => collect($visit($query)->viewData('page')['props']['movements']['data'])->pluck('id')->all();
 
         $this->assertSame([$bulk->id], $ids(['kind' => 'massal']));
@@ -314,7 +321,7 @@ class MovementHistoryTest extends TestCase
     {
         $this->transfer($this->world());
 
-        $this->actingAsRole('admin')->get(route('movements.index', ['kind' => 'sementara']))
+        $this->actingAsRole('admin')->getScreen(route('movements.index', ['kind' => 'sementara']))
             ->assertOk()->assertInertia(fn (Assert $page) => $page->has('movements.data', 1)->where('filters', []));
     }
 
@@ -323,23 +330,21 @@ class MovementHistoryTest extends TestCase
         $world = $this->world();
         $this->transfer($world);
 
-        $count = function (): int {
+        // Diukur pada permintaan TERTUNDA, dengan jumlah baris diverifikasi (rescue membuat gagal tetap 200).
+        $count = function (int $rows): int {
             $this->actingAsRole('admin');
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->get(route('movements.index'))->assertOk();
 
-            return count(DB::getQueryLog());
+            return count($this->deferredQueries(route('movements.index'), ['movements'], $this->deferredActor, $this->deferredSession, 'movements.data', $rows));
         };
 
-        $one = $count();
+        $one = $count(1);
 
         for ($i = 0; $i < 9; $i++) {
             $other = $this->world();
             $this->transfer($other);
         }
 
-        $this->assertSame($one, $count());
+        $this->assertSame($one, $count(10));
     }
 
     public function test_there_is_no_route_to_change_or_delete_movements(): void
@@ -370,7 +375,7 @@ class MovementHistoryTest extends TestCase
      */
     private function rowOf(AssetTransfer $transfer, string $role = 'admin'): array
     {
-        $props = $this->actingAsRole($role)->get(route('movements.index'))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAsRole($role)->getScreen(route('movements.index'))->assertOk()->viewData('page')['props'];
 
         return collect($props['movements']['data'])->firstWhere('id', $transfer->id);
     }
@@ -386,7 +391,7 @@ class MovementHistoryTest extends TestCase
 
         foreach (['bendahara', 'sekretariat', 'romo', 'auditor'] as $role) {
             $this->assertNull($this->rowOf($transfer, $role)['correction'], $role);
-            $this->actingAsRole($role)->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page->where('correction_options', null));
+            $this->actingAsRole($role)->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page->where('correction_options', null));
         }
     }
 
@@ -397,7 +402,7 @@ class MovementHistoryTest extends TestCase
         $inactive = TransferReason::factory()->create(['tenant_id' => $this->tenant->id, 'name' => 'Nonaktif', 'is_active' => false]);
         $foreign = TransferReason::factory()->create(['tenant_id' => $this->other->id, 'name' => 'Milik Tenant Lain']);
 
-        $this->actingAsRole('admin')->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('correction_options.reasons', function ($reasons) use ($world, $inactive, $foreign): bool {
                 $ids = collect($reasons)->pluck('id')->all();
 
@@ -532,19 +537,16 @@ class MovementHistoryTest extends TestCase
 
     public function test_the_query_count_with_correction_does_not_grow_with_the_number_of_rows(): void
     {
-        $count = function (): int {
+        $count = function (int $rows): int {
             $this->actingAsRole('admin');
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->get(route('movements.index'))->assertOk();
 
-            return count(DB::getQueryLog());
+            return count($this->deferredQueries(route('movements.index'), ['movements'], $this->deferredActor, $this->deferredSession, 'movements.data', $rows));
         };
 
         // Satu pasang pembatalan sejak awal supaya kedua pemuatan penanda sudah ikut terhitung.
         $first = $this->world();
         app(AssetMover::class)->cancelTransfer($this->realMove($first), $first['reason']->id, User::factory()->create());
-        $one = $count();
+        $one = $count(2);
 
         for ($i = 0; $i < 9; $i++) {
             $world = $this->world();
@@ -555,6 +557,7 @@ class MovementHistoryTest extends TestCase
             }
         }
 
-        $this->assertSame($one, $count(), 'Penanda dan petunjuk koreksi tidak menambah kueri per baris.');
+        // 2 baris awal (asal + pembatalan) + 9 aset baru dengan pemindahan (+3 pembatalan di i = 0, 3, 6).
+        $this->assertSame($one, $count(2 + 9 + 3), 'Penanda dan petunjuk koreksi tidak menambah kueri per baris.');
     }
 }

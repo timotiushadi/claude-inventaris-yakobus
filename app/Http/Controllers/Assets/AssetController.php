@@ -73,25 +73,32 @@ class AssetController extends Controller
         // ada) alih-alih mengalihkan balik dengan galat yang tak punya tempat tampil.
         $filters = Validator::make($request->query(), AssetListQuery::rules())->valid();
         $user = $request->user();
-        $assets = $this->listQuery->paginate($filters);
 
         return Inertia::render('assets/index', [
-            'assets' => [
-                // Bentuk baris + kondisi hibah (SATU kueri per halaman, pola G-146): kelas bersama dengan SCR-D02/E03.
-                'data' => $this->rowPayload->forAssets($assets->getCollection()),
-                'current_page' => $assets->currentPage(),
-                'last_page' => $assets->lastPage(),
-                'per_page' => $assets->perPage(),
-                'total' => $assets->total(),
-                'from' => $assets->firstItem(),
-                'to' => $assets->lastItem(),
-                'prev_url' => $assets->previousPageUrl(),
-                'next_url' => $assets->nextPageUrl(),
-            ],
+            // Seluruh kerja baris (kueri, payload, kondisi hibah) DI DALAM closure supaya kerangka
+            // tampil lebih dulu (ST-P1, G-191). Tanpa pengalihan "halaman di luar jangkauan" dan
+            // tanpa total() di layar ini: perilakunya memang tak pernah mengalihkan.
+            'assets' => Inertia::defer(function () use ($filters): array {
+                $assets = $this->listQuery->paginate($filters);
+
+                return [
+                    // Bentuk baris + kondisi hibah (SATU kueri per halaman, pola G-146): kelas bersama dengan SCR-D02/E03.
+                    'data' => $this->rowPayload->forAssets($assets->getCollection()),
+                    'current_page' => $assets->currentPage(),
+                    'last_page' => $assets->lastPage(),
+                    'per_page' => $assets->perPage(),
+                    'total' => $assets->total(),
+                    'from' => $assets->firstItem(),
+                    'to' => $assets->lastItem(),
+                    'prev_url' => $assets->previousPageUrl(),
+                    'next_url' => $assets->nextPageUrl(),
+                ];
+            }, rescue: true),
             'filters' => array_filter($filters, fn (mixed $value): bool => filled($value)),
-            'options' => $this->listQuery->options(),
-            'has_any_asset' => Asset::query()->exists(),
-            'draft_count' => $this->abilities->has($user, 'asset.bulk-draft') ? AssetDraft::query()->count() : null,
+            // Berkuery: dibungkus fn supaya permintaan parsial (hanya `assets`) tidak menjalankannya lagi.
+            'options' => fn (): array => $this->listQuery->options(),
+            'has_any_asset' => fn (): bool => Asset::query()->exists(),
+            'draft_count' => fn (): ?int => $this->abilities->has($user, 'asset.bulk-draft') ? AssetDraft::query()->count() : null,
             'can' => [
                 'create' => $this->abilities->has($user, 'asset.manage'),
                 'print_sticker' => $this->abilities->has($user, 'asset.manage'),

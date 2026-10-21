@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -35,7 +36,7 @@ use Tests\TestCase;
  */
 class MovementHistoryLoansTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -49,6 +50,7 @@ class MovementHistoryLoansTest extends TestCase
         $this->tenant = Tenant::query()->where('code', 'SY')->firstOrFail();
         $this->other = Tenant::query()->where('code', 'JP')->firstOrFail();
         app(TenantContext::class)->set($this->tenant);
+        $this->deferredScreenKeys = ['movements'];
     }
 
     protected function tearDown(): void
@@ -61,8 +63,10 @@ class MovementHistoryLoansTest extends TestCase
     private function actingAsRole(string $roleCode = 'admin'): static
     {
         $user = $this->userWithRole($this->tenant, Role::query()->where('code', $roleCode)->firstOrFail());
+        $session = [TenantContext::SESSION_KEY => $this->tenant->id];
+        $this->rememberActor($user, $session);
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $this->tenant->id]);
+        return $this->actingAs($user)->withSession($session);
     }
 
     private function room(Location $main, string $name): Location
@@ -126,7 +130,7 @@ class MovementHistoryLoansTest extends TestCase
      */
     private function ids(array $query = []): array
     {
-        $props = $this->actingAsRole()->get(route('movements.index', $query))->assertOk()->viewData('page')['props'];
+        $props = $this->actingAsRole()->getScreen(route('movements.index', $query))->assertOk()->viewData('page')['props'];
 
         return collect($props['movements']['data'])->pluck('id')->all();
     }
@@ -141,7 +145,7 @@ class MovementHistoryLoansTest extends TestCase
             'loan_date' => '2026-10-01', 'planned_return_date' => '2026-10-08', 'actual_return_date' => '2026-10-09',
         ]);
 
-        $response = $this->actingAsRole('romo')->get(route('movements.index'));
+        $response = $this->actingAsRole('romo')->getScreen(route('movements.index'));
 
         $response->assertInertia(fn (Assert $page) => $page
             ->where('movements.data.0', [
@@ -158,6 +162,9 @@ class MovementHistoryLoansTest extends TestCase
                 'actor' => 'Petugas Pinjam',
             ])
             ->where('has_any', true));
+        // Dibaca pada respons TERTUNDA, dengan kontrol positif (peminjam memang ada di sana).
+        $this->assertStringContainsString($borrower->name, $this->lastDeferredPartial->getContent());
+        $this->assertStringNotContainsString('RAHASIA', $this->lastDeferredPartial->getContent());
         $this->assertStringNotContainsString('RAHASIA', $response->getContent());
     }
 
@@ -216,8 +223,8 @@ class MovementHistoryLoansTest extends TestCase
         DB::table('asset_transfers')->insert($transfers);
         DB::table('asset_loans')->insert($loans);
 
-        $first = $this->actingAsRole()->get(route('movements.index'))->viewData('page')['props']['movements'];
-        $second = $this->actingAsRole()->get(route('movements.index', ['page' => 2]))->viewData('page')['props']['movements'];
+        $first = $this->actingAsRole()->getScreen(route('movements.index'))->viewData('page')['props']['movements'];
+        $second = $this->actingAsRole()->getScreen(route('movements.index', ['page' => 2]))->viewData('page')['props']['movements'];
 
         $this->assertSame(28, $first['total']);
         $this->assertSame(2, $first['last_page']);
@@ -243,7 +250,7 @@ class MovementHistoryLoansTest extends TestCase
         $this->assertSame([$bulk->id], $this->ids(['kind' => 'massal']));
         $this->assertSame([$loan->id, $bulk->id, $permanent->id], $this->ids());
 
-        $this->actingAsRole()->get(route('movements.index', ['kind' => 'peminjaman']))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole()->getScreen(route('movements.index', ['kind' => 'peminjaman']))->assertInertia(fn (Assert $page) => $page
             ->where('filters', ['kind' => 'peminjaman'])->where('movements.total', 1));
     }
 
@@ -281,17 +288,17 @@ class MovementHistoryLoansTest extends TestCase
         $this->assertSame([$mineLoan->id, $mineTransfer->id], $this->ids());
         $this->assertSame([$mineLoan->id], $this->ids(['kind' => 'peminjaman']));
 
-        $this->actingAsRole()->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page->where('movements.total', 2));
+        $this->actingAsRole()->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page->where('movements.total', 2));
     }
 
     public function test_has_any_is_true_with_only_loans_and_false_with_nothing(): void
     {
-        $this->actingAsRole()->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole()->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('has_any', false)->where('movements.total', 0));
 
         $this->loan();
 
-        $this->actingAsRole()->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole()->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('has_any', true)->where('movements.total', 1)->where('movements.data.0.type', 'loan'));
     }
 
@@ -299,7 +306,7 @@ class MovementHistoryLoansTest extends TestCase
     {
         $this->loan($this->other);
 
-        $this->actingAsRole()->get(route('movements.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole()->getScreen(route('movements.index'))->assertInertia(fn (Assert $page) => $page
             ->where('has_any', false)->where('movements.total', 0));
     }
 
@@ -307,25 +314,26 @@ class MovementHistoryLoansTest extends TestCase
     {
         $world = $this->world();
         $this->transfer($world);
-        $this->loan();
+        // Peminjam Internal sejak awal: kueri `internalTenant` baru ada bila ada yang Internal.
+        $first = Borrower::factory()->create(['tenant_id' => $this->tenant->id, 'internal_tenant_id' => $this->other->id]);
+        $this->loan(null, ['borrower_id' => $first->id]);
 
-        $count = function (): int {
+        // Diukur pada permintaan TERTUNDA; Peminjam Internal ikut supaya N+1 `internalTenant` terdeteksi.
+        $count = function (int $rows): int {
             $this->actingAsRole();
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->get(route('movements.index'))->assertOk();
 
-            return count(DB::getQueryLog());
+            return count($this->deferredQueries(route('movements.index'), ['movements'], $this->deferredActor, $this->deferredSession, 'movements.data', $rows));
         };
 
-        $one = $count();
+        $one = $count(2);
 
         for ($i = 0; $i < 2; $i++) {
             $this->transfer($world);
-            $this->loan();
+            $internal = Borrower::factory()->create(['tenant_id' => $this->tenant->id, 'internal_tenant_id' => $this->other->id]);
+            $this->loan(null, ['borrower_id' => $internal->id]);
         }
 
-        $this->assertSame($one, $count());
+        $this->assertSame($one, $count(6));
     }
 
     public function test_correction_logic_is_unchanged_and_only_applies_to_transfer_rows(): void
@@ -337,7 +345,7 @@ class MovementHistoryLoansTest extends TestCase
         $cancellation = app(AssetMover::class)->cancelTransfer($transfer, $world['reason']->id, User::factory()->create());
         $loan = $this->loan(null, ['created_at' => '2026-10-09 12:00:00']);
 
-        $rows = collect($this->actingAsRole()->get(route('movements.index'))->viewData('page')['props']['movements']['data'])->keyBy('id');
+        $rows = collect($this->actingAsRole()->getScreen(route('movements.index'))->viewData('page')['props']['movements']['data'])->keyBy('id');
 
         $this->assertSame([$loan->id, $cancellation->id, $transfer->id], $rows->keys()->all());
         $this->assertArrayNotHasKey('correction', $rows[$loan->id]);

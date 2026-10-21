@@ -24,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\BuildsTenantRoles;
+use Tests\Concerns\LoadsDeferredInertiaProps;
 use Tests\TestCase;
 
 /**
@@ -33,7 +34,7 @@ use Tests\TestCase;
  */
 class AssetListTest extends TestCase
 {
-    use BuildsTenantRoles, RefreshDatabase;
+    use BuildsTenantRoles, LoadsDeferredInertiaProps, RefreshDatabase;
 
     private Tenant $tenant;
 
@@ -46,6 +47,7 @@ class AssetListTest extends TestCase
         $this->seed([TenantSeeder::class, RoleSeeder::class, PermissionSeeder::class, RolePermissionSeeder::class, MasterStatusSeeder::class]);
         $this->tenant = Tenant::query()->where('code', 'SY')->firstOrFail();
         $this->other = Tenant::query()->where('code', 'JP')->firstOrFail();
+        $this->deferredScreenKeys = ['assets'];
     }
 
     private function actingAsRole(string $roleCode, ?Tenant $tenant = null): static
@@ -53,7 +55,10 @@ class AssetListTest extends TestCase
         $tenant ??= $this->tenant;
         $user = $this->userWithRole($tenant, Role::query()->where('code', $roleCode)->firstOrFail());
 
-        return $this->actingAs($user)->withSession([TenantContext::SESSION_KEY => $tenant->id]);
+        $session = [TenantContext::SESSION_KEY => $tenant->id];
+        $this->rememberActor($user, $session);
+
+        return $this->actingAs($user)->withSession($session);
     }
 
     /**
@@ -72,7 +77,7 @@ class AssetListTest extends TestCase
     {
         $ids = [];
 
-        $this->actingAsRole($role)->get(route('assets.index', $query))->assertOk()->assertInertia(function (Assert $page) use (&$ids) {
+        $this->actingAsRole($role)->getScreen(route('assets.index', $query))->assertOk()->assertInertia(function (Assert $page) use (&$ids) {
             $page->component('assets/index');
             $ids = collect($page->toArray()['props']['assets']['data'])->pluck('id')->all();
         });
@@ -92,7 +97,7 @@ class AssetListTest extends TestCase
     {
         $asset = $this->asset(['book_value_accounting' => '750000.00', 'is_on_loan' => true, 'imported_without_photo' => true]);
 
-        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('assets.data.0.id', $asset->id)
             ->where('assets.data.0.asset_number', $asset->asset_number)
             ->where('assets.data.0.name', $asset->item->name)
@@ -109,12 +114,12 @@ class AssetListTest extends TestCase
 
     public function test_the_empty_state_tells_never_recorded_from_no_filter_match(): void
     {
-        $this->actingAsRole('admin')->get(route('assets.index'))
+        $this->actingAsRole('admin')->getScreen(route('assets.index'))
             ->assertInertia(fn (Assert $page) => $page->where('has_any_asset', false)->where('assets.total', 0));
 
         $this->asset();
 
-        $this->actingAsRole('admin')->get(route('assets.index', ['q' => 'tidak-ada-yang-cocok']))
+        $this->actingAsRole('admin')->getScreen(route('assets.index', ['q' => 'tidak-ada-yang-cocok']))
             ->assertInertia(fn (Assert $page) => $page->where('has_any_asset', true)->where('assets.total', 0));
     }
 
@@ -185,14 +190,14 @@ class AssetListTest extends TestCase
             'master_status_id' => $seed->master_status_id,
         ]);
 
-        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->has('assets.data', AssetListQuery::PER_PAGE)
             ->where('assets.total', AssetListQuery::PER_PAGE + 5)
             ->where('assets.last_page', 2)
             ->where('assets.per_page', AssetListQuery::PER_PAGE)
         );
 
-        $this->actingAsRole('admin')->get(route('assets.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('assets.index', ['page' => 2]))->assertInertia(fn (Assert $page) => $page
             ->has('assets.data', 5)
             ->where('assets.current_page', 2)
         );
@@ -214,7 +219,7 @@ class AssetListTest extends TestCase
     {
         $this->asset(['acquisition_source' => 'pembelian']);
 
-        $this->actingAsRole('admin')->get(route('assets.index', ['sort' => 'kolom_asing', 'condition' => 'dalam_po', 'year_from' => 'abc', 'source' => 'pembelian']))
+        $this->actingAsRole('admin')->getScreen(route('assets.index', ['sort' => 'kolom_asing', 'condition' => 'dalam_po', 'year_from' => 'abc', 'source' => 'pembelian']))
             ->assertOk()
             ->assertSessionHasNoErrors()
             ->assertInertia(fn (Assert $page) => $page
@@ -229,7 +234,7 @@ class AssetListTest extends TestCase
         $asset = $this->asset();
         $this->asset([], $this->other);
 
-        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('admin')->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('options.categories', fn ($categories) => collect($categories)->pluck('subcategories')->flatten(1)->pluck('items')->flatten(1)->pluck('id')->contains($asset->master_item_id))
             ->has('options.rooms', 1)
             ->where('options.rooms.0.id', $asset->location_id)
@@ -242,8 +247,8 @@ class AssetListTest extends TestCase
     {
         AssetDraft::factory()->count(2)->create(['tenant_id' => $this->tenant->id]);
 
-        $this->actingAsRole('inventaris')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page->where('draft_count', 2));
-        $this->actingAsRole('auditor')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page->where('draft_count', null));
+        $this->actingAsRole('inventaris')->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page->where('draft_count', 2));
+        $this->actingAsRole('auditor')->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page->where('draft_count', null));
     }
 
     /**
@@ -267,7 +272,7 @@ class AssetListTest extends TestCase
     {
         $this->asset();
 
-        $this->actingAsRole($role)->get(route('assets.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole($role)->getScreen(route('assets.index'))->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('can.create', $writer)
             ->where('can.print_sticker', $writer)
             // asset.move dipegang kelompok role yang sama dengan asset.manage (Admin, Inventaris, Sie Sarpras).
@@ -310,7 +315,7 @@ class AssetListTest extends TestCase
 
     public function test_the_menu_now_offers_the_asset_list(): void
     {
-        $this->actingAsRole('auditor')->get(route('assets.index'))->assertInertia(fn (Assert $page) => $page
+        $this->actingAsRole('auditor')->getScreen(route('assets.index'))->assertInertia(fn (Assert $page) => $page
             ->where('shell.menu', fn ($menu) => collect($menu)->firstWhere('key', 'asset')['href'] === route('assets.index', absolute: false))
         );
     }
@@ -324,7 +329,7 @@ class AssetListTest extends TestCase
     {
         $asset = $this->asset(['is_on_loan' => false, 'imported_without_photo' => false]);
 
-        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(function (Assert $page) {
+        $this->actingAsRole('admin')->getScreen(route('assets.index'))->assertInertia(function (Assert $page) {
             $page->component('assets/index');
             $data = $page->toArray()['props']['assets']['data'];
             $this->assertCount(1, $data);
@@ -386,7 +391,7 @@ class AssetListTest extends TestCase
         $listRow = null;
         $roomRow = null;
 
-        $this->actingAsRole('admin')->get(route('assets.index'))->assertInertia(function (Assert $page) use (&$listRow) {
+        $this->actingAsRole('admin')->getScreen(route('assets.index'))->assertInertia(function (Assert $page) use (&$listRow) {
             $listRow = $page->toArray()['props']['assets']['data'][0];
         });
         $this->actingAsRole('admin')->get(route('qr.rooms.show', $asset->location_id))->assertInertia(function (Assert $page) use (&$roomRow) {
