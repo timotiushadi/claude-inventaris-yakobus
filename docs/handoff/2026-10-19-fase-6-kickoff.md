@@ -8,7 +8,7 @@ Ditulis oleh sesi yang menyiapkan checkpoint 5.9 (issue #190, branch `docs/190-g
 
 ## 1. Keadaan akhir Fase 5
 
-- Checkpoint 5.0 sampai 5.8c `[x]` (9-15 Oktober 2026; §20C). 5.9 (Gate) `[x]` 21 Oktober 2026: Gate ditandatangani pemilik setelah uji asap peramban lulus (semua sesuai ekspektasi; satu temuan bukan-penghalang: roda mouse tidak menggulir dropdown Ruangan tujuan di dialog Pindahkan, issue #194, perbaikan di PR kecil terpisah dari `main`, §4 butir 7). `main` di `3c078f4` (merge PR #189) saat Gate disiapkan.
+- Checkpoint 5.0 sampai 5.8c `[x]` (9-15 Oktober 2026; §20C). 5.9 (Gate) `[x]` 21 Oktober 2026: Gate ditandatangani pemilik setelah uji asap peramban lulus (semua sesuai ekspektasi; satu temuan bukan-penghalang: roda mouse tidak menggulir dropdown Ruangan tujuan di dialog Pindahkan, issue #194, lunas 21 Oktober 2026 oleh PR #195, §4 butir 7). `main` di `3c078f4` (merge PR #189) saat Gate disiapkan.
 - Empat butir Gate Fase 5 dikutip ke bukti di §10: tiga PASS; "cross-tenant operation tidak membypass tenant isolation" PASS DENGAN CATATAN (a) sampai (g). Catatan (d) (satu boolean Tertahan terlihat di sisi tujuan, G-169 butir 6) TIDAK dikonfirmasi eksplisit oleh pemilik, juga tidak saat tanda tangan; dibawa apa adanya sebagai catatan terbuka. Catatan lain diterima 19 Oktober 2026 (G-189).
 - Seed: 3 tenant / 7 role / 57 permission / 180 `role_permissions` (tidak berubah sepanjang Fase 5). Patokan test saat Gate disiapkan (dijalankan sesi utama 15 Oktober 2026): SQLite 2019 test (2018 lulus, 1 dilewati), grup `mysql` 97/97, vitest 611 test (71 berkas), PHPStan 0 galat, CI tiga job hijau.
 - Konflik OPEN: C19 (**arah pilihan A diputuskan 19 Oktober 2026**, tetap OPEN formal; tindak lanjut terjadwal sebelum Fase 7 dan migrasi data Fase 11), C21, C22, C23, C24, C25 (`docs/CONTEXT_VALIDATION_CONFLICTS.md`). Keputusan Gate lengkap: `docs/ROADMAP.md` §20C G-189.
@@ -27,7 +27,7 @@ Ditulis oleh sesi yang menyiapkan checkpoint 5.9 (issue #190, branch `docs/190-g
 | 5 | Hibah dua sisi | Ajukan hibah (SCR-F08) dari Detail Aset; cetak BA (SCR-F12); unggah BA final; status Dihibahkan di asal; di tenant tujuan Terima (SCR-F13) membuka wizard berisi data hibah (blok baca-saja); finalisasi menerbitkan nomor baru bernilai opsi A; Buku Selesai di kedua sisi |
 | 6 | QR ruangan sebelum login | Buka URL QR ruangan sebagai tamu, login, pilih tenant; kembali ke halaman ruangan (catatan: pengguna wajib ganti kata sandi sengaja ke Ubah Kata Sandi dulu, P2-a) |
 | 7 | Panel "Pindahkan ke ruangan ini" | Di halaman ruangan (SCR-D02) dengan keranjang berisi aset: tombol membuka SCR-F03 dengan tujuan terisi; keranjang kosong = tombol nonaktif beralasan |
-| 8 | Tampilan ponsel | Halaman ruangan (SCR-D02) dan Buku (SCR-F11): urutan, tombol tidak terpotong, target sentuh, tabel/kartu terbaca; ingat utang yang sudah dikenal: anak menu Pemindahan tidak terjangkau dari laci menu ponsel (hanya lewat tautan header), isian tanggal filter <44px |
+| 8 | Tampilan ponsel | Halaman ruangan (SCR-D02) dan Buku (SCR-F11): urutan, tombol tidak terpotong, target sentuh, tabel/kartu terbaca; ingat utang yang sudah dikenal: anak menu Pemindahan tidak terjangkau dari laci menu ponsel (hanya lewat tautan header; **LUNAS 19 Oktober 2026 oleh #192/#193**, drawer kini bercabang, ROADMAP §6 baris "Anak menu Pemindahan tidak terjangkau dari ponsel"), isian tanggal filter <44px |
 
 Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5" butir 6 (sudah: satu temuan, issue #194); temuan penghalang menunda tanda tangan dan perlu keputusan pemilik.
 
@@ -48,7 +48,7 @@ Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5
 4. **Celah pembaruan massal `assets`**: bila Fase 6 menyentuh `assets` lewat kueri massal, jangan melewati penjaga kolom terkunci; pertimbangkan builder penjaga seperti `AssetLoanBuilder`.
 5. **PHPStan untuk `tests/`**: `phpstan.neon` hanya memindai `tests/Fixtures/`; berkas test Fase 5 tidak dianalisis (temuan lama: `match.unhandled` di `AssetMoverTest`, offset array di `AssetTransferConcurrencyTest`).
 6. Utang dari Fase 4 yang tetap berlaku (G-66 celah cek-lalu-buang ke Fase 12, C24 penanda status komponen, C25 J06) dan C19 (tindak lanjut: catatan PRD-12/BR-159 dan perubahan `AssetMover`, sebelum Fase 7). Daftar default arsitek yang TETAP terbuka satu per satu: ROADMAP §6 butir 7 dan G-189 butir 5.
-7. **Temuan uji asap Gate (issue #194)**: roda mouse tidak menggulir dropdown daftar Ruangan tujuan di dialog Pindahkan (dugaan: panel `SearchableSelect` di portal di luar dialog modal, terkunci gulir; belum dibuktikan di peramban). Diperbaiki di PR kecil terpisah dari `main`; bukan penghalang Gate (ROADMAP §6 butir 6).
+7. **Temuan uji asap Gate (issue #194)**: roda mouse tidak menggulir dropdown daftar Ruangan tujuan di dialog Pindahkan (dugaan: panel `SearchableSelect` di portal di luar dialog modal, terkunci gulir; belum dibuktikan di peramban). **LUNAS 21 Oktober 2026 oleh PR #195** (`Popover modal` pada `SearchableSelect`, merge 51e762d; pemilik mengonfirmasi scroll berjalan di peramban, sentuh di ponsel belum dikonfirmasi); bukan penghalang Gate (ROADMAP §6 butir 6).
 
 ## 5. Kesiapan Fase 6 (ROADMAP §11)
 
@@ -68,7 +68,7 @@ Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 5
 ## 7. Hal yang dokumen TIDAK jawab — jangan diisi sendiri
 
 - Apakah PO bisa melibatkan lebih dari satu tenant (PRD-07 membatasi pengelolaan Mitra ke Admin tenant SY; lingkup tenant PO dan sesi vendor perlu dibaca dari PRD-07 dan diputuskan bila belum tegas).
-- Definisi tertulis "tingkat A/B/C" (pola kerja) tidak ditemukan di dokumen mana pun selain penyebutan di ROADMAP (mis. 5.8c "tingkat B") dan `CLAUDE.md`; yang dipakai di 5.9: tingkat A = bukti dan sign-off, tanpa perubahan perilaku. Bila ingin dipakai sebagai konvensi Fase 6, tuliskan definisinya.
+- ~~Definisi tertulis "tingkat A/B/C" (pola kerja) tidak ditemukan.~~ **Dikoreksi 22 Oktober 2026:** definisinya ada di `CLAUDE.md` §Pembagian Subagent (A = menyentuh penulis data, urutan kunci, migrasi, isolasi tenant, atau auth produksi; B = kode produksi tanpa hal-hal itu, atau checkpoint test yang menjadi bukti Gate; C = dokumen atau teks saja). Catatan lama: di 5.9 tingkat A dipakai untuk bukti dan sign-off tanpa perubahan perilaku.
 - ~~Tanggal tutup Gate dan bunyi final sign-off.~~ Ditentukan 21 Oktober 2026 (sign-off `docs/ROADMAP.md` §10).
 
 ## 8. Alur kerja (tidak berubah)
