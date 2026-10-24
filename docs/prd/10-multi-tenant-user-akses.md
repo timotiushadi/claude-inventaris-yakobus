@@ -52,7 +52,7 @@ Wewenang diperiksa terhadap tenant **sasaran**, bukan tenant aktif. Admin Stasi 
 ### Batasan
 
 - Role tersedia: 7 role (lihat matriks di bawah). Penambahan role baru **di luar lingkup**.
-- Vendor tidak punya akun/role — akses via token per PO (lihat [07-mitra-po-pemeliharaan.md](07-mitra-po-pemeliharaan.md)).
+- Vendor tidak punya akun/role — akses via token per **sesi kerja** _(diubah 24 Okt 2026 oleh keputusan pemilik; semula "token per PO", menutup C39: satu PO bisa punya beberapa sesi kerja berurutan, BR-47)_ (lihat [07-mitra-po-pemeliharaan.md](07-mitra-po-pemeliharaan.md)).
 - Kelola pengguna & role: wewenang **Admin**. Master Mitra: pembatasan tambahan BR-152 (Admin tenant SY saja).
 - Tabel data induk bersama (tanpa `tenant_id`) **hanya ditulis Admin**, dengan pembatasan tambahan per tabel bila ada (contoh: Master Mitra). Setiap penulisan mencatat pelaku, tenant asal, dan waktu, dan ketiganya tampil di riwayat tabel tersebut (BR-179 s/d BR-181). _(baru 16 Sep 2026)_
 
@@ -108,6 +108,8 @@ Wewenang diperiksa terhadap tenant **sasaran**, bukan tenant aktif. Admin Stasi 
 | Kelola user & role                             |   ✓   |     –      |    –    |     –     |      –      |  –   |    –    |
 
 > **Auditor** (sejak v6.0): dapat ubah status aset **saat** audit, scan QR operasional, TTD BA Rekap Audit. **Tetap tidak boleh**: edit field aset lain, ubah karakteristik ruangan, buka periode, tutup temuan.
+
+> **Batal PO (RENCANA, diputuskan pemilik 24 Okt 2026, menutup C38; BELUM ada di matriks di atas maupun di seed).** Membatalkan PO (UI Blueprint SCR-G15) dipegang **Admin, Inventaris, dan Sarpras** lewat kapabilitas baru `po.cancel` (mengikuti pola kode `po.create`, `po.sign-physical`). Baris matriks, baris seed, dan perubahan jumlah seed (57 permission / 180 `role_permissions` menjadi 58 / 183) sengaja BELUM diubah di sini; dikerjakan sekaligus di checkpoint PO backend 6.5a bersama `PermissionSeeder`, `RolePermissionSeeder`, dan `PermissionMatrixSeedTest` (ROADMAP §20D, G-200).
 
 ## Kapabilitas Lihat per Modul _(baru 16 Sep 2026)_
 

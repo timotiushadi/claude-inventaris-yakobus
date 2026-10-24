@@ -10,6 +10,7 @@
 **Pembaruan 13 Oktober 2026 (checkpoint 5.6 tahap A0, issue #178):** register sampai C37. C33 dan C35 sudah Closed sejak 12 Oktober 2026 dan utang sinkron dokumennya (PRD-02 ±70/±76, PRD-05, UF-07) DISELARASKAN pada tanggal ini; **C37 (rumus Tertahan Hibah) dicatat dan langsung Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP G-171). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 **Pembaruan 12 Oktober 2026 (issue #174, dokumen saja):** **C33 dan C35 Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP §20C G-168); C34 diperbarui (tenant tujuan juga boleh melihat status Buku, nomor perpindahan, dan tanggal langkah). Yang OPEN sekarang: C19, C21, C22, C23, C24, C25. Utang sinkron dokumen (PRD-02 ±76, UF-07 ±713, PRD-05 status Dibatalkan) tidak lagi berstatus konflik, tercatat di ROADMAP G-166 butir 2.
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
+**Pembaruan 24 Oktober 2026 (checkpoint 6.0 Fase 6, issue #200, dokumen saja):** register sampai C41. **C38 sampai C41 dicatat dan langsung Closed** oleh keputusan pemilik 22-24 Oktober 2026 (C38 wewenang Batal PO, C39 token per sesi kerja, C40 fase Portal Vendor, C41 skema pembayaran PO; ROADMAP §20D). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
 
@@ -56,8 +57,12 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C35 | Minor    | **Closed — keputusan pemilik 12 Oktober 2026** | Status akhir catatan hibah yang dibatalkan: "Dibatalkan" tidak ada di daftar status Hibah PRD-05 (Diajukan, Ditutup di Asal, Terbit di Tujuan, Selesai). Pertanyaan lanjutan P7 atas keputusan batal hibah (G-92). Diputuskan: status akhir "Dibatalkan" (string, tanpa migrasi), tetap terlihat di kedua tenant, kondisi Dalam Proses dilepas otomatis, alasan dan pelaku wajib dicatat (G-168 butir 4) |
 | C36 | Minor    | **Closed** (keputusan pemilik 12 Oktober 2026, "setuju default": backfill memilih menurut `internal_tenant_id`) | Tempat dan penulisan Peminjam "Internal — Tenant [Kode]": MRD BR-155 dan DD-40 menaruhnya di kolom Instansi; keputusan 3.4-C (ROADMAP) dan `TenantMasterSeeder` (baris 74) menaruhnya di nama. Penulisan "—" lawan "--" campur; Admin boleh mengganti nama Peminjam. Default arsitek: backfill memakai `borrowers.internal_tenant_id`, bukan nama (G-162) |
 | C37 | Minor    | **Closed — keputusan pemilik 12 Oktober 2026** | Rumus "Tertahan" untuk Hibah: ADR-0012 butir 7 dan G-90 menyerahkannya ke 5.6a/5.6b; PRD-05 menyebutnya "status pemulihan bila salah satu langkah gagal" tanpa kapan; PRD-02 dan Blueprint (F13) menyebut "catatan yang sudah dibuka tetapi belum difinalkan". Diputuskan: Ditutup di Asal + draf penerima terbuka (`to_draft_id` terisi) + belum Selesai |
+| C38 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Wewenang Batal PO: UI Blueprint SCR-G15 dan AC-08 memberi Admin, Inventaris, dan Sarpras (wewenang sama dengan Buat PO, "kapabilitas tindakan baru di seed"), sedangkan PRD-10 tidak punya baris aksi pembatalan PO dan seed tidak punya kapabilitasnya. Diputuskan: tiga role itu, kapabilitas baru `po.cancel` (ROADMAP §20D G-200). Matriks seed 57 permission / 180 `role_permissions` menjadi 58 / 183 dan PRD-10 diubah di checkpoint PO backend 6.5a, bukan di 6.0 |
+| C39 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Cakupan token vendor: PRD-10 (±baris 55) "akses via token per PO" lawan PRD-07 FR-14/BR-39–42, AD-12, DD-11, dan NFR-05 "token per sesi kerja" (satu PO dapat punya beberapa sesi kerja berurutan, BR-47). Diputuskan: token per **sesi kerja**; kata-kata PRD-10 diperbaiki |
+| C40 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Fase Portal Vendor: UI Blueprint §0.3 "dijawab sebelum Fase 7 membangun Portal Vendor" lawan ROADMAP §11 yang menaruh Portal Vendor (Sesi Kerja, Eksekusi, Usulan Status) di Fase 6. Diputuskan: Fase 6; teks Blueprint dikoreksi; sumber teks Portal Vendor = opsi A, tetap `lang/id/` lewat prop portal sendiri (G-201) |
+| C41 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Skema pembayaran PO lawan layar: skema `database-schema.md` §5.2 (`purchase_orders.payment_status`, `invoice_path`) tidak menampung "nominal, tanggal, riwayat pembayaran" yang diminta UI Blueprint SCR-G13. Diputuskan oleh G-196: tabel pembayaran hanya-tambah, `payment_status` dihitung; revisi skema boleh di checkpoint testing 6.12 (temuan untuk fase testing) |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -700,6 +705,58 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 | UI Blueprint SCR-F13 | Catatan "yang sudah dibuka tetapi belum difinalkan" tampil sebagai Tertahan |
 
 **Keputusan pemilik:** Tertahan Hibah = status `ditutup_di_asal` DAN draf penerima terbuka (`to_draft_id` terisi) DAN belum `selesai`. Tampilan turunan, tidak disimpan. Rumus ditulis sebagai kode satu tempat pada tahap berikutnya checkpoint 5.6 (bersama rumus Pinjam). ROADMAP G-171 butir 6; ADR-0012 Klarifikasi 12 Oktober 2026 (tahap ketiga) butir f; PRD-05 diselaraskan. _Diselaraskan 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, ADR-0012)._
+
+---
+
+## C38 — Wewenang Batal PO
+
+**Tingkat:** Minor · **Ditemukan:** 24 Oktober 2026, perencanaan Fase 6 (checkpoint 6.0) · **Status:** **Closed -- keputusan pemilik 24 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/design/UI_BLUEPRINT.md` SCR-G15 dan AC-08 | Batalkan PO memakai wewenang yang sama dengan Buat PO (Admin, Inventaris, Sarpras) dan "memerlukan kapabilitas tindakan baru di seed" |
+| `docs/prd/10-multi-tenant-user-akses.md` (matriks tindakan) dan `database/seeders/PermissionSeeder.php` | Tidak ada baris aksi pembatalan PO; kapabilitasnya tidak ada di seed |
+
+**Keputusan pemilik:** Admin, Inventaris, dan Sarpras memegang kapabilitas baru `po.cancel` (nama mengikuti pola `po.create`, `po.sign-physical`). Dampak yang dicatat, BELUM diterapkan di 6.0: matriks seed 57 permission / 180 `role_permissions` menjadi 58 / 183; baris matriks PRD-10 dan `PermissionMatrixSeedTest` ikut berubah. Dikerjakan sekaligus di checkpoint PO backend 6.5a. ROADMAP §20D G-200. PRD-10 hanya diberi catatan teks "rencana".
+
+---
+
+## C39 — Token Vendor: Per PO atau Per Sesi Kerja
+
+**Tingkat:** Minor · **Ditemukan:** 24 Oktober 2026, perencanaan Fase 6 · **Status:** **Closed -- keputusan pemilik 24 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/10-multi-tenant-user-akses.md` ±baris 55 | "akses via token per PO" |
+| `docs/prd/07-mitra-po-pemeliharaan.md` FR-14, BR-39–42, BR-47; AD-12, DD-11, NFR-05 | Token diterbitkan per sesi kerja; satu PO bisa punya beberapa sesi kerja berurutan (pekerjaan sebagian dilanjutkan) |
+
+**Keputusan pemilik:** token per **sesi kerja**. Kata-kata PRD-10 ±baris 55 diperbaiki ("diubah 24 Okt 2026"). Lingkup token tetap hanya PO dari sesinya (X-01, NFR-05).
+
+---
+
+## C40 — Fase Pembangunan Portal Vendor
+
+**Tingkat:** Minor · **Ditemukan:** 24 Oktober 2026, perencanaan Fase 6 · **Status:** **Closed -- keputusan pemilik 24 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/design/UI_BLUEPRINT.md` §0.3 | Sumber teks Portal Vendor "dijawab sebelum Fase 7 membangun Portal Vendor" |
+| `docs/ROADMAP.md` §11 (6.8 Vendor Session, 6.9 Vendor Work Execution, 6.10 Vendor Status Proposal) | Portal Vendor dibangun di Fase 6; Fase 7 adalah Audit & Stock Opname |
+
+**Keputusan pemilik:** Portal Vendor di Fase 6. Teks Blueprint §0.3 dikoreksi. Sumber teks: **opsi A**, tetap `lang/id/` lewat prop portal sendiri; ADR-0010 diperluas lewat catatan di ADR-0013 (G-201; ADR-0013 ditulis di checkpoint 6.7-dok).
+
+---
+
+## C41 — Skema Pembayaran PO Lawan Layar SCR-G13
+
+**Tingkat:** Minor · **Ditemukan:** 24 Oktober 2026, perencanaan Fase 6 · **Status:** **Closed -- keputusan pemilik 24 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/architecture/database-schema.md` §5.2 | `purchase_orders` hanya menyimpan `payment_status` dan `invoice_path` |
+| `docs/design/UI_BLUEPRINT.md` SCR-G13 dan `docs/prd/07-mitra-po-pemeliharaan.md` FR-13 (H-38) | Layar mencatat nominal, tanggal, dan riwayat pembayaran; status Belum Dibayar, Dibayar Sebagian, Lunas |
+
+**Keputusan pemilik (G-196):** tabel pembayaran hanya-tambah (tanggal, nominal, berkas); `payment_status` dihitung dari jumlah bayar dibanding total PO. Pemilik 24 Oktober 2026: sementara ikut ini; kolom/skema pembayaran dan biaya boleh disesuaikan di checkpoint testing 6.12 (**temuan untuk fase testing**). Kelebihan bayar dan satu atau banyak invoice belum dijawab (pertanyaan terbuka ROADMAP §20D); konfirmasi Bendahara ditunggu dan tidak memblokir.
 
 ---
 
