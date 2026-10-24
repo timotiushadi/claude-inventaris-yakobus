@@ -2061,6 +2061,154 @@ _(Diperbarui 12 Oktober 2026, issue #178: keputusan hibah tahap ketiga (G-171) d
 
 ---
 
+# 20D. Checkpoint Fase 6 Saat Ini
+
+Direncanakan 22 sampai 24 Oktober 2026 bersama pemilik proyek, setelah Gate Fase 5 ditandatangani (21 Oktober 2026, §20C checkpoint 5.9). Draf rencana disusun `arsitek-opus` (dibaca dari `main` 576de09); keputusan arah diambil pemilik langsung di percakapan 22 sampai 24 Oktober 2026 dan dicatat checkpoint 6.0 (issue #200, tingkat C, **dokumen saja**: tanpa kode, migrasi, seeder, test, atau perubahan tabel matriks PRD-10). Tiap butir G di bawah berlabel jujur: **KEPUTUSAN PEMILIK** (diputuskan pemilik), **DEFAULT, disetujui pemilik 24 Okt 2026** (default arsitek yang disetujui sebagai satu kelompok), atau **DEFAULT, belum dikonfirmasi pemilik** (berlaku sampai pemilik keberatan). Butir G lanjut dari G-191 (G-192 sampai G-213); konflik dokumen baru C38 sampai C41 dicatat dan langsung Closed di `docs/CONTEXT_VALIDATION_CONFLICTS.md`. Cakupan isi mengikuti §11 (6.1-6.12); tabel di bawah memakai **penomoran checkpoint kerja** Fase 6, sama seperti §20 untuk Fase 2, §20A untuk Fase 3, §20B untuk Fase 4, dan §20C untuk Fase 5 -- rujukan "Phase 6.x" dalam percakapan kerja berarti penomoran di seksi ini, bukan penomoran isi di §11. Serah-terima keadaan akhir Fase 5 dan konvensi yang diwarisi: `docs/handoff/2026-10-19-fase-6-kickoff.md`.
+
+**Pemetaan penomoran isi (§11) ke penomoran kerja (§20D):**
+
+| Isi §11 | Checkpoint kerja §20D |
+| --- | --- |
+| 6.1 Maintenance Schedule | 6.2 (bersama Master Jenis Pekerjaan, K-3/C14) |
+| 6.2 Recommendation Engine | 6.4 |
+| 6.3 Internal Maintenance | 6.3 |
+| 6.4 Routine PO, 6.5 Incident PO | 6.5a (backend) dan 6.5b (layar) |
+| 6.6 PO Lifecycle | 6.5a (Draft, peta status), 6.6 (Terbit, Batalkan), 6.11 (Selesai, Ditutup) |
+| 6.7 PO Documents | 6.6 (Cetak, Unggah ber-TTD), 6.11 (Draft Konfirmasi) |
+| 6.8 Vendor Session | 6.7-dok (ADR-0013) dan 6.7 |
+| 6.9 Vendor Work Execution | 6.8 |
+| 6.10 Vendor Status Proposal | 6.9 |
+| 6.11 Follow-Up Queue | 6.10 |
+| 6.12 Invoice / Payment Status | 6.11 |
+| -- (penjaga statis kapabilitas Policy; utang Fase 5) | 6.1 |
+| -- (test integrasi dan Gate) | 6.12a, 6.12b, 6.13 |
+
+Status memakai konvensi §23. Urutan pengerjaan: **6.0 -> 6.1 -> 6.2 -> 6.3 -> 6.4 -> 6.5a -> 6.5b -> 6.6 -> 6.7-dok -> 6.7 -> 6.8 -> 6.9 -> 6.10 -> 6.11 -> 6.12a -> 6.12b -> 6.13**. 6.1 harus lebih dulu dari Policy pertama Fase 6. 6.7-dok (ADR-0013) harus lebih dulu dari kode sesi vendor 6.7.
+
+| Checkpoint | Status | Isi | Layar (UI Blueprint Grup C, G, dan H) |
+| --- | --- | --- | --- |
+| 6.0 Penetapan keputusan | `[~]` | **Dikerjakan 24 Oktober 2026 (issue #200, branch `docs/200-fase-6-penetapan`); menunggu review dan persetujuan pemilik sebelum commit/merge.** Dokumen saja. Menulis §20D ini (pemetaan, G-192 sampai G-213, bagian berisiko, pertanyaan terbuka), mencatat C38 sampai C41, dan memberi tanda amandemen pada PRD-07 (BR-153, FR-14, BR-41, BR-44, FR-13), PRD-10 (±baris 55 dan catatan `po.cancel`), UI Blueprint (§0.3, X-01, SCR-G09, SCR-G15, SCR-H07), dan `database-schema.md` §5.2 (subbagian "Rencana Fase 6"). TIDAK mengubah seeder, kode, migrasi, test, maupun tabel matriks PRD-10 yang dibaca `PermissionMatrixSeedTest`; TIDAK menulis ADR-0013; tidak mengubah status Gate Fase 5 | -- |
+| 6.1 Penjaga statis kapabilitas Policy | `[ ]` | Test yang memindai literal kode kapabilitas (`'x.y'`) di `app/Policies` terhadap tabel `permissions` (utang Gate Fase 5 butir 2, §6); opsional: PHPStan untuk `tests/` (butir 3). Memblokir Policy pertama Fase 6 | -- |
+| 6.2 Master Jenis Pekerjaan dan Jadwal Pemeliharaan Aset | `[ ]` | Master Jenis Pekerjaan lewat `MasterDataCatalog` (K-3/C14, `master.other.manage`, G-207); tabel `asset_maintenance_schedules` (+`tenant_id`, G-203); penulis `MaintenanceScheduleEditor`; kalkulator interval bersama dengan Item Anak Tipe A, diangkat dari `ChildItemSettler::nextDueFor` (G-210, BR-169); pemakaian Jenis Pekerjaan didaftarkan di `EloquentAssetUsageProvider::sources()` | SCR-C15 |
+| 6.3 Pemeliharaan internal | `[ ]` | Catat pemeliharaan tanpa vendor, tab Riwayat Pemeliharaan, pembaruan `last_maintained_at`/`next_due_at`; tabel `asset_maintenances` (+`tenant_id`); penulis `MaintenanceRecorder` (satu-satunya penulis tabel; kolom jalur vendor diisi sekali, pola `AssetLoan::unlocking()`); biaya internal = isian (G-197); biaya tampil menurut G-211 | SCR-G02 |
+| 6.4 Rekomendasi Pemeliharaan Rutin | `[ ]` | Baca saja. Kategori Upcoming = jatuh tempo bulan berjalan (G-204), Due, Overdue; SATU sumber rumus jatuh tempo/terlewat (pola `LoanTiming` + builder, G-148) | SCR-G01 |
+| 6.5a Backend PO | `[ ]` | `purchase_orders`, `purchase_order_items`, `po_number_counters`; Draft Rutin/Insidental; satu tenant (G-208) dan satu vendor berperan Vendor; nomor PO G-194; Draft boleh diubah, Terbit membeku, satu aset satu PO aktif di database (G-195); **mengganti jawaban "modul belum ada" untuk PO aktif di tiga pemanggil kontrak G-71 (`AssetMover`, `AssetLoanRecorder`, `InterTenantGrantor`) dan memasang `AssetStatusChanger` ke kontrak yang sama dengan pengecualian usulan vendor (G-193)**; kapabilitas `po.cancel` (G-200: seed 58 permission / 183 `role_permissions`, PRD-10, `PermissionMatrixSeedTest`); pemakaian `partners` oleh PO di `EloquentAssetUsageProvider::sources()` (G-212; `UsageSourceCoverageTest`). Penulis: `PurchaseOrderWriter`, `PoNumberIssuer`, `PurchaseOrderLifecycle`, `ActivePurchaseOrderConditions`. Review `arsitek-opus` di tengah dan di akhir; test MySQL urutan kunci | -- |
+| 6.5b Layar PO | `[ ]` | Kerangka tab Daftar PO/Buat PO Rutin/Buat PO Insidental/Detail PO; chip Kanal 2 "Dalam PO Aktif" di `ConditionKind`; filter di Daftar Aset; alasan nonaktif di SCR-C03 (ST-P4) | SCR-G03, G04, G05, G06 (kerangka tab), SCR-C03 |
+| 6.6 Dokumen PO | `[ ]` | Cetak PO, Unggah PO ber-TTD (Draft -> Terbit), Batalkan PO dengan alasan (`po.cancel`; sesi kerja yang berjalan ditutup otomatis, G-200); penulis `PurchaseOrderLifecycle` + `PurchaseOrderFiles` (disk privat, pola `GrantDocumentFiles`, G-205) | SCR-G07, G08, G15 |
+| 6.7-dok ADR-0013 Akses Vendor | `[ ]` | Dokumen saja: ADR-0013 sebagai penambahan atas ADR-0001 (bukan pembukaan ulang) sesuai G-198, bersama catatan perluasan ADR-0010 (G-201) dan keputusan yang menyertainya. Harus Accepted sebelum kode 6.7 | -- |
+| 6.7 Sesi kerja vendor dan token | `[ ]` | Buka/tutup sesi, token tampil sekali, hash `utf8mb4_bin`, tukar token di URL menjadi cookie sesi di H01, rate limit, pencabutan, penutupan otomatis G-199 (dihitung saat dibaca, 60 hari sejak `first_work_at`, peringatan H-7); tabel `work_sessions` (+`tenant_id`, `first_work_at`, `closed_reason`); penulis `WorkSessionManager`. **Tingkat A tertinggi (auth produksi, isolasi tenant)** | SCR-G09, SCR-H01, SCR-H07 |
+| 6.8 Portal Vendor: pengerjaan | `[ ]` | Scan dalam lingkup token, jam mulai/selesai per aset, foto sebelum/sesudah, URGENT, kirim -> crosscheck sistem -> Terbit -> Dalam Pengerjaan otomatis; penulis `VendorWorkRecorder`; teks Portal lewat `lang/id/` (G-201) | SCR-H02, H03, H04, H06 |
+| 6.9 Usulan status vendor dan persetujuan | `[ ]` | Usulan H05 + persetujuan G10 -> `AssetStatusChanger` dengan sumber baru (dikecualikan dari larangan G-193); baris Tindak Lanjut lahir untuk usulan disetujui DAN ditolak (BR-45); tabel `vendor_status_proposals`, `follow_up_items`; penulis `VendorProposalDecider` | SCR-H05, SCR-G10 |
+| 6.10 Daftar Tindak Lanjut | `[ ]` | Penulis `FollowUpCloser`; tombol Penghapusan dan Penggantian nonaktif beralasan sampai Fase 8 (G-206) | SCR-G11 |
+| 6.11 Crosscheck, Draft Konfirmasi, Pembayaran | `[ ]` | Crosscheck -> Selesai; Draft Konfirmasi (Ditutup); Pembayaran PO (tabel hanya-tambah, `payment_status` dihitung, G-196) dan biaya pemeliharaan vendor (G-197); penulis `PurchaseOrderPaymentRecorder` | SCR-G14, G12, G13 |
+| 6.12a Integration Test Fase 6: SQLite | `[ ]` | Pola 5.8a. Skema pembayaran/biaya boleh disesuaikan di sini (temuan fase testing, G-196/G-197) | -- |
+| 6.12b Integration Test Fase 6: MySQL | `[ ]` | Pola 5.8b (urutan kunci, token, penutupan sesi). Boleh menyesuaikan skema pembayaran/biaya | -- |
+| 6.13 Phase Gate Fase 6 | `[ ]` | Enam butir Gate §11 terkutip ke bukti + uji asap peramban pemilik; menutup M5 Maintenance Ready | -- |
+
+**Ringkasan teknis per checkpoint** (ukuran adalah perkiraan perencanaan, bukan janji). Tingkat risiko menurut CLAUDE.md "Pembagian Subagent": A = menyentuh penulis data, urutan kunci, migrasi, isolasi tenant, atau auth produksi; B = kode produksi tanpa hal itu atau checkpoint test sebagai bukti Gate; C = dokumen atau teks saja.
+
+| Checkpoint | Tingkat | Ukuran · Risiko | Tabel / migrasi | Penulis tunggal | Kapabilitas | Review Opus | Bergantung pada |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 6.0 | C | Sedang · Rendah | -- | -- | -- | Tanpa (kecuali diminta) | Gate 5.9 |
+| 6.1 | B | Kecil · Rendah | -- | -- | -- | Akhir | 6.0 |
+| 6.2 | A | Sedang · Sedang | `asset_maintenance_schedules`, Jenis Pekerjaan | `MaintenanceScheduleEditor` | `master.other.manage`, kapabilitas edit aset (G-207) | Tengah + akhir | 6.1 |
+| 6.3 | A | Sedang · Sedang | `asset_maintenances` | `MaintenanceRecorder` | `maintenance.record-without-vendor` (sudah ada) | Tengah + akhir | 6.2 |
+| 6.4 | B | Kecil · Rendah | -- | -- | `maintenance.view` | Akhir | 6.2 |
+| 6.5a | A | **Besar · Tinggi** | `purchase_orders`, `purchase_order_items`, `po_number_counters` | `PurchaseOrderWriter`, `PoNumberIssuer`, `PurchaseOrderLifecycle`, `ActivePurchaseOrderConditions` | `po.create` (ada), `po.cancel` (baru) | Tengah + akhir; test MySQL | 6.1, 6.3 |
+| 6.5b | B | Sedang · Sedang | -- | -- | `maintenance.view`, `po.create` | Akhir | 6.5a |
+| 6.6 | A | Sedang · Tinggi | kolom berkas (disk privat) | `PurchaseOrderLifecycle`, `PurchaseOrderFiles` | `po.upload-signed`, `po.cancel` | Tengah + akhir | 6.5b |
+| 6.7-dok | C | Kecil · Rendah | -- | -- | -- | Tanpa (kecuali diminta) | 6.6 |
+| 6.7 | A | **Besar · Tinggi** | `work_sessions` | `WorkSessionManager` | `vendor.work-session.open` (sudah ada) | Tengah + akhir; test MySQL | 6.7-dok |
+| 6.8 | A | **Besar · Tinggi** | kolom pengerjaan (jam, foto) | `VendorWorkRecorder` | -- (token, bukan pengguna) | Tengah + akhir | 6.7 |
+| 6.9 | A | Sedang · Tinggi | `vendor_status_proposals`, `follow_up_items` | `VendorProposalDecider` | `vendor.status-proposal.approve` (sudah ada) | Tengah + akhir | 6.8 |
+| 6.10 | A | Sedang · Sedang | -- | `FollowUpCloser` | `maintenance.followup.manage` (sudah ada) | Tengah + akhir | 6.9 |
+| 6.11 | A | Sedang-Besar · Tinggi (uang) | tabel pembayaran | `PurchaseOrderPaymentRecorder` | `po.payment.record`, `po.payment.view`, `maintenance.confirmation.issue`, `maintenance.confirmation.upload` | Tengah + akhir | 6.10 |
+| 6.12a | B | Sedang · Rendah | -- | -- | -- | Akhir | 6.1-6.11 |
+| 6.12b | B | Sedang · Sedang | -- | -- | -- | Akhir | 6.12a |
+| 6.13 | A (bukti) | Sedang · Sedang | -- | -- | -- | Phase Gate | 6.12b |
+
+Nama kelas dan tabel adalah rencana arsitek dan boleh bergeser; satu-satunya penulis tiap tabel tetap prinsipnya (CLAUDE.md "Konvensi Coding"). Kode kapabilitas yang sudah ada dan yang baru diperiksa lagi di `database/seeders/PermissionSeeder.php` saat checkpoint dikerjakan.
+
+**Prasyarat dari Fase 5** (P1 sampai P9; semuanya sudah tercatat di §6 "Utang dari Gate Fase 5", G-189, dan handoff Fase 6):
+
+| No | Prasyarat | Tempat dikerjakan |
+| --- | --- | --- |
+| P1 | Penjaga statis kapabilitas Policy (pindai literal `'x.y'` di `app/Policies` terhadap tabel `permissions`); kerjakan SEBELUM Policy baru | 6.1 |
+| P2 | Kontrak `AssetTransactionConditions` (G-71) menjawab "PO aktif" sungguhan di tiga pemanggil; `AssetTransactionConditionsGuardTest` merah begitu `purchase_orders` lahir | 6.5a |
+| P3 | Chip Kanal 2 "Dalam PO Aktif" di `ConditionKind` dan filter Daftar Aset | 6.5b |
+| P4 | `EloquentAssetUsageProvider::sources()` untuk Jenis Pekerjaan dan Mitra/`partners` (tanpa itu `LogicException`, `UsageSourceCoverageTest`) | 6.2 dan 6.5a |
+| P5 | `AssetStatusChanger` tetap satu-satunya jalur status; sumber baru "usulan vendor" disetujui lewat jalur resmi | 6.5a (kontrak) dan 6.9 |
+| P6 | ADR-0013 Akses Vendor ditulis dan Accepted sebelum kode sesi vendor | 6.7-dok |
+| P7 | Konvensi `DateField`, daftar tertunda (`DeferredList`), dan batas `DialogContent` (G-191) dipakai layar baru | semua checkpoint layar |
+| P8 | Celah pembaruan massal `assets` (`Asset::query()->update`, `DB::table('assets')`) DILARANG dipakai kode Fase 6; ditutup lewat review | semua penulis Fase 6 |
+| P9 | PHPStan untuk `tests/` (opsional) | 6.1 |
+
+**Bagian paling berisiko** (review Opus tengah + akhir):
+
+1. **Urutan kunci 6.5a.** Penulis PO mengunci ASET dulu (urut `id` huruf kecil `SORT_STRING`, G-125), baru baris PO (G-70 butir 1). Pemanggil kontrak G-71 membaca keanggotaan PO dengan kunci bersama sesudah aset terkunci (mekanisme sama dengan G-106; snapshot REPEATABLE READ di `moveMany`). Akibatnya kontrak berubah dari "tanpa kunci" menjadi "berkunci bersama di jalur berkunci, tanpa kunci di jalur petunjuk" dan memerlukan memo per aset di daftar supaya tidak N+1 (G-106/G-128). **Catatan keselarasan yang HARUS dikerjakan di 6.5a:** docblock `AssetTransactionConditions::isInActivePurchaseOrder()` ("baca-saja: tanpa kunci") bertentangan dengan komentar `AssetMover::moveMany()` dan dengan G-106/G-128; harus diselaraskan.
+2. **Token vendor 6.7 dan 6.8.** Hash `utf8mb4_bin`, tampil sekali, lingkup hanya PO dari sesinya, rate limit, tanpa `TenantContext::runWithout()`, pelaku vendor tercatat sebagai `work_session_id` bukan `users`. Bukti Gate: token A tidak membuka PO B atau tenant lain; token salah huruf besar/kecil ditolak (kolasi); rate limit berfungsi.
+3. **Aturan uang 6.11.** Pembayaran hanya-tambah, `payment_status` dihitung, biaya jalur vendor = `total_price` PO (G-196, G-197); kapitalisasi BR-150 TIDAK dikerjakan tetapi dijaga supaya tidak terlewat diam-diam.
+4. **Status aset dari aktor non-pengguna 6.9.** Usulan vendor menjadi perubahan status lewat persetujuan pengguna Inventaris; `AssetStatusChanger` dengan sumber baru dikecualikan dari larangan PO aktif (G-193), jangan melonggarkan selain itu.
+5. **Penutupan sesi dihitung saat dibaca (G-199).** `closed_at` bisa tertinggal kosong; laporan wajib membaca status dari perhitungan, bukan dari kolom.
+
+**Di luar lingkup Fase 6:**
+
+- Tombol Penghapusan dan Penggantian di Daftar Tindak Lanjut yang berfungsi (Fase 8; G-206).
+- Kapitalisasi biaya pemeliharaan BR-150/DD-35 (>= 75% ke `asset_depreciations`): Fase 9, dengan penjaga sepola G-71 (G-197).
+- Pengecualian BR-87 untuk scan audit dan Periode Stock Opname BR-142: Fase 7 (kontrak G-71 sisi audit tidak diubah).
+- Dashboard data asli, laporan, notifikasi (termasuk notifikasi sesi mendekati batas atau pengingat jadwal): Fase 10; dashboard Fase 6 tetap fixture dengan tautan hidup (G-209, ADR-0004).
+- Menyalakan SSR (G-188 butir 9) dan konfirmasi Bendahara untuk nilai hibah: tidak terkait Fase 6.
+
+**Temuan untuk fase testing (6.12):** kolom/skema **pembayaran** (G-196) dan **biaya** pemeliharaan (G-197) ditetapkan sementara menurut keputusan 24 Oktober 2026 dan **boleh disesuaikan di checkpoint 6.12a/6.12b** bila uji menemukan bentuk yang lebih tepat (kelebihan bayar, satu atau banyak invoice, pemetaan biaya jalur vendor). Perubahan skema itu diperlakukan sebagai temuan fase testing (dicatat di sini dan di `database-schema.md` §5.2 "Rencana Fase 6"), bukan penyimpangan.
+
+**Keputusan baru, 22 sampai 24 Oktober 2026** (checkpoint 6.0, issue #200; butir G lanjut dari G-191):
+
+| No | Pertanyaan | Keputusan |
+| --- | --- | --- |
+| G-192 | Arti "PO aktif" (BR-137, BR-87, G-86, G-76) | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** PO berstatus **Terbit, Dalam Pengerjaan, dan Selesai, sampai Ditutup** dihitung aktif; **Draft tidak**. Alasan: fisik aset dianggap di vendor sejak PO sah (BR-37) sampai PO diarsipkan. Bila salah: aset dipindah selagi di vendor, atau terkunci karena Draft terlupa. Definisi tercatat di PRD-07 FR-13 ("PO aktif"). Menutup pertanyaan lama "definisi rinci PO aktif" |
+| G-193 | Larangan selama PO aktif, termasuk ubah status manual (BR-44) | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** Selain pindah (BR-137), pinjam (G-86), dan hibah yang sudah ada, **ubah status MANUAL juga dilarang** selama PO aktif (BR-44); edit data aset tetap boleh. **Konsekuensi yang dicatat:** `AssetStatusChanger` ikut memanggil kontrak kondisi transaksi (G-71), dan jalur persetujuan usulan vendor (SCR-G10 -> `AssetStatusChanger` dengan sumber baru) **DIKECUALIKAN** dari larangan; tanpa pengecualian, persetujuan usulan akan ditolak PO-nya sendiri. Menyentuh penulis inti: **tingkat A**, dikerjakan di 6.5a (kontrak) dan 6.9 (jalur usulan) |
+| G-194 | Nomor PO | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** Nomor terbit saat **Draft disimpan**; tahun = tahun WIB dari tanggal pembuatan; **lubang nomor dibolehkan** (Draft dibatalkan); pola `AssetNumberIssuer` (`prepare()` di luar transaksi, G-67). Format dan counter per tenant/jenis/tahun mengikuti PRD-07 FR-13 dan PRD-01 FR-04 |
+| G-195 | Aturan Draft dan keanggotaan aset | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** Draft boleh diubah; setelah **Terbit PO beku**; satu aset paling banyak **satu PO aktif**, dijaga di database (G-70 butir 4: pola UNIQUE lapis terakhir) |
+| G-196 | Pembayaran PO | **KEPUTUSAN PEMILIK 22-24 Okt 2026 (inti).** Tabel pembayaran hanya-tambah (tanggal, nominal, berkas); `payment_status` (Belum Dibayar, Dibayar Sebagian, Lunas; H-38) **dihitung** dari jumlah bayar dibanding total PO; dicatat Admin, Inventaris, Bendahara (H-39). Menutup C41. **Pemilik 24 Okt 2026: sementara ikut ini; kolom/skema pembayaran dan biaya boleh disesuaikan di checkpoint testing (6.12). CATAT SEBAGAI TEMUAN UNTUK FASE TESTING.** **Pertanyaan turunan BELUM dijawab** (kelebihan bayar, satu atau banyak invoice): lihat "Pertanyaan terbuka" di bawah; saran arsitek ditulis di sana sebagai usulan, **bukan keputusan**. Konfirmasi Bendahara ditunggu dan tidak memblokir |
+| G-197 | Biaya pemeliharaan | **KEPUTUSAN PEMILIK 22-24 Okt 2026 (inti).** Jalur vendor: `asset_maintenances.cost` = `total_price` baris PO; jalur internal: isian. Kapitalisasi BR-150/DD-35 (>= 75% ke `asset_depreciations`) **ditunda ke Fase 9** dengan penjaga sepola G-71 supaya tidak terlewat diam-diam. Sama seperti G-196: boleh disesuaikan di checkpoint testing (**temuan untuk fase testing**) |
+| G-198 | ADR-0013 Akses Vendor | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** DIBUAT sebagai ADR sendiri di checkpoint dokumen terpisah **6.7-dok**, sebelum kode sesi vendor; penambahan atas ADR-0001, bukan pembukaan ulang. Isi yang ditetapkan: sumber konteks tenant dari sesi kerja; token acak disimpan sebagai hash `utf8mb4_bin` dan tampil sekali; tukar token di URL menjadi cookie sesi di H01; lingkup hanya PO dari sesinya; rate limit; pencabutan; daftar putih data yang dibaca vendor; pelaku vendor tercatat sebagai `work_session_id`, bukan `users`. **ADR-0013 BELUM ditulis di 6.0** |
+| G-199 | Penutupan otomatis sesi kerja vendor (BR-153, DD-38, H-36) | **KEPUTUSAN PEMILIK 22-24 Okt 2026. AMANDEMEN atas keputusan 16 Sep 2026 (H-36, "tanpa aktivitas 60 hari berturut-turut"; teks lama ditandai digantikan di PRD-07 dan UI Blueprint, tidak dihapus diam-diam).** "Sesi" = **sesi kerja vendor** (`work_sessions`: dibuka Inventaris pada PO Terbit dengan nomor SPK, token untuk Portal Vendor), BUKAN sesi login pengguna internal. (1) Sesi ditutup otomatis **60 hari SETELAH HARI PERTAMA PENGERJAAN** (jam mulai pertama yang tercatat di sesi itu; kolom baru `first_work_at` pada `work_sessions`); hitungan **TIDAK mulai ulang oleh aktivitas**. (2) Sesi yang sudah dibuka tetapi belum ada pengerjaan: batas aman 60 hari sejak sesi dibuka (disetujui pemilik). (3) Pemilik menyatakan pekerjaan vendor yang melewati 60 hari itu **umum**. (4) **Mekanisme B = dihitung saat dibaca** (tanpa penjadwal, pola G-85): token ditolak dan penutupan ditulis saat token dipakai atau saat Inventaris membuka daftar sesi SCR-G09; konsekuensi: `closed_at` bisa tertinggal kosong untuk sesi yang tak pernah disentuh, jadi **laporan WAJIB membaca status dari perhitungan**. (5) Peringatan "menjelang batas": **H-7** (7 hari sebelum batas). (6) Penutup yang dibedakan di SCR-H07: "ditutup petugas" lawan "ditutup otomatis" (`closed_reason`; nilai ketiga `po_dibatalkan`, G-200). Amandemen tercatat di PRD-07 (BR-153, FR-14, ringkasan H-36), UI Blueprint SCR-G09 (umur sesi dihitung dari hari pertama pengerjaan, peringatan H-7), X-01, SCR-H07 |
+| G-200 | PO dibatalkan saat sesi masih berjalan; wewenang Batal PO (menutup C38) | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** (1) Sesi ditutup otomatis dengan penyebab "PO dibatalkan" (`closed_reason = po_dibatalkan`); riwayat dan pekerjaan yang tercatat tetap ada. (2) Pembatal = pemegang **kapabilitas baru `po.cancel`** (nama usulan, mengikuti pola kode `po.create`, `po.sign-physical`, `po.upload-signed`, `po.payment.record`): **Admin, Inventaris, dan Sarpras** (UI Blueprint SCR-G15). **Dampak yang dicatat, BELUM diterapkan di 6.0:** matriks seed 57 permission / 180 `role_permissions` menjadi **58 / 183**; baris matriks PRD-10, `PermissionSeeder`, `RolePermissionSeeder`, dan `PermissionMatrixSeedTest` diubah sekaligus di checkpoint **6.5a**. Di 6.0 PRD-10 hanya diberi catatan teks "rencana" di luar tabel yang dibaca test |
+| G-201 | Sumber teks Portal Vendor (menutup C40) | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** Opsi A: tetap `lang/id/` lewat prop portal sendiri (halaman portal tidak punya sesi pengguna yang membawa grup `ui` bersama). ADR-0010 diperluas lewat catatan di ADR-0013. Portal Vendor dibangun di Fase 6 (UI Blueprint §0.3 dikoreksi dari "Fase 7") |
+| G-202 | Sesi vendor per PO | **KEPUTUSAN PEMILIK 22-24 Okt 2026.** Satu sesi terbuka per PO; aset yang belum selesai dilanjutkan pada baris pekerjaan yang sama di sesi berikutnya (BR-47) |
+| G-203 | `tenant_id` pada semua tabel Fase 6 | **DEFAULT, disetujui pemilik 24 Okt 2026 (kelompok G-203 sampai G-212).** Semua tabel Fase 6 diberi `tenant_id` + `TenantScope` (ADR-0001). Skema `database-schema.md` §5.2 belum menuliskannya untuk `work_sessions`, `asset_maintenances`, `purchase_order_items`, `vendor_status_proposals`, `follow_up_items`, `asset_maintenance_schedules` (preseden 5.1a, `asset_transfers`); kunci asing ke tabel nyata `partners`, bukan `mitra` (nama ERD lama). Tercatat sebagai rencana di `database-schema.md` §5.2 |
+| G-204 | Arti kategori "Upcoming" | **DEFAULT, disetujui pemilik 24 Okt 2026.** Upcoming (§11 6.2) = "jatuh tempo bulan berjalan" menurut SCR-G01; tanpa jendela waktu tambahan |
+| G-205 | Berkas PO, Konfirmasi, invoice, foto vendor | **DEFAULT, disetujui pemilik 24 Okt 2026.** Di disk privat dan disajikan lewat controller (pola `GrantDocumentFiles`); foto vendor tidak menggantikan foto utama aset (BR-49) |
+| G-206 | Penghapusan dan Penggantian di Daftar Tindak Lanjut (SCR-G11) | **DEFAULT, disetujui pemilik 24 Okt 2026.** Tombol Penghapusan dan Penggantian nonaktif beralasan sampai Fase 8; tindak lanjut ditutup manual dengan catatan atau lewat Pemindahan; Pemindahan TIDAK menutup baris otomatis (FR-15 tidak tegas) |
+| G-207 | Kapabilitas Master Jenis Pekerjaan dan Jadwal | **DEFAULT, disetujui pemilik 24 Okt 2026.** Master Jenis Pekerjaan memakai `master.other.manage` (sepola Peminjam); Jadwal pemeliharaan: Admin/Inventaris/Sarpras memakai kapabilitas edit aset (UI Blueprint ±baris 872); tanpa kapabilitas lihat/edit jadwal tersendiri |
+| G-208 | PO satu tenant | **DEFAULT, disetujui pemilik 24 Okt 2026.** FR-13 ditegakkan di penulis; tidak ada PO lintas tenant |
+| G-209 | Dashboard Fase 6 | **DEFAULT, disetujui pemilik 24 Okt 2026.** Tetap fixture, hanya tautan hidup (G-96, G-150, ADR-0004) |
+| G-210 | Mesin interval Jadwal Pemeliharaan | **DEFAULT, disetujui pemilik 24 Okt 2026.** Diangkat dari kode Tipe A (`ChildItemSettler::nextDueFor`) menjadi satu kalkulator bersama; wajib dibuktikan tidak mengubah hasil 4.5a (BR-169: pola, bukan entitas) |
+| G-211 | Keterlihatan biaya dan nama pelaku di Riwayat Pemeliharaan (C23) | **DEFAULT, disetujui pemilik 24 Okt 2026.** C23 diperluas ke tab Riwayat Pemeliharaan; selama pemilik belum memutuskan C23, semua pemegang kapabilitas lihat aset/pemeliharaan melihat biaya |
+| G-212 | Mitra nonaktif atau berganti peran selagi ada PO aktif | **DEFAULT, disetujui pemilik 24 Okt 2026.** Buang Mitra ditahan lewat `UsageSource`; ganti peran tidak memengaruhi PO lama |
+| G-213 | Sesi lanjutan dan nomor SPK (akibat G-199 dan "umum") | **DEFAULT arsitek, BELUM DIKONFIRMASI pemilik.** BR-41 menulis "satu SPK = satu sesi, dipakai beberapa hari tetap satu sesi panjang", tetapi batas 60 hari sejak pengerjaan pertama membuat pekerjaan lebih panjang ditutup di tengah jalan. Default: sesi lanjutan boleh memakai **nomor SPK yang sama** (BR-47 "lanjut sesi berikutnya"; token baru, sesi baru, baris pekerjaan yang belum selesai dilanjutkan sesuai G-202); BR-41 diamandemen menjadi "satu SPK = satu sesi pada satu waktu" (tanda amandemen di PRD-07 BR-41 berlabel default). Berlaku sampai pemilik keberatan. Apakah SPK baru diwajibkan: pertanyaan terbuka |
+
+**Konflik dokumen baru (semua Closed 24 Oktober 2026, rinci di `docs/CONTEXT_VALIDATION_CONFLICTS.md`):** C38 wewenang Batal PO (G-200); C39 token per sesi kerja, bukan per PO (PRD-10 ±baris 55 diperbaiki); C40 fase Portal Vendor (Fase 6, G-201); C41 skema pembayaran lawan SCR-G13 (G-196).
+
+**Pertanyaan terbuka untuk pemilik** (dokumen dan keputusan di atas TIDAK menjawab; tidak diisi sendiri; tidak satu pun memblokir 6.1 sampai 6.4):
+
+| Pertanyaan | Usulan | Sebelum checkpoint |
+| --- | --- | --- |
+| Kelebihan bayar: boleh mencatat pembayaran melebihi total PO? Dan satu atau banyak invoice per PO? (G-196) | Saran arsitek diminta dari `arsitek-opus` di rencana 6.11; belum tertulis di dokumen mana pun. Konfirmasi Bendahara ditunggu | 6.11 (tidak memblokir sebelum itu) |
+| Apakah **SPK baru diwajibkan** untuk sesi lanjutan? (G-213) | Belum ada usulan; default G-213 hanya membolehkan SPK yang sama | 6.7 |
+| Masa berlaku `token_expires_at` di luar aturan 60 hari (G-199) | Belum ada usulan | 6.7-dok |
+| Nasib kolom `last_activity_at` pada `work_sessions` (tertulis di skema §5.2; bukan lagi dasar penutupan menurut G-199) | Belum ada usulan; putuskan di ADR-0013 | 6.7-dok |
+| "Satu penawaran final" PRD-07 ±baris 56: berkas atau teks? Skema tidak punya kolomnya | Belum ada usulan | 6.5a |
+| Penggantian berkas scan yang salah unggah (PO ber-TTD, Draft Konfirmasi) | Belum ada usulan | 6.6 |
+| Status mana yang boleh diusulkan vendor | Usul arsitek: status pilihan manual, bukan status milik proses (`mengunci_transaksi`) | 6.9 |
+| Penawaran jadwal di wizard Catat Aset dan impor (PRD-07 ±baris 49; fase tidak disebut) | Belum ada usulan; fase pengerjaannya belum ditetapkan | 6.2 |
+
+_(Sudah DIJAWAB dan tidak lagi terbuka: definisi rinci "PO aktif" (G-192); ambang peringatan menjelang batas sesi, H-7 (G-199); wewenang Batal PO (G-200, C38); nasib sesi saat PO dibatalkan (G-200).)_
+
+**Current next action: checkpoint 6.0 (dokumen saja; issue #200, branch `docs/200-fase-6-penetapan`) dikerjakan 24 Oktober 2026 dan menunggu review serta persetujuan pemilik sebelum commit dan merge. Berikutnya setelah 6.0 disetujui: 6.1 (penjaga statis kapabilitas Policy), lalu 6.2 dan seterusnya sesuai urutan di atas. 6.5a TIDAK dimulai sebelum rencana teknisnya (katalog test tingkat A, sepola G-69/G-70) ditulis `arsitek-opus` dan disetujui. ADR-0013 ditulis di 6.7-dok, bukan di 6.0.**
+
+---
+
 # 21. Definition of Done untuk Setiap Sub-Pengembangan
 
 Sebuah sub-pengembangan hanya dianggap selesai jika, sesuai relevansinya:
@@ -2212,7 +2360,7 @@ hijau. `MenuBuilder` dipindah ke 2.9.
 ```text
 Documentation / ADR / PRD          ✓  ADR-0001..0012, PRD 00-13
           ↓
-Context Validation                 ✓  C1-C37 tercatat (C37 Closed 12 Oktober 2026); OPEN: C19 (arah pilihan A diputuskan pemilik 19 Oktober 2026, tindak lanjut terjadwal, tetap OPEN formal), C21, C22, C23, C24, C25 (C18 Closed sementara; C27 Closed 8 Oktober 2026; C28, C29 tercatat dengan tafsir pemilik; C30 Closed 12 Oktober 2026, ADR-0012; C31, C32, C34, C36 Closed 12 Oktober 2026; C33, C35 Closed 12 Oktober 2026)
+Context Validation                 ✓  C1-C41 tercatat (C37 Closed 12 Oktober 2026; C38 sampai C41 Closed 24 Oktober 2026, checkpoint 6.0); OPEN: C19 (arah pilihan A diputuskan pemilik 19 Oktober 2026, tindak lanjut terjadwal, tetap OPEN formal), C21, C22, C23, C24, C25 (C18 Closed sementara; C27 Closed 8 Oktober 2026; C28, C29 tercatat dengan tafsir pemilik; C30 Closed 12 Oktober 2026, ADR-0012; C31, C32, C34, C36 Closed 12 Oktober 2026; C33, C35 Closed 12 Oktober 2026)
           ↓
 Environment Validation             ✓  PHP 8.3, MySQL 8.4, Node
           ↓
@@ -2313,7 +2461,7 @@ Fase 5 — Movement & Loan (TERTUTUP 21 Oktober 2026)
           ↓
 === FASE 5 SELESAI ===
           ↓
-Fase 6 — Maintenance, PO & Vendor ← NEXT (perencanaan bersama pemilik BELUM dimulai; kode Fase 6 belum boleh dimulai)
+Fase 6 — Maintenance, PO & Vendor ← NEXT (checkpoint 6.0 penetapan keputusan dikerjakan 24 Oktober 2026, issue #200, dokumen saja -- lihat §20D; kode Fase 6 belum dimulai dan dimulai dari 6.1 setelah 6.0 disetujui)
 ```
 
 Roadmap ini harus diperbarui pada **phase gate**, bukan setelah setiap perubahan kecil.
