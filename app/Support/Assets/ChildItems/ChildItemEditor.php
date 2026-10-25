@@ -6,12 +6,14 @@ use App\Enums\ChildItemType;
 use App\Enums\IntervalBasis;
 use App\Enums\IntervalType;
 use App\Exceptions\ChildItemException;
+use App\Exceptions\IntervalDefinitionException;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
 use App\Models\MasterStatus;
 use App\Models\MasterUnit;
 use App\Models\User;
 use App\Support\Assets\FiscalCalendar;
+use App\Support\Scheduling\DueDateCalculator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,7 +39,7 @@ use Illuminate\Support\Facades\DB;
  * - Interval "sekali saja": nilai dan basis dinormalkan menjadi null. Selain
  *   itu nilai 1..100 dan basis wajib.
  * - Jangkar (keputusan 4.5a K-2) diturunkan dari tenggat lewat
- *   {@see DueDateCalculator::deriveAnchor()} dan disimpan; ikut dihitung ulang
+ *   {@see DueDateCalculator::rederiveAnchor()} dan disimpan; ikut dihitung ulang
  *   hanya bila tenggat atau jenis interval berubah. Setelah penuntasan, tenggat
  *   pertama tidak dapat diubah; jenis yang berubah menurunkan jangkar baru dari
  *   periode terakhir (`due_date`), dengan hari jangkar lama dipertahankan bila
@@ -134,17 +136,16 @@ class ChildItemEditor
             $definitionChanged = $typeChanged || $value !== $locked->interval_value || $basis !== $locked->interval_basis;
             $anchorBefore = [$locked->anchor_day, $locked->anchor_month];
 
-            if ($dueChanged) {
-                $anchor = $this->calculator->deriveAnchor($type, $newDue);
+            if ($dueChanged || $typeChanged) {
+                // K-2 / D-1 (aturannya satu tempat di mesin bersama): tenggat baru menurunkan jangkar
+                // dari tenggat itu; jenis berganti saja berangkat dari PERIODE TERAKHIR (`due_date`).
+                $anchor = $this->calculator->rederiveAnchor(
+                    $type,
+                    $dueChanged ? $newDue : FiscalCalendar::parseDate($locked->due_date->toDateString()),
+                    $locked->anchor_day,
+                    $dueChanged,
+                );
                 $locked->anchor_day = $anchor['day'];
-                $locked->anchor_month = $anchor['month'];
-            } elseif ($typeChanged) {
-                // D-1: jenis berganti -> jangkar baru berangkat dari PERIODE TERAKHIR (`due_date`).
-                // Hari jangkar lama dipertahankan bila jenis lama punya jangkar (bulanan 31 ->
-                // tahunan tetap hari 31); selain itu hari diturunkan dari `due_date`. Bulan
-                // selalu dari `due_date`.
-                $anchor = $this->calculator->deriveAnchor($type, FiscalCalendar::parseDate($locked->due_date->toDateString()));
-                $locked->anchor_day = $anchor['day'] === null ? null : ($locked->anchor_day ?? $anchor['day']);
                 $locked->anchor_month = $anchor['month'];
             }
 
@@ -324,25 +325,15 @@ class ChildItemEditor
      */
     protected function definition(mixed $type, mixed $value, mixed $basis): array
     {
-        if ($type === null || $type === '') {
-            throw ChildItemException::invalidInterval();
+        try {
+            return $this->calculator->normalizeDefinition($type, $value, $basis);
+        } catch (IntervalDefinitionException $e) {
+            // Pesan dan kode alasan Tipe A tetap milik ChildItemException (teks "tanggal bayar").
+            throw match ($e->reason) {
+                IntervalDefinitionException::REASON_INVALID_INTERVAL => ChildItemException::invalidInterval(),
+                IntervalDefinitionException::REASON_BASIS_REQUIRED => ChildItemException::basisRequired(),
+                default => $e,
+            };
         }
-
-        $type = $type instanceof IntervalType ? $type : IntervalType::from((string) $type);
-
-        if ($type === IntervalType::Once) {
-            return [$type, null, null];
-        }
-
-        if (! is_numeric($value) || (int) $value != $value
-            || (int) $value < DueDateCalculator::MIN_INTERVAL || (int) $value > DueDateCalculator::MAX_INTERVAL) {
-            throw ChildItemException::invalidInterval();
-        }
-
-        if ($basis === null || $basis === '') {
-            throw ChildItemException::basisRequired();
-        }
-
-        return [$type, (int) $value, $basis instanceof IntervalBasis ? $basis : IntervalBasis::from((string) $basis)];
     }
 }

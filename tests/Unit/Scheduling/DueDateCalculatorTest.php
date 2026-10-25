@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\Unit\ChildItems;
+namespace Tests\Unit\Scheduling;
 
 use App\Enums\IntervalBasis;
 use App\Enums\IntervalType;
-use App\Support\Assets\ChildItems\DueDateCalculator;
+use App\Support\Scheduling\DueDateCalculator;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;

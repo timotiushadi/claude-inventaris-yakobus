@@ -185,6 +185,33 @@ class UsageSourceCoverageTest extends TestCase
         }
     }
 
+    /**
+     * Checkpoint 6.2a (S25): Jadwal Pemeliharaan TIDAK memuat Jenis Pekerjaan (keputusan pemilik
+     * 25 Oktober 2026, MRD DD-47), jadi tabelnya tidak punya kunci asing ke tabel master mana pun
+     * dan `master_work_types` tetap tanpa pemakai sampai `asset_maintenances` (6.3). Bukan lulus
+     * kosong: tabelnya wajib ada dan punya kunci asing (tenant, aset, pengguna).
+     */
+    public function test_the_maintenance_schedule_table_has_no_foreign_key_to_a_master_table(): void
+    {
+        $this->assertContains('asset_maintenance_schedules', array_column(Schema::getTables(), 'name'));
+
+        $masters = $this->masterTables();
+        $this->assertGreaterThanOrEqual(12, count($masters), 'Penelusuran model master diam-diam kosong.');
+
+        $foreignKeys = Schema::getForeignKeys('asset_maintenance_schedules');
+        $this->assertNotEmpty($foreignKeys);
+
+        $toMasters = [];
+        foreach ($foreignKeys as $foreignKey) {
+            if (array_key_exists($foreignKey['foreign_table'], $masters)) {
+                $toMasters[] = $foreignKey['foreign_table'];
+            }
+        }
+
+        $this->assertSame([], $toMasters);
+        $this->assertSame([], $this->sourcesOf('master_work_types'));
+    }
+
     public function test_every_exception_still_points_at_a_real_foreign_key(): void
     {
         $actual = [];

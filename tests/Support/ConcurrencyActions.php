@@ -24,6 +24,7 @@ use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\ChildItems\ChildItemSettler;
 use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
+use App\Support\Maintenance\MaintenanceScheduleEditor;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
@@ -76,6 +77,7 @@ final class ConcurrencyActions
             'cancel_transfer' => self::cancelTransfer($params),
             'insert_cancellation_raw' => self::insertCancellationRaw($params),
             'record_loan' => self::recordLoan($params),
+            'save_maintenance_schedule' => self::saveMaintenanceSchedule($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -314,6 +316,24 @@ final class ConcurrencyActions
         );
 
         return ['loan_id' => $loan->id, 'borrower_id' => $loan->borrower_id];
+    }
+
+    /**
+     * Seperti `AssetMaintenanceScheduleController::update()` (checkpoint 6.2a, M63): aset dimuat dulu
+     * (route binding), lalu `MaintenanceScheduleEditor::save()` mengunci aset dan jadwalnya.
+     * Parameter: `asset_id`, `user_id`, `data` (isi `validated()`).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function saveMaintenanceSchedule(array $params): array
+    {
+        $asset = Asset::query()->findOrFail($params['asset_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $schedule = app(MaintenanceScheduleEditor::class)->save($asset, $params['data'], $by);
+
+        return ['schedule_id' => $schedule->id, 'asset_id' => $schedule->asset_id];
     }
 
     /**

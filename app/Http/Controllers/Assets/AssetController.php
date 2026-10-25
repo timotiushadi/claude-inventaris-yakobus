@@ -21,6 +21,7 @@ use App\Support\Assets\ChildItems\DueStatus;
 use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\Maintenance\MaintenanceSchedulePayload;
 use App\Support\Transfers\AssetGrantPayload;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -65,6 +66,7 @@ class AssetController extends Controller
         protected AssetLoanPayload $loanPayload,
         protected AssetListRowPayload $rowPayload,
         protected AssetGrantPayload $grantPayload,
+        protected MaintenanceSchedulePayload $maintenancePayload,
     ) {}
 
     public function index(Request $request): Response
@@ -126,6 +128,7 @@ class AssetController extends Controller
         $loan = $this->loanPayload->for($user, $asset);
         $grant = $this->grantPayload->forAsset($asset);
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
+        $maintenance = $this->maintenancePayload->for($user, $asset);
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
 
         return Inertia::render('assets/show', [
@@ -192,6 +195,10 @@ class AssetController extends Controller
             // Hibah Antar Tenant (5.6a): kondisi dan blok hibah aktif; tautan F12 hanya bagi pemegang kapabilitas Policy.
             'conditions' => $this->grantPayload->conditions($grant),
             'grant' => $this->grantPayload->detail($user, $grant),
+            // Jadwal Pemeliharaan (6.2a): daftar putih; semuanya null bagi yang tanpa `maintenance.view`.
+            'maintenance_schedule' => $maintenance['maintenance_schedule'],
+            'maintenance_schedule_hint' => $maintenance['maintenance_schedule_hint'],
+            'maintenance_schedule_locked_reason' => $maintenance['maintenance_schedule_locked_reason'],
             'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
             'can' => [
                 'change_status' => $canChangeStatus,
@@ -203,6 +210,7 @@ class AssetController extends Controller
                 'lend' => $loan['can_lend'],
                 'return_loan' => $loan['can_return'],
                 'grant' => $user->can('grant', $asset),
+                'manage_maintenance_schedule' => $maintenance['can_manage'],
             ],
         ]);
     }
