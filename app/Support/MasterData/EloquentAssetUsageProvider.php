@@ -175,9 +175,10 @@ class EloquentAssetUsageProvider implements AssetUsageProvider
                 UsageSource::direct(AssetLoan::class, 'borrower_id', whereNull: ['actual_return_date']),
             ],
 
-            // Pemakainya belum punya tabel: Jenis Pekerjaan menunggu Fase 6
-            // (Pemeliharaan). Daftar kosong = nol eksplisit; tambahkan jalurnya
-            // saat tabel pemakainya lahir.
+            // Pemakai pertamanya `asset_maintenances` (checkpoint 6.3). Jadwal Pemeliharaan
+            // (`asset_maintenance_schedules`, 6.2a) TIDAK memuat Jenis Pekerjaan (MRD DD-47,
+            // keputusan pemilik 25 Oktober 2026). Daftar kosong = nol eksplisit; tambahkan
+            // jalurnya saat tabel pemakainya lahir.
             'master_work_types' => [],
 
             default => throw new LogicException(

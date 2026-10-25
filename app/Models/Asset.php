@@ -96,6 +96,7 @@ use Illuminate\Support\Carbon;
  * @property-read AssetLoan|null $openLoan
  * @property-read Collection<int, AssetChildItem> $childItems
  * @property-read Collection<int, AssetChildItemHistory> $childItemHistories
+ * @property-read AssetMaintenanceSchedule|null $maintenanceSchedule
  */
 #[Fillable([
     'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'model_type', 'serial_number', 'location_id', 'division_id',
@@ -332,5 +333,16 @@ class Asset extends Model
     public function childItemHistories(): HasMany
     {
         return $this->hasMany(AssetChildItemHistory::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Jadwal pemeliharaan aset ini (DD-47, BR-169): paling banyak satu, dijaga
+     * UNIQUE `asset_id` (checkpoint 6.2a).
+     *
+     * @return HasOne<AssetMaintenanceSchedule, $this>
+     */
+    public function maintenanceSchedule(): HasOne
+    {
+        return $this->hasOne(AssetMaintenanceSchedule::class);
     }
 }
