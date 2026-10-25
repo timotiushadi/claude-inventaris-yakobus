@@ -1,0 +1,201 @@
+<?php
+
+namespace App\Support\Maintenance;
+
+use App\Enums\IntervalBasis;
+use App\Enums\IntervalType;
+use App\Exceptions\IntervalDefinitionException;
+use App\Exceptions\MaintenanceScheduleException;
+use App\Models\Asset;
+use App\Models\AssetMaintenanceSchedule;
+use App\Models\MasterStatus;
+use App\Models\User;
+use App\Support\Assets\FiscalCalendar;
+use App\Support\Scheduling\DueDateCalculator;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Satu-satunya penulis definisi Jadwal Pemeliharaan (DD-47, BR-169, FR-12
+ * Jalur A, checkpoint 6.2a): buat-atau-ubah dalam satu `save()`, termasuk
+ * menonaktifkan lewat `is_active`. Tidak ada hapus; "tandai terpelihara"
+ * milik 6.3. `next_due_at` dan `last_maintained_at` hanya ditulis di dalam
+ * {@see AssetMaintenanceSchedule::unlocking()}.
+ *
+ * Urutan kunci (sama dengan `ChildItemEditor` dan `AssetStatusChanger`): baris
+ * aset (`lockForUpdate`), status dibaca dari baris terkunci itu, lalu baris
+ * jadwal. Baris jadwal dicari TANPA kunci (`value('id')`) dan baru dikunci lewat
+ * kunci utama bila ada: `where('asset_id')->lockForUpdate()` pada baris yang belum
+ * ada memasang gap lock di UNIQUE `ams_asset_unique`, dan dua pembuat untuk aset
+ * BERBEDA (kunci aset hanya menyerialkan aset yang SAMA) bisa saling deadlock
+ * (1213; pelajaran sekelas M14c: baca tanpa kunci rentang, kunci lewat kunci
+ * utama, M63). Kunci aset menyerialkan dua pembuat untuk aset yang sama; UNIQUE
+ * tetap lapis terakhir (konflik 409-setara, {@see MaintenanceScheduleException::conflict()}),
+ * ditangkap DI LUAR transaksi.
+ *
+ * Arti `PUT` (kontrak untuk 6.3): kunci yang TIDAK dikirim = tidak berubah
+ * (`is_active`, `last_maintained_at`); `null` yang dikirim eksplisit pada
+ * `last_maintained_at` = dikosongkan.
+ *
+ * Aturan: interval lewat mesin bersama {@see DueDateCalculator::normalizeDefinition()}
+ * (G-210); `next_due_at` wajib dan di rentang 2000..2099; `last_maintained_at`
+ * opsional dan tidak melewati hari ini WIB (string `Y-m-d`, bukan cast `date`);
+ * jangkar diturunkan dari `next_due_at` bila tanggal atau jenis berubah
+ * ({@see DueDateCalculator::rederiveAnchor()}), dengan periode terakhir =
+ * `next_due_at` tersimpan bila hanya jenis yang berubah. Aset berstatus milik
+ * proses menolak penulisan. PO aktif TIDAK menghalangi dan jadwal tidak
+ * berubah otomatis saat status aset berubah. Keadaan jatuh tempo tidak
+ * dihitung di sini (rumus satu sumber di 6.4).
+ */
+class MaintenanceScheduleEditor
+{
+    public function __construct(protected DueDateCalculator $calculator) {}
+
+    /**
+     * @param  array<string, mixed>  $data  `validated()` SaveMaintenanceScheduleRequest
+     *
+     * @throws MaintenanceScheduleException
+     */
+    public function save(Asset $asset, array $data, User $by): AssetMaintenanceSchedule
+    {
+        // Masukan murni diperiksa sebelum kunci apa pun diambil.
+        [$type, $value, $basis] = $this->definition($data['interval_type'] ?? null, $data['interval_value'] ?? null, $data['interval_basis'] ?? null);
+        $due = $this->requiredDate($data['next_due_at'] ?? null, 'next_due_at');
+        $lastSent = array_key_exists('last_maintained_at', $data);
+        $last = $this->lastMaintained($data['last_maintained_at'] ?? null);
+
+        try {
+            return DB::transaction(function () use ($asset, $data, $by, $type, $value, $basis, $due, $last, $lastSent): AssetMaintenanceSchedule {
+                $locked = Asset::query()->lockForUpdate()->findOrFail($asset->id);
+                $status = MasterStatus::withTrashed()->findOrFail($locked->master_status_id);
+
+                if ($status->isOwnedByProcess()) {
+                    throw MaintenanceScheduleException::assetLocked($status->name);
+                }
+
+                // Tanpa kunci rentang pada UNIQUE `asset_id` (gap lock): baca id, lalu kunci lewat kunci utama.
+                $scheduleId = AssetMaintenanceSchedule::query()->where('asset_id', $locked->id)->value('id');
+                $schedule = $scheduleId === null ? null : AssetMaintenanceSchedule::query()->lockForUpdate()->whereKey($scheduleId)->firstOrFail();
+
+                if ($schedule === null) {
+                    $anchor = $this->calculator->rederiveAnchor($type, $due, null, true);
+
+                    return AssetMaintenanceSchedule::unlocking(['next_due_at', 'last_maintained_at'], fn (): AssetMaintenanceSchedule => AssetMaintenanceSchedule::create([
+                        'asset_id' => $locked->id,
+                        'interval_type' => $type,
+                        'interval_value' => $value,
+                        'interval_basis' => $basis,
+                        'anchor_day' => $anchor['day'],
+                        'anchor_month' => $anchor['month'],
+                        'last_maintained_at' => $last?->toDateString(),
+                        'next_due_at' => $due->toDateString(),
+                        'is_active' => (bool) ($data['is_active'] ?? true),
+                        'created_by' => $by->id,
+                        'updated_by' => $by->id,
+                    ]));
+                }
+
+                $dueChanged = $due->toDateString() !== $schedule->next_due_at?->toDateString();
+                $typeChanged = $type !== $schedule->interval_type;
+
+                if ($dueChanged || $typeChanged) {
+                    $anchor = $this->calculator->rederiveAnchor(
+                        $type,
+                        $dueChanged ? $due : FiscalCalendar::parseDate($schedule->next_due_at->toDateString()),
+                        $schedule->anchor_day,
+                        $dueChanged,
+                    );
+                    $schedule->anchor_day = $anchor['day'];
+                    $schedule->anchor_month = $anchor['month'];
+                }
+
+                $schedule->interval_type = $type;
+                $schedule->interval_value = $value;
+                $schedule->interval_basis = $basis;
+                $schedule->is_active = array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $schedule->is_active;
+                $schedule->updated_by = $by->id;
+
+                AssetMaintenanceSchedule::unlocking(['next_due_at', 'last_maintained_at'], function () use ($schedule, $due, $last, $lastSent): void {
+                    $schedule->next_due_at = $due;
+                    if ($lastSent) {
+                        $schedule->last_maintained_at = $last;
+                    }
+
+                    $schedule->save();
+                });
+
+                return $schedule;
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            if (! self::isAssetUniqueViolation($e)) {
+                throw $e;
+            }
+
+            throw MaintenanceScheduleException::conflict();
+        }
+    }
+
+    /**
+     * Apakah pelanggaran unik ini milik UNIQUE `asset_id`. MySQL menyebut
+     * `asset_maintenance_schedules.ams_asset_unique`; SQLite menyebut
+     * `asset_maintenance_schedules.asset_id`.
+     */
+    public static function isAssetUniqueViolation(UniqueConstraintViolationException $e): bool
+    {
+        $message = $e->getMessage();
+
+        return str_contains($message, 'asset_maintenance_schedules.ams_asset_unique')
+            || str_contains($message, 'asset_maintenance_schedules.asset_id');
+    }
+
+    /**
+     * @return array{0: IntervalType, 1: int|null, 2: IntervalBasis|null}
+     *
+     * @throws MaintenanceScheduleException
+     */
+    protected function definition(mixed $type, mixed $value, mixed $basis): array
+    {
+        try {
+            return $this->calculator->normalizeDefinition($type, $value, $basis);
+        } catch (IntervalDefinitionException $e) {
+            throw match ($e->reason) {
+                IntervalDefinitionException::REASON_INVALID_INTERVAL => MaintenanceScheduleException::invalidInterval(),
+                IntervalDefinitionException::REASON_BASIS_REQUIRED => MaintenanceScheduleException::basisRequired(),
+                default => $e,
+            };
+        }
+    }
+
+    /**
+     * @throws MaintenanceScheduleException
+     */
+    protected function requiredDate(mixed $value, string $field): CarbonImmutable
+    {
+        $date = is_string($value) ? FiscalCalendar::parseStrictDate($value) : null;
+
+        if ($date === null || ! FiscalCalendar::isWithinSupportedRange($date->toDateString())) {
+            throw MaintenanceScheduleException::dateOutOfRange($field);
+        }
+
+        return $date;
+    }
+
+    /**
+     * @throws MaintenanceScheduleException
+     */
+    protected function lastMaintained(mixed $value): ?CarbonImmutable
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $date = $this->requiredDate($value, 'last_maintained_at');
+
+        if ($date->toDateString() > FiscalCalendar::today()->toDateString()) {
+            throw MaintenanceScheduleException::lastInFuture();
+        }
+
+        return $date;
+    }
+}

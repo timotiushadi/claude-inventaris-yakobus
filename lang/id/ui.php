@@ -2431,4 +2431,12 @@ return [
         'alt' => 'Foto :n',
     ],
 
+    // Jadwal Pemeliharaan (FR-12 Jalur A, checkpoint 6.2a); tampilannya menyusul di 6.2b.
+    'maintenance_schedule' => [
+        'flash' => [
+            'saved' => 'Jadwal pemeliharaan disimpan.',
+            'conflict' => 'Jadwal pemeliharaan aset ini sudah dibuat oleh pengguna lain. Muat ulang halaman, lalu periksa jadwal terbaru.',
+        ],
+    ],
+
 ];

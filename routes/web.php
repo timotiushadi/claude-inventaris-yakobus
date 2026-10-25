@@ -13,6 +13,7 @@ use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Assets\AssetLoanController;
 use App\Http\Controllers\Assets\AssetLoanReturnController;
+use App\Http\Controllers\Assets\AssetMaintenanceScheduleController;
 use App\Http\Controllers\Assets\AssetStatusController;
 use App\Http\Controllers\Assets\AssetStickerController;
 use App\Http\Controllers\Assets\AssetTransferCancellationController;
@@ -350,6 +351,13 @@ Route::middleware(['auth'])->group(function () {
             ->name('update')
             ->whereUuid('asset')
             ->middleware('can:update,asset');
+
+        // Jadwal Pemeliharaan (FR-12 Jalur A, 6.2a): satu rute simpan (buat-atau-ubah), tanpa hapus.
+        // AssetPolicy::manageMaintenanceSchedule memeriksa `asset.manage` sendiri (ADR-0003).
+        Route::put('{asset}/maintenance-schedule', [AssetMaintenanceScheduleController::class, 'update'])
+            ->name('maintenance-schedule.update')
+            ->whereUuid('asset')
+            ->middleware('can:manageMaintenanceSchedule,asset');
 
         // Item Anak (FR-07): Tipe A (4.5a) tambah, ubah, tuntaskan; Tipe B (4.5b)
         // tambah, ubah, ubah status.

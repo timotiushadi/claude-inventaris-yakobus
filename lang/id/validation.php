@@ -157,6 +157,24 @@ return [
             'cost_invalid' => 'Biaya harus berupa angka nol atau lebih dengan paling banyak dua angka di belakang koma.',
             'rejected' => 'Perubahan Item Anak ditolak. Muat ulang halaman lalu coba lagi.',
         ],
+        // Jadwal Pemeliharaan (FR-12 Jalur A, checkpoint 6.2a); dipilih lewat MaintenanceScheduleException::reason.
+        // `conflict` tampil sebagai toast (`ui.maintenance_schedule.flash.conflict`); `rejected` hanya jatuhan
+        // `translationKey()` bila `reason` kosong (salah jalur kode). Pesan `next_due_*`/`last_*` dipasang per request.
+        'maintenance_schedule' => [
+            'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi jadwal pemeliharaannya hanya dapat dibaca.',
+            'invalid_interval' => 'Nilai interval harus bilangan bulat 1 sampai 100.',
+            'basis_required' => 'Pilih basis hitung tenggat berikutnya: dari tenggat atau dari tanggal pemeliharaan terakhir.',
+            'date_out_of_range' => 'Tanggal harus ada di kalender dan berada antara 1 Januari 2000 sampai 31 Desember 2099.',
+            'last_in_future' => 'Tanggal pemeliharaan terakhir tidak boleh melewati hari ini.',
+            'conflict' => 'Jadwal pemeliharaan aset ini sudah dibuat oleh pengguna lain. Muat ulang halaman, lalu periksa jadwal terbaru.',
+            'rejected' => 'Perubahan jadwal pemeliharaan ditolak. Muat ulang halaman lalu coba lagi.',
+            'next_due_after' => 'Tenggat pemeliharaan tidak boleh sebelum tahun 2000.',
+            'next_due_before' => 'Tenggat pemeliharaan harus sebelum tahun 2100.',
+            'next_due_format' => 'Tenggat pemeliharaan harus berupa tanggal yang sah.',
+            'last_after' => 'Tanggal pemeliharaan terakhir tidak boleh sebelum tahun 2000.',
+            'last_before' => 'Tanggal pemeliharaan terakhir harus sebelum tahun 2100.',
+            'last_format' => 'Tanggal pemeliharaan terakhir harus berupa tanggal yang sah.',
+        ],
         // Pemindahan Aset Permanen (SCR-F02, checkpoint 5.1a); dipilih lewat AssetTransferException::reason.
         // `stale_location` dan `rejected` dicadangkan: layar memakai toast `ui.asset_transfer.flash.stale_location`
         // dan `rejected` hanya jatuhan `translationKey()` bila `reason` kosong (salah jalur kode).
@@ -339,6 +357,8 @@ return [
         'interval_type' => 'Jenis interval',
         'interval_value' => 'Nilai interval',
         'interval_basis' => 'Basis hitung',
+        'next_due_at' => 'Tenggat pemeliharaan',
+        'last_maintained_at' => 'Pemeliharaan terakhir',
         'due_date' => 'Tenggat',
         'paid_date' => 'Tanggal bayar',
         'period_due_date' => 'Tenggat yang dituntaskan',
