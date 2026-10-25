@@ -10,7 +10,9 @@
 **Pembaruan 13 Oktober 2026 (checkpoint 5.6 tahap A0, issue #178):** register sampai C37. C33 dan C35 sudah Closed sejak 12 Oktober 2026 dan utang sinkron dokumennya (PRD-02 ±70/±76, PRD-05, UF-07) DISELARASKAN pada tanggal ini; **C37 (rumus Tertahan Hibah) dicatat dan langsung Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP G-171). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 **Pembaruan 12 Oktober 2026 (issue #174, dokumen saja):** **C33 dan C35 Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP §20C G-168); C34 diperbarui (tenant tujuan juga boleh melihat status Buku, nomor perpindahan, dan tanggal langkah). Yang OPEN sekarang: C19, C21, C22, C23, C24, C25. Utang sinkron dokumen (PRD-02 ±76, UF-07 ±713, PRD-05 status Dibatalkan) tidak lagi berstatus konflik, tercatat di ROADMAP G-166 butir 2.
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
-**Pembaruan 24 Oktober 2026 (checkpoint 6.0 Fase 6, issue #200, dokumen saja):** register sampai C41. **C38 sampai C41 dicatat dan langsung Closed** oleh keputusan pemilik 22-24 Oktober 2026 (C38 wewenang Batal PO, C39 token per sesi kerja, C40 fase Portal Vendor, C41 skema pembayaran PO; ROADMAP §20D). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
+**Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
+
+**Pembaruan 24 Oktober 2026 (checkpoint 6.0 Fase 6, issue #200, dokumen saja):** register sampai C41. **C38 sampai C41 dicatat dan langsung Closed** oleh keputusan pemilik 22-24 Oktober 2026 (C38 wewenang Batal PO, C39 token per sesi kerja, C40 fase Portal Vendor, C41 skema pembayaran PO; ROADMAP §20D). Yang OPEN pada saat itu: C19, C21, C22, C23, C24, C25.
 
 Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa mengambil keputusan arsitektur atau mengubah dokumen lain. Sesuai `docs/INDEX.md`: bila dokumen bertentangan tanpa ADR penjelas, konflik dilaporkan lebih dulu — tidak dipilih salah satu secara diam-diam. Isi laporan asli di bawah ini **dipertahankan apa adanya** untuk provenance; §Status Penyelesaian mencatat apa yang terjadi setelahnya lewat keputusan eksplisit user, sesi demi sesi.
 
@@ -62,7 +64,7 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C40 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Fase Portal Vendor: UI Blueprint §0.3 "dijawab sebelum Fase 7 membangun Portal Vendor" lawan ROADMAP §11 yang menaruh Portal Vendor (Sesi Kerja, Eksekusi, Usulan Status) di Fase 6. Diputuskan: Fase 6; teks Blueprint dikoreksi; sumber teks Portal Vendor = opsi A, tetap `lang/id/` lewat prop portal sendiri (G-201) |
 | C41 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Skema pembayaran PO lawan layar: skema `database-schema.md` §5.2 (`purchase_orders.payment_status`, `invoice_path`) tidak menampung "nominal, tanggal, riwayat pembayaran" yang diminta UI Blueprint SCR-G13. Diputuskan oleh G-196: tabel pembayaran hanya-tambah, `payment_status` dihitung; revisi skema boleh di checkpoint testing 6.12 (temuan untuk fase testing) |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0); C42, C43 dicatat dan Closed 25 Oktober 2026 (keputusan pemilik, checkpoint 6.2a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -757,6 +759,32 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 | `docs/design/UI_BLUEPRINT.md` SCR-G13 dan `docs/prd/07-mitra-po-pemeliharaan.md` FR-13 (H-38) | Layar mencatat nominal, tanggal, dan riwayat pembayaran; status Belum Dibayar, Dibayar Sebagian, Lunas |
 
 **Keputusan pemilik (G-196):** tabel pembayaran hanya-tambah (tanggal, nominal, berkas); `payment_status` dihitung dari jumlah bayar dibanding total PO. Pemilik 24 Oktober 2026: sementara ikut ini; kolom/skema pembayaran dan biaya boleh disesuaikan di checkpoint testing 6.12 (**temuan untuk fase testing**). Kelebihan bayar dan satu atau banyak invoice belum dijawab (pertanyaan terbuka ROADMAP §20D); konfirmasi Bendahara ditunggu dan tidak memblokir.
+
+---
+
+## C42 — Jadwal Pemeliharaan: Jenis Pekerjaan (ROADMAP Lawan MRD)
+
+**Tingkat:** Minor · **Ditemukan:** 25 Oktober 2026, perencanaan 6.2a (issue #204) · **Status:** **Closed -- keputusan pemilik 25 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/ROADMAP.md` §20D baris 6.2 dan P4 (sebelum koreksi) | Pendaftaran pemakaian Jenis Pekerjaan di `EloquentAssetUsageProvider::sources()` dikerjakan di 6.2, bersama Jadwal Pemeliharaan |
+| MRD v9.5 DD-47 dan `docs/architecture/database-schema.md` | `asset_maintenance_schedules` hanya memuat interval, basis, `last_maintained_at`, `next_due_at`; tidak ada Jenis Pekerjaan |
+
+**Keputusan pemilik (G-215 butir 1, "semua sesuai saran"):** jadwal TIDAK memuat Jenis Pekerjaan; pemakaian Jenis Pekerjaan didaftarkan di 6.3 (`asset_maintenances` pemakai pertamanya). Baris 6.2 dan P4 dikoreksi.
+
+---
+
+## C43 — Master Jenis Pekerjaan Tanpa ID Layar
+
+**Tingkat:** Minor · **Ditemukan:** 25 Oktober 2026, perencanaan 6.2a (issue #204) · **Status:** **Closed -- keputusan pemilik 25 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/ROADMAP.md` §20D 6.2 (K-3/C14) | Master Jenis Pekerjaan dikerjakan di 6.2 lewat `MasterDataCatalog` |
+| `docs/design/UI_BLUEPRINT.md` | Tidak ada ID layar untuk Master Jenis Pekerjaan |
+
+**Keputusan pemilik (G-215 butir 3):** layarnya diberi ID SCR-L16 dan dikerjakan di 6.2b (bukan 6.2a). Teks Blueprint diselaraskan di 6.2b.
 
 ---
 

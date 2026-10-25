@@ -396,10 +396,15 @@ erDiagram
         char36 tenant_id FK
         char36 asset_id FK "UNIQUE - satu jadwal per aset"
         enum interval_type "pola sama Item Anak Tipe A - BR-169"
-        int interval_value
-        enum interval_basis "basis_tenggat / basis_tanggal"
+        int interval_value "kosong untuk once"
+        enum interval_basis "due / paid"
+        int anchor_day "jangkar - G-26"
+        int anchor_month "jangkar tahunan"
         date last_maintained_at
         date next_due_at "sumber rekomendasi PO Jalur A - DD-47"
+        bool is_active
+        char36 created_by FK
+        char36 updated_by FK
     }
 
     asset_number_counters {

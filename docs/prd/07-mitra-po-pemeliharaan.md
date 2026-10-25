@@ -46,6 +46,7 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - Sistem munculkan rekomendasi dari **Jadwal Pemeliharaan Aset** — entitas tersendiri, interval di **level aset** (BR-168, DD-47), **bukan** Item Anak Tipe A dan bukan kolom kategori.
 - Inventaris/Sie Sarpras pilih aset yang dikerjakan.
 - Aset terlewat jadwal → pengingat **di dashboard**, bukan notifikasi. _(diubah 16 Sep 2026)_
+- _(Klarifikasi 25 Okt 2026, checkpoint 6.2a, G-215: pengguna mengisi `next_due_at` pertama dan `last_maintained_at` opsional; jadwal memuat interval, basis, jangkar, dan tanggal, **bukan** Jenis Pekerjaan -- Jenis Pekerjaan hanya ada di catatan pemeliharaan.)_
 - Aset tanpa jadwal terisi **tidak pernah** muncul sebagai rekomendasi. Kategori bertanda "Perlu Jadwal Maintenance" hanya memaksa form input **menawarkan** pengisiannya.
 - Aset terpilih → PO ke vendor terdaftar (detail aset, nominal per pcs, nominal total).
 
