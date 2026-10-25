@@ -13,5 +13,9 @@ parameters:
         # Group C. Tanpa berkas ini dalam cakupan, trait BelongsToTenant tidak
         # punya pemakai dan PHPStan melewatinya (trait.unused).
         - tests/Fixtures/
+        # Penjaga kapabilitas Policy (checkpoint 6.1, G-214). Berkas test lama belum
+        # masuk (utang ROADMAP §6: PHPStan untuk tests/); hanya dua berkas baru ini.
+        - tests/Support/CapabilityLiteralScanner.php
+        - tests/Feature/Authorization/PolicyCapabilityGuardTest.php
 
     level: 7
