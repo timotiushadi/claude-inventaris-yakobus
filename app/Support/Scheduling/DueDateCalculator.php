@@ -1,16 +1,21 @@
 <?php
 
-namespace App\Support\Assets\ChildItems;
+namespace App\Support\Scheduling;
 
 use App\Enums\IntervalBasis;
 use App\Enums\IntervalType;
+use App\Exceptions\IntervalDefinitionException;
 use App\Support\Assets\FiscalCalendar;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
  * Menghitung tenggat berikutnya Item Anak Tipe A (BR-35), checkpoint 4.5a.
- * Pola ini dipakai ulang Jadwal Pemeliharaan Aset (BR-169).
+ * Sejak checkpoint 6.2a kelas ini SATU-SATUNYA mesin interval, dipakai bersama
+ * Item Anak Tipe A dan Jadwal Pemeliharaan Aset (BR-169, G-210): rumus tenggat
+ * ({@see self::next()}), jangkar ({@see self::deriveAnchor()},
+ * {@see self::rederiveAnchor()}), dan normalisasi definisi
+ * ({@see self::normalizeDefinition()}). Jangan menulis aturan interval kedua.
  *
  * Fungsi murni: tanpa database dan tanpa model; hanya tanggal (jam dibuang).
  * Semua tanggal masukan adalah tanggal murni menurut kalender WIB
@@ -108,6 +113,75 @@ final class DueDateCalculator
             IntervalType::FixedYearly, IntervalType::Year => ['day' => $dueDate->day, 'month' => $dueDate->month],
             default => ['day' => null, 'month' => null],
         };
+    }
+
+    /**
+     * Jangkar baru saat tenggat atau jenis interval berubah (K-2, D-1).
+     *
+     * - Tenggat berubah: jangkar diturunkan dari tenggat baru ({@see self::deriveAnchor()}).
+     * - Hanya jenis berubah: jangkar baru berangkat dari PERIODE TERAKHIR
+     *   (`$periodDue`). Hari jangkar lama dipertahankan bila jenis lama punya
+     *   jangkar (bulanan 31 -> tahunan tetap hari 31); selain itu hari diturunkan
+     *   dari `$periodDue`. Bulan selalu dari `$periodDue`. Jenis baru tanpa
+     *   jangkar menghasilkan [null, null].
+     * - Hari jangkar lama (`$oldAnchorDay`) dipertahankan apa pun jenis lamanya
+     *   selama terisi (perilaku 4.5a); penulis yang membuat baris baru selalu
+     *   mengirim `$dueChanged = true`.
+     *
+     * @return array{day: ?int, month: ?int}
+     */
+    public function rederiveAnchor(
+        IntervalType $newType,
+        CarbonImmutable $periodDue,
+        ?int $oldAnchorDay,
+        bool $dueChanged,
+    ): array {
+        $anchor = $this->deriveAnchor($newType, $periodDue);
+
+        if ($dueChanged) {
+            return $anchor;
+        }
+
+        return [
+            'day' => $anchor['day'] === null ? null : ($oldAnchorDay ?? $anchor['day']),
+            'month' => $anchor['month'],
+        ];
+    }
+
+    /**
+     * Definisi interval yang dinormalkan: "sekali saja" tanpa nilai dan basis;
+     * selain itu nilai 1..100 dan basis wajib.
+     *
+     * Jenis tidak dikenal (bukan salah satu {@see IntervalType}) melempar
+     * `ValueError` seperti `IntervalType::from()`; penulis menjaganya lewat
+     * aturan `Rule::enum` di request.
+     *
+     * @return array{0: IntervalType, 1: int|null, 2: IntervalBasis|null}
+     *
+     * @throws IntervalDefinitionException
+     */
+    public function normalizeDefinition(mixed $type, mixed $value, mixed $basis): array
+    {
+        if ($type === null || $type === '') {
+            throw IntervalDefinitionException::invalidInterval();
+        }
+
+        $type = $type instanceof IntervalType ? $type : IntervalType::from((string) $type);
+
+        if ($type === IntervalType::Once) {
+            return [$type, null, null];
+        }
+
+        if (! is_numeric($value) || (int) $value != $value
+            || (int) $value < self::MIN_INTERVAL || (int) $value > self::MAX_INTERVAL) {
+            throw IntervalDefinitionException::invalidInterval();
+        }
+
+        if ($basis === null || $basis === '') {
+            throw IntervalDefinitionException::basisRequired();
+        }
+
+        return [$type, (int) $value, $basis instanceof IntervalBasis ? $basis : IntervalBasis::from((string) $basis)];
     }
 
     private function fixedBase(IntervalBasis $basis, CarbonImmutable $due, CarbonImmutable $paid): CarbonImmutable
