@@ -77,16 +77,16 @@ class AssetPolicy
     }
 
     /**
-     * Membuat dan mengubah Jadwal Pemeliharaan (FR-12 Jalur A, checkpoint 6.2a): cukup
-     * kapabilitas `asset.manage` (Admin, Inventaris, Sie Sarpras; PRD-10), diperiksa di sini
-     * karena Policy diputuskan sebelum Gate::after (ADR-0003). BUKAN `asset.child-item.manage`:
-     * ketiga role memegang keduanya, tetapi kapabilitas Item Anak bisa diberikan terpisah.
-     * Melihat jadwal mengikuti `maintenance.view`. Aset tenant lain sudah 404 oleh binding
+     * Membuat dan mengubah Jadwal Pemeliharaan (FR-12 Jalur A, checkpoint 6.2a): kapabilitas
+     * `asset.manage` (Admin, Inventaris, Sie Sarpras; PRD-10) DAN `maintenance.view` (keputusan
+     * pemilik 25 Okt 2026: yang menulis harus juga dapat melihat jadwalnya), keduanya diperiksa di
+     * sini karena Policy diputuskan sebelum Gate::after (ADR-0003). BUKAN `asset.child-item.manage`:
+     * ketiga role memegang keduanya, tetapi kapabilitas Item Anak bisa diberikan terpisah. Aset tenant lain sudah 404 oleh binding
      * rute; aset berstatus milik proses ditolak `MaintenanceScheduleEditor` (422), bukan di sini.
      */
     public function manageMaintenanceSchedule(User $user, Asset $asset): bool
     {
-        return $this->abilityResolver->has($user, 'asset.manage');
+        return $this->abilityResolver->has($user, 'asset.manage') && $this->abilityResolver->has($user, 'maintenance.view');
     }
 
     /**

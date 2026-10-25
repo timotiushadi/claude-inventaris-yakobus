@@ -214,4 +214,13 @@ class AssetDetailMaintenanceScheduleTest extends TestCase
         $this->assertSame(3, count($queries), implode('
 ', $queries));
     }
+
+    public function test_the_manage_flag_is_false_for_a_role_with_asset_manage_but_without_maintenance_view(): void
+    {
+        $this->roleWith('kustom-manage-saja', ['asset.view', 'asset.manage']);
+        $this->roleWith('kustom-manage-dan-lihat', ['asset.view', 'asset.manage', 'maintenance.view']);
+
+        $this->assertFalse($this->props('kustom-manage-saja', $this->asset())['can']['manage_maintenance_schedule']);
+        $this->assertTrue($this->props('kustom-manage-dan-lihat', $this->asset())['can']['manage_maintenance_schedule']);
+    }
 }

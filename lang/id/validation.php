@@ -166,6 +166,7 @@ return [
             'basis_required' => 'Pilih basis hitung tenggat berikutnya: dari tenggat atau dari tanggal pemeliharaan terakhir.',
             'date_out_of_range' => 'Tanggal harus ada di kalender dan berada antara 1 Januari 2000 sampai 31 Desember 2099.',
             'last_in_future' => 'Tanggal pemeliharaan terakhir tidak boleh melewati hari ini.',
+            'due_not_after_last' => 'Tenggat pemeliharaan berikutnya harus setelah tanggal pemeliharaan terakhir.',
             'conflict' => 'Jadwal pemeliharaan aset ini sudah dibuat oleh pengguna lain. Muat ulang halaman, lalu periksa jadwal terbaru.',
             'rejected' => 'Perubahan jadwal pemeliharaan ditolak. Muat ulang halaman lalu coba lagi.',
             'next_due_after' => 'Tenggat pemeliharaan tidak boleh sebelum tahun 2000.',

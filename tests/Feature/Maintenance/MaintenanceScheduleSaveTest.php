@@ -403,4 +403,116 @@ class MaintenanceScheduleSaveTest extends TestCase
         $this->assertSame(0, AssetMaintenanceSchedule::query()->count());
         $this->assertNotNull(Role::query()->where('code', 'kustom-item-anak')->first());
     }
+
+    // Keputusan pemilik 25 Okt 2026: jadwal pada aset milik proses boleh dinonaktifkan, dan hanya itu.
+    private function lockAssetByProcess(Asset $asset): void
+    {
+        DB::table('assets')->where('id', $asset->id)->update(['master_status_id' => $this->statusOf('DIHAPUS')->id]);
+    }
+
+    public function test_deactivating_a_schedule_on_a_process_owned_asset_changes_only_is_active(): void
+    {
+        $asset = $this->asset();
+        $admin = $this->actingAsRole('admin');
+        $admin->put($this->url($asset), $this->payload());
+        $before = AssetMaintenanceSchedule::query()->firstOrFail();
+        $this->lockAssetByProcess($asset);
+
+        $admin->put($this->url($asset), $this->payload([
+            'is_active' => false, 'interval_type' => 'week', 'interval_value' => 7, 'interval_basis' => 'paid',
+            'next_due_at' => '2027-05-05', 'last_maintained_at' => '2026-09-09',
+        ]))->assertSessionHasNoErrors();
+
+        $after = AssetMaintenanceSchedule::query()->firstOrFail();
+        $this->assertFalse($after->is_active);
+        $this->assertSame(IntervalType::Month, $after->interval_type);
+        $this->assertSame(3, $after->interval_value);
+        $this->assertSame(IntervalBasis::DueDate, $after->interval_basis);
+        $this->assertSame('2026-11-30', $after->next_due_at->toDateString());
+        $this->assertSame('2026-08-30', $after->last_maintained_at->toDateString());
+        $this->assertSame($before->anchor_day, $after->anchor_day);
+    }
+
+    public function test_reactivating_or_changing_other_fields_on_a_process_owned_asset_is_refused_and_so_is_a_missing_schedule(): void
+    {
+        $asset = $this->asset();
+        $admin = $this->actingAsRole('admin');
+        $admin->put($this->url($asset), $this->payload(['is_active' => false]));
+        $this->lockAssetByProcess($asset);
+
+        $admin->put($this->url($asset), $this->payload(['is_active' => true]))->assertSessionHasErrors('asset');
+        $admin->put($this->url($asset), $this->payload(['interval_value' => 9]))->assertSessionHasErrors('asset');
+
+        $row = AssetMaintenanceSchedule::query()->firstOrFail();
+        $this->assertFalse($row->is_active);
+        $this->assertSame(3, $row->interval_value);
+
+        $other = $this->asset([], null, 'DIHAPUS');
+        $admin->put($this->url($other), $this->payload(['is_active' => false]))->assertSessionHasErrors('asset');
+        $this->assertSame(1, AssetMaintenanceSchedule::query()->count());
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: ?string, 2: bool}>
+     */
+    public static function dueVersusLast(): array
+    {
+        return [
+            'sama ditolak' => ['2026-10-20', '2026-10-20', false],
+            'lebih awal ditolak' => ['2026-10-19', '2026-10-20', false],
+            'lebih akhir diterima' => ['2026-10-21', '2026-10-20', true],
+            'last kosong diterima' => ['2026-01-01', null, true],
+        ];
+    }
+
+    // G-223: tenggat berikutnya STRICT setelah pemeliharaan terakhir (keputusan pemilik; tafsir strict arsitek).
+    #[DataProvider('dueVersusLast')]
+    public function test_the_next_due_date_must_be_strictly_after_the_last_maintenance(string $due, ?string $last, bool $accepted): void
+    {
+        $response = $this->actingAsRole('admin')->put($this->url($this->asset()), $this->payload([
+            'next_due_at' => $due, 'last_maintained_at' => $last,
+        ]));
+
+        if ($accepted) {
+            $response->assertSessionHasNoErrors();
+            $this->assertSame(1, AssetMaintenanceSchedule::query()->count());
+        } else {
+            $response->assertSessionHasErrors('next_due_at');
+            $this->assertSame(0, AssetMaintenanceSchedule::query()->count());
+        }
+    }
+
+    public function test_an_unsent_last_maintained_at_is_compared_with_the_stored_value(): void
+    {
+        $asset = $this->asset();
+        $admin = $this->actingAsRole('admin');
+        $admin->put($this->url($asset), $this->payload(['last_maintained_at' => '2026-10-20', 'next_due_at' => '2026-11-30']));
+
+        $body = $this->payload(['next_due_at' => '2026-10-20']);
+        unset($body['last_maintained_at']);
+        $admin->put($this->url($asset), $body)->assertSessionHasErrors('next_due_at');
+        $this->assertSame('2026-11-30', AssetMaintenanceSchedule::query()->firstOrFail()->next_due_at->toDateString());
+
+        $body['next_due_at'] = '2026-10-21';
+        $admin->put($this->url($asset), $body)->assertSessionHasNoErrors();
+        $this->assertSame('2026-10-21', AssetMaintenanceSchedule::query()->firstOrFail()->next_due_at->toDateString());
+    }
+
+    // Keputusan pemilik 25 Okt 2026: menulis jadwal mensyaratkan asset.manage DAN maintenance.view.
+    public function test_writing_needs_both_asset_manage_and_maintenance_view(): void
+    {
+        $manageOnly = $this->roleWith('kustom-manage-saja', ['asset.view', 'asset.manage']);
+        $both = $this->roleWith('kustom-manage-dan-lihat', ['asset.view', 'asset.manage', 'maintenance.view']);
+        app(AbilityResolver::class)->flush();
+
+        $asManageOnly = $this->userWithRole($this->tenant, $manageOnly);
+        $this->actingAs($asManageOnly)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
+            ->put($this->url($this->asset()), $this->payload())->assertForbidden();
+        $this->assertSame(0, AssetMaintenanceSchedule::query()->count());
+
+        $asBoth = $this->userWithRole($this->tenant, $both);
+        $this->actingAs($asBoth)->withSession([TenantContext::SESSION_KEY => $this->tenant->id])
+            ->put($this->url($this->asset()), $this->payload())->assertRedirect();
+        $this->assertSame(1, AssetMaintenanceSchedule::query()->count());
+    }
 }

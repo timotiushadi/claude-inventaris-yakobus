@@ -70,13 +70,26 @@ class MaintenanceScheduleEditor
                 $locked = Asset::query()->lockForUpdate()->findOrFail($asset->id);
                 $status = MasterStatus::withTrashed()->findOrFail($locked->master_status_id);
 
-                if ($status->isOwnedByProcess()) {
-                    throw MaintenanceScheduleException::assetLocked($status->name);
-                }
-
                 // Tanpa kunci rentang pada UNIQUE `asset_id` (gap lock): baca id, lalu kunci lewat kunci utama.
                 $scheduleId = AssetMaintenanceSchedule::query()->where('asset_id', $locked->id)->value('id');
                 $schedule = $scheduleId === null ? null : AssetMaintenanceSchedule::query()->lockForUpdate()->whereKey($scheduleId)->firstOrFail();
+
+                if ($status->isOwnedByProcess()) {
+                    // Keputusan pemilik 25 Okt 2026: jadwal pada aset milik proses BOLEH dinonaktifkan, dan hanya itu.
+                    if ($schedule === null || ! array_key_exists('is_active', $data) || (bool) $data['is_active']) {
+                        throw MaintenanceScheduleException::assetLocked($status->name);
+                    }
+
+                    if ($schedule->is_active) {
+                        $schedule->is_active = false;
+                        $schedule->updated_by = $by->id;
+                        $schedule->save();
+                    }
+
+                    return $schedule;
+                }
+
+                $this->assertDueAfterLast($due, $lastSent ? $last : $schedule?->last_maintained_at);
 
                 if ($schedule === null) {
                     $anchor = $this->calculator->rederiveAnchor($type, $due, null, true);
@@ -133,6 +146,20 @@ class MaintenanceScheduleEditor
             }
 
             throw MaintenanceScheduleException::conflict();
+        }
+    }
+
+    /**
+     * Tenggat berikutnya harus STRICT setelah pemeliharaan terakhir (keputusan pemilik 25 Okt 2026, G-223;
+     * tafsir "sama tidak diterima" adalah penafsiran arsitek). Nilai efektif: yang dikirim, atau yang
+     * tersimpan bila `last_maintained_at` tidak dikirim. Dibandingkan sebagai string `Y-m-d`.
+     *
+     * @throws MaintenanceScheduleException
+     */
+    protected function assertDueAfterLast(CarbonImmutable $due, ?\DateTimeInterface $last): void
+    {
+        if ($last !== null && $due->toDateString() <= $last->format('Y-m-d')) {
+            throw MaintenanceScheduleException::dueNotAfterLast();
         }
     }
 

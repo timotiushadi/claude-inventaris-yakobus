@@ -29,6 +29,8 @@ class MaintenanceScheduleException extends DomainException
 
     public const REASON_CONFLICT = 'conflict';
 
+    public const REASON_DUE_NOT_AFTER_LAST = 'due_not_after_last';
+
     /**
      * @param  string|null  $reason  salah satu konstanta REASON_*; null bila
      *                               bukan penolakan yang bisa ditampilkan ke pengguna
@@ -94,6 +96,11 @@ class MaintenanceScheduleException extends DomainException
     public static function lastInFuture(): self
     {
         return new self('Tanggal pemeliharaan terakhir tidak boleh melewati hari ini (WIB).', self::REASON_LAST_IN_FUTURE);
+    }
+
+    public static function dueNotAfterLast(): self
+    {
+        return new self('Tenggat pemeliharaan berikutnya harus setelah tanggal pemeliharaan terakhir (G-223).', self::REASON_DUE_NOT_AFTER_LAST, 'next_due_at');
     }
 
     /**
