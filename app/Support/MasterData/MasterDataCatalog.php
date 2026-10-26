@@ -50,6 +50,7 @@ class MasterDataCatalog
         ['key' => 'consumable_keywords', 'route' => 'master-data.consumable-keywords.index', 'capability' => 'master.other.manage', 'scope' => null],
         ['key' => 'divisions', 'route' => 'master-data.divisions.index', 'capability' => 'master.other.manage', 'scope' => 'tenant'],
         ['key' => 'main_locations', 'route' => 'master-data.main-locations.index', 'capability' => 'master.other.manage', 'scope' => 'tenant'],
+        ['key' => 'work_types', 'route' => 'master-data.work-types.index', 'capability' => 'master.other.manage', 'scope' => 'tenant'],
     ];
 
     public function __construct(

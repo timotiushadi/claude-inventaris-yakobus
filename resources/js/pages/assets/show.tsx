@@ -35,6 +35,11 @@ import type {
     PieceCount,
 } from '@/components/assets/child-items/types';
 import { ConditionChip } from '@/components/assets/condition-chip';
+import { MaintenanceScheduleTab } from '@/components/assets/maintenance-schedule/maintenance-schedule-tab';
+import type {
+    MaintenanceSchedule,
+    MaintenanceScheduleHint,
+} from '@/components/assets/maintenance-schedule/types';
 import type { GrantBlock, GrantConditions } from '@/components/grants/types';
 import { StatusBadge } from '@/components/assets/status-badge';
 import type { AssetStatus } from '@/components/assets/status-badge';
@@ -107,6 +112,14 @@ type Props = {
     lend_blocked_reason: string | null;
     loan_options: LoanOptions | null;
     loans: LoanHistoryEntry[];
+    /**
+     * Jadwal Pemeliharaan (6.2a/6.2b); opsional di tipe, selalu dikirim server.
+     * Ketiganya null bagi yang tanpa `maintenance.view`; `schedule` null juga
+     * berarti belum ada jadwal.
+     */
+    maintenance_schedule?: MaintenanceSchedule | null;
+    maintenance_schedule_hint?: MaintenanceScheduleHint | null;
+    maintenance_schedule_locked_reason?: string | null;
     /** Kondisi Hibah dari server (5.6a); opsional di tipe, selalu dikirim server. */
     conditions?: GrantConditions;
     /** Hibah berjalan (status, tenant tujuan); tautan BA hanya bagi pemegang kapabilitas. */
@@ -114,6 +127,8 @@ type Props = {
     can: {
         change_status: boolean;
         manage_child_items: boolean;
+        /** `maintenance.view` DAN `asset.manage` (G-225); opsional di tipe, selalu dikirim server. */
+        manage_maintenance_schedule?: boolean;
         print_sticker: boolean;
         edit: boolean;
         move: boolean;
@@ -124,11 +139,7 @@ type Props = {
     };
 };
 
-const PLACEHOLDER_TABS = [
-    'schedule',
-    'maintenance_history',
-    'depreciation_history',
-];
+const PLACEHOLDER_TABS = ['maintenance_history', 'depreciation_history'];
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -186,6 +197,9 @@ export default function AssetsShow({
     lend_blocked_reason: lendBlockedReason,
     loan_options: loanOptions,
     loans,
+    maintenance_schedule: maintenanceSchedule = null,
+    maintenance_schedule_hint: maintenanceScheduleHint = null,
+    maintenance_schedule_locked_reason: maintenanceScheduleLockedReason = null,
     conditions,
     grant = null,
     can,
@@ -820,6 +834,16 @@ export default function AssetsShow({
                             options={childItemBOptions}
                             canManage={can.manage_child_items}
                             lockedReason={childItemsLockedReason}
+                        />
+                    )}
+
+                    {tab === 'schedule' && (
+                        <MaintenanceScheduleTab
+                            asset={asset}
+                            schedule={maintenanceSchedule}
+                            hint={maintenanceScheduleHint}
+                            canManage={can.manage_maintenance_schedule ?? false}
+                            lockedReason={maintenanceScheduleLockedReason}
                         />
                     )}
 

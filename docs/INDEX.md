@@ -90,7 +90,7 @@ Read:
 
 - `docs/design/DESIGN_HISTORY.md`
 - `docs/design/DASHBOARD_BLOCK_MAPPING.md` — pemetaan blok dashboard (layar Dashboard Tenant Aktif) per role, ratified; berkedudukan di bawah PRD dan di atas Blueprint
-- **`docs/design/UI_BLUEPRINT.md` — UI Blueprint v2.0, 120 layar. Inilah Blueprint yang berlaku.**
+- **`docs/design/UI_BLUEPRINT.md` — UI Blueprint v2.0, 121 layar (120 + SCR-L16, 26 Oktober 2026). Inilah Blueprint yang berlaku.**
 - `docs/design/UIB_COVERAGE.md` — matriks silang cakupan layar, dibangkitkan mesin dari Blueprint v2.0
 - `docs/design/AUDIT_UIB.md` — register temuan audit Blueprint
 - `docs/design/FOUNDATION.md` — fondasi desain (token, tiga kanal penanda), beku

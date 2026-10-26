@@ -65,6 +65,7 @@ class MasterDataControllerTest extends TestCase
                     ['key' => 'consumable_keywords', 'href' => '/master-data/consumable-keywords', 'scope' => null],
                     ['key' => 'divisions', 'href' => '/master-data/divisions', 'scope' => 'tenant'],
                     ['key' => 'main_locations', 'href' => '/master-data/main-locations', 'scope' => 'tenant'],
+                    ['key' => 'work_types', 'href' => '/master-data/work-types', 'scope' => 'tenant'],
                 ])
             );
     }

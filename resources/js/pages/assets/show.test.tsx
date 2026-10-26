@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AssetsShow from './show';
 
@@ -51,6 +51,25 @@ vi.mock('@/components/assets/child-items/child-items-b-tab', () => ({
     ),
 }));
 
+vi.mock(
+    '@/components/assets/maintenance-schedule/maintenance-schedule-tab',
+    () => ({
+        // Mencetak prop yang diteruskan show.tsx: canManage|lockedReason|tenggat|petunjuk kategori.
+        MaintenanceScheduleTab: (props: {
+            canManage: boolean;
+            lockedReason: string | null;
+            schedule: { next_due_at: string | null } | null;
+            hint: { category_needs_schedule: boolean } | null;
+        }) => (
+            <div data-testid="maintenance-schedule-tab">
+                {String(props.canManage)}|{props.lockedReason}|
+                {props.schedule?.next_due_at}|
+                {String(props.hint?.category_needs_schedule)}
+            </div>
+        ),
+    }),
+);
+
 const asset = {
     id: 'a1',
     asset_number: 'SY-0102-001',
@@ -95,6 +114,7 @@ const renderShow = (
     edit: boolean,
     tabs: string[] = ['summary'],
     lockedReason: string | null = null,
+    extra: Partial<ComponentProps<typeof AssetsShow>> = {},
 ) =>
     render(
         <AssetsShow
@@ -130,6 +150,7 @@ const renderShow = (
                 lend: false,
                 return_loan: false,
             }}
+            {...extra}
         />,
     );
 
@@ -184,15 +205,77 @@ describe('Detail Aset: tab Item Anak', () => {
     });
 
     it('tab fase lain tetap placeholder', () => {
-        renderShow(false, ['summary', 'schedule']);
+        renderShow(false, ['summary', 'maintenance_history']);
+
+        fireEvent.click(
+            screen.getByRole('tab', {
+                name: 'asset_detail.tabs.maintenance_history',
+            }),
+        );
+
+        expect(
+            screen.getByText('asset_detail.placeholder.maintenance_history'),
+        ).toBeInTheDocument();
+    });
+
+    it('tab Jadwal meneruskan can.manage_maintenance_schedule apa adanya (true) walau Item Anak tidak berwenang', () => {
+        renderShow(false, ['summary', 'schedule'], null, {
+            maintenance_schedule_hint: { category_needs_schedule: false },
+            can: {
+                change_status: false,
+                manage_child_items: false,
+                manage_maintenance_schedule: true,
+                print_sticker: false,
+                edit: false,
+                move: false,
+                lend: false,
+                return_loan: false,
+            },
+        });
 
         fireEvent.click(
             screen.getByRole('tab', { name: 'asset_detail.tabs.schedule' }),
         );
 
         expect(
-            screen.getByText('asset_detail.placeholder.schedule'),
-        ).toBeInTheDocument();
+            screen.getByTestId('maintenance-schedule-tab'),
+        ).toHaveTextContent('true|');
+    });
+
+    it('tab Jadwal merender komponen tab dengan prop jadwal sendiri, terpisah dari Item Anak', () => {
+        renderShow(false, ['summary', 'schedule'], 'alasan-anak', {
+            maintenance_schedule: {
+                is_active: true,
+                interval_type: 'month',
+                interval_value: 6,
+                interval_basis: 'paid',
+                last_maintained_at: '2026-04-30',
+                next_due_at: '2026-10-31',
+            },
+            maintenance_schedule_hint: { category_needs_schedule: true },
+            maintenance_schedule_locked_reason: 'alasan-jadwal',
+            can: {
+                change_status: false,
+                manage_child_items: true,
+                manage_maintenance_schedule: false,
+                print_sticker: false,
+                edit: false,
+                move: false,
+                lend: false,
+                return_loan: false,
+            },
+        });
+
+        fireEvent.click(
+            screen.getByRole('tab', { name: 'asset_detail.tabs.schedule' }),
+        );
+
+        expect(
+            screen.getByTestId('maintenance-schedule-tab'),
+        ).toHaveTextContent('false|alasan-jadwal|2026-10-31|true');
+        expect(
+            screen.queryByText('asset_detail.placeholder.schedule'),
+        ).toBeNull();
     });
 });
 
