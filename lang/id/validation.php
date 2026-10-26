@@ -164,7 +164,7 @@ return [
         // `conflict` tampil sebagai toast (`ui.maintenance_schedule.flash.conflict`); `rejected` hanya jatuhan
         // `translationKey()` bila `reason` kosong (salah jalur kode). Pesan `next_due_*`/`last_*` dipasang per request.
         'maintenance_schedule' => [
-            'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi jadwal pemeliharaannya hanya dapat dibaca.',
+            'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi jadwal pemeliharaannya tidak dapat diubah. Jadwal yang masih aktif tetap dapat dinonaktifkan.',
             'invalid_interval' => 'Nilai interval harus bilangan bulat 1 sampai 100.',
             'basis_required' => 'Pilih basis hitung tenggat berikutnya: dari tenggat atau dari tanggal pemeliharaan terakhir.',
             'date_out_of_range' => 'Tanggal harus ada di kalender dan berada antara 1 Januari 2000 sampai 31 Desember 2099.',

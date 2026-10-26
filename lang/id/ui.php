@@ -1238,7 +1238,6 @@ return [
         'loans_title' => 'Riwayat Peminjaman',
         'loans_empty' => 'Aset ini belum pernah dipinjamkan.',
         'placeholder' => [
-            'schedule' => 'Belum ada jadwal pemeliharaan. Aset tanpa jadwal tidak muncul sebagai rekomendasi pemeliharaan; jadwal dapat diisi setelah fitur Pemeliharaan tersedia.',
             'maintenance_history' => 'Belum ada catatan pemeliharaan. Riwayat terisi setelah fitur Pemeliharaan tersedia.',
             'depreciation_history' => 'Belum ada catatan penyusutan. Riwayat terisi setelah fitur Penyusutan tersedia.',
         ],
@@ -2446,11 +2445,83 @@ return [
         'alt' => 'Foto :n',
     ],
 
-    // Jadwal Pemeliharaan (FR-12 Jalur A, checkpoint 6.2a); tampilannya menyusul di 6.2b.
+    // Jadwal Pemeliharaan (FR-12 Jalur A, checkpoint 6.2a); tab di Detail Aset SCR-C15, checkpoint 6.2b.
     'maintenance_schedule' => [
         'flash' => [
             'saved' => 'Jadwal pemeliharaan disimpan.',
             'conflict' => 'Jadwal pemeliharaan aset ini sudah dibuat oleh pengguna lain. Muat ulang halaman, lalu periksa jadwal terbaru.',
+        ],
+        'title' => 'Jadwal Pemeliharaan',
+        'empty' => 'Aset ini belum punya jadwal pemeliharaan. Aset tanpa jadwal tidak muncul sebagai rekomendasi pemeliharaan.',
+        'empty_readonly' => 'Aset ini belum punya jadwal pemeliharaan. Jadwal dibuat oleh peran yang berwenang.',
+        'labels' => [
+            'status' => 'Status jadwal',
+            'interval' => 'Interval',
+            'basis' => 'Basis hitung',
+            'last_maintained_at' => 'Pemeliharaan terakhir',
+            'next_due_at' => 'Tenggat berikutnya',
+        ],
+        'state' => [
+            'active' => 'Aktif',
+            'inactive' => 'Nonaktif',
+        ],
+        'interval' => [
+            'day' => ':count hari',
+            'week' => ':count minggu',
+            'month' => ':count bulan',
+            'year' => ':count tahun',
+            'fixed_monthly' => 'Tanggal tetap tiap :count bulan',
+            'fixed_yearly' => 'Tanggal tetap tiap :count tahun',
+            'once' => 'Sekali saja',
+        ],
+        'basis' => [
+            'due' => 'Tenggat sebelumnya',
+            'paid' => 'Tanggal pemeliharaan terakhir',
+        ],
+        'category_hint' => [
+            'title' => 'Perlu Jadwal Pemeliharaan',
+            'missing' => 'Kategori aset ini mensyaratkan jadwal pemeliharaan, tetapi aset belum punya jadwal yang aktif.',
+            'present' => 'Kategori aset ini mensyaratkan jadwal pemeliharaan, dan jadwal aset ini sudah aktif.',
+        ],
+        'actions' => [
+            'create' => 'Buat Jadwal',
+            'edit' => 'Ubah Jadwal',
+            'deactivate' => 'Nonaktifkan Jadwal',
+        ],
+        'form' => [
+            'create_title' => 'Buat Jadwal Pemeliharaan — :code',
+            'edit_title' => 'Ubah Jadwal Pemeliharaan — :code',
+            'description' => 'Isi interval dan tenggat pemeliharaan berikutnya untuk aset ini.',
+            'interval_type' => 'Jenis interval',
+            'interval_value' => 'Nilai interval',
+            'interval_value_hint' => 'Bilangan bulat 1 sampai 100.',
+            'basis' => 'Basis hitung tenggat berikutnya',
+            'next_due_at' => 'Tenggat pemeliharaan berikutnya',
+            'last_maintained_at' => 'Pemeliharaan terakhir (opsional)',
+            'last_maintained_at_hint' => 'Kosongkan bila aset belum pernah dipelihara.',
+            'is_active' => 'Jadwal aktif',
+            'once_hint' => 'Jadwal sekali saja tidak memakai nilai interval dan basis.',
+            'cancel' => 'Batal',
+            'save' => 'Simpan',
+            'saving' => 'Menyimpan...',
+            'error_title' => 'Jadwal belum tersimpan',
+            'interval_types' => [
+                'day' => 'Hari',
+                'week' => 'Minggu',
+                'month' => 'Bulan',
+                'year' => 'Tahun',
+                'fixed_monthly' => 'Tanggal tetap bulanan',
+                'fixed_yearly' => 'Tanggal tetap tahunan',
+                'once' => 'Sekali saja',
+            ],
+        ],
+        'deactivate' => [
+            'title' => 'Nonaktifkan Jadwal — :code',
+            'body' => 'Jadwal tidak lagi dianggap berjalan untuk aset ini. Pengaturan interval dan tanggal tetap tersimpan, dan jadwal dapat diaktifkan kembali lewat Ubah Jadwal.',
+            'confirm' => 'Nonaktifkan',
+            'cancel' => 'Batal',
+            'saving' => 'Menyimpan...',
+            'error_title' => 'Jadwal belum dinonaktifkan',
         ],
     ],
 
