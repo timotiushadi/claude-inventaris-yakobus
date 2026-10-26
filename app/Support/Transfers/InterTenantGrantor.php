@@ -13,6 +13,7 @@ use App\Models\MasterStatus;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Assets\AssetStatusChanger;
+use App\Support\Maintenance\MaintenanceScheduleEditor;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +33,12 @@ use Throwable;
  *    Aset asal TIDAK disentuh. Baris penghitung disiapkan di luar transaksi (`prepare()`, G-67).
  *  - {@see self::closeAtOrigin()}: aset (X) -> status (S) -> Buku (X lewat kunci utama; status dibaca
  *    ULANG dari baris terkunci) -> larangan diulang -> potret nilai -> langkah -> UPDATE Buku ->
- *    status aset Dihibahkan lewat `AssetStatusChanger::markGrantedInterTenant()`.
+ *    status aset Dihibahkan lewat `AssetStatusChanger::markGrantedInterTenant()` -> [aset ulang (X), transaksi
+ *    sama] -> jadwal pemeliharaan (X; id dicari tanpa kunci lalu dikunci lewat kunci utama) dinonaktifkan lewat
+ *    `MaintenanceScheduleEditor::deactivateForGrant()` (6.2d, G-227). Pencarian id jadwal tanpa kunci
+ *    aman karena pernyataan pertama transaksi adalah kunci aset dan tidak ada bacaan tanpa kunci sebelumnya
+ *    (snapshot InnoDB dibentuk pada bacaan tanpa kunci pertama). Jangan menambah bacaan tanpa kunci sebelum
+ *    kunci aset, dan jangan memanggil closeAtOrigin di dalam transaksi luar yang sudah membaca.
  *  - {@see self::cancel()}: aset (X) -> Buku (X). Hanya selama Diajukan.
  *
  * Larangan hanya di {@see self::blockingReason()} (satu sumber): dipakai request dan closeAtOrigin.
@@ -55,6 +61,7 @@ class InterTenantGrantor
         protected AssetStatusChanger $statusChanger,
         protected AssetTransactionConditions $conditions,
         protected GrantDocumentFiles $files,
+        protected MaintenanceScheduleEditor $scheduleEditor,
     ) {}
 
     /**
@@ -131,6 +138,9 @@ class InterTenantGrantor
                 $by,
                 __('ui.inter_tenant_grant.history_note', ['number' => $locked->transfer_number, 'ba' => $baNumber]),
             );
+            // Jadwal Pemeliharaan aset asal dinonaktifkan di transaksi yang sama (G-227, 6.2d); penulisnya
+            // tetap MaintenanceScheduleEditor, grantor hanya memanggil. Tanpa jadwal: tidak ada yang terjadi.
+            $this->scheduleEditor->deactivateForGrant($asset, $by);
 
             return $locked;
         }, 1);

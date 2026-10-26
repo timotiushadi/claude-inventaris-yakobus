@@ -26,6 +26,9 @@ use Illuminate\Support\Carbon;
  * 25 Oktober 2026). Bukan tabel master dan bukan tabel hanya-tambah: jadwal
  * diubah di tempat dan dinonaktifkan lewat `is_active`.
  *
+ * `is_active` bukan kolom terjaga; penulisnya tetap hanya `MaintenanceScheduleEditor`: `save()` (dari
+ * pengguna) dan `deactivateForGrant()` (BA final hibah menonaktifkan jadwal aset asal, 6.2d, G-227).
+ *
  * Yang dijaga di event `updating`: `asset_id` dan `tenant_id` tidak pernah berubah; `next_due_at`
  * dan `last_maintained_at` hanya boleh berubah di dalam {@see self::unlocking()},
  * yang hanya dipanggil penulis resminya (`MaintenanceScheduleEditor` di 6.2,

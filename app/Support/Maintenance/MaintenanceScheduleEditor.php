@@ -12,6 +12,7 @@ use App\Models\MasterStatus;
 use App\Models\User;
 use App\Support\Assets\FiscalCalendar;
 use App\Support\Scheduling\DueDateCalculator;
+use App\Support\Transfers\InterTenantGrantor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,8 @@ use Illuminate\Support\Facades\DB;
  * ({@see DueDateCalculator::rederiveAnchor()}), dengan periode terakhir =
  * `next_due_at` tersimpan bila hanya jenis yang berubah. Aset berstatus milik
  * proses menolak penulisan. PO aktif TIDAK menghalangi dan jadwal tidak
- * berubah otomatis saat status aset berubah. Keadaan jatuh tempo tidak
+ * berubah otomatis saat status aset berubah, KECUALI hibah: BA final menonaktifkan jadwal aset asal
+ * lewat {@see self::deactivateForGrant()} (G-227, 6.2d). Keadaan jatuh tempo tidak
  * dihitung di sini (rumus satu sumber di 6.4).
  */
 class MaintenanceScheduleEditor
@@ -147,6 +149,64 @@ class MaintenanceScheduleEditor
 
             throw MaintenanceScheduleException::conflict();
         }
+    }
+
+    /**
+     * Menonaktifkan jadwal aset yang BARU SAJA berstatus Dihibahkan (keputusan pemilik 25 Okt 2026,
+     * G-227; checkpoint 6.2d; ADR-0012 Klarifikasi b). Satu-satunya pemanggil adalah
+     * {@see InterTenantGrantor::closeAtOrigin()}, SESUDAH
+     * `AssetStatusChanger::markGrantedInterTenant()` dan di transaksi yang sama; metode ini tidak
+     * membuka transaksi sendiri dan menolak dipanggil di luarnya.
+     *
+     * Tanpa pemeriksaan kapabilitas (G-222 butir 1 tidak bersyarat; unggah BA final sudah dijaga
+     * kapabilitasnya sendiri). Hanya `is_active` dan `updated_by` yang berubah; kolom tanggal dan
+     * interval tidak disentuh (tanpa {@see AssetMaintenanceSchedule::unlocking()}). Idempoten: jadwal
+     * yang tidak ada atau sudah nonaktif tidak ditulis ulang. Tidak ada pemulihan saat hibah batal:
+     * pembatalan hanya mungkin sebelum BA final (G-92).
+     *
+     * Urutan kunci: aset dikunci ulang (transaksi yang sama, tanpa tunggu baru), status dibaca dari
+     * baris terkunci itu, id jadwal dicari TANPA kunci, lalu dikunci lewat kunci utama (bukan
+     * `where('asset_id')->lockForUpdate()`: gap lock pada UNIQUE, pelajaran M63). Pencarian tanpa kunci
+     * aman karena pernyataan pertama transaksi hibah adalah kunci aset dan tidak ada bacaan tanpa kunci
+     * sebelumnya (snapshot InnoDB dibentuk pada bacaan tanpa kunci pertama). Jangan menambah bacaan tanpa
+     * kunci sebelum kunci aset, dan jangan memanggil closeAtOrigin di dalam transaksi luar yang sudah membaca.
+     *
+     * @param  Asset  $lockedAsset  aset yang sudah dikunci pemanggil di transaksi ini
+     * @return bool true bila jadwal dinonaktifkan; false bila tidak ada jadwal atau sudah nonaktif
+     *
+     * @throws \LogicException di luar transaksi, atau aset belum berstatus Dihibahkan
+     */
+    public function deactivateForGrant(Asset $lockedAsset, User $by): bool
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \LogicException('Penonaktifan jadwal karena hibah wajib dipanggil di dalam transaksi hibah.');
+        }
+
+        $asset = Asset::query()->lockForUpdate()->findOrFail($lockedAsset->id);
+        $status = MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+
+        if (! $status->is_system || $status->code !== MasterStatus::CODE_GRANTED) {
+            throw new \LogicException('Jadwal hanya dinonaktifkan karena hibah setelah aset berstatus Dihibahkan.');
+        }
+
+        // Tanpa kunci rentang pada UNIQUE `asset_id` (gap lock): baca id, lalu kunci lewat kunci utama.
+        $scheduleId = AssetMaintenanceSchedule::query()->where('asset_id', $asset->id)->value('id');
+
+        if ($scheduleId === null) {
+            return false;
+        }
+
+        $schedule = AssetMaintenanceSchedule::query()->lockForUpdate()->whereKey($scheduleId)->firstOrFail();
+
+        if (! $schedule->is_active) {
+            return false;
+        }
+
+        $schedule->is_active = false;
+        $schedule->updated_by = $by->id;
+        $schedule->save();
+
+        return true;
     }
 
     /**
