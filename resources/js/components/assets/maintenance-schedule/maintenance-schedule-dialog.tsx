@@ -214,7 +214,7 @@ function MaintenanceScheduleForm({
                 messages={formLevelErrors(errors, FIELD_KEYS)}
             />
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-5 sm:grid-cols-2">
                 <Field>
                     <Label htmlFor={id('interval_type')}>
                         {t('maintenance_schedule.form.interval_type')}
@@ -333,7 +333,7 @@ function MaintenanceScheduleForm({
                 </fieldset>
             )}
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-5 sm:grid-cols-2">
                 <Field>
                     <Label htmlFor={id('next_due_at')}>
                         {t('maintenance_schedule.form.next_due_at')}

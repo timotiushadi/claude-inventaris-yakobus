@@ -269,7 +269,7 @@ function LoanForm({
                         />
                     </Field>
 
-                    <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="grid items-start gap-5 sm:grid-cols-2">
                         <Field>
                             <Label htmlFor={id('loan_date')}>
                                 {t('asset_loan.record.loan_date')}
