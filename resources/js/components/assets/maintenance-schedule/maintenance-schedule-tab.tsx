@@ -119,7 +119,6 @@ export function MaintenanceScheduleTab({
             {needsSchedule &&
                 (scheduleRunning ? (
                     <p
-                        role="status"
                         data-hint="present"
                         className="bg-surface text-foreground px-3 py-2.5 text-[13px]"
                     >
@@ -127,7 +126,6 @@ export function MaintenanceScheduleTab({
                     </p>
                 ) : (
                     <div
-                        role="status"
                         data-hint="missing"
                         className="border-warning-600 bg-warning-200 text-warning-800 dark:border-warning-500 dark:bg-warning-900 dark:text-warning-200 flex gap-2 border-y-2 px-3 py-2.5 text-[13px]"
                     >

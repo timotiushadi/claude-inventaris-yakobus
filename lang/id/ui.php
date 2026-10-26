@@ -2479,9 +2479,9 @@ return [
             'paid' => 'Tanggal pemeliharaan terakhir',
         ],
         'category_hint' => [
-            'title' => 'Perlu Jadwal Pemeliharaan',
-            'missing' => 'Kategori aset ini mensyaratkan jadwal pemeliharaan, tetapi aset belum punya jadwal yang aktif.',
-            'present' => 'Kategori aset ini mensyaratkan jadwal pemeliharaan, dan jadwal aset ini sudah aktif.',
+            'title' => 'Perlu Jadwal Maintenance',
+            'missing' => 'Kategori aset ini mensyaratkan jadwal maintenance, tetapi aset belum punya jadwal yang aktif.',
+            'present' => 'Kategori aset ini mensyaratkan jadwal maintenance, dan jadwal aset ini sudah aktif.',
         ],
         'actions' => [
             'create' => 'Buat Jadwal',

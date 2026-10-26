@@ -181,7 +181,14 @@ describe('MaintenanceScheduleDialog: Ubah', () => {
         });
     });
 
-    it('saklar Aktif hanya ada di mode Ubah', () => {
+    it('saklar Aktif hanya ada di mode Ubah, tidak di mode Buat', () => {
+        const { unmount } = show();
+
+        expect(
+            screen.queryByLabelText('maintenance_schedule.form.is_active'),
+        ).toBeNull();
+        unmount();
+
         show(schedule());
         expect(
             screen.getByLabelText('maintenance_schedule.form.is_active'),

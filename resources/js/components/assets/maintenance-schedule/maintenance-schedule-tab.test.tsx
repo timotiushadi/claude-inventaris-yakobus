@@ -151,7 +151,7 @@ describe('MaintenanceScheduleTab: penanda kategori butuh jadwal', () => {
     it('butuh jadwal dan jadwal belum ada: warning lunak', () => {
         show({ hint: need, schedule: null });
 
-        expect(screen.getByRole('status')).toHaveAttribute(
+        expect(document.querySelector('[data-hint]')!).toHaveAttribute(
             'data-hint',
             'missing',
         );
@@ -160,7 +160,7 @@ describe('MaintenanceScheduleTab: penanda kategori butuh jadwal', () => {
     it('butuh jadwal dan jadwal aktif: panel netral, bukan warning', () => {
         show({ hint: need, schedule: schedule() });
 
-        const note = screen.getByRole('status');
+        const note = document.querySelector('[data-hint]')!;
 
         expect(note).toHaveAttribute('data-hint', 'present');
         expect(note).toHaveTextContent(
@@ -172,7 +172,7 @@ describe('MaintenanceScheduleTab: penanda kategori butuh jadwal', () => {
     it('butuh jadwal dan jadwal nonaktif: warning lunak', () => {
         show({ hint: need, schedule: schedule({ is_active: false }) });
 
-        expect(screen.getByRole('status')).toHaveAttribute(
+        expect(document.querySelector('[data-hint]')!).toHaveAttribute(
             'data-hint',
             'missing',
         );
@@ -181,7 +181,7 @@ describe('MaintenanceScheduleTab: penanda kategori butuh jadwal', () => {
     it('kategori tidak butuh jadwal: tanpa penanda', () => {
         show({ hint: { category_needs_schedule: false }, schedule: null });
 
-        expect(screen.queryByRole('status')).toBeNull();
+        expect(document.querySelector('[data-hint]')).toBeNull();
     });
 });
 
@@ -210,6 +210,31 @@ describe('MaintenanceScheduleTab: aset terkunci proses', () => {
 
         fireEvent.click(deactivate);
         expect(screen.getByTestId('deactivate-dialog')).toBeInTheDocument();
+    });
+
+    it('klik pada Ubah yang terkunci tidak meninggalkan dialog terbuka setelah kunci lepas', () => {
+        const props = {
+            asset,
+            schedule: schedule(),
+            hint: { category_needs_schedule: false },
+            canManage: true,
+        };
+        const { rerender } = render(
+            <MaintenanceScheduleTab {...props} lockedReason="alasan-server" />,
+        );
+
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: 'maintenance_schedule.actions.edit',
+            }),
+        );
+        rerender(<MaintenanceScheduleTab {...props} lockedReason={null} />);
+
+        // Dialog kini terpasang, tetapi klik saat terkunci tidak boleh membukanya.
+        expect(screen.getByTestId('schedule-dialog')).toHaveAttribute(
+            'data-open',
+            'false',
+        );
     });
 
     it('jadwal nonaktif: tidak ada tombol Nonaktifkan', () => {
