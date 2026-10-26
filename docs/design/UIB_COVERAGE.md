@@ -208,6 +208,7 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 | `SCR-L13` | Master Kata Kunci Barang Habis Pakai | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-L14` | Master Divisi Pengelola | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `SCR-L15` | Master Lokasi Utama | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `SCR-L16` | Master Jenis Pekerjaan | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Grup M — Pengguna & Akses
 
@@ -236,13 +237,13 @@ semata agar sesi verifikasi tahu bahwa layar itu tidak punya baris sendiri.
 
 | Bagian | Eksplisit `✓` | Rentang `R` | Kolektif `G` | Terisi | Kosong (calon temuan) |
 |---|---:|---:|---:|---:|---:|
-| §5 Screen Inventory | 120 | 0 | 0 | 120 | 0 |
-| §7 Akses Role | 113 | 0 | 0 | 113 | 7 |
-| §8 Responsif | 120 | 0 | 0 | 120 | 0 |
-| §9.2 State | 120 | 0 | 0 | 120 | 0 |
-| §10.1 Traceability | 120 | 0 | 0 | 120 | 0 |
+| §5 Screen Inventory | 121 | 0 | 0 | 121 | 0 |
+| §7 Akses Role | 114 | 0 | 0 | 114 | 7 |
+| §8 Responsif | 121 | 0 | 0 | 121 | 0 |
+| §9.2 State | 121 | 0 | 0 | 121 | 0 |
+| §10.1 Traceability | 121 | 0 | 0 | 121 | 0 |
 
-Total layar di §5: **120**.
+Total layar di §5: **121** (SCR-L16 ditambahkan 26 Oktober 2026, checkpoint 6.2b; baris ditambah tangan, bukan dibangkitkan ulang).
 
 ### Daftar sel kosong per bagian
 

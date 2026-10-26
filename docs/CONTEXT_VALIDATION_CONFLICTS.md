@@ -784,7 +784,7 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 | `docs/ROADMAP.md` §20D 6.2 (K-3/C14) | Master Jenis Pekerjaan dikerjakan di 6.2 lewat `MasterDataCatalog` |
 | `docs/design/UI_BLUEPRINT.md` | Tidak ada ID layar untuk Master Jenis Pekerjaan |
 
-**Keputusan pemilik (G-215 butir 3):** layarnya diberi ID SCR-L16 dan dikerjakan di 6.2b (bukan 6.2a). Teks Blueprint diselaraskan di 6.2b.
+**Keputusan pemilik (G-215 butir 3):** layarnya diberi ID SCR-L16 dan dikerjakan di 6.2b (bukan 6.2a). Teks Blueprint diselaraskan di 6.2b. **Blueprint diselaraskan 26 Oktober 2026 (checkpoint 6.2b, issue #208, G-229):** SCR-L16 ditambahkan di pohon §3, tabel Grup L §5, matriks §7, prioritas §8, dan jejak §9 (FR "--", BR "BR-06").
 
 ---
 
