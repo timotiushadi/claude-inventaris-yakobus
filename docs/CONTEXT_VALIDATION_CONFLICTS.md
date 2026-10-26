@@ -10,6 +10,8 @@
 **Pembaruan 13 Oktober 2026 (checkpoint 5.6 tahap A0, issue #178):** register sampai C37. C33 dan C35 sudah Closed sejak 12 Oktober 2026 dan utang sinkron dokumennya (PRD-02 ±70/±76, PRD-05, UF-07) DISELARASKAN pada tanggal ini; **C37 (rumus Tertahan Hibah) dicatat dan langsung Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP G-171). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 **Pembaruan 12 Oktober 2026 (issue #174, dokumen saja):** **C33 dan C35 Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP §20C G-168); C34 diperbarui (tenant tujuan juga boleh melihat status Buku, nomor perpindahan, dan tanggal langkah). Yang OPEN sekarang: C19, C21, C22, C23, C24, C25. Utang sinkron dokumen (PRD-02 ±76, UF-07 ±713, PRD-05 status Dibatalkan) tidak lagi berstatus konflik, tercatat di ROADMAP G-166 butir 2.
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
+**Pembaruan 26 Oktober 2026 (checkpoint 6.2d, issue #216):** register sampai C44; **C44 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (pilihan A; ROADMAP §20D, G-232).
+
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
 **Pembaruan 24 Oktober 2026 (checkpoint 6.0 Fase 6, issue #200, dokumen saja):** register sampai C41. **C38 sampai C41 dicatat dan langsung Closed** oleh keputusan pemilik 22-24 Oktober 2026 (C38 wewenang Batal PO, C39 token per sesi kerja, C40 fase Portal Vendor, C41 skema pembayaran PO; ROADMAP §20D). Yang OPEN pada saat itu: C19, C21, C22, C23, C24, C25.
@@ -785,6 +787,19 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 | `docs/design/UI_BLUEPRINT.md` | Tidak ada ID layar untuk Master Jenis Pekerjaan |
 
 **Keputusan pemilik (G-215 butir 3):** layarnya diberi ID SCR-L16 dan dikerjakan di 6.2b (bukan 6.2a). Teks Blueprint diselaraskan di 6.2b. **Blueprint diselaraskan 26 Oktober 2026 (checkpoint 6.2b, issue #208, G-229):** SCR-L16 ditambahkan di pohon §3, tabel Grup L §5, matriks §7, prioritas §8, dan jejak §9 (FR "--", BR "BR-06").
+
+---
+
+## C44 — Penulis Penonaktifan Jadwal Saat Hibah (ROADMAP Lawan Penulis Tunggal)
+
+**Tingkat:** Minor · **Ditemukan:** 26 Oktober 2026, perencanaan 6.2d (issue #216) · **Status:** **Closed -- keputusan pemilik 26 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/ROADMAP.md` §20D baris 6.2d (tabel ringkasan kolom "Penulis tunggal" dan tabel utama, sebelum koreksi) | Penulisnya penulis hibah Fase 5 (`InterTenantGrantor`, `AssetStatusChanger::markGrantedInterTenant`) |
+| `CLAUDE.md` dan ROADMAP G-217 | `MaintenanceScheduleEditor` adalah satu-satunya penulis definisi Jadwal Pemeliharaan; jadwal tidak berubah otomatis saat status aset berubah |
+
+**Keputusan pemilik (C44 = pilihan A, G-232):** penulisnya `MaintenanceScheduleEditor::deactivateForGrant()`; `InterTenantGrantor::closeAtOrigin()` hanya memanggil ("hook" = tempat memanggil). Kolom "Penulis tunggal" baris 6.2d dikoreksi, dan kalimat G-217 serta docblock editor diberi pengecualian hibah (G-227).
 
 ---
 
