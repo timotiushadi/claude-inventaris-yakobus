@@ -90,6 +90,18 @@ class AssetPolicy
     }
 
     /**
+     * Mencatat pemeliharaan internal (FR-12 Jalur A, checkpoint 6.3a): kapabilitas
+     * `maintenance.record-without-vendor` (Admin, Inventaris, Sie Sarpras; PRD-10) DAN `maintenance.view`
+     * (pola 6.2a: yang menulis harus juga dapat melihat riwayatnya), keduanya diperiksa di sini karena
+     * Policy diputuskan sebelum Gate::after (ADR-0003). Aset tenant lain sudah 404 oleh binding rute;
+     * aset berstatus milik proses ditolak `MaintenanceRecorder` (422), bukan di sini (403).
+     */
+    public function recordMaintenance(User $user, Asset $asset): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.record-without-vendor') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    /**
      * Memindahkan aset secara permanen (SCR-F02, checkpoint 5.1a): cukup
      * kapabilitas `asset.move` (Admin, Inventaris, Sie Sarpras; PRD-10),
      * diperiksa di sini karena Policy diputuskan sebelum Gate::after

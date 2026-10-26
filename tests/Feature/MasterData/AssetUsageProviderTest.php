@@ -146,7 +146,8 @@ class AssetUsageProviderTest extends TestCase
 
     public function test_masters_without_a_user_table_yet_answer_an_explicit_zero(): void
     {
-        foreach (['master_work_types'] as $table) {
+        // Jenis Pekerjaan sudah punya pemakai sejak 6.3a (asset_maintenances); Alasan Pemindahan tetap nol eksplisit.
+        foreach (['master_transfer_reasons'] as $table) {
             $this->assertSame([], $this->provider()->countsInActiveTenant($table));
             $this->assertSame(0, $this->provider()->countInActiveTenant($table, 'id-apa-saja'));
             $this->assertFalse($this->provider()->isUsedInAnyTenant($table, 'id-apa-saja'));

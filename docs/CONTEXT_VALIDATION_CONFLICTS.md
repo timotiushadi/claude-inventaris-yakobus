@@ -12,6 +12,8 @@
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
+**Pembaruan 26 Oktober 2026 (checkpoint 6.3a, issue #220):** register sampai C46; **C46 dicatat OPEN** (urutan prioritas dokumen, lihat §C46; tidak diputuskan); **C45 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (K1 = A: catatan pemeliharaan menahan buang Jenis Pekerjaan; ROADMAP §20D, G-241). Yang OPEN: C19, C21, C22, C23, C24, C25, C46 (C23 kini juga menaungi kompromi K9: biaya dan pencatat catatan pemeliharaan hanya bagi `maintenance.view`, G-243).
+
 **Pembaruan 26 Oktober 2026 (checkpoint 6.2d, issue #216):** register sampai C44; **C44 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (pilihan A; ROADMAP §20D, G-232). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
 **Pembaruan 24 Oktober 2026 (checkpoint 6.0 Fase 6, issue #200, dokumen saja):** register sampai C41. **C38 sampai C41 dicatat dan langsung Closed** oleh keputusan pemilik 22-24 Oktober 2026 (C38 wewenang Batal PO, C39 token per sesi kerja, C40 fase Portal Vendor, C41 skema pembayaran PO; ROADMAP §20D). Yang OPEN pada saat itu: C19, C21, C22, C23, C24, C25.
@@ -66,7 +68,7 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C40 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Fase Portal Vendor: UI Blueprint §0.3 "dijawab sebelum Fase 7 membangun Portal Vendor" lawan ROADMAP §11 yang menaruh Portal Vendor (Sesi Kerja, Eksekusi, Usulan Status) di Fase 6. Diputuskan: Fase 6; teks Blueprint dikoreksi; sumber teks Portal Vendor = opsi A, tetap `lang/id/` lewat prop portal sendiri (G-201) |
 | C41 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Skema pembayaran PO lawan layar: skema `database-schema.md` §5.2 (`purchase_orders.payment_status`, `invoice_path`) tidak menampung "nominal, tanggal, riwayat pembayaran" yang diminta UI Blueprint SCR-G13. Diputuskan oleh G-196: tabel pembayaran hanya-tambah, `payment_status` dihitung; revisi skema boleh di checkpoint testing 6.12 (temuan untuk fase testing) |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0); C42, C43 dicatat dan Closed 25 Oktober 2026 (keputusan pemilik, checkpoint 6.2a).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0); C42, C43 dicatat dan Closed 25 Oktober 2026 (keputusan pemilik, checkpoint 6.2a); C44 dicatat dan Closed 26 Oktober 2026 (checkpoint 6.2d); C45 dicatat dan Closed 26 Oktober 2026 (keputusan pemilik, checkpoint 6.3a); C46 dicatat OPEN 26 Oktober 2026 (checkpoint 6.3a, urutan prioritas dokumen).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -800,6 +802,35 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 | `CLAUDE.md` dan ROADMAP G-217 | `MaintenanceScheduleEditor` adalah satu-satunya penulis definisi Jadwal Pemeliharaan; jadwal tidak berubah otomatis saat status aset berubah |
 
 **Keputusan pemilik (C44 = pilihan A, G-232):** penulisnya `MaintenanceScheduleEditor::deactivateForGrant()`; `InterTenantGrantor::closeAtOrigin()` hanya memanggil ("hook" = tempat memanggil). Kolom "Penulis tunggal" baris 6.2d dikoreksi, dan kalimat G-217 serta docblock editor diberi pengecualian hibah (G-227).
+
+---
+
+## C45 — Catatan Pemeliharaan: Menahan Buang Jenis Pekerjaan? (Aturan "Riwayat Tidak Menahan Buang" Lawan Pendaftaran Pemakai)
+
+**Tingkat:** Minor · **Ditemukan:** 26 Oktober 2026, perencanaan 6.3a (issue #220) · **Status:** **Closed -- keputusan pemilik 26 Oktober 2026**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/ROADMAP.md` G-46 dan G-73 | Riwayat dan draf tidak menahan buang master (kunci asing ke master dikecualikan dari `sources()` bila sekadar riwayat; contoh `asset_transfers.master_transfer_reason_id`) |
+| `docs/ROADMAP.md` G-49, G-215 butir 1, dan P4; `UsageSourceCoverageTest` | Pemakai pertama Jenis Pekerjaan adalah `asset_maintenances` dan wajib didaftarkan di `EloquentAssetUsageProvider::sources()`; tanpa itu `LogicException` / tes cakupan merah |
+
+`asset_maintenances` adalah riwayat hanya-tambah (BR-20) sekaligus satu-satunya pemakai Jenis Pekerjaan, sehingga dua aturan itu menjawab berbeda: dikecualikan sebagai riwayat (G-46/G-73) atau didaftarkan sebagai pemakai (G-49/P4).
+
+**Keputusan pemilik (K1 = A, G-241):** DAFTARKAN. Catatan pemeliharaan menahan buang Jenis Pekerjaan (BR-08, BR-09; yang bisa hanya dinonaktifkan) dan menambah angka "Jml. Pemakaian" SCR-L16; `UsageSourceCoverageTest` memeriksa himpunan kunci asing 6.3a ke master TEPAT satu (`asset_maintenances.master_work_type_id`) dan terdaftar. (Alasan rinci pemilik tidak tercatat selain pilihan A.) Aturan G-46/G-73 tetap berlaku untuk riwayat lain.
+
+---
+
+## C46 — Urutan Prioritas Dokumen: CLAUDE.md Lawan INDEX.md (dan Posisi Keputusan ROADMAP)
+
+**Tingkat:** Minor · **Ditemukan:** 26 Oktober 2026, review checkpoint 6.3a (issue #220) · **Status:** **OPEN** (tidak diputuskan; menunggu pemilik)
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `CLAUDE.md` "Peta Dokumentasi" (Aturan penting) | Bila dokumen turunan berbeda dengan dokumen sumber, **MRD v9.5 yang berlaku**, kecuali ada ADR berstatus Accepted yang secara eksplisit menggantikan bagian itu; urutan lengkap dirujuk ke `docs/INDEX.md` §Source of Truth Priority |
+| `docs/INDEX.md` §Source of Truth Priority | Urutan: (1) Accepted ADR, (2) Current PRD, (3) Dashboard Block Mapping, (4) UI/UX Blueprint, (5) Architecture Overview, (6) Design Foundation, (7) Design History, (8) **Archived Master Requirement** (MRD) -- yaitu PRD di atas MRD |
+| `docs/ROADMAP.md` (butir G berlabel KEPUTUSAN PEMILIK) | Keputusan pemilik tercatat di ROADMAP (mis. G-197 menunda kapitalisasi BR-150 yang tertulis di MRD dan PRD-08); **ROADMAP tidak disebut di kedua urutan di atas** |
+
+Akibat nyata: BR-150/DD-35 (kapitalisasi biaya pemeliharaan) di MRD v9.5 dan PRD-08 berbeda dengan G-197 (ditunda ke Fase 9); menurut `CLAUDE.md` MRD yang menang, menurut `INDEX.md` PRD dan keputusan di atas MRD, dan tidak satu pun menyebut tempat keputusan ROADMAP. **TIDAK diputuskan di sini.** Bahan keputusan pemilik: apakah keputusan pemilik di ROADMAP berdiri sendiri di atas semuanya, dan apakah satu urutan saja (rujukan tunggal) dipakai di kedua berkas. Dirujuk dari ROADMAP §6 "Utang dari 6.3a" butir (f).
 
 ---
 

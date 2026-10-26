@@ -188,7 +188,7 @@ class UsageSourceCoverageTest extends TestCase
     /**
      * Checkpoint 6.2a (S25): Jadwal Pemeliharaan TIDAK memuat Jenis Pekerjaan (keputusan pemilik
      * 25 Oktober 2026, MRD DD-47), jadi tabelnya tidak punya kunci asing ke tabel master mana pun
-     * dan `master_work_types` tetap tanpa pemakai sampai `asset_maintenances` (6.3). Bukan lulus
+     * dan pemakai Jenis Pekerjaan adalah `asset_maintenances` (6.3a), bukan jadwal. Bukan lulus
      * kosong: tabelnya wajib ada dan punya kunci asing (tenant, aset, pengguna).
      */
     public function test_the_maintenance_schedule_table_has_no_foreign_key_to_a_master_table(): void
@@ -209,7 +209,30 @@ class UsageSourceCoverageTest extends TestCase
         }
 
         $this->assertSame([], $toMasters);
-        $this->assertSame([], $this->sourcesOf('master_work_types'));
+    }
+
+    /**
+     * Checkpoint 6.3a (R24): himpunan kunci asing catatan pemeliharaan ke tabel master TERBACA PERSIS satu
+     * (Jenis Pekerjaan) dan terdaftar di `sources()` (keputusan pemilik K1). Bukan lulus kosong.
+     */
+    public function test_the_maintenance_record_table_has_exactly_one_master_foreign_key_and_it_is_registered(): void
+    {
+        $this->assertContains('asset_maintenances', array_column(Schema::getTables(), 'name'));
+
+        $masters = $this->masterTables();
+        $this->assertGreaterThanOrEqual(12, count($masters), 'Penelusuran model master diam-diam kosong.');
+
+        $found = [];
+        foreach (Schema::getForeignKeys('asset_maintenances') as $foreignKey) {
+            if (array_key_exists($foreignKey['foreign_table'], $masters)) {
+                foreach ($foreignKey['columns'] as $column) {
+                    $found["asset_maintenances.{$column}"] = $foreignKey['foreign_table'];
+                }
+            }
+        }
+
+        $this->assertSame(['asset_maintenances.master_work_type_id' => 'master_work_types'], $found);
+        $this->assertTrue($this->isRegistered('master_work_types', 'asset_maintenances', 'master_work_type_id'));
     }
 
     public function test_every_exception_still_points_at_a_real_foreign_key(): void
