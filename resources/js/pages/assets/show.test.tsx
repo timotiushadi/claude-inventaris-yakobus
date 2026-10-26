@@ -70,6 +70,26 @@ vi.mock(
     }),
 );
 
+vi.mock(
+    '@/components/assets/maintenance-records/maintenance-history-tab',
+    () => ({
+        // Mencetak prop yang diteruskan show.tsx: canRecord|lockedReason|jumlah catatan|jumlah opsi|tenggat jadwal.
+        MaintenanceHistoryTab: (props: {
+            canRecord: boolean;
+            lockedReason: string | null;
+            records: unknown[];
+            options: unknown[] | null;
+            schedule: { next_due_at: string | null } | null;
+        }) => (
+            <div data-testid="maintenance-history-tab">
+                {String(props.canRecord)}|{props.lockedReason}|
+                {props.records.length}|{props.options?.length ?? 'null'}|
+                {props.schedule?.next_due_at ?? 'null'}
+            </div>
+        ),
+    }),
+);
+
 const asset = {
     id: 'a1',
     asset_number: 'SY-0102-001',
@@ -204,8 +224,52 @@ describe('Detail Aset: tab Item Anak', () => {
         expect(screen.queryByTestId('child-items-a-tab')).toBeNull();
     });
 
-    it('tab fase lain tetap placeholder', () => {
-        renderShow(false, ['summary', 'maintenance_history']);
+    it('tab fase lain (Riwayat Penyusutan) tetap placeholder', () => {
+        renderShow(false, ['summary', 'depreciation_history']);
+
+        fireEvent.click(
+            screen.getByRole('tab', {
+                name: 'asset_detail.tabs.depreciation_history',
+            }),
+        );
+
+        expect(
+            screen.getByText('asset_detail.placeholder.depreciation_history'),
+        ).toBeInTheDocument();
+    });
+
+    it('tab Riwayat Pemeliharaan merender komponen tab dengan prop server dan bukan placeholder', () => {
+        renderShow(false, ['summary', 'maintenance_history'], null, {
+            maintenance_records: [
+                {
+                    id: 'r1',
+                    maintenance_date: '2026-10-20',
+                    work_type_name: 'Servis AC',
+                    cost: '1250000.50',
+                    condition_note: null,
+                    photo_before_url: null,
+                    photo_after_url: null,
+                    created_by_name: 'Budi',
+                    created_at: '2026-10-20T03:00:00+00:00',
+                },
+            ],
+            maintenance_record_locked_reason: 'terkunci',
+            maintenance_record_options: [{ id: 'w1', name: 'Servis AC' }],
+            maintenance_record_schedule: {
+                next_due_at: '2026-11-30',
+                is_active: true,
+            },
+            can: {
+                change_status: false,
+                manage_child_items: false,
+                record_maintenance: true,
+                print_sticker: false,
+                edit: false,
+                move: false,
+                lend: false,
+                return_loan: false,
+            },
+        });
 
         fireEvent.click(
             screen.getByRole('tab', {
@@ -213,9 +277,12 @@ describe('Detail Aset: tab Item Anak', () => {
             }),
         );
 
+        expect(screen.getByTestId('maintenance-history-tab')).toHaveTextContent(
+            'true|terkunci|1|1|2026-11-30',
+        );
         expect(
-            screen.getByText('asset_detail.placeholder.maintenance_history'),
-        ).toBeInTheDocument();
+            screen.queryByText('asset_detail.placeholder.maintenance_history'),
+        ).toBeNull();
     });
 
     it('tab Jadwal meneruskan can.manage_maintenance_schedule apa adanya (true) walau Item Anak tidak berwenang', () => {

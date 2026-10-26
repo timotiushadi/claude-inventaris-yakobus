@@ -41,4 +41,29 @@ class MaintenanceRecordTextTest extends TestCase
             $this->assertNotSame($key, __($key));
         }
     }
+
+    /**
+     * Checkpoint 6.3b: placeholder tab Riwayat Pemeliharaan sudah dihapus (tab sungguhan menggantikannya) dan
+     * seluruh kunci teks tab/dialog ada di `lang/id` (ADR-0010).
+     */
+    public function test_the_old_history_placeholder_is_gone_and_the_screen_keys_exist(): void
+    {
+        $this->assertFalse(Lang::has('ui.asset_detail.placeholder.maintenance_history'));
+        $this->assertTrue(Lang::has('ui.asset_detail.placeholder.depreciation_history'), 'Tab fase lain tetap placeholder.');
+
+        foreach ([
+            'title', 'empty', 'empty_readonly', 'empty_no_work_types', 'limit_note', 'no_work_types', 'actions.record',
+            'row.cost', 'row.note', 'row.photo_before', 'row.photo_after', 'row.open_photo_before', 'row.open_photo_after',
+            'row.recorded_at', 'row.recorded_by',
+            'form.title', 'form.description', 'form.error_title', 'form.maintenance_date', 'form.work_type',
+            'form.work_type_placeholder', 'form.cost_optional', 'form.note_optional', 'form.photo_before', 'form.photo_after',
+            'form.photo_choose', 'form.photo_replace', 'form.photo_remove', 'form.photo_compressing',
+            'form.photo_compressed_note', 'form.photo_hint', 'form.update_schedule', 'form.update_schedule_current',
+            'form.update_schedule_hint', 'form.cancel', 'form.save', 'form.saving',
+        ] as $suffix) {
+            $key = "ui.maintenance_record.{$suffix}";
+            $this->assertTrue(Lang::has($key), $key);
+            $this->assertNotSame($key, __($key), $key);
+        }
+    }
 }

@@ -134,6 +134,36 @@ describe('MaintenanceScheduleTab: jadwal tampil', () => {
         expect(screen.getByText('—', { selector: 'dd' })).toBeInTheDocument();
     });
 
+    it('V20: jadwal sekali-saja yang selesai (nonaktif, tenggat null) -> tenggat strip, Ubah ada, Nonaktifkan tidak ada', () => {
+        show({
+            schedule: schedule({
+                is_active: false,
+                interval_type: 'once',
+                interval_value: null,
+                interval_basis: null,
+                next_due_at: null,
+                last_maintained_at: '2026-10-20',
+            }),
+        });
+
+        // Tenggat dan basis sama-sama strip; tanggal terakhir terformat.
+        expect(screen.getAllByText('—', { selector: 'dd' })).toHaveLength(2);
+        expect(screen.getByText('20 Oktober 2026')).toBeInTheDocument();
+        expect(
+            screen.getByText('maintenance_schedule.state.inactive'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('button', {
+                name: 'maintenance_schedule.actions.edit',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', {
+                name: 'maintenance_schedule.actions.deactivate',
+            }),
+        ).toBeNull();
+    });
+
     it('tenggat yang sudah lewat tidak diberi penanda jatuh tempo (itu milik 6.4)', () => {
         const { container } = show({
             schedule: schedule({ next_due_at: '2020-01-01' }),

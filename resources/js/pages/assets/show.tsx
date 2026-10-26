@@ -35,6 +35,12 @@ import type {
     PieceCount,
 } from '@/components/assets/child-items/types';
 import { ConditionChip } from '@/components/assets/condition-chip';
+import { MaintenanceHistoryTab } from '@/components/assets/maintenance-records/maintenance-history-tab';
+import type {
+    MaintenanceRecord,
+    MaintenanceRecordSchedule,
+    WorkTypeOption,
+} from '@/components/assets/maintenance-records/types';
 import { MaintenanceScheduleTab } from '@/components/assets/maintenance-schedule/maintenance-schedule-tab';
 import type {
     MaintenanceSchedule,
@@ -120,6 +126,14 @@ type Props = {
     maintenance_schedule?: MaintenanceSchedule | null;
     maintenance_schedule_hint?: MaintenanceScheduleHint | null;
     maintenance_schedule_locked_reason?: string | null;
+    /**
+     * Riwayat Pemeliharaan (6.3a/6.3b); opsional di tipe, selalu dikirim server. `maintenance_records` terlihat
+     * bagi pemegang `asset.view` (biaya dan pencatat ikut, G-211); tiga lainnya hanya bagi yang berwenang mencatat.
+     */
+    maintenance_records?: MaintenanceRecord[] | null;
+    maintenance_record_locked_reason?: string | null;
+    maintenance_record_options?: WorkTypeOption[] | null;
+    maintenance_record_schedule?: MaintenanceRecordSchedule | null;
     /** Kondisi Hibah dari server (5.6a); opsional di tipe, selalu dikirim server. */
     conditions?: GrantConditions;
     /** Hibah berjalan (status, tenant tujuan); tautan BA hanya bagi pemegang kapabilitas. */
@@ -129,6 +143,8 @@ type Props = {
         manage_child_items: boolean;
         /** `maintenance.view` DAN `asset.manage` (G-225); opsional di tipe, selalu dikirim server. */
         manage_maintenance_schedule?: boolean;
+        /** `maintenance.record-without-vendor` DAN `maintenance.view` (6.3a); opsional di tipe, selalu dikirim server. */
+        record_maintenance?: boolean;
         print_sticker: boolean;
         edit: boolean;
         move: boolean;
@@ -139,7 +155,7 @@ type Props = {
     };
 };
 
-const PLACEHOLDER_TABS = ['maintenance_history', 'depreciation_history'];
+const PLACEHOLDER_TABS = ['depreciation_history'];
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return (
@@ -200,6 +216,10 @@ export default function AssetsShow({
     maintenance_schedule: maintenanceSchedule = null,
     maintenance_schedule_hint: maintenanceScheduleHint = null,
     maintenance_schedule_locked_reason: maintenanceScheduleLockedReason = null,
+    maintenance_records: maintenanceRecords = null,
+    maintenance_record_locked_reason: maintenanceRecordLockedReason = null,
+    maintenance_record_options: maintenanceRecordOptions = null,
+    maintenance_record_schedule: maintenanceRecordSchedule = null,
     conditions,
     grant = null,
     can,
@@ -844,6 +864,17 @@ export default function AssetsShow({
                             hint={maintenanceScheduleHint}
                             canManage={can.manage_maintenance_schedule ?? false}
                             lockedReason={maintenanceScheduleLockedReason}
+                        />
+                    )}
+
+                    {tab === 'maintenance_history' && (
+                        <MaintenanceHistoryTab
+                            asset={asset}
+                            records={maintenanceRecords ?? []}
+                            canRecord={can.record_maintenance ?? false}
+                            lockedReason={maintenanceRecordLockedReason}
+                            options={maintenanceRecordOptions}
+                            schedule={maintenanceRecordSchedule}
                         />
                     )}
 

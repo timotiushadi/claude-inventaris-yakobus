@@ -112,10 +112,11 @@ class AssetDetailMaintenanceRecordTest extends TestCase
         $this->assertCount(50, $this->props('admin', $asset)['maintenance_records']);
     }
 
-    public function test_cost_and_recorder_name_are_null_without_maintenance_view(): void
+    public function test_cost_and_recorder_name_are_sent_to_every_asset_view_holder_without_maintenance_view(): void
     {
         $asset = $this->asset();
-        $this->record($asset, ['cost' => '99.00']);
+        $creator = User::factory()->create(['name' => 'Petugas Uji']);
+        $this->record($asset, ['cost' => '99.00', 'created_by' => $creator->id]);
         $viewer = $this->userWithRole($this->tenant, $this->roleWith('pelihat_aset', ['asset.view']));
 
         $props = [];
@@ -127,9 +128,28 @@ class AssetDetailMaintenanceRecordTest extends TestCase
 
         $row = $props['maintenance_records'][0];
         $this->assertSame(self::RECORD_KEYS, array_keys($row));
-        $this->assertNull($row['cost']);
-        $this->assertNull($row['created_by_name']);
+        // Sejak 6.3b (keputusan pemilik a = B, bunyi G-211): biaya dan pencatat untuk SEMUA pemegang asset.view.
+        $this->assertSame('99.00', $row['cost']);
+        $this->assertSame('Petugas Uji', $row['created_by_name']);
         $this->assertNotNull($row['work_type_name']);
+        $this->assertFalse($props['can']['record_maintenance']);
+        $this->assertContains('maintenance_history', $props['tabs']);
+        $this->assertNotContains('schedule', $props['tabs']);
+    }
+
+    public function test_an_auditor_sees_the_history_tab_and_a_filled_record_but_cannot_record(): void
+    {
+        $asset = $this->asset();
+        $creator = User::factory()->create(['name' => 'Petugas Auditor']);
+        $this->record($asset, ['cost' => '1250000.50', 'created_by' => $creator->id]);
+
+        $props = $this->props('auditor', $asset);
+
+        $this->assertContains('maintenance_history', $props['tabs']);
+        $this->assertNotContains('schedule', $props['tabs']);
+        $this->assertCount(1, $props['maintenance_records']);
+        $this->assertSame('1250000.50', $props['maintenance_records'][0]['cost']);
+        $this->assertSame('Petugas Auditor', $props['maintenance_records'][0]['created_by_name']);
         $this->assertFalse($props['can']['record_maintenance']);
     }
 
