@@ -232,7 +232,7 @@ function ComponentForm({
                 />
             </Field>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-5 sm:grid-cols-2">
                 <Field>
                     <Label htmlFor={id('master_unit_id')}>
                         {t('child_item_b.form.unit')}

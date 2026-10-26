@@ -214,7 +214,7 @@ function MaintenanceScheduleForm({
                 messages={formLevelErrors(errors, FIELD_KEYS)}
             />
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-5 sm:grid-cols-2">
                 <Field>
                     <Label htmlFor={id('interval_type')}>
                         {t('maintenance_schedule.form.interval_type')}
@@ -306,9 +306,12 @@ function MaintenanceScheduleForm({
                     <legend className="text-foreground mb-2 text-sm font-bold">
                         {t('maintenance_schedule.form.basis')}
                     </legend>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="-m-1 flex gap-2 overflow-x-auto p-1">
                         {(['due', 'paid'] as IntervalBasis[]).map((basis) => (
-                            <label key={basis} className="relative">
+                            <label
+                                key={basis}
+                                className="relative flex-1 shrink-0"
+                            >
                                 <input
                                     type="radio"
                                     name={id('basis')}
@@ -319,7 +322,7 @@ function MaintenanceScheduleForm({
                                     }
                                     className="peer sr-only"
                                 />
-                                <span className="border-divider text-foreground peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-ring flex min-h-11 items-center border px-4 text-sm peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+                                <span className="border-divider text-foreground peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:outline-ring flex min-h-11 items-center justify-center border px-4 text-sm whitespace-nowrap peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
                                     {t(`maintenance_schedule.basis.${basis}`)}
                                 </span>
                             </label>
@@ -333,7 +336,7 @@ function MaintenanceScheduleForm({
                 </fieldset>
             )}
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-5 sm:grid-cols-2">
                 <Field>
                     <Label htmlFor={id('next_due_at')}>
                         {t('maintenance_schedule.form.next_due_at')}

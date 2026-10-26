@@ -274,7 +274,7 @@ function ChildItemForm({
                 </fieldset>
             )}
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid items-start gap-5 sm:grid-cols-2">
                 <Field>
                     <Label htmlFor={id('interval_type')}>
                         {t('child_item.form.interval_type')}
