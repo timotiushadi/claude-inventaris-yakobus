@@ -47,6 +47,7 @@ class MasterUsageQueryCountTest extends TestCase
             'master-data.categories.index',
             'master-data.divisions.index',
             'master-data.main-locations.index',
+            'master-data.work-types.index',
             'locations.index',
             'locations.rooms.index',
         ];

@@ -150,6 +150,7 @@ return [
             'consumable_keywords' => 'Kata Kunci Barang Habis Pakai',
             'divisions' => 'Divisi Pengelola',
             'main_locations' => 'Lokasi Utama',
+            'work_types' => 'Jenis Pekerjaan',
         ],
         'scope' => [
             'shared' => 'Berlaku bagi seluruh tenant.',
@@ -396,6 +397,20 @@ return [
             'status' => 'Status',
             'usage' => 'Jml. Pemakaian',
             'note' => 'Tenant JP hanya memiliki dua divisi: Liturgi dan Admin. Layar ini tidak membatasi jumlah divisi.',
+        ],
+
+        // SCR-L16 Master Jenis Pekerjaan (BR-06, checkpoint 6.2b)
+        'work_types' => [
+            'title' => 'Master Jenis Pekerjaan',
+            'subtitle' => 'Mengelola pilihan jenis pekerjaan pemeliharaan tenant ini.',
+            'search' => 'Cari jenis pekerjaan...',
+            'add' => 'Tambah Jenis Pekerjaan',
+            'add_title' => 'Tambah Jenis Pekerjaan',
+            'edit_title' => 'Ubah Jenis Pekerjaan',
+            'name' => 'Nama jenis pekerjaan',
+            'status' => 'Status',
+            'usage' => 'Jml. Pemakaian',
+            'note' => 'Jenis Pekerjaan dipakai sebagai pilihan saat mencatat pemeliharaan aset. Jumlah pemakaian akan terisi setelah pencatatan pemeliharaan tersedia.',
         ],
 
         // SCR-L08 Master Alasan Pemindahan (checkpoint 3.4)

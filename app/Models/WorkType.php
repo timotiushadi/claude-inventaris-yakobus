@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Jenis Pekerjaan pemeliharaan (BR-06), checkpoint 3.4. Milik satu tenant; tanpa layar (K-3).
+ * Jenis Pekerjaan pemeliharaan (BR-06), checkpoint 3.4. Milik satu tenant; layar Master SCR-L16 (6.2b).
  *
  * @property string $id
  * @property string $tenant_id

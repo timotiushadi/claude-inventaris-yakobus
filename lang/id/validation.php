@@ -63,6 +63,9 @@ return [
         'division_name' => [
             'duplicate' => 'Sudah ada Divisi dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
         ],
+        'work_type_name' => [
+            'duplicate' => 'Sudah ada Jenis Pekerjaan dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
+        ],
         'transfer_reason_name' => [
             'duplicate' => 'Sudah ada Alasan Pemindahan dengan nama yang sama (huruf besar/kecil dan spasi diabaikan).',
         ],

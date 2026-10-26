@@ -35,6 +35,7 @@ use App\Http\Controllers\MasterData\StatusController;
 use App\Http\Controllers\MasterData\TaxGroupController;
 use App\Http\Controllers\MasterData\TransferReasonController;
 use App\Http\Controllers\MasterData\UnitController;
+use App\Http\Controllers\MasterData\WorkTypeController;
 use App\Http\Controllers\MasterDataController;
 use App\Http\Controllers\Movements\BulkTransferController;
 use App\Http\Controllers\Movements\GrantController;
@@ -211,6 +212,14 @@ Route::middleware(['auth'])->group(function () {
             Route::post('main-locations', [MainLocationController::class, 'store'])->name('main-locations.store');
             Route::put('main-locations/{main_location}', [MainLocationController::class, 'update'])->name('main-locations.update');
             Route::delete('main-locations', [MainLocationController::class, 'destroy'])->name('main-locations.destroy');
+        });
+
+        // SCR-L16 Jenis Pekerjaan (6.2b, BR-06) -- Admin saja, pola yang sama.
+        Route::middleware('can:master.other.manage')->group(function () {
+            Route::get('work-types', [WorkTypeController::class, 'index'])->name('work-types.index');
+            Route::post('work-types', [WorkTypeController::class, 'store'])->name('work-types.store');
+            Route::put('work-types/{workType}', [WorkTypeController::class, 'update'])->name('work-types.update');
+            Route::delete('work-types', [WorkTypeController::class, 'destroy'])->name('work-types.destroy');
         });
     });
 
