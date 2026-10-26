@@ -24,6 +24,7 @@ use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\ChildItems\ChildItemSettler;
 use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
+use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
@@ -78,6 +79,7 @@ final class ConcurrencyActions
             'insert_cancellation_raw' => self::insertCancellationRaw($params),
             'record_loan' => self::recordLoan($params),
             'save_maintenance_schedule' => self::saveMaintenanceSchedule($params),
+            'record_maintenance' => self::recordMaintenance($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -334,6 +336,24 @@ final class ConcurrencyActions
         $schedule = app(MaintenanceScheduleEditor::class)->save($asset, $params['data'], $by);
 
         return ['schedule_id' => $schedule->id, 'asset_id' => $schedule->asset_id];
+    }
+
+    /**
+     * Seperti `AssetMaintenanceController::store()` (checkpoint 6.3a): aset dimuat dulu (route binding, bisa
+     * basi), lalu `MaintenanceRecorder::record()` mengunci aset. Tanpa foto. Parameter: `asset_id`, `user_id`,
+     * `data` (isi `validated()`).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function recordMaintenance(array $params): array
+    {
+        $asset = Asset::query()->findOrFail($params['asset_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        $record = app(MaintenanceRecorder::class)->record($asset, $params['data'], null, null, $by);
+
+        return ['record_id' => $record->id, 'asset_id' => $record->asset_id];
     }
 
     /**
