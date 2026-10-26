@@ -10,9 +10,9 @@
 **Pembaruan 13 Oktober 2026 (checkpoint 5.6 tahap A0, issue #178):** register sampai C37. C33 dan C35 sudah Closed sejak 12 Oktober 2026 dan utang sinkron dokumennya (PRD-02 ±70/±76, PRD-05, UF-07) DISELARASKAN pada tanggal ini; **C37 (rumus Tertahan Hibah) dicatat dan langsung Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP G-171). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 **Pembaruan 12 Oktober 2026 (issue #174, dokumen saja):** **C33 dan C35 Closed** (keputusan pemilik 12 Oktober 2026, ROADMAP §20C G-168); C34 diperbarui (tenant tujuan juga boleh melihat status Buku, nomor perpindahan, dan tanggal langkah). Yang OPEN sekarang: C19, C21, C22, C23, C24, C25. Utang sinkron dokumen (PRD-02 ±76, UF-07 ±713, PRD-05 status Dibatalkan) tidak lagi berstatus konflik, tercatat di ROADMAP G-166 butir 2.
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
-**Pembaruan 26 Oktober 2026 (checkpoint 6.2d, issue #216):** register sampai C44; **C44 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (pilihan A; ROADMAP §20D, G-232).
-
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
+
+**Pembaruan 26 Oktober 2026 (checkpoint 6.2d, issue #216):** register sampai C44; **C44 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (pilihan A; ROADMAP §20D, G-232). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
 **Pembaruan 24 Oktober 2026 (checkpoint 6.0 Fase 6, issue #200, dokumen saja):** register sampai C41. **C38 sampai C41 dicatat dan langsung Closed** oleh keputusan pemilik 22-24 Oktober 2026 (C38 wewenang Batal PO, C39 token per sesi kerja, C40 fase Portal Vendor, C41 skema pembayaran PO; ROADMAP §20D). Yang OPEN pada saat itu: C19, C21, C22, C23, C24, C25.
 

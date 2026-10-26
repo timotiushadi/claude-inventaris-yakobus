@@ -367,6 +367,7 @@ class MaintenanceScheduleGrantTest extends TestCase
 
         try {
             $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('Penonaktifan jadwal karena hibah wajib dipanggil di dalam transaksi hibah.');
             app(MaintenanceScheduleEditor::class)->deactivateForGrant(new Asset, new User);
         } finally {
             DB::beginTransaction();
@@ -382,8 +383,8 @@ class MaintenanceScheduleGrantTest extends TestCase
         try {
             DB::transaction(fn () => app(MaintenanceScheduleEditor::class)->deactivateForGrant($asset, User::factory()->create()));
             $this->fail('Harus melempar LogicException.');
-        } catch (LogicException) {
-            $this->addToAssertionCount(1);
+        } catch (LogicException $e) {
+            $this->assertSame('Jadwal hanya dinonaktifkan karena hibah setelah aset berstatus Dihibahkan.', $e->getMessage());
         }
 
         $this->assertTrue($schedule->fresh()->is_active);

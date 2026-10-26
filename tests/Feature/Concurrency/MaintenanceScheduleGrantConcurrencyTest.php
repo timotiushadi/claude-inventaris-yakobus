@@ -214,6 +214,10 @@ class MaintenanceScheduleGrantConcurrencyTest extends TestCase
     /**
      * M66a -- aset TANPA jadwal: BA final lebih dulu, pembuatan jadwal pertama menyusul di antrean kunci aset:
      * pembuatan ditolak `asset_locked` dan tidak ada baris jadwal.
+     *
+     * PENJAGA REGRESI G-226, bukan bukti 6.2d: penolakan datang dari `MaintenanceScheduleEditor::save()` (aset
+     * milik proses), bukan dari `deactivateForGrant()` (aset tanpa jadwal tidak ditulis apa pun). Mutasi yang
+     * dipakai: buang kunci aset di `save()` (atau cabang `isOwnedByProcess`) -> test merah.
      */
     public function test_m66a_creating_the_first_schedule_behind_a_closing_grant_is_refused(): void
     {
