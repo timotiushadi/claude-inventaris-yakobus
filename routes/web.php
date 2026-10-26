@@ -13,6 +13,7 @@ use App\Http\Controllers\Assets\AssetImportController;
 use App\Http\Controllers\Assets\AssetInvoiceController;
 use App\Http\Controllers\Assets\AssetLoanController;
 use App\Http\Controllers\Assets\AssetLoanReturnController;
+use App\Http\Controllers\Assets\AssetMaintenanceController;
 use App\Http\Controllers\Assets\AssetMaintenanceScheduleController;
 use App\Http\Controllers\Assets\AssetStatusController;
 use App\Http\Controllers\Assets\AssetStickerController;
@@ -367,6 +368,20 @@ Route::middleware(['auth'])->group(function () {
             ->name('maintenance-schedule.update')
             ->whereUuid('asset')
             ->middleware('can:manageMaintenanceSchedule,asset');
+
+        // Pemeliharaan Internal (FR-12 Jalur A, 6.3a): catat (POST multipart, AssetPolicy::recordMaintenance
+        // memeriksa `maintenance.record-without-vendor` dan `maintenance.view` sendiri) dan penyajian foto
+        // (cukup `asset.view` dari grup ini; disk privat, lewat controller). Tanpa rute ubah/hapus (BR-20,
+        // S-04). `scopeBindings()`: catatan milik aset lain/tenant lain di URL = 404.
+        Route::post('{asset}/maintenances', [AssetMaintenanceController::class, 'store'])
+            ->name('maintenances.store')
+            ->whereUuid('asset')
+            ->middleware('can:recordMaintenance,asset');
+        Route::get('{asset}/maintenances/{maintenance}/photo/{kind}', [AssetMaintenanceController::class, 'photo'])
+            ->name('maintenances.photo')
+            ->whereUuid(['asset', 'maintenance'])
+            ->where('kind', 'before|after')
+            ->scopeBindings();
 
         // Item Anak (FR-07): Tipe A (4.5a) tambah, ubah, tuntaskan; Tipe B (4.5b)
         // tambah, ubah, ubah status.

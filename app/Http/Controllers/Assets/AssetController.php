@@ -21,6 +21,7 @@ use App\Support\Assets\ChildItems\DueStatus;
 use App\Support\Assets\PieceCounter;
 use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\Maintenance\MaintenanceRecordPayload;
 use App\Support\Maintenance\MaintenanceSchedulePayload;
 use App\Support\Transfers\AssetGrantPayload;
 use Illuminate\Database\Eloquent\Collection;
@@ -67,6 +68,7 @@ class AssetController extends Controller
         protected AssetListRowPayload $rowPayload,
         protected AssetGrantPayload $grantPayload,
         protected MaintenanceSchedulePayload $maintenancePayload,
+        protected MaintenanceRecordPayload $maintenanceRecordPayload,
     ) {}
 
     public function index(Request $request): Response
@@ -129,6 +131,7 @@ class AssetController extends Controller
         $grant = $this->grantPayload->forAsset($asset);
         $viewMaintenance = $this->abilities->has($user, 'maintenance.view');
         $maintenance = $this->maintenancePayload->for($user, $asset);
+        $maintenanceRecord = $this->maintenanceRecordPayload->for($user, $asset);
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
 
         return Inertia::render('assets/show', [
@@ -199,6 +202,12 @@ class AssetController extends Controller
             'maintenance_schedule' => $maintenance['maintenance_schedule'],
             'maintenance_schedule_hint' => $maintenance['maintenance_schedule_hint'],
             'maintenance_schedule_locked_reason' => $maintenance['maintenance_schedule_locked_reason'],
+            // Pemeliharaan Internal (6.3a): riwayat bagi pemegang `asset.view` (biaya dan pencatat hanya bagi
+            // `maintenance.view`), serta data dialog Catat bagi yang berwenang.
+            'maintenance_records' => $maintenanceRecord['maintenance_records'],
+            'maintenance_record_locked_reason' => $maintenanceRecord['locked_reason'],
+            'maintenance_record_options' => $maintenanceRecord['options'],
+            'maintenance_record_schedule' => $maintenanceRecord['schedule'],
             'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
             'can' => [
                 'change_status' => $canChangeStatus,
@@ -211,6 +220,7 @@ class AssetController extends Controller
                 'return_loan' => $loan['can_return'],
                 'grant' => $user->can('grant', $asset),
                 'manage_maintenance_schedule' => $maintenance['can_manage'],
+                'record_maintenance' => $maintenanceRecord['can_record'],
             ],
         ]);
     }

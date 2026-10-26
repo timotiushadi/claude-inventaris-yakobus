@@ -31,8 +31,8 @@ use Illuminate\Support\Carbon;
  *
  * Yang dijaga di event `updating`: `asset_id` dan `tenant_id` tidak pernah berubah; `next_due_at`
  * dan `last_maintained_at` hanya boleh berubah di dalam {@see self::unlocking()},
- * yang hanya dipanggil penulis resminya (`MaintenanceScheduleEditor` di 6.2,
- * pencatat pemeliharaan di 6.3). Hapus permanen ditolak. Update/hapus massal
+ * yang hanya dipanggil penulis resminya (`MaintenanceScheduleEditor`: `save()` di 6.2
+ * dan `applyMaintenance()` di 6.3a, dipanggil `MaintenanceRecorder`). Hapus permanen ditolak. Update/hapus massal
  * ditolak {@see AssetMaintenanceScheduleBuilder} dengan aturan kolom yang sama.
  * Yang tetap lolos: `saveQuietly`/`withoutEvents`, `DB::table()`, `truncate`,
  * dan jalur sisip pintas builder (`insert`, `insertOrIgnore`, `insertGetId`,

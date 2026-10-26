@@ -5,6 +5,7 @@ namespace App\Support\Maintenance;
 use App\Enums\IntervalBasis;
 use App\Enums\IntervalType;
 use App\Exceptions\IntervalDefinitionException;
+use App\Exceptions\MaintenanceRecordException;
 use App\Exceptions\MaintenanceScheduleException;
 use App\Models\Asset;
 use App\Models\AssetMaintenanceSchedule;
@@ -47,7 +48,8 @@ use Illuminate\Support\Facades\DB;
  * `next_due_at` tersimpan bila hanya jenis yang berubah. Aset berstatus milik
  * proses menolak penulisan. PO aktif TIDAK menghalangi dan jadwal tidak
  * berubah otomatis saat status aset berubah, KECUALI hibah: BA final menonaktifkan jadwal aset asal
- * lewat {@see self::deactivateForGrant()} (G-227, 6.2d). Keadaan jatuh tempo tidak
+ * lewat {@see self::deactivateForGrant()} (G-227, 6.2d), dan pencatatan pemeliharaan memajukan
+ * jadwal lewat {@see self::applyMaintenance()} (6.3a). Keadaan jatuh tempo tidak
  * dihitung di sini (rumus satu sumber di 6.4).
  */
 class MaintenanceScheduleEditor
@@ -207,6 +209,99 @@ class MaintenanceScheduleEditor
         $schedule->save();
 
         return true;
+    }
+
+    /**
+     * Memajukan jadwal aset karena satu pemeliharaan dicatat (checkpoint 6.3a, kotak "Perbarui jadwal",
+     * K2). Satu-satunya pemanggil adalah {@see MaintenanceRecorder::record()}, di transaksi yang sama
+     * dan SEBELUM baris catatan disisipkan; metode ini menolak dipanggil di luar transaksi.
+     *
+     * Aturan: jadwal harus ada dan aktif (`no_active_schedule`); `$expectedNextDueAt` harus sama
+     * dengan `next_due_at` TERKUNCI (`schedule_changed`: jadwal diubah pihak lain sejak dialog dibuka);
+     * tanggal catat tidak boleh lebih awal dari `last_maintained_at` tersimpan (`older_than_last`, G-223).
+     * Rumus HANYA lewat {@see DueDateCalculator::nextAfter()} (G-216): basis `paid` memakai tanggal
+     * catat sebagai tanggal bayar (G-224 f); basis `due` memakai periode = `next_due_at` tersimpan,
+     * jangkar tidak berubah dan tidak dirantai, lalu mengejar sampai setelah tanggal catat (K4).
+     * Jenis `once` (K3 B'): `last_maintained_at` = tanggal catat, `next_due_at` = null, `is_active` =
+     * false, sehingga tidak pernah ada jadwal aktif ber-tenggat null. `last_maintained_at` dan
+     * `next_due_at` ditulis di dalam {@see AssetMaintenanceSchedule::unlocking()}; interval, jangkar,
+     * dan basis tidak disentuh.
+     *
+     * Urutan kunci sama dengan {@see self::save()}: aset (`lockForUpdate`, kunci ulang tanpa tunggu
+     * baru), status dari baris terkunci, id jadwal dicari TANPA kunci lalu dikunci lewat kunci utama
+     * (bukan `where('asset_id')->lockForUpdate()`: gap lock, M63). Aman karena pernyataan pertama
+     * transaksi pencatat adalah kunci aset dan tidak ada bacaan tanpa kunci sebelumnya (snapshot InnoDB,
+     * M66b): jangan menambah bacaan tanpa kunci sebelum kunci aset.
+     *
+     * @param  Asset  $lockedAsset  aset yang sudah dikunci pemanggil di transaksi ini
+     * @param  string  $date  `Y-m-d`, sudah divalidasi pemanggil (rentang, tidak melewati hari ini)
+     * @param  string|null  $expectedNextDueAt  `Y-m-d` yang dilihat pengguna saat membuka dialog
+     *
+     * @throws MaintenanceRecordException
+     * @throws \LogicException di luar transaksi
+     */
+    public function applyMaintenance(Asset $lockedAsset, string $date, ?string $expectedNextDueAt, User $by): void
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \LogicException('Pembaruan jadwal karena pemeliharaan wajib dipanggil di dalam transaksi pencatat.');
+        }
+
+        $asset = Asset::query()->lockForUpdate()->findOrFail($lockedAsset->id);
+        $status = MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+
+        if ($status->isOwnedByProcess()) {
+            throw MaintenanceRecordException::assetLocked($asset->id, $status->name);
+        }
+
+        // Tanpa kunci rentang pada UNIQUE `asset_id` (gap lock): baca id, lalu kunci lewat kunci utama.
+        $scheduleId = AssetMaintenanceSchedule::query()->where('asset_id', $asset->id)->value('id');
+        $schedule = $scheduleId === null ? null : AssetMaintenanceSchedule::query()->lockForUpdate()->whereKey($scheduleId)->firstOrFail();
+
+        if ($schedule === null || ! $schedule->is_active) {
+            throw MaintenanceRecordException::noActiveSchedule($asset->id);
+        }
+
+        $storedNext = $schedule->next_due_at?->toDateString();
+
+        if ($expectedNextDueAt === null || $expectedNextDueAt !== $storedNext) {
+            throw MaintenanceRecordException::scheduleChanged($asset->id, $expectedNextDueAt, $storedNext);
+        }
+
+        $storedLast = $schedule->last_maintained_at?->toDateString();
+
+        if ($storedLast !== null && $date < $storedLast) {
+            throw MaintenanceRecordException::olderThanLast($asset->id);
+        }
+
+        [$type, $value, $basis] = $this->calculator->normalizeDefinition($schedule->interval_type, $schedule->interval_value, $schedule->interval_basis);
+        $recorded = FiscalCalendar::parseDate($date);
+
+        if ($type === IntervalType::Once) {
+            $next = null;
+        } else {
+            try {
+                $next = $this->calculator->nextAfter(
+                    $type,
+                    (int) $value,
+                    $basis ?? IntervalBasis::DueDate,
+                    FiscalCalendar::parseDate((string) $storedNext),
+                    $recorded,
+                    $schedule->anchor_day,
+                    $schedule->anchor_month,
+                );
+            } catch (IntervalDefinitionException) {
+                throw MaintenanceRecordException::scheduleUnreachable($asset->id);
+            }
+        }
+
+        AssetMaintenanceSchedule::unlocking(['next_due_at', 'last_maintained_at'], function () use ($schedule, $date, $next, $by): void {
+            $schedule->last_maintained_at = CarbonImmutable::parse($date);
+            $schedule->next_due_at = $next === null ? null : CarbonImmutable::parse($next->toDateString());
+            // Jadwal "sekali saja" selesai setelah dikerjakan (K3 B'): tidak pernah aktif tanpa tenggat.
+            $schedule->is_active = $next !== null;
+            $schedule->updated_by = $by->id;
+            $schedule->save();
+        });
     }
 
     /**

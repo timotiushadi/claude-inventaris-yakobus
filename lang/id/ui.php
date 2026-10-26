@@ -2525,4 +2525,12 @@ return [
         ],
     ],
 
+    // Catat Pemeliharaan Internal (FR-12 Jalur A, checkpoint 6.3a); layar dan dialog menyusul di 6.3b.
+    'maintenance_record' => [
+        'flash' => [
+            'saved' => 'Pemeliharaan dicatat.',
+            'schedule_changed' => 'Jadwal pemeliharaan aset ini sudah berubah sejak dialog dibuka. Muat ulang halaman, lalu periksa jadwal terbaru.',
+        ],
+    ],
+
 ];

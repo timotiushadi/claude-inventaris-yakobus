@@ -33,4 +33,22 @@ return [
     */
     'gift_valuation_policy' => env('GIFT_VALUATION_POLICY', 'original_cost'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Foto catatan pemeliharaan internal (checkpoint 6.3a, K7)
+    |--------------------------------------------------------------------------
+    |
+    | Foto sebelum dan sesudah pemeliharaan. TETAP privat: nama disk dibaca HANYA dari sini
+    | (`MaintenancePhotoFiles`), sehingga penyimpanan eksternal kelak cukup mengganti
+    | konfigurasi tanpa menyentuh kode. Berkas dilayani lewat controller (pemeriksaan tenant
+    | dan `asset.view`), tidak pernah lewat URL publik. Batas ukuran (KB) dan ekstensi adalah
+    | default arsitek.
+    */
+    'maintenance_photo_disk' => env('MAINTENANCE_PHOTO_DISK', 'local'),
+
+    'maintenance_photo' => [
+        'max_kb' => (int) env('MAINTENANCE_PHOTO_MAX_KB', 5120),
+        'extensions' => ['jpg', 'jpeg', 'png', 'webp'],
+    ],
+
 ];

@@ -97,6 +97,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, AssetChildItem> $childItems
  * @property-read Collection<int, AssetChildItemHistory> $childItemHistories
  * @property-read AssetMaintenanceSchedule|null $maintenanceSchedule
+ * @property-read Collection<int, AssetMaintenance> $maintenances
  */
 #[Fillable([
     'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'model_type', 'serial_number', 'location_id', 'division_id',
@@ -344,5 +345,16 @@ class Asset extends Model
     public function maintenanceSchedule(): HasOne
     {
         return $this->hasOne(AssetMaintenanceSchedule::class);
+    }
+
+    /**
+     * Catatan pemeliharaan internal aset ini, hanya-tambah (checkpoint 6.3a): tanggal
+     * pemeliharaan terbaru di atas, lalu waktu catat terbaru.
+     *
+     * @return HasMany<AssetMaintenance, $this>
+     */
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(AssetMaintenance::class)->orderByDesc('maintenance_date')->orderByDesc('created_at')->orderByDesc('id');
     }
 }

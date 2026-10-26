@@ -7,6 +7,7 @@ use App\Models\Asset;
 use App\Models\AssetChildItem;
 use App\Models\AssetCustomFieldValue;
 use App\Models\AssetLoan;
+use App\Models\AssetMaintenance;
 use App\Models\AssetNumberCounter;
 use App\Models\MasterCategory;
 use App\Support\Tenancy\TenantContext;
@@ -175,11 +176,13 @@ class EloquentAssetUsageProvider implements AssetUsageProvider
                 UsageSource::direct(AssetLoan::class, 'borrower_id', whereNull: ['actual_return_date']),
             ],
 
-            // Pemakai pertamanya `asset_maintenances` (checkpoint 6.3). Jadwal Pemeliharaan
-            // (`asset_maintenance_schedules`, 6.2a) TIDAK memuat Jenis Pekerjaan (MRD DD-47,
-            // keputusan pemilik 25 Oktober 2026). Daftar kosong = nol eksplisit; tambahkan
-            // jalurnya saat tabel pemakainya lahir.
-            'master_work_types' => [],
+            // Catatan pemeliharaan internal (`asset_maintenances`, checkpoint 6.3a, keputusan pemilik K1):
+            // setiap catatan menahan buang Jenis Pekerjaan (BR-08, BR-09) dan menambah angka layar.
+            // Jadwal Pemeliharaan (`asset_maintenance_schedules`, 6.2a) TIDAK memuat Jenis Pekerjaan
+            // (MRD DD-47, keputusan pemilik 25 Oktober 2026), jadi bukan pemakai.
+            'master_work_types' => [
+                UsageSource::direct(AssetMaintenance::class, 'master_work_type_id'),
+            ],
 
             default => throw new LogicException(
                 "Pemakai aset untuk master [{$masterTable}] belum didaftarkan di EloquentAssetUsageProvider. "

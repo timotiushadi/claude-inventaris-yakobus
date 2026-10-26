@@ -53,6 +53,9 @@ final class DueDateCalculator
 
     public const MAX_INTERVAL = 100;
 
+    /** Batas langkah {@see self::nextAfter()}: lebih dari jumlah hari 2000..2099 (36.525), jadi tidak terjangkau data sah. */
+    public const MAX_CATCH_UP_STEPS = 40000;
+
     /**
      * @throws InvalidArgumentException bila nilai interval atau jangkar tidak sah
      */
@@ -96,6 +99,55 @@ final class DueDateCalculator
                 $this->requireMonth($anchorMonth),
             ),
         };
+    }
+
+    /**
+     * Tenggat berikutnya yang STRICT setelah `$recordedDate` (pengejaran, K4 6.3a): seperti
+     * {@see self::next()}, lalu maju periode demi periode selama hasilnya belum setelah tanggal
+     * pencatatan. Dipakai pencatat pemeliharaan, supaya jadwal yang terlambat beberapa periode
+     * tidak menghasilkan tenggat di masa lalu (invarian `next_due_at > last_maintained_at`, G-223).
+     *
+     * Basis `DueDate`: periode berjalan = `$dueDate`; tiap langkah memakai jangkar yang sama
+     * (jepit akhir bulan tidak dirantai, lihat {@see self::next()}). Basis `PaidDate`: tanggal
+     * pencatatan adalah tanggal bayar dan hasil pertama sudah setelahnya, jadi tidak ada langkah
+     * tambahan. `Once` menghasilkan null. Aturan interval tetap satu sumber di kelas ini (G-216).
+     *
+     * @param  int  $maxSteps  batas langkah pengejaran (parameter supaya batas bisa diuji)
+     *
+     * @throws IntervalDefinitionException bila hasil melewati rentang 2000..2099 atau langkah melebihi batas
+     * @throws InvalidArgumentException bila nilai interval atau jangkar tidak sah
+     */
+    public function nextAfter(
+        IntervalType $type,
+        int $value,
+        IntervalBasis $basis,
+        CarbonImmutable $dueDate,
+        CarbonImmutable $recordedDate,
+        ?int $anchorDay = null,
+        ?int $anchorMonth = null,
+        int $maxSteps = self::MAX_CATCH_UP_STEPS,
+    ): ?CarbonImmutable {
+        $next = $this->next($type, $value, $basis, $dueDate, $recordedDate, $anchorDay, $anchorMonth);
+
+        if ($next === null) {
+            return null;
+        }
+
+        $steps = 0;
+
+        while (! $next->greaterThan($recordedDate->startOfDay())) {
+            if (++$steps > $maxSteps) {
+                throw IntervalDefinitionException::dateUnreachable();
+            }
+
+            $next = $this->next($type, $value, $basis, $next, $recordedDate, $anchorDay, $anchorMonth);
+        }
+
+        if (! FiscalCalendar::isWithinSupportedRange($next->toDateString())) {
+            throw IntervalDefinitionException::dateUnreachable();
+        }
+
+        return $next;
     }
 
     /**

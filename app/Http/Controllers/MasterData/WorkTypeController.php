@@ -15,7 +15,8 @@ use Inertia\Response;
 /**
  * SCR-L16 Master Jenis Pekerjaan (BR-06), checkpoint 6.2b. Layar Admin saja
  * (`can:master.other.manage`). Daftar milik tenant aktif. Jumlah pemakaian
- * bernilai 0 sampai pencatatan pemeliharaan (6.3) memakainya sebagai pilihan.
+ * dihitung dari catatan pemeliharaan internal (`asset_maintenances`, sejak 6.3a); Jenis Pekerjaan yang punya catatan
+ * tidak dapat dibuang (BR-08, BR-09), hanya dinonaktifkan.
  */
 class WorkTypeController extends Controller
 {

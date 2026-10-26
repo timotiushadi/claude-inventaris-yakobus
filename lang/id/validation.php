@@ -179,6 +179,27 @@ return [
             'last_before' => 'Tanggal pemeliharaan terakhir harus sebelum tahun 2100.',
             'last_format' => 'Tanggal pemeliharaan terakhir harus berupa tanggal yang sah.',
         ],
+        // Catat Pemeliharaan Internal (FR-12 Jalur A, checkpoint 6.3a); dipilih lewat MaintenanceRecordException::reason.
+        // `schedule_changed` berupa konflik (toast `ui.maintenance_record.flash.schedule_changed`, 409 untuk JSON) dan
+        // juga dipakai request untuk `expected_next_due_at` yang hilang/rusak; `rejected` hanya jatuhan `translationKey()`
+        // bila `reason` kosong. `date_required`, `note_too_long`, `photo_*` dipasang per request.
+        'maintenance_record' => [
+            'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi pemeliharaan tidak dapat dicatat.',
+            'work_type_unavailable' => 'Jenis Pekerjaan belum dipilih, tidak aktif, atau sudah dibuang. Pilih Jenis Pekerjaan lain.',
+            'date_required' => 'Tanggal pemeliharaan wajib diisi.',
+            'date_out_of_range' => 'Tanggal pemeliharaan harus tanggal kalender yang sah antara 1 Januari 2000 sampai 31 Desember 2099.',
+            'date_in_future' => 'Tanggal pemeliharaan tidak boleh melewati hari ini.',
+            'cost_invalid' => 'Biaya harus berupa angka nol atau lebih dengan paling banyak dua angka di belakang koma.',
+            'note_too_long' => 'Catatan kondisi paling banyak :max karakter.',
+            'photo_type' => 'Foto harus berupa berkas gambar (JPG, PNG, atau WebP).',
+            'photo_size' => 'Ukuran foto paling besar :max MB.',
+            'photo_size_kb' => 'Ukuran foto paling besar :max KB.',
+            'no_active_schedule' => 'Aset ini tidak punya jadwal pemeliharaan yang aktif, jadi tidak ada jadwal yang dapat diperbarui. Hilangkan centang "Perbarui jadwal".',
+            'schedule_changed' => 'Jadwal pemeliharaan aset ini sudah berubah sejak dialog dibuka. Muat ulang halaman, lalu periksa jadwal terbaru.',
+            'older_than_last' => 'Tanggal pemeliharaan lebih awal dari pemeliharaan terakhir yang tercatat di jadwal, jadi jadwal tidak dapat diperbarui. Hilangkan centang "Perbarui jadwal" atau perbaiki tanggalnya.',
+            'schedule_unreachable' => 'Tenggat berikutnya melewati batas yang didukung (31 Desember 2099), jadi jadwal tidak dapat diperbarui.',
+            'rejected' => 'Pencatatan pemeliharaan ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
         // Pemindahan Aset Permanen (SCR-F02, checkpoint 5.1a); dipilih lewat AssetTransferException::reason.
         // `stale_location` dan `rejected` dicadangkan: layar memakai toast `ui.asset_transfer.flash.stale_location`
         // dan `rejected` hanya jatuhan `translationKey()` bila `reason` kosong (salah jalur kode).
