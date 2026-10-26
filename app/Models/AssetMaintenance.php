@@ -25,8 +25,10 @@ use Illuminate\Support\Carbon;
  * pemeliharaan (MRD §7). Yang dilindungi: trait {@see AppendOnly} (ubah/hapus ditolak di event
  * model, builder khusus menolak update/hapus massal termasuk lewat relasi) dan ketiadaan rute
  * ubah atau hapus. `saveQuietly`, `DB::table()`, dan `truncate` tetap lolos dan ditutup lewat
- * review. `maintenance_date` kolom baru (K5, menyimpang dari DD-35). `tenant_id` diisi dari
- * konteks lalu dicocokkan dengan tenant aset; tidak pernah mengadopsinya (ADR-0001).
+ * review. `maintenance_date` kolom baru (K5, menyimpang dari DD-35). `tenant_id` diisi
+ * {@see MaintenanceRecorder} dari aset terkunci; hook `creating` di model ini hanya menjaga jalur
+ * lain (mis. pabrik atau kode yang menyisipkan langsung): tenant dari konteks dicocokkan dengan
+ * tenant aset, tidak pernah mengadopsinya (ADR-0001).
  * Kapitalisasi biaya ke nilai aset (BR-150, DD-35) TIDAK dikerjakan di sini (G-197, Fase 9).
  *
  * @property string $id

@@ -25,8 +25,8 @@ use Throwable;
  * M66b: snapshot InnoDB dibentuk pada bacaan tanpa kunci pertama, jadi tidak boleh ada bacaan tanpa kunci sebelum
  * kunci aset.
  *
- * Risiko flaky yang diketahui: M67, M68, M70, dan M71 bergantung pada antrean kunci antar-proses; keduanya
- * dijalankan dua kali berturut-turut sebelum dianggap stabil.
+ * Risiko flaky yang diketahui: M67, M68, M70, dan M71 bergantung pada antrean kunci antar-proses; empat
+ * run hijau berturut-turut (tiga run file ini + satu run grup mysql penuh) belum menjamin stabil.
  */
 #[Group('mysql')]
 class MaintenanceRecordConcurrencyTest extends TestCase
@@ -227,7 +227,7 @@ class MaintenanceRecordConcurrencyTest extends TestCase
     /**
      * M70 -- pencatat menunggu kunci aset sementara penyunting mengubah interval jadwal lalu commit: pencatat HARUS
      * memakai interval BARU (interval 3 bulan: 10 Jan -> 10 Apr; interval lama 1 bulan akan memberi 10 Feb).
-     * Mutasi (dua bagian): bacaan tanpa kunci sebelum kunci aset di pencatat (membentuk snapshot) DAN jadwal di
+     * Mutasi (dua bagian): bacaan tanpa kunci DI DALAM transaksi pencatat (di dalam closure `DB::transaction`, sebelum `lockForUpdate` aset; membentuk snapshot) DAN jadwal di
      * `applyMaintenance` dibaca tanpa `lockForUpdate` -> interval lama -> merah.
      */
     public function test_m70_the_recorder_uses_the_interval_committed_while_it_waited(): void
@@ -250,7 +250,8 @@ class MaintenanceRecordConcurrencyTest extends TestCase
     /**
      * M71 (pola M66b) -- jadwal pertama dibuat penyunting di transaksi yang belum commit selagi pencatat tertahan di
      * kunci aset: sesudah commit pencatat HARUS melihat jadwal itu dan memajukannya. Mutasi: bacaan tanpa kunci
-     * (`AssetMaintenanceSchedule::query()->count()`) di pencatat sebelum kunci aset -> jadwal tak terlihat ->
+     * (`AssetMaintenanceSchedule::query()->count()`) DI DALAM transaksi pencatat, sebelum kunci aset (di luar transaksi
+     * tidak membentuk snapshot transaksi itu, jadi bukan mutasi yang sah) -> jadwal tak terlihat ->
      * `no_active_schedule` -> merah.
      */
     public function test_m71_a_schedule_created_while_the_recorder_waits_is_seen_and_advanced(): void

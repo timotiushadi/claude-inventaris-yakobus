@@ -389,6 +389,9 @@ class MaintenanceRecordHttpTest extends TestCase
         $response = $this->actingAsRole('auditor')->get($url);
         $response->assertOk();
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $this->assertStringContainsString('sandbox', (string) $response->headers->get('Content-Security-Policy'));
+        $this->assertStringContainsString("default-src 'none'", (string) $response->headers->get('Content-Security-Policy'));
 
         $noView = $this->userWith('kustom_tanpa_lihat', ['maintenance.view']);
         $this->actingAsUser($noView)->get($url)->assertForbidden();

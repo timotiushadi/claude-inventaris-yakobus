@@ -12,9 +12,9 @@ use App\Support\Authorization\AbilityResolver;
 /**
  * Prop Riwayat Pemeliharaan dan dialog Catat Pemeliharaan untuk Detail Aset (checkpoint 6.3a). Daftar
  * putih berupa array literal: TANPA `tenant_id`, `asset_id`, `master_work_type_id`, jalur berkas, dan
- * id pencatat. Riwayat terlihat bagi pemegang `asset.view` (K9, default arsitek belum dikonfirmasi
- * pemilik); BIAYA dan NAMA PENCATAT hanya dikirim bagi pemegang `maintenance.view` (G-211 menjaga biaya
- * dan pelaku; C23 masih terbuka), selain itu bernilai null. Foto hanya berupa tautan ke controller
+ * id pencatat. Riwayat terlihat bagi pemegang `asset.view` (K9, KEPUTUSAN PEMILIK); BIAYA dan NAMA
+ * PENCATAT hanya dikirim bagi pemegang `maintenance.view` -- kompromi ini DEFAULT sesi utama, belum
+ * dikonfirmasi pemilik (G-211 menjaga biaya dan pelaku; C23 masih terbuka), selain itu bernilai null. Foto hanya berupa tautan ke controller
  * ({@see AssetMaintenanceController::photo()}), tidak pernah URL berkas.
  * Tanpa N+1: relasi dimuat sekali untuk seluruh daftar.
  */

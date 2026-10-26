@@ -349,7 +349,7 @@ erDiagram
 | `vendor_status_proposals` | `work_session_id`, `asset_id`, `proposed_status_id`, `decision` (menunggu\|disetujui\|ditolak), `decided_by`                                                                                         | BR-43, BR-45, FR-15                    |
 | `follow_up_items`         | `vendor_status_proposal_id`, `asset_id`, `status`, `closed_by`, `closed_note`                                                                                                                        | FR-15                                  |
 
-> **Catatan 6.3a (27 Oktober 2026, issue #220; G-241 sampai G-248): `asset_maintenances` sudah ada** (migrasi `2026_10_27_010001_create_asset_maintenances_table`). Baris tabel di atas TIDAK diubah (itu rancangan awal lintas jalur); bentuk nyata yang dimigrasi 6.3a:
+> **Catatan 6.3a (26 Oktober 2026, issue #220; G-241 sampai G-248): `asset_maintenances` sudah ada** (migrasi `2026_10_27_010001_create_asset_maintenances_table`). Baris tabel di atas TIDAK diubah (itu rancangan awal lintas jalur); bentuk nyata yang dimigrasi 6.3a:
 >
 > | Kolom | Tipe | Catatan |
 > | --- | --- | --- |
