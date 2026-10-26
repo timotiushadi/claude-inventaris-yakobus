@@ -146,6 +146,7 @@ Catatan:
 - Kapabilitas lihat tidak mengubah penyaringan data: Master Donatur tetap tersaring per tenant (BR-151), Master Mitra tetap hanya dikelola Admin tenant SY (BR-152).
 - Tugas Saya disembunyikan bagi Bendahara, Sekretariat, dan Romo; slot menu bawah ponsel ketiganya menjadi pintu ke Pusat Notifikasi.
 - Dashboard (`dashboard.view`) dan Pusat Laporan (`report.export`) sudah punya baris di matriks tindakan dan berlaku bagi ketujuh role.
+- _(Catatan amandemen 26 Okt 2026, checkpoint 6.3b, ROADMAP G-249; tabel di atas TIDAK diubah.)_ Tab **Riwayat Pemeliharaan** di Detail Aset dan foto catatannya terlihat pemegang `asset.view` (keputusan pemilik K9, 6.3a), bukan `maintenance.view`; biaya dan nama pencatat catatan itu ikut untuk semua pemegang `asset.view` (keputusan pemilik a = B, bunyi G-211; C23 tetap OPEN sebagai default G-211). Tab Jadwal Pemeliharaan tetap `maintenance.view`; mencatat pemeliharaan butuh `maintenance.record-without-vendor` DAN `maintenance.view`.
 
 ## Akses Vendor (Bukan Role Sistem)
 
