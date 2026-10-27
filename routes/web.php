@@ -23,6 +23,7 @@ use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LocationCharacteristicController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\Maintenance\MaintenanceRecommendationController;
 use App\Http\Controllers\MasterData\BorrowerController;
 use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
@@ -433,6 +434,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('loans', [LoanController::class, 'index'])
         ->name('loans.index')
         ->middleware(['tenant', 'can:movement.view']);
+
+    // SCR-G01 Rekomendasi Pemeliharaan Rutin (checkpoint 6.4b, FR-12 Jalur A): layar baca, dibatasi
+    // `maintenance.view`, DI LUAR prefix assets. Nama `maintenance.recommendations.index` dipatok
+    // DashboardController::DETAIL_ROUTES (`maintenance_queue`). Tanpa rute tulis; pencatatan lewat dialog
+    // di tab Riwayat Pemeliharaan Detail Aset (K-6).
+    Route::get('maintenance/recommendations', [MaintenanceRecommendationController::class, 'index'])
+        ->name('maintenance.recommendations.index')
+        ->middleware(['tenant', 'can:maintenance.view']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok

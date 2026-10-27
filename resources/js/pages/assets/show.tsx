@@ -155,6 +155,21 @@ type Props = {
     };
 };
 
+/**
+ * Tab awal dari `?tab=`: hanya bila nilainya ada di `tabs` dari server. Bukan daftar tab tetap di klien:
+ * tab yang tidak berwenang tidak ada di `tabs`, jadi tidak pernah terbuka lewat URL.
+ */
+function initialTab(tabs: string[]): string {
+    const requested =
+        typeof window === 'undefined'
+            ? null
+            : new URLSearchParams(window.location.search).get('tab');
+
+    return requested !== null && tabs.includes(requested)
+        ? requested
+        : (tabs[0] ?? 'summary');
+}
+
 const PLACEHOLDER_TABS = ['depreciation_history'];
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -245,7 +260,9 @@ export default function AssetsShow({
     const heroIndex = asset.photos.findIndex(
         (photo) => photo.url === asset.photo_url,
     );
-    const [tab, setTab] = useState(tabs[0] ?? 'summary');
+    // `?tab=` (K-7, 6.4b): tab awal HANYA dari nilai yang ada di `tabs` kiriman server (sah dan berwenang);
+    // selain itu tab pertama. Dibaca sekali saat dipasang; tanpa Inertia `usePage` supaya tetap murni klien.
+    const [tab, setTab] = useState(() => initialTab(tabs));
     // Wadah alasan terhalang di desktop (#196): alasan tiap pemicu di-portal ke sini, di luar kluster aksi.
     const [reasonSlot, setReasonSlot] = useState<HTMLElement | null>(null);
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});

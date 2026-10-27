@@ -134,6 +134,57 @@ describe('MaintenanceScheduleTab: jadwal tampil', () => {
         expect(screen.getByText('—', { selector: 'dd' })).toBeInTheDocument();
     });
 
+    it('V4: penanda tenggat dibaca dari due_state server di samping tenggat berikutnya', () => {
+        const { container } = show({
+            schedule: schedule({
+                due_state: 'overdue',
+                days_overdue: 4,
+                days_remaining: null,
+            }),
+        });
+
+        expect(
+            container.querySelector('[data-marker="overdue"]'),
+        ).not.toBeNull();
+        expect(
+            screen.getByText('child_item.marker.overdue {"days":4}'),
+        ).toBeInTheDocument();
+    });
+
+    it('V4: jadwal nonaktif sekali-saja (tenggat null) -> tenggat strip dan penanda Nonaktif', () => {
+        const { container } = show({
+            schedule: schedule({
+                is_active: false,
+                interval_type: 'once',
+                interval_value: null,
+                interval_basis: null,
+                next_due_at: null,
+                last_maintained_at: '2026-10-20',
+                due_state: 'none',
+                days_remaining: null,
+                days_overdue: null,
+            }),
+        });
+
+        expect(
+            container.querySelector('[data-marker="inactive"]'),
+        ).not.toBeNull();
+        expect(
+            screen.getByText('child_item.marker.inactive'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('—', { selector: 'dd span span' }),
+        ).toBeInTheDocument();
+    });
+
+    it('V4: tanpa due_state dari server tidak ada penanda (klien tidak menebak)', () => {
+        const { container } = show({
+            schedule: schedule({ next_due_at: '2020-01-01' }),
+        });
+
+        expect(container.querySelector('[data-marker]')).toBeNull();
+    });
+
     it('V20: jadwal sekali-saja yang selesai (nonaktif, tenggat null) -> tenggat strip, Ubah ada, Nonaktifkan tidak ada', () => {
         show({
             schedule: schedule({
@@ -147,7 +198,9 @@ describe('MaintenanceScheduleTab: jadwal tampil', () => {
         });
 
         // Tenggat dan basis sama-sama strip; tanggal terakhir terformat.
-        expect(screen.getAllByText('—', { selector: 'dd' })).toHaveLength(2);
+        expect(
+            screen.getAllByText('—', { selector: 'dd, dd span span' }),
+        ).toHaveLength(2);
         expect(screen.getByText('20 Oktober 2026')).toBeInTheDocument();
         expect(
             screen.getByText('maintenance_schedule.state.inactive'),
@@ -164,7 +217,7 @@ describe('MaintenanceScheduleTab: jadwal tampil', () => {
         ).toBeNull();
     });
 
-    it('tenggat yang sudah lewat tidak diberi penanda jatuh tempo (itu milik 6.4)', () => {
+    it('tenggat yang sudah lewat tanpa due_state dari server tidak diberi penanda (klien tidak menghitung)', () => {
         const { container } = show({
             schedule: schedule({ next_due_at: '2020-01-01' }),
         });
