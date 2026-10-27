@@ -401,10 +401,11 @@ class MaintenanceScheduleGrantTest extends TestCase
             ->assertInertia(function (Assert $page): void {
                 $props = $page->toArray()['props'];
                 $this->assertSame(
-                    ['is_active', 'interval_type', 'interval_value', 'interval_basis', 'last_maintained_at', 'next_due_at'],
+                    ['is_active', 'interval_type', 'interval_value', 'interval_basis', 'last_maintained_at', 'next_due_at', 'due_state', 'days_remaining', 'days_overdue'],
                     array_keys($props['maintenance_schedule']),
                 );
                 $this->assertFalse($props['maintenance_schedule']['is_active']);
+                $this->assertSame('none', $props['maintenance_schedule']['due_state']);
                 $this->assertSame(__('validation.custom.maintenance_schedule.asset_locked'), $props['maintenance_schedule_locked_reason']);
             });
     }
