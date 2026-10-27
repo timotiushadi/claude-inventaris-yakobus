@@ -69,13 +69,15 @@ class AssetDetailMaintenanceScheduleTest extends TestCase
         $props = $this->props('admin', $asset);
 
         $this->assertSame(
-            ['is_active', 'interval_type', 'interval_value', 'interval_basis', 'last_maintained_at', 'next_due_at'],
+            ['is_active', 'interval_type', 'interval_value', 'interval_basis', 'last_maintained_at', 'next_due_at', 'due_state', 'days_remaining', 'days_overdue'],
             array_keys($props['maintenance_schedule']),
         );
         $this->assertSame(['category_needs_schedule'], array_keys($props['maintenance_schedule_hint']));
         $this->assertSame([
             'is_active' => true, 'interval_type' => 'month', 'interval_value' => 3, 'interval_basis' => 'due',
             'last_maintained_at' => null, 'next_due_at' => '2026-11-30',
+            // 25 Okt 2026 -> 30 Nov 2026: bulan berikutnya, 36 hari lagi (penilai tunggal 6.4a).
+            'due_state' => 'later', 'days_remaining' => 36, 'days_overdue' => null,
         ], $props['maintenance_schedule']);
         $this->assertNull($props['maintenance_schedule_locked_reason']);
     }
@@ -168,6 +170,27 @@ class AssetDetailMaintenanceScheduleTest extends TestCase
             $this->props('admin', $asset)['maintenance_schedule_locked_reason'],
         );
         $this->assertNull($this->props('romo', $asset)['maintenance_schedule_locked_reason']);
+    }
+
+    // T10 (6.4a): keadaan jatuh tempo di payload dari penilai tunggal; aset berstatus milik proses = none.
+    public function test_t10_the_payload_carries_the_due_state_from_the_single_judge_and_none_for_a_process_owned_asset(): void
+    {
+        // 15 Oktober 2026 10.00 WIB.
+        $this->travelTo(Carbon::parse('2026-10-15 03:00:00', 'UTC'));
+        $good = $this->asset();
+        $removed = $this->asset(statusCode: 'DIHAPUS');
+        $this->assertNotSame($good->id, $removed->id);
+        $this->scheduleFor($good, '2026-10-14');
+        $this->scheduleFor($removed, '2026-10-14');
+
+        $goodPayload = $this->props('admin', $good)['maintenance_schedule'];
+        $removedPayload = $this->props('admin', $removed)['maintenance_schedule'];
+
+        $keys = ['is_active', 'interval_type', 'interval_value', 'interval_basis', 'last_maintained_at', 'next_due_at', 'due_state', 'days_remaining', 'days_overdue'];
+        $this->assertSame($keys, array_keys($goodPayload));
+        $this->assertSame($keys, array_keys($removedPayload));
+        $this->assertSame(['overdue', null, 1], [$goodPayload['due_state'], $goodPayload['days_remaining'], $goodPayload['days_overdue']]);
+        $this->assertSame(['none', null, null], [$removedPayload['due_state'], $removedPayload['days_remaining'], $removedPayload['days_overdue']]);
     }
 
     // S24: muatan jadwal menambah TEPAT 2 query tetap pada Detail Aset (31 -> 33 saat dibuat: relasi jadwal

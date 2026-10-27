@@ -40,8 +40,10 @@ use Illuminate\Support\Carbon;
  * `BelongsToTenant` lalu dicocokkan dengan tenant aset; tidak pernah mengadopsi
  * tenant aset (ADR-0001, G-203).
  *
- * Keadaan jatuh tempo TIDAK disimpan dan tidak dihitung di model ini: rumusnya
- * satu sumber di 6.4.
+ * Keadaan jatuh tempo TIDAK disimpan dan tidak dihitung di model ini (checkpoint 6.4a):
+ * per baris HANYA {@see AppSupportMaintenanceMaintenanceDueTiming::evaluate()}, per kueri HANYA
+ * scope {@see AssetMaintenanceScheduleBuilder::recommendable()}, `dueInMonth()`, dan `overdue()`;
+ * jangan menulis rumus ketiga.
  *
  * @property string $id
  * @property string $tenant_id

@@ -4,6 +4,8 @@ namespace App\Models\Builders;
 
 use App\Exceptions\MaintenanceScheduleException;
 use App\Models\AssetMaintenanceSchedule;
+use App\Models\MasterStatus;
+use App\Support\Maintenance\MaintenanceDueTiming;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -19,6 +21,10 @@ use Illuminate\Database\Eloquent\Builder;
  * Hapus massal (`delete`, `forceDelete`) ditolak seluruhnya, dan `upsert`
  * juga, karena ia melewati event `creating` (pemeriksaan tenant).
  *
+ * Scope BACA rekomendasi (checkpoint 6.4a, G-204): {@see self::recommendable()}, {@see self::dueInMonth()},
+ * dan {@see self::overdue()} adalah kembaran kueri penilai per baris `MaintenanceDueTiming::evaluate()`;
+ * kesepakatan keduanya diuji, dan batas tanggal (hanya `>=` dan `<`) dibuktikan di grup `mysql`
+ * karena SQLite menyimpan `Y-m-d 00:00:00` dan tak dapat membedakan `<` dari `<=`. *
  * Tidak menutup `DB::table()`, `truncate`, `saveQuietly`/`withoutEvents`,
  * maupun jalur sisip pintas (`insert`, `insertOrIgnore`, `insertGetId`,
  * `insertUsing`, `updateOrInsert`); itu ditutup lewat review kode, bukan database.
@@ -29,6 +35,49 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AssetMaintenanceScheduleBuilder extends Builder
 {
+    /**
+     * Jadwal yang boleh direkomendasikan (checkpoint 6.4a, G-204, K-3): aktif, bertenggat, dan
+     * aset induknya TIDAK berstatus milik proses ({@see MasterStatus::scopeOwnedByProcess()}).
+     * Status kustom Admin yang mengunci transaksi tetap lolos; `dihitung_aset_aktif` tidak dipakai.
+     * Hanya-baca. Kembarannya di sisi baris: {@see MaintenanceDueTiming::evaluate()} (`None`).
+     */
+    public function recommendable(): static
+    {
+        $this->where($this->qualifyColumn('is_active'), true)
+            ->whereNotNull($this->qualifyColumn('next_due_at'))
+            ->whereHas('asset', function (Builder $asset): void {
+                // Lapis kedua isolasi tenant: aset harus satu tenant dengan jadwalnya (ADR-0001).
+                $asset->whereColumn('assets.tenant_id', 'asset_maintenance_schedules.tenant_id')
+                    ->whereNotIn('assets.master_status_id', MasterStatus::query()->ownedByProcess()->select('master_statuses.id'));
+            });
+
+        return $this;
+    }
+
+    /**
+     * Tenggat dari hari ini WIB sampai hari terakhir bulan berjalan: `>= $todayWib` DAN `<` hari pertama
+     * bulan berikutnya (Due + Upcoming). HANYA `>=` dan `<` pada string `Y-m-d`, BUKAN `whereDate` dan
+     * BUKAN `<=`: SQLite dengan cast date dapat menyimpan `Y-m-d 00:00:00`, sehingga `<= '2026-10-31'`
+     * salah. Kembarannya di sisi baris: {@see MaintenanceDueTiming::evaluate()}. Hanya-baca.
+     */
+    public function dueInMonth(string $todayWib): static
+    {
+        $this->where($this->qualifyColumn('next_due_at'), '>=', $todayWib)
+            ->where($this->qualifyColumn('next_due_at'), '<', MaintenanceDueTiming::nextMonthStart($todayWib));
+
+        return $this;
+    }
+
+    /**
+     * Tenggat SEBELUM hari ini WIB (`<`, bukan `<=`: tenggat hari ini belum terlambat). Hanya-baca.
+     */
+    public function overdue(string $todayWib): static
+    {
+        $this->where($this->qualifyColumn('next_due_at'), '<', $todayWib);
+
+        return $this;
+    }
+
     /**
      * @param  array<string, mixed>  $values
      */

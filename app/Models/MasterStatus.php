@@ -9,6 +9,7 @@ use App\Models\Concerns\IsMasterData;
 use App\Models\Concerns\RecordsSharedMasterWrites;
 use Database\Factories\MasterStatusFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -105,6 +106,18 @@ class MasterStatus extends Model implements MasterRecord
     public function isOwnedByProcess(): bool
     {
         return $this->is_system && $this->mengunci_transaksi;
+    }
+
+    /**
+     * Kembaran kueri {@see self::isOwnedByProcess()} (checkpoint 6.4a): status bawaan yang mengunci
+     * transaksi. Termasuk status yang sudah dibuang (`withTrashed`, supaya subkueri saringan tidak
+     * kehilangan baris). Penanda, bukan nama (BR-165); kesepakatannya diuji.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeOwnedByProcess(Builder $query): void
+    {
+        $query->withTrashed()->where('is_system', true)->where('mengunci_transaksi', true);
     }
 
     /**
