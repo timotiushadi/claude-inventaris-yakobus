@@ -199,6 +199,8 @@ Penanda tenggat kewajiban berjadwal (Item Anak Tipe A) di kolom Penanda tabel/ka
 
 Prioritas tampilan: Selesai, lalu Nonaktif, lalu keadaan dari server. Kewajiban aktif tanpa tenggat aktif tampil "—", bukan "Aman". Kontras yang dihitung: Mendekati terang 8,25:1 (teks) dan 3,89:1 (garis terhadap ground), gelap 11,53:1 dan 5,63:1; Lewat terang 6,41:1, gelap 5,26:1.
 
+> **Dipakai juga oleh Jadwal Pemeliharaan _(ditambah 27 Oktober 2026, checkpoint 6.4b, K-4)_.** `DueMarker` dipakai APA ADANYA untuk tenggat Jadwal Pemeliharaan: kolom Jatuh Tempo SCR-G01 dan "Tenggat berikutnya" di tab Jadwal SCR-C15 (pemetaan tunggal dari `due_state` server di `schedule-due-marker.tsx`; Jatuh tempo hari ini = Mendekati 0 hari; Aman = bulan berikutnya dan sesudahnya; Nonaktif = jadwal nonaktif). Tidak ada varian baru dan tidak ada badge merah padat (K-06). Tidak dipasang di header Detail Aset maupun Daftar Aset.
+
 > **Kemiripan dengan chip Kanal 2 (terbuka, C21).** Bentuk berbingkai-ber-ikon DueMarker "Lewat" (garis `accent-700`, ikon, tanpa isian) mirip chip Kanal 2 "terlambat" (§5), padahal K-06 mensyaratkan ketiga kanal tidak terbaca sebagai satu jenis hal. Bentuk ini sudah disetujui pemilik proyek di Figma dan **tidak diubah**. Pembedanya: tempat (kolom Penanda tabel Item Anak, bukan kolom kondisi aset), teks "Lewat · N hari" yang selalu menyebut jumlah hari, dan garis 2px (chip 1,5px). Dicatat terbuka sebagai C21 di `CONTEXT_VALIDATION_CONFLICTS.md` sampai pemilik proyek menegaskan.
 
 ---

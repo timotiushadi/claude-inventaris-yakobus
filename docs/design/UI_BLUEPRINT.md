@@ -249,8 +249,8 @@ MENU SAMPING
      ├── 6.6 Terima Hibah                     SCR-F13   ← pintu masuk ke Input Tunggal
      └── 6.7 Buku Perpindahan Antar Tenant    SCR-F11
  7. PEMELIHARAAN & PO
-     ├── 7.1 Rekomendasi Rutin                SCR-G01
-     ├── 7.2 Pemeliharaan Tanpa Vendor        SCR-G02   (catatan 26 Okt 2026, 6.3b: diwujudkan sebagai dialog dari tab SCR-C03; menu 7.2 menunggu 6.4)
+     ├── 7.1 Rekomendasi Rutin                SCR-G01   (diwujudkan 27 Okt 2026, 6.4b: menu "Rekomendasi Rutin" di grup Pemeliharaan, rute `maintenance.recommendations.index`)
+     ├── 7.2 Pemeliharaan Tanpa Vendor        SCR-G02   (amandemen 27 Okt 2026, 6.4b, K-6 a: diwujudkan HANYA sebagai dialog dari tab SCR-C03 (6.3b); menu 7.2 dan layar berdiri sendiri TIDAK dibangun; SCR-G01 menaut ke tab Riwayat Pemeliharaan Detail Aset)
      ├── 7.3 Purchase Order                   SCR-G03
      ├── 7.4 Sesi Kerja Vendor                SCR-G09
      ├── 7.5 Usulan Status Vendor             SCR-G10
@@ -485,7 +485,7 @@ Nomor SCR-F07 (Pinjam Antar Tenant) dan SCR-F10 (Konfirmasi Pemindahan saat Peri
 
 | ID | Nama Layar | Grup kunci | Tujuan | Elemen Fungsional |
 |---|---|---|---|---|
-| SCR-G01 | Rekomendasi Pemeliharaan Rutin | `maintenance_recommendation` | Menyusun daftar kerja jalur A | Tabel aset yang masuk jadwal bulan berjalan; bagian terpisah untuk aset terlewat jadwal — pengingatnya tampil di sini dan di dashboard, tanpa notifikasi (PRD-07 FR-12) _(v2.0 — H-41, U-82)_; kolom: aset, ruangan, jadwal terakhir, jatuh tempo; pilih-banyak → tombol Buat PO Rutin (`create_po`) → SCR-G04; keadaan kosong yang menyatakan aset tanpa jadwal terisi tidak pernah muncul di sini |
+| SCR-G01 | Rekomendasi Pemeliharaan Rutin | `maintenance_recommendation` | Menyusun daftar kerja jalur A | Tabel aset yang masuk jadwal bulan berjalan; bagian terpisah untuk aset terlewat jadwal — pengingatnya tampil di sini dan di dashboard, tanpa notifikasi (PRD-07 FR-12) _(v2.0 — H-41, U-82)_; kolom: aset, ruangan, jadwal terakhir, jatuh tempo; pilih-banyak → tombol Buat PO Rutin (`create_po`) → SCR-G04; keadaan kosong yang menyatakan aset tanpa jadwal terisi tidak pernah muncul di sini _(Amandemen 27 Oktober 2026, 6.4b, K-1 sampai K-9: diwujudkan sebagai dua bagian tertunda "Bulan Berjalan" lalu "Terlewat Jadwal", masing-masing berpaginasi 25 baris; kolom "jadwal terakhir" = Pemeliharaan Terakhir (`last_maintained_at`); jatuh tempo memakai `DueMarker`; aksi per baris = tautan "Buka aset" ke tab Riwayat Pemeliharaan; pilih-banyak dan tombol Buat PO Rutin BELUM ada, milik 6.5b)_ |
 | SCR-G02 | Catat Pemeliharaan Tanpa Vendor | `maintenance_manual` | Mencatat perbaikan sendiri | Pilih aset; tanggal; jenis pekerjaan; biaya; catatan; foto opsional; tombol Simpan (`save`) _(Amandemen 26 Oktober 2026, checkpoint 6.3b, ROADMAP G-249 sampai G-251, keputusan pemilik b: layar ini TIDAK dibangun sebagai halaman berdiri sendiri di 6.3b. Pencatatan diwujudkan sebagai DIALOG yang dibuka dari tab Riwayat Pemeliharaan SCR-C03 untuk aset yang sedang dibuka, sehingga tanpa langkah "Pilih aset"; isian: tanggal (bawaan hari ini WIB), Jenis Pekerjaan, biaya opsional, catatan kondisi opsional, DUA foto opsional (sebelum dan sesudah, dikecilkan di peramban; catatan kompresi = panel netral, bukan amber), dan kotak "Perbarui jadwal pemeliharaan" bila aset punya jadwal aktif. Nasib layar berdiri sendiri dan menu 7.2 menunggu 6.4.)_ |
 | SCR-G03 | Daftar PO | `po_list` | Memantau seluruh PO | Tabel: nomor PO, jenis (Rutin/Insidental), vendor, jumlah aset, nilai, status (Draft · Terbit · Dalam Pengerjaan · Selesai · Ditutup · Dibatalkan), **status pembayaran (Belum Dibayar · Dibayar Sebagian · Lunas)** _(v2.0 — H-38, U-53)_; filter status, status pembayaran & periode; tombol Buat PO (`create`) |
 | SCR-G04 | Buat PO Rutin | `po_create_routine` | Membuat PO dari rekomendasi | Vendor dipilih dari Master Mitra berperan Vendor; daftar aset terpilih, **dengan catatan per baris aset** yang menyebut komponen yang dikerjakan bila pekerjaannya menyangkut Item Anak Tipe B (BR-70, BR-52) _(v2.0 — U-51)_; nominal per pcs & nominal total; catatan tingkat PO; panel penegas: satu PO memuat aset dari satu tenant dan satu vendor saja; tombol Simpan sebagai Draft (`save_draft`) |
@@ -1220,7 +1220,7 @@ Untuk panel dan layar konfirmasi satu tindakan: Tenant Switcher, Konfirmasi Bata
 
 | Layar | Pola | State Khusus yang WAJIB Ada |
 |---|---|---|
-| SCR-G01 | ST-P1 | Empty bermakna: tidak ada aset berjadwal bulan ini, dan aset tanpa jadwal terisi tidak muncul di sini → tautan mengisi jadwal di SCR-C15 |
+| SCR-G01 | ST-P1 | Empty bermakna: tidak ada aset berjadwal bulan ini, dan aset tanpa jadwal terisi tidak muncul di sini → tautan mengisi jadwal di SCR-C15 _(diwujudkan 27 Oktober 2026, 6.4b, K-8: keadaan kosong per bagian, tautan ke Daftar Aset karena SCR-C15 tidak punya halaman umum)_ |
 | SCR-G02 | ST-P2 | Warning: foto dikompresi otomatis (NFR-03) _(v2.0 — U-38)_ _(Diwujudkan 26 Oktober 2026, 6.3b, keputusan pemilik c: panel netral `bg-surface`, bukan amber.)_ |
 | SCR-G03 | ST-P1 | Normal: status PO dan status pembayaran tampil sebagai dua kolom terpisah _(v2.0 — H-38)_. Peringatan "PO terlalu lama tanpa sesi kerja" **dihapus** dari versi ini _(v2.0 — H-42, U-92)_ |
 | SCR-G04 | ST-P2 | Error: aset dari tenant berbeda tidak dapat digabung. Disabled: pilihan vendor terbatas pada Mitra berperan Vendor |
