@@ -12,9 +12,10 @@ use App\Support\Authorization\AbilityResolver;
 /**
  * Prop Riwayat Pemeliharaan dan dialog Catat Pemeliharaan untuk Detail Aset (checkpoint 6.3a). Daftar
  * putih berupa array literal: TANPA `tenant_id`, `asset_id`, `master_work_type_id`, jalur berkas, dan
- * id pencatat. Riwayat terlihat bagi pemegang `asset.view` (K9, KEPUTUSAN PEMILIK); BIAYA dan NAMA
- * PENCATAT hanya dikirim bagi pemegang `maintenance.view` -- kompromi ini DEFAULT sesi utama, belum
- * dikonfirmasi pemilik (G-211 menjaga biaya dan pelaku; C23 masih terbuka), selain itu bernilai null. Foto hanya berupa tautan ke controller
+ * id pencatat. Riwayat terlihat bagi pemegang `asset.view` (K9, KEPUTUSAN PEMILIK). Sejak 6.3b SEMUA
+ * pemegang `asset.view` juga menerima BIAYA dan NAMA PENCATAT (keputusan pemilik 26 Okt 2026, jawaban a = B,
+ * bunyi G-211; kompromi K9 6.3a -- biaya dan pencatat hanya `maintenance.view` -- DIBATALKAN; C23 tetap OPEN
+ * sebagai default G-211). Foto hanya berupa tautan ke controller
  * ({@see AssetMaintenanceController::photo()}), tidak pernah URL berkas.
  * Tanpa N+1: relasi dimuat sekali untuk seluruh daftar.
  */
@@ -39,7 +40,7 @@ class MaintenanceRecordPayload
         $canRecord = $user->can('recordMaintenance', $asset);
 
         return [
-            'maintenance_records' => $this->abilities->has($user, 'asset.view') ? $this->records($user, $asset) : null,
+            'maintenance_records' => $this->abilities->has($user, 'asset.view') ? $this->records($asset) : null,
             'can_record' => $canRecord,
             'locked_reason' => $canRecord && $asset->status->isOwnedByProcess()
                 ? (string) __('validation.custom.maintenance_record.asset_locked')
@@ -52,21 +53,18 @@ class MaintenanceRecordPayload
     /**
      * @return array<int, array{id: string, maintenance_date: string, work_type_name: string, cost: string|null, condition_note: string|null, photo_before_url: string|null, photo_after_url: string|null, created_by_name: string|null, created_at: string}>
      */
-    protected function records(User $user, Asset $asset): array
+    protected function records(Asset $asset): array
     {
-        $sensitive = $this->abilities->has($user, 'maintenance.view');
-        $relations = $sensitive ? ['workType:id,name', 'creator:id,name'] : ['workType:id,name'];
-
-        return $asset->maintenances()->with($relations)->limit(self::LIMIT)->get()
+        return $asset->maintenances()->with(['workType:id,name', 'creator:id,name'])->limit(self::LIMIT)->get()
             ->map(fn (AssetMaintenance $record): array => [
                 'id' => $record->id,
                 'maintenance_date' => $record->maintenance_date->toDateString(),
                 'work_type_name' => $record->workType->name,
-                'cost' => $sensitive ? $record->cost : null,
+                'cost' => $record->cost,
                 'condition_note' => $record->condition_note,
                 'photo_before_url' => $this->photoUrl($asset, $record, 'before', $record->photo_before_path),
                 'photo_after_url' => $this->photoUrl($asset, $record, 'after', $record->photo_after_path),
-                'created_by_name' => $sensitive ? $record->creator->name : null,
+                'created_by_name' => $record->creator->name,
                 'created_at' => $record->created_at->toIso8601String(),
             ])->values()->all();
     }

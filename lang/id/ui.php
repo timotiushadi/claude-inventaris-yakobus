@@ -1238,7 +1238,6 @@ return [
         'loans_title' => 'Riwayat Peminjaman',
         'loans_empty' => 'Aset ini belum pernah dipinjamkan.',
         'placeholder' => [
-            'maintenance_history' => 'Belum ada catatan pemeliharaan. Riwayat terisi setelah fitur Pemeliharaan tersedia.',
             'depreciation_history' => 'Belum ada catatan penyusutan. Riwayat terisi setelah fitur Penyusutan tersedia.',
         ],
         'sections' => [
@@ -2525,11 +2524,54 @@ return [
         ],
     ],
 
-    // Catat Pemeliharaan Internal (FR-12 Jalur A, checkpoint 6.3a); layar dan dialog menyusul di 6.3b.
+    // Catat Pemeliharaan Internal (FR-12 Jalur A, checkpoint 6.3a); tab Riwayat Pemeliharaan dan dialog Catat, checkpoint 6.3b.
     'maintenance_record' => [
         'flash' => [
             'saved' => 'Pemeliharaan dicatat.',
             'schedule_changed' => 'Jadwal pemeliharaan aset ini sudah berubah sejak dialog dibuka. Muat ulang halaman, lalu periksa jadwal terbaru.',
+        ],
+        'title' => 'Riwayat Pemeliharaan',
+        'empty' => 'Belum ada catatan pemeliharaan untuk aset ini. Gunakan tombol Catat Pemeliharaan untuk menambahkan yang pertama.',
+        'empty_readonly' => 'Belum ada catatan pemeliharaan untuk aset ini. Catatan dibuat oleh peran yang berwenang.',
+        'empty_no_work_types' => 'Belum ada pemeliharaan tercatat untuk aset ini. Jenis Pekerjaan belum tersedia; hubungi Admin.',
+        'limit_note' => 'Menampilkan :count catatan terbaru.',
+        'no_work_types' => 'Belum ada Jenis Pekerjaan yang aktif. Minta Admin menambahkannya di Master Data.',
+        'actions' => [
+            'record' => 'Catat Pemeliharaan',
+        ],
+        'row' => [
+            'cost' => 'Biaya',
+            'note' => 'Catatan kondisi',
+            'photo_before' => 'Sebelum',
+            'photo_after' => 'Sesudah',
+            'open_photo_before' => 'Perbesar foto sebelum pemeliharaan :date',
+            'open_photo_after' => 'Perbesar foto sesudah pemeliharaan :date',
+            'recorded_at' => 'Dicatat :time',
+            'recorded_by' => 'Dicatat :time oleh :name',
+        ],
+        'form' => [
+            'title' => 'Catat Pemeliharaan — :code',
+            'description' => 'Catatan yang sudah disimpan tidak dapat diubah atau dihapus. Periksa isiannya sebelum menyimpan.',
+            'error_title' => 'Pemeliharaan belum tersimpan',
+            'maintenance_date' => 'Tanggal pemeliharaan',
+            'work_type' => 'Jenis Pekerjaan',
+            'work_type_placeholder' => 'Pilih Jenis Pekerjaan',
+            'cost_optional' => 'Biaya (opsional)',
+            'note_optional' => 'Catatan kondisi (opsional)',
+            'photo_before' => 'Foto sebelum (opsional)',
+            'photo_after' => 'Foto sesudah (opsional)',
+            'photo_choose' => 'Pilih foto',
+            'photo_replace' => 'Ganti',
+            'photo_remove' => 'Hapus',
+            'photo_compressing' => 'Mengecilkan foto…',
+            'photo_compressed_note' => 'Foto dikecilkan otomatis di perangkat sebelum diunggah bila memungkinkan. Jenis berkas yang diterima: JPG, PNG, atau WebP.',
+            'photo_hint' => 'Satu foto, JPG, PNG, atau WebP.',
+            'update_schedule' => 'Perbarui jadwal pemeliharaan',
+            'update_schedule_current' => 'Tenggat saat ini: :date',
+            'update_schedule_hint' => 'Tenggat berikutnya dihitung otomatis oleh sistem setelah disimpan. Jadwal "sekali saja" menjadi nonaktif setelah dikerjakan.',
+            'cancel' => 'Batal',
+            'save' => 'Simpan',
+            'saving' => 'Menyimpan...',
         ],
     ],
 

@@ -74,7 +74,7 @@ class AssetDetailTest extends TestCase
      */
     public static function tabAccess(): array
     {
-        // [role, movement, maintenance, depreciation] -- dari matriks PRD-10 yang di-seed.
+        // [role, movement, maintenance (HANYA tab Jadwal; maintenance.view), depreciation] -- dari matriks PRD-10 yang di-seed. Tab Riwayat Pemeliharaan digerbang `asset.view` (6.3b, K9): SELALU ada.
         return [
             'admin' => ['admin', true, true, true],
             'inventaris' => ['inventaris', true, true, true],
@@ -97,7 +97,7 @@ class AssetDetailTest extends TestCase
                 $tabs = collect($tabs);
 
                 return $tabs->contains('movement_history') === $movement
-                    && $tabs->contains('maintenance_history') === $maintenance
+                    && $tabs->contains('maintenance_history')
                     && $tabs->contains('schedule') === $maintenance
                     && $tabs->contains('depreciation_history') === $depreciation
                     && $tabs->contains('summary') && $tabs->contains('status_history') && $tabs->contains('files')

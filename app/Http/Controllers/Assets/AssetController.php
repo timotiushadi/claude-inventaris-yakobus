@@ -152,7 +152,8 @@ class AssetController extends Controller
                 $viewMaintenance ? 'schedule' : null,
                 'status_history',
                 $viewMovement ? 'movement_history' : null,
-                $viewMaintenance ? 'maintenance_history' : null,
+                // Riwayat Pemeliharaan: gerbang asset.view (K9, keputusan pemilik), bukan maintenance.view (6.3b).
+                'maintenance_history',
                 $viewDepreciation ? 'depreciation_history' : null,
                 'files',
             ])),
@@ -202,8 +203,8 @@ class AssetController extends Controller
             'maintenance_schedule' => $maintenance['maintenance_schedule'],
             'maintenance_schedule_hint' => $maintenance['maintenance_schedule_hint'],
             'maintenance_schedule_locked_reason' => $maintenance['maintenance_schedule_locked_reason'],
-            // Pemeliharaan Internal (6.3a): riwayat bagi pemegang `asset.view` (biaya dan pencatat hanya bagi
-            // `maintenance.view`), serta data dialog Catat bagi yang berwenang.
+            // Pemeliharaan Internal (6.3a): riwayat bagi pemegang `asset.view`; biaya dan pencatat ikut untuk
+            // semua pemegang `asset.view` (G-211, keputusan pemilik a = B, 6.3b), serta data dialog Catat bagi yang berwenang.
             'maintenance_records' => $maintenanceRecord['maintenance_records'],
             'maintenance_record_locked_reason' => $maintenanceRecord['locked_reason'],
             'maintenance_record_options' => $maintenanceRecord['options'],
