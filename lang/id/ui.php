@@ -128,6 +128,9 @@ return [
             'ledger' => 'Buku Antar Tenant',
             'incoming_grants' => 'Terima Hibah',
         ],
+        'maintenance_menu' => [
+            'recommendations' => 'Rekomendasi Rutin',
+        ],
         'menu_drawer_title' => 'Menu Lainnya',
         'submenu_toggle' => 'Buka atau tutup :label',
     ],
@@ -1706,6 +1709,46 @@ return [
         'return_label' => 'Catat pengembalian aset :number',
         'history_link' => 'Riwayat Pemindahan',
         'ledger_link' => 'Buku Antar Tenant',
+    ],
+
+    // SCR-G01 Rekomendasi Pemeliharaan Rutin (`maintenance.recommendations.index`), checkpoint 6.4b.
+    // Layar baca; dua bagian (Bulan Berjalan, Terlewat Jadwal). Penanda jatuh tempo memakai teks `child_item.marker.*`.
+    'maintenance_recommendation' => [
+        'title' => 'Rekomendasi Pemeliharaan Rutin',
+        'subtitle' => 'Aset yang jadwal pemeliharaannya jatuh tempo bulan ini atau sudah terlewat.',
+        'intro' => 'Daftar ini hanya memuat aset yang punya jadwal pemeliharaan aktif. Aset tanpa jadwal tidak pernah muncul di sini. Jadwal dibuat di tab Jadwal Pemeliharaan pada Detail Aset, dan pemeliharaan dicatat di tab Riwayat Pemeliharaan.',
+        'sections' => [
+            'month' => 'Bulan Berjalan',
+            'month_hint' => 'Jatuh tempo dari hari ini sampai akhir bulan. Yang paling dekat di atas.',
+            'overdue' => 'Terlewat Jadwal',
+            'overdue_hint' => 'Jatuh tempo sebelum hari ini. Yang paling lama di atas.',
+        ],
+        'columns' => [
+            'asset' => 'Aset',
+            'room' => 'Ruangan',
+            'last_maintained_at' => 'Pemeliharaan Terakhir',
+            'due' => 'Jatuh Tempo',
+            'actions' => 'Aksi',
+        ],
+        'captions' => [
+            'month' => 'Daftar aset yang jatuh tempo bulan ini, yang terdekat di atas',
+            'overdue' => 'Daftar aset terlewat jadwal, yang terlama di atas',
+        ],
+        'open_asset' => 'Buka aset',
+        'open_asset_label' => 'Buka aset :number, tab Riwayat Pemeliharaan',
+        'empty' => [
+            'month_title' => 'Tidak ada aset yang jatuh tempo bulan ini',
+            'month_body' => 'Tidak ada jadwal pemeliharaan aktif yang jatuh tempo dari hari ini sampai akhir bulan. Jadwal dibuat di tab Jadwal Pemeliharaan pada Detail Aset.',
+            'overdue_title' => 'Tidak ada aset terlewat jadwal',
+            'overdue_body' => 'Semua jadwal pemeliharaan aktif masih dalam batas waktunya.',
+            'assets_link' => 'Buka Daftar Aset',
+        ],
+        'range' => ':from–:to dari :total aset',
+        'page' => 'Halaman :page dari :last',
+        'previous' => 'Sebelumnya',
+        'next' => 'Berikutnya',
+        'nav_month' => 'Halaman daftar Bulan Berjalan',
+        'nav_overdue' => 'Halaman daftar Terlewat Jadwal',
     ],
 
     // Penanda Peminjam Internal di layar peminjaman, Detail Aset, kartu scan, dan Riwayat (5.5b, G-163).

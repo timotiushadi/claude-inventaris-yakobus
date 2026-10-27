@@ -1,6 +1,8 @@
 import { TriangleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AssetFormSection } from '@/components/assets/asset-form-section';
+import { ScheduleDueMarker } from '@/components/maintenance/schedule-due-marker';
 import { Button } from '@/components/ui/button';
 import { formatCalendarDate } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
@@ -24,7 +26,7 @@ type Props = {
     lockedReason: string | null;
 };
 
-function Item({ label, children }: { label: string; children: string }) {
+function Item({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="grid gap-0.5">
             <dt className="text-foreground/70 text-xs">{label}</dt>
@@ -194,7 +196,24 @@ export function MaintenanceScheduleTab({
                         <Item
                             label={t('maintenance_schedule.labels.next_due_at')}
                         >
-                            {formatCalendarDate(schedule.next_due_at)}
+                            <span className="grid justify-items-start gap-1">
+                                <span>
+                                    {formatCalendarDate(schedule.next_due_at)}
+                                </span>
+                                {/* Penanda dari `due_state` server (6.4a); klien tidak menghitung apa pun. */}
+                                {schedule.due_state !== undefined && (
+                                    <ScheduleDueMarker
+                                        dueState={schedule.due_state}
+                                        isActive={schedule.is_active}
+                                        daysRemaining={
+                                            schedule.days_remaining ?? null
+                                        }
+                                        daysOverdue={
+                                            schedule.days_overdue ?? null
+                                        }
+                                    />
+                                )}
+                            </span>
                         </Item>
                     </dl>
                 )}

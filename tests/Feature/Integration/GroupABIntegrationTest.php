@@ -84,7 +84,9 @@ class GroupABIntegrationTest extends TestCase
         // dan layar Status Aset sudah terdaftar (N-06). Scan ikut sejak 4.6:
         // Inventaris memegang asset.scan-qr dan rute scan.index terdaftar. Pemindahan
         // ikut sejak 5.1b: Inventaris memegang movement.view dan rute movements.index terdaftar.
-        $this->assertSame(['dashboard', 'task', 'asset', 'scan', 'location', 'movement', 'master_data'], $menuKeysSy);
+        // Pemeliharaan ikut sejak 6.4b: Inventaris memegang maintenance.view dan rute
+        // maintenance.recommendations.index terdaftar.
+        $this->assertSame(['dashboard', 'task', 'asset', 'scan', 'location', 'movement', 'maintenance', 'master_data'], $menuKeysSy);
 
         $level1ItemsSy = array_column(
             $dashboardSy->viewData('page')['props']['dashboard']['level1']['items'],

@@ -7,6 +7,8 @@ use App\Support\Menu\MenuBuilder;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use LogicException;
+use ReflectionMethod;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
 
@@ -203,6 +205,38 @@ class MenuBuilderTest extends TestCase
         );
         $this->assertSame(route('movements.index', absolute: false), $movement['href']);
         $this->assertSame('/loans', $movement['children'][1]['href']);
+    }
+
+    // P6 (6.4b, K-5)
+    public function test_the_maintenance_group_lists_exactly_the_recommendations_child_and_hides_without_the_capability(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->set($tenant, remember: false);
+        $holder = $this->userWithRole($tenant, $this->roleWith('sarpras', ['dashboard.view', 'maintenance.view']));
+        $auditor = $this->userWithRole($tenant, $this->roleWith('auditor', ['dashboard.view']));
+
+        $maintenance = collect(app(MenuBuilder::class)->build($holder))->firstWhere('key', 'maintenance');
+
+        $this->assertNotNull($maintenance);
+        $this->assertSame(['recommendations'], array_column($maintenance['children'], 'key'));
+        $this->assertSame(['shell.maintenance_menu.recommendations'], array_column($maintenance['children'], 'label_key'));
+        $this->assertSame(route('maintenance.recommendations.index', absolute: false), $maintenance['href']);
+        $this->assertSame('/maintenance/recommendations', $maintenance['children'][0]['href']);
+        $this->assertSame('Rekomendasi Rutin', __('ui.shell.maintenance_menu.recommendations'));
+        $this->assertNull(collect(app(MenuBuilder::class)->build($auditor))->firstWhere('key', 'maintenance'));
+    }
+
+    // P6: jebakan `childGroup()` bawaan ASSET_CHILDREN (6.4b).
+    public function test_an_unknown_child_group_key_fails_loudly_instead_of_borrowing_the_asset_children(): void
+    {
+        $tenant = Tenant::factory()->create();
+        app(TenantContext::class)->set($tenant, remember: false);
+        $user = $this->userWithRole($tenant, $this->roleWith('romo', ['dashboard.view', 'asset.view']));
+        $childGroup = new ReflectionMethod(MenuBuilder::class, 'childGroup');
+
+        $this->expectException(LogicException::class);
+
+        $childGroup->invoke(app(MenuBuilder::class), $user, 'grup_baru_yang_lupa_didaftarkan');
     }
 
     public function test_receive_grant_is_a_movement_child_for_asset_manage_only(): void

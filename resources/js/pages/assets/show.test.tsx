@@ -564,3 +564,52 @@ describe('Detail Aset: baris tab (TabStrip)', () => {
         }
     });
 });
+
+describe('Detail Aset: tab awal dari ?tab= (K-7, 6.4b)', () => {
+    afterEach(() => {
+        window.history.replaceState({}, '', '/');
+    });
+
+    const open = (query: string, tabs: string[]) => {
+        window.history.replaceState({}, '', `/assets/a1${query}`);
+
+        return renderShow(false, tabs);
+    };
+
+    const selected = () =>
+        screen
+            .getAllByRole('tab')
+            .filter((tab) => tab.getAttribute('aria-selected') === 'true')
+            .map((tab) => tab.textContent);
+
+    it('V5: tab yang sah dan ada di tabs server dibuka langsung', () => {
+        open('?tab=maintenance_history', ['summary', 'maintenance_history']);
+
+        expect(selected()).toEqual(['asset_detail.tabs.maintenance_history']);
+        expect(
+            screen.getByTestId('maintenance-history-tab'),
+        ).toBeInTheDocument();
+    });
+
+    it('V5: nilai tak dikenal jatuh ke tab pertama', () => {
+        open('?tab=tidak_ada', ['summary', 'maintenance_history']);
+
+        expect(selected()).toEqual(['asset_detail.tabs.summary']);
+    });
+
+    it('V5: tab yang tidak ada di tabs server (tidak berwenang) jatuh ke tab pertama', () => {
+        // Auditor tidak mendapat tab `schedule` dari server; URL tidak dapat membukanya.
+        open('?tab=schedule', ['summary', 'maintenance_history']);
+
+        expect(selected()).toEqual(['asset_detail.tabs.summary']);
+        expect(
+            screen.queryByTestId('maintenance-schedule-tab'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('V5: tanpa ?tab= tab pertama', () => {
+        open('', ['summary', 'maintenance_history']);
+
+        expect(selected()).toEqual(['asset_detail.tabs.summary']);
+    });
+});

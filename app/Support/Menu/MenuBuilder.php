@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\MasterData\MasterDataCatalog;
 use Illuminate\Support\Facades\Route;
+use LogicException;
 
 /**
  * Penyusun menu samping desktop (UI Blueprint §3, §4.1) dan drawer "Menu
@@ -48,6 +49,8 @@ use Illuminate\Support\Facades\Route;
  *
  * Grup Pemindahan (checkpoint 5.4b) memakai mekanisme yang sama lewat
  * {@see self::MOVEMENT_CHILDREN}: Riwayat Pemindahan dan Peminjaman Aktif.
+ *
+ * Grup Pemeliharaan (checkpoint 6.4b) juga lewat {@see self::MAINTENANCE_CHILDREN}: Rekomendasi Rutin.
  */
 class MenuBuilder
 {
@@ -67,7 +70,7 @@ class MenuBuilder
         ['key' => 'scan', 'route' => 'scan.index', 'capability' => 'asset.scan-qr'],
         ['key' => 'location', 'route' => 'locations.index', 'capability' => 'location.view'],
         ['key' => 'movement', 'route' => 'movements.index', 'capability' => 'movement.view', 'children' => true],
-        ['key' => 'maintenance', 'route' => 'maintenance.index', 'capability' => 'maintenance.view'],
+        ['key' => 'maintenance', 'route' => 'maintenance.recommendations.index', 'capability' => 'maintenance.view', 'children' => true],
         ['key' => 'audit', 'route' => 'audits.index', 'capability' => 'audit.view'],
         ['key' => 'disposal', 'route' => 'disposals.index', 'capability' => 'disposal.view'],
         ['key' => 'depreciation', 'route' => 'depreciation.index', 'capability' => 'depreciation.view'],
@@ -102,6 +105,16 @@ class MenuBuilder
         ['key' => 'loans', 'route' => 'loans.index', 'capability' => 'movement.view'],
         ['key' => 'ledger', 'route' => 'transfer-ledger.index', 'capability' => 'movement.view'],
         ['key' => 'incoming_grants', 'route' => 'grants.incoming.index', 'capability' => 'asset.manage'],
+    ];
+
+    /**
+     * Anak menu grup Pemeliharaan (checkpoint 6.4b, K-5): Rekomendasi Rutin (SCR-G01). Anak lain (Daftar PO,
+     * dan seterusnya) menyusul di 6.5b dan sesudahnya.
+     *
+     * @var list<array{key: string, route: string, capability: string}>
+     */
+    private const MAINTENANCE_CHILDREN = [
+        ['key' => 'recommendations', 'route' => 'maintenance.recommendations.index', 'capability' => 'maintenance.view'],
     ];
 
     public function __construct(
@@ -179,16 +192,20 @@ class MenuBuilder
     }
 
     /**
-     * Grup berdaftar anak tetap (Aset, Pemindahan): tersembunyi bila tidak satu anak pun
+     * Grup berdaftar anak tetap (Aset, Pemindahan, Pemeliharaan): tersembunyi bila tidak satu anak pun
      * lolos saringan. `label_key` mengikuti `shell.{key grup}_menu.{key anak}`.
      *
      * @return array{key: string, href: string, children: list<array{key: string, href: string, label_key: string}>}|null
      */
     private function childGroup(User $user, string $key): ?array
     {
+        // Cabang EKSPLISIT per grup, tanpa bawaan ke Aset: grup berdaftar anak baru yang lupa didaftarkan
+        // di sini gagal keras (LogicException), bukan diam-diam memakai anak menu Aset.
         $definitions = match ($key) {
+            'asset' => self::ASSET_CHILDREN,
             'movement' => self::MOVEMENT_CHILDREN,
-            default => self::ASSET_CHILDREN,
+            'maintenance' => self::MAINTENANCE_CHILDREN,
+            default => throw new LogicException("Grup menu [{$key}] berdaftar anak tetap tetapi tidak punya daftar anak di MenuBuilder::childGroup()."),
         };
         $children = [];
 
