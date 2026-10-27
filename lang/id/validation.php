@@ -265,6 +265,17 @@ return [
             'cancel_reason_too_long' => 'Alasan pembatalan terlalu panjang (maksimal 1000 karakter).',
             'rejected' => 'Proses hibah ditolak. Muat ulang halaman lalu coba lagi.',
         ],
+        // Purchase Order (checkpoint 6.5a); dipilih lewat PurchaseOrderException::reason. `asset_in_active_po`,
+        // `po_changed`, `stale_revision`, dan `not_draft` berupa konflik (409 / toast `ui.purchase_order.flash.*`).
+        'purchase_order' => [
+            'sequence_exhausted' => 'Nomor urut PO tahun ini sudah habis (9999). Hubungi Admin.',
+            'transition_not_allowed' => 'Status PO ini tidak dapat diubah ke status yang diminta.',
+            'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
+            'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
+            'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
+            'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
+            'rejected' => 'Proses PO ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
         // Pesan khusus bentuk isian request Hibah (StoreGrantRequest, UploadGrantDocumentRequest); tidak dipilih lewat reason.
         'inter_tenant_grant_form' => [
             'to_tenant_required' => 'Tenant tujuan belum dipilih.',

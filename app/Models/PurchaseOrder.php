@@ -1,0 +1,276 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\PurchaseOrderStatus;
+use App\Enums\PurchaseOrderType;
+use App\Exceptions\PurchaseOrderException;
+use App\Models\Builders\PurchaseOrderBuilder;
+use App\Models\Concerns\BelongsToTenant;
+use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
+use App\Support\PurchaseOrders\PurchaseOrderWriter;
+use Closure;
+use Database\Factories\PurchaseOrderFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Carbon;
+
+/**
+ * Purchase Order (FR-13, BR-51, BR-137, DD-48, G-192..G-195), checkpoint 6.5a. Kepala PO; barisnya di
+ * {@see PurchaseOrderItem}. Draft Rutin berasal dari rekomendasi jadwal, Draft Insidental dari
+ * kerusakan tak terjadwal; jenis dan nomor beku sejak Draft disimpan (G-194).
+ *
+ * Penulisnya dua, dan tidak ada yang lain: {@see PurchaseOrderWriter} (membuat PO dan menulis isi
+ * Draft: header dan baris) dan {@see PurchaseOrderLifecycle} (SATU-SATUNYA penulis `status`,
+ * `purchase_order_items.active_asset_id`, `assets.active_purchase_order_id`, dan event transisi).
+ * Yang dijaga di event model: `tenant_id`, `po_type`, `po_number`, `number_year`, `number_sequence`
+ * tidak pernah berubah; `status` dan `revision` hanya berubah di dalam {@see self::unlocking()};
+ * begitu status asli bukan Draft ("Terbit membeku", G-195) SETIAP kolom yang berubah harus sedang
+ * dibuka oleh {@see self::unlocking()}; hapus ditolak (PO dibatalkan, bukan dihapus). Update/hapus
+ * massal ditolak {@see PurchaseOrderBuilder}. Yang tetap lolos: `saveQuietly`/`withoutEvents`,
+ * `DB::table()`, dan `truncate`; ditutup lewat review.
+ *
+ * `tenant_id` diisi dari konteks oleh `BelongsToTenant`. Mitra bersama seluruh tenant (tanpa `tenant_id`),
+ * jadi tidak ada yang dicocokkan; tenant aset dicocokkan di {@see PurchaseOrderItem}. Status awal wajib
+ * Draft kecuali sedang dibuka {@see self::unlocking()} (hanya jalur uji peta transisi).
+ *
+ * @property string $id
+ * @property string $tenant_id
+ * @property string $po_number `SY/PO/R/0001/2026` (G-194)
+ * @property PurchaseOrderType $po_type beku sejak Draft disimpan
+ * @property int $number_year tahun WIB saat Draft dibuat
+ * @property int $number_sequence 1..9999
+ * @property string $mitra_id
+ * @property PurchaseOrderStatus $status hanya berubah di `unlocking()` oleh PurchaseOrderLifecycle
+ * @property string|null $problem_description wajib untuk Insidental
+ * @property string|null $note
+ * @property string|null $offer_path berkas penawaran final di disk privat (Insidental, K-5 a)
+ * @property int $revision naik pada setiap penulisan Draft dan setiap transisi (dasar `expected_revision`)
+ * @property string $created_by
+ * @property string|null $updated_by
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Partner $mitra
+ * @property-read Collection<int, PurchaseOrderItem> $items
+ * @property-read Collection<int, PurchaseOrderStatusEvent> $statusEvents
+ * @property-read User $creator
+ */
+#[Fillable([
+    'po_number', 'po_type', 'number_year', 'number_sequence', 'mitra_id', 'status', 'problem_description',
+    'note', 'offer_path', 'created_by', 'updated_by',
+])]
+class PurchaseOrder extends Model
+{
+    /** @use HasFactory<PurchaseOrderFactory> */
+    use BelongsToTenant, HasFactory, HasUuids;
+
+    protected $table = 'purchase_orders';
+
+    /**
+     * Kolom yang tidak pernah berubah sesudah PO dibuat.
+     *
+     * @var list<string>
+     */
+    public const IMMUTABLE_COLUMNS = ['tenant_id', 'po_type', 'po_number', 'number_year', 'number_sequence'];
+
+    /**
+     * Kolom terjaga: hanya berubah di dalam {@see self::unlocking()}.
+     *
+     * @var list<string>
+     */
+    public const GUARDED_COLUMNS = ['status', 'revision'];
+
+    /**
+     * Kolom yang boleh dibuka {@see self::unlocking()}: kolom terjaga, plus `updated_by` yang ikut
+     * berubah pada transisi PO yang sudah tidak Draft.
+     *
+     * @var list<string>
+     */
+    public const UNLOCKABLE_COLUMNS = ['status', 'revision', 'updated_by'];
+
+    /**
+     * Kolom terjaga yang sedang dibuka oleh penulis resmi.
+     *
+     * @var list<string>
+     */
+    protected static array $unlockedColumns = [];
+
+    /**
+     * Benar hanya selama {@see self::performUpdate()} berjalan untuk simpan instans model ini
+     * (pola AssetLoan); satu-satunya pengecualian {@see PurchaseOrderBuilder::update()}.
+     */
+    protected static bool $performingUpdate = false;
+
+    protected static function booted(): void
+    {
+        static::creating(function (PurchaseOrder $order): void {
+            $status = $order->getAttribute('status');
+            $status = $status instanceof PurchaseOrderStatus ? $status : (is_string($status) ? PurchaseOrderStatus::tryFrom($status) : null);
+
+            if ($status === null) {
+                throw PurchaseOrderException::statusMissing();
+            }
+
+            if ($status !== PurchaseOrderStatus::Draft && ! self::isUnlocked('status')) {
+                throw PurchaseOrderException::guardedColumn('status');
+            }
+        });
+
+        static::updating(function (PurchaseOrder $order): void {
+            $changed = array_values(array_diff(array_keys($order->getDirty()), ['updated_at']));
+
+            foreach ($changed as $column) {
+                if (in_array($column, self::IMMUTABLE_COLUMNS, true)) {
+                    throw PurchaseOrderException::definitionImmutable($column);
+                }
+            }
+
+            foreach ($changed as $column) {
+                if (in_array($column, self::GUARDED_COLUMNS, true) && ! self::isUnlocked($column)) {
+                    throw PurchaseOrderException::guardedColumn($column);
+                }
+            }
+
+            // "Terbit membeku" (G-195): sesudah Draft, hanya penulis resmi yang membuka kolomnya.
+            if ($order->getRawOriginal('status') !== PurchaseOrderStatus::Draft->value) {
+                foreach ($changed as $column) {
+                    if (! self::isUnlocked($column)) {
+                        throw PurchaseOrderException::frozenAfterDraft((string) $order->getKey());
+                    }
+                }
+            }
+        });
+
+        // PO tidak dihapus (BR-20); dibatalkan lewat PurchaseOrderLifecycle.
+        static::deleting(function (): void {
+            throw PurchaseOrderException::cannotDelete();
+        });
+    }
+
+    /**
+     * Membuka kolom terjaga selama `$callback` berjalan. Hanya untuk {@see PurchaseOrderWriter}
+     * (revisi) dan {@see PurchaseOrderLifecycle} (status, revisi, pengubah); aman dipakai berlapis
+     * dan saat pengecualian (dipulihkan di `finally`).
+     *
+     * @template TReturn
+     *
+     * @param  list<string>  $columns
+     * @param  Closure(): TReturn  $callback
+     * @return TReturn
+     *
+     * @throws PurchaseOrderException
+     */
+    public static function unlocking(array $columns, Closure $callback): mixed
+    {
+        foreach ($columns as $column) {
+            if (! in_array($column, self::UNLOCKABLE_COLUMNS, true)) {
+                throw PurchaseOrderException::unknownUnlockColumn($column);
+            }
+        }
+
+        $previous = self::$unlockedColumns;
+        self::$unlockedColumns = array_values(array_unique([...$previous, ...$columns]));
+
+        try {
+            return $callback();
+        } finally {
+            self::$unlockedColumns = $previous;
+        }
+    }
+
+    public static function isUnlocked(string $column): bool
+    {
+        return in_array($column, self::$unlockedColumns, true);
+    }
+
+    /**
+     * @param  EloquentBuilder<static>  $query
+     */
+    protected function performUpdate(EloquentBuilder $query)
+    {
+        $previous = self::$performingUpdate;
+        self::$performingUpdate = true;
+
+        try {
+            return parent::performUpdate($query);
+        } finally {
+            self::$performingUpdate = $previous;
+        }
+    }
+
+    /**
+     * Apakah UPDATE yang sedang berjalan berasal dari simpan instans model.
+     */
+    public static function isPerformingUpdate(): bool
+    {
+        return self::$performingUpdate;
+    }
+
+    /**
+     * @param  Builder  $query
+     * @return PurchaseOrderBuilder<PurchaseOrder>
+     */
+    public function newEloquentBuilder($query): PurchaseOrderBuilder
+    {
+        return new PurchaseOrderBuilder($query);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'po_type' => PurchaseOrderType::class,
+            'status' => PurchaseOrderStatus::class,
+            'number_year' => 'integer',
+            'number_sequence' => 'integer',
+            'revision' => 'integer',
+        ];
+    }
+
+    /**
+     * Mitra tetap terbaca walau kelak dibuang (relasi `withTrashed`); tabel Mitra bersama seluruh tenant.
+     *
+     * @return BelongsTo<Partner, $this>
+     */
+    public function mitra(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class, 'mitra_id')->withTrashed();
+    }
+
+    /**
+     * Baris aset PO, urut tambah (id UUIDv7 berurutan waktu).
+     *
+     * @return HasMany<PurchaseOrderItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderItem::class)->orderBy('id');
+    }
+
+    /**
+     * Jejak status, terbaru di atas.
+     *
+     * @return HasMany<PurchaseOrderStatusEvent, $this>
+     */
+    public function statusEvents(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderStatusEvent::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}

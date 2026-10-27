@@ -10,6 +10,7 @@ use App\Models\AssetLoan;
 use App\Models\AssetMaintenance;
 use App\Models\AssetNumberCounter;
 use App\Models\MasterCategory;
+use App\Models\PurchaseOrder;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use LogicException;
@@ -160,7 +161,12 @@ class EloquentAssetUsageProvider implements AssetUsageProvider
             ],
 
             'divisions' => [UsageSource::direct(Asset::class, 'division_id')],
-            'partners' => [UsageSource::direct(Asset::class, 'mitra_id')],
+            // Mitra ditahan oleh SEMUA PO (K-7, checkpoint 6.5a), apa pun statusnya, tetapi PO belum punya
+            // layar penghitung pemakaian di layar Mitra, jadi `onScreen: false` (hanya menahan buang).
+            'partners' => [
+                UsageSource::direct(Asset::class, 'mitra_id'),
+                UsageSource::direct(PurchaseOrder::class, 'mitra_id', onScreen: false),
+            ],
             'donors' => [UsageSource::direct(Asset::class, 'donor_id')],
 
             // Nol eksplisit yang sah: satu-satunya pemakai adalah riwayat

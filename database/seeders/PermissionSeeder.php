@@ -56,6 +56,7 @@ class PermissionSeeder extends Seeder
             ['code' => 'po.create', 'group_name' => 'Pemeliharaan', 'description' => 'Buat PO rutin dan insidental'],
             ['code' => 'po.sign-physical', 'group_name' => 'Pemeliharaan', 'description' => 'Tanda tangan PO fisik'],
             ['code' => 'po.upload-signed', 'group_name' => 'Pemeliharaan', 'description' => 'Unggah PO bertanda tangan'],
+            ['code' => 'po.cancel', 'group_name' => 'Pemeliharaan', 'description' => 'Batalkan PO dengan alasan'],
             ['code' => 'po.payment.record', 'group_name' => 'Pemeliharaan', 'description' => 'Catat pembayaran PO dan unggah invoice vendor'],
             ['code' => 'vendor.work-session.open', 'group_name' => 'Pemeliharaan', 'description' => 'Buka sesi kerja vendor'],
             ['code' => 'vendor.status-proposal.approve', 'group_name' => 'Pemeliharaan', 'description' => 'Setujui usulan perubahan status dari vendor'],

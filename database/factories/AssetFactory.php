@@ -57,6 +57,7 @@ class AssetFactory extends Factory
             'serial_number' => fake()->bothify('SN-####-????'),
             'master_status_id' => fn (): string => MasterStatus::factory()->create()->id,
             'is_on_loan' => false,
+            'active_purchase_order_id' => null,
             'unit_type' => Asset::UNIT_BENDA_SENDIRI,
             'acquired_day' => 15,
             'acquired_month' => 3,

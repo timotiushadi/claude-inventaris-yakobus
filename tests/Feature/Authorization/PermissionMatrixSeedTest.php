@@ -29,8 +29,8 @@ class PermissionMatrixSeedTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(57, Permission::query()->count());
-        $this->assertSame(180, DB::table('role_permissions')->count());
+        $this->assertSame(58, Permission::query()->count());
+        $this->assertSame(183, DB::table('role_permissions')->count());
     }
 
     public function test_every_mapped_code_is_a_defined_permission(): void
@@ -87,6 +87,23 @@ class PermissionMatrixSeedTest extends TestCase
 
             $this->assertSame($roles, $holders, "Pemegang {$code} tidak sesuai keputusan");
         }
+    }
+
+    /**
+     * S17 (checkpoint 6.5a, G-200, menutup C38): `po.cancel` dipegang TEPAT Admin, Inventaris, dan Sarpras;
+     * pemegang `po.create` yang lain (tidak ada) dan Bendahara/Sekretariat/Romo/Auditor tidak ikut.
+     */
+    public function test_s17_po_cancel_is_held_by_exactly_admin_inventaris_and_sarpras(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $holders = Role::query()
+            ->whereHas('permissions', fn ($query) => $query->where('code', 'po.cancel'))
+            ->pluck('code')->sort()->values()->all();
+
+        $this->assertSame(['admin', 'inventaris', 'sarpras'], $holders);
+        $this->assertSame(1, Permission::query()->where('code', 'po.cancel')->count());
+        $this->assertSame('Pemeliharaan', Permission::query()->where('code', 'po.cancel')->value('group_name'));
     }
 
     /**

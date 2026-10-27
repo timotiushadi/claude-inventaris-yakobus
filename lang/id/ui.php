@@ -2618,4 +2618,14 @@ return [
         ],
     ],
 
+    // Purchase Order (checkpoint 6.5a): toast konflik; layar PO menyusul di 6.5b.
+    'purchase_order' => [
+        'flash' => [
+            'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
+            'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
+            'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
+            'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
+        ],
+    ],
+
 ];

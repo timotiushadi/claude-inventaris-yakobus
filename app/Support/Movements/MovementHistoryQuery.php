@@ -174,7 +174,9 @@ class MovementHistoryQuery
                 // (`AssetMover::correctionBlockingReason()`); `asset.transfers` dibatasi satu
                 // baris per aset, memakai urutan relasi yang sama dengan penulis, jadi itulah
                 // pemindahan "terbaru" tanpa kueri per baris.
-                'asset:id,tenant_id,asset_number,master_item_id,master_status_id,location_id,is_on_loan',
+                // `active_purchase_order_id` WAJIB ikut: `ActivePurchaseOrderConditions` gagal keras (LogicException)
+                // bila kolom penanda PO aktif tidak dimuat (BR-137, K-1, 6.5a).
+                'asset:id,tenant_id,asset_number,master_item_id,master_status_id,location_id,is_on_loan,active_purchase_order_id',
                 'asset.item:id,name',
                 'asset.status:id,mengunci_transaksi',
                 'asset.transfers' => fn ($relation) => $relation->select(['id', 'asset_id', 'created_at'])->limit(1),

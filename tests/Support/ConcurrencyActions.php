@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Enums\PurchaseOrderType;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -26,6 +27,7 @@ use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
+use App\Support\PurchaseOrders\PoNumberIssuer;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
@@ -39,6 +41,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -80,6 +83,8 @@ final class ConcurrencyActions
             'record_loan' => self::recordLoan($params),
             'save_maintenance_schedule' => self::saveMaintenanceSchedule($params),
             'record_maintenance' => self::recordMaintenance($params),
+            'issue_po_number' => self::issuePoNumber($params),
+            'issue_po_number_then_fail' => self::issuePoNumberThenFail($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -354,6 +359,49 @@ final class ConcurrencyActions
         $record = app(MaintenanceRecorder::class)->record($asset, $params['data'], null, null, $by);
 
         return ['record_id' => $record->id, 'asset_id' => $record->asset_id];
+    }
+
+    /**
+     * Seperti pembuat Draft PO (checkpoint 6.5a, M79): `prepare()` di luar transaksi (baris penghitung sudah
+     * disiapkan induk), lalu `issue()` di dalam transaksi. Parameter: `po_type`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function issuePoNumber(array $params): array
+    {
+        $type = PurchaseOrderType::from((string) $params['po_type']);
+        $issuer = app(PoNumberIssuer::class);
+
+        $year = PoNumberIssuer::yearNow();
+
+        $issuer->prepare($type, $year);
+        $issued = DB::transaction(fn () => $issuer->issue($type, $year));
+
+        return ['po_number' => $issued->poNumber, 'sequence' => $issued->sequence];
+    }
+
+    /**
+     * Seperti Draft yang gagal SESUDAH nomor terbit (M79b): `issue()` di dalam transaksi, lalu pengecualian
+     * sebelum commit. Penghitung harus kembali ke nilai semula. Parameter: `po_type`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function issuePoNumberThenFail(array $params): array
+    {
+        $type = PurchaseOrderType::from((string) $params['po_type']);
+        $issuer = app(PoNumberIssuer::class);
+        $year = PoNumberIssuer::yearNow();
+
+        $issuer->prepare($type, $year);
+        DB::transaction(function () use ($issuer, $type, $year): void {
+            $issuer->issue($type, $year);
+
+            throw new RuntimeException('Draft gagal sesudah nomor terbit.');
+        });
+
+        return [];
     }
 
     /**

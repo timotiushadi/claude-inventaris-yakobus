@@ -19,11 +19,12 @@ use App\Support\Assets\PendingModuleTransactionConditions;
 interface AssetTransactionConditions
 {
     /**
-     * Apakah aset berada dalam Purchase Order aktif (BR-137)? Dipanggil di dalam
-     * transaksi pada baris yang sudah terkunci (`AssetMover::moveOne()`), DAN di
-     * luar transaksi tanpa kunci sebagai petunjuk (`AssetMover::blockingReason()`
-     * dari Detail Aset dan kartu scan). Implementasi WAJIB baca-saja: tanpa kunci
-     * dan tanpa efek samping.
+     * Apakah aset berada dalam Purchase Order aktif (BR-137)? Dibaca dari baris yang
+     * diberikan (penanda `active_purchase_order_id`, K-1, checkpoint 6.5a): di jalur
+     * berkas pemanggil WAJIB memberi baris hasil `lockForUpdate`; tanpa kunci dan
+     * tanpa efek samping. Dipanggil di dalam transaksi pada baris yang sudah terkunci
+     * (`AssetMover::moveOne()`), DAN di luar transaksi sebagai petunjuk
+     * (`AssetMover::blockingReason()` dari Detail Aset dan kartu scan).
      */
     public function isInActivePurchaseOrder(Asset $asset): bool;
 

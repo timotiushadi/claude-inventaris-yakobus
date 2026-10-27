@@ -1023,18 +1023,18 @@ class Fase5IntegrationTest extends TestCase
     }
 
     // =============================================================================
-    // F5-T8 -- Matriks tetap 57/180; setiap kode bertitik pada middleware `can:` ada di tabel permissions
+    // F5-T8 -- Matriks 58/183 (sejak 6.5a menambah `po.cancel`, G-200); setiap kode bertitik pada middleware `can:` ada di tabel permissions
     // =============================================================================
 
-    public function test_f5_t8_the_matrix_is_unchanged_and_every_dotted_can_middleware_code_exists_in_the_permissions_table(): void
+    public function test_f5_t8_the_matrix_has_the_documented_totals_and_every_dotted_can_middleware_code_exists_in_the_permissions_table(): void
     {
         $this->assertSame(3, Tenant::query()->count());
         $this->assertSame(7, Role::query()->count());
-        $this->assertSame(57, Permission::query()->count());
-        $this->assertSame(180, DB::table('role_permissions')->count());
+        $this->assertSame(58, Permission::query()->count());
+        $this->assertSame(183, DB::table('role_permissions')->count());
 
         $codes = Permission::query()->pluck('code')->all();
-        $this->assertCount(57, $codes);
+        $this->assertCount(58, $codes);
 
         $used = [];
         $checked = 0;

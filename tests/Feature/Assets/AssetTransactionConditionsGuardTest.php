@@ -19,6 +19,10 @@ use Tests\TestCase;
  * (jawaban "modul belum ada"). Tabel ada tetapi method masih sementara = GAGAL;
  * tabel belum ada tetapi sudah diganti = GAGAL juga (penjaganya perlu disamakan).
  *
+ * Sejak 6.5a tabel `purchase_orders` ada dan `ActivePurchaseOrderConditions` menimpa `isInActivePurchaseOrder()`
+ * (bukti merah: mengembalikan binding ke kelas sementara menggagalkan test "PO aktif"); `runningAuditPeriodId()`
+ * masih dideklarasikan kelas sementara dan `stock_opname_periods` belum ada (Fase 7), jadi kasus itu tetap hijau.
+ *
  * Batas penjaga: ia bergantung pada NAMA tabel (`purchase_orders`,
  * `stock_opname_periods`). Modul yang memakai nama tabel lain tidak terjaring;
  * perbarui daftar di bawah bila Fase 6/7 memilih nama berbeda.
