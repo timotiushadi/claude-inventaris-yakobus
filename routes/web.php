@@ -45,6 +45,7 @@ use App\Http\Controllers\Movements\IncomingGrantController;
 use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Scan\ScanController;
@@ -53,6 +54,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserRoleController;
 use App\Models\InterTenantTransfer;
 use App\Models\Partner;
+use App\Models\PurchaseOrder;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantReceiver;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -442,6 +444,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('maintenance/recommendations', [MaintenanceRecommendationController::class, 'index'])
         ->name('maintenance.recommendations.index')
         ->middleware(['tenant', 'can:maintenance.view']);
+
+    // Purchase Order (checkpoint 6.5a, FR-13): HANYA rute tulis Draft; layar Daftar/Detail menyusul di 6.5b, pintu
+    // Terbit dan Batal di 6.6. Parameter `{purchaseOrder}` (BUKAN `grant`: `Route::bind('grant')` berlaku global).
+    // PO tenant lain 404 (TenantScope + urutan middleware 3.3b).
+    Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])
+        ->name('purchase-orders.store')
+        ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);
+    Route::put('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update'])
+        ->name('purchase-orders.update')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:updateDraft,purchaseOrder']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok

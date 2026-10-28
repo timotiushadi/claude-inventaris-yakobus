@@ -43,6 +43,18 @@ class PurchaseOrderException extends DomainException
     /** PO sudah tidak Draft; isinya membeku (G-195, "Terbit membeku"). */
     public const REASON_NOT_DRAFT = 'not_draft';
 
+    /** Mitra belum dipilih, bukan Vendor/Keduanya, nonaktif, atau sudah dibuang (D-3). */
+    public const REASON_MITRA_UNAVAILABLE = 'mitra_unavailable';
+
+    /** Aset tidak ditemukan di tenant aktif (tenant lain dan tidak ada tidak dibedakan, ADR-0001). */
+    public const REASON_ASSET_UNAVAILABLE = 'asset_unavailable';
+
+    /** Aset berstatus milik proses (Dihapus, Hilang, Dihibahkan, dst.) tidak boleh masuk PO (D-2). */
+    public const REASON_ASSET_LOCKED = 'asset_locked';
+
+    /** Isian yang seharusnya sudah ditolak FormRequest (jumlah baris, duplikat, harga, jumlah, jenis). */
+    public const REASON_INVALID_INPUT = 'invalid_input';
+
     /**
      * Penolakan yang berupa konflik data basi, bukan isian salah (409 / toast info).
      */
@@ -77,9 +89,11 @@ class PurchaseOrderException extends DomainException
         return new self("PO [{$purchaseOrderId}] tidak boleh berpindah dari [{$from}] ke [{$to}] (peta transisi PurchaseOrderStatus).", self::REASON_TRANSITION_NOT_ALLOWED, $purchaseOrderId);
     }
 
-    public static function assetInActivePurchaseOrder(string $purchaseOrderId, string $assetId): self
+    public static function assetInActivePurchaseOrder(?string $purchaseOrderId, string $assetId): self
     {
-        return new self("Aset [{$assetId}] sudah berada dalam PO aktif lain; PO [{$purchaseOrderId}] ditolak seluruhnya (G-195).", self::REASON_ASSET_IN_ACTIVE_PO, $purchaseOrderId, $assetId);
+        $subject = $purchaseOrderId === null ? 'Draft PO baru' : "PO [{$purchaseOrderId}]";
+
+        return new self("Aset [{$assetId}] sudah berada dalam PO aktif lain; {$subject} ditolak seluruhnya (G-195).", self::REASON_ASSET_IN_ACTIVE_PO, $purchaseOrderId, $assetId);
     }
 
     public static function purchaseOrderChanged(string $purchaseOrderId): self
@@ -95,6 +109,26 @@ class PurchaseOrderException extends DomainException
     public static function notDraft(string $purchaseOrderId): self
     {
         return new self("PO [{$purchaseOrderId}] bukan Draft; isinya membeku (G-195).", self::REASON_NOT_DRAFT, $purchaseOrderId);
+    }
+
+    public static function mitraUnavailable(string $mitraId): self
+    {
+        return new self("Mitra [{$mitraId}] tidak ada, bukan Vendor/Keduanya, nonaktif, atau sudah dibuang (D-3).", self::REASON_MITRA_UNAVAILABLE);
+    }
+
+    public static function assetUnavailable(string $assetId): self
+    {
+        return new self("Aset [{$assetId}] tidak ditemukan di tenant aktif.", self::REASON_ASSET_UNAVAILABLE, null, $assetId);
+    }
+
+    public static function assetLocked(string $assetId): self
+    {
+        return new self("Aset [{$assetId}] berstatus milik proses; tidak boleh masuk PO (D-2).", self::REASON_ASSET_LOCKED, null, $assetId);
+    }
+
+    public static function invalidInput(string $why): self
+    {
+        return new self("Isian PO tidak sah: {$why}.", self::REASON_INVALID_INPUT);
     }
 
     public static function tenantMismatch(): self
@@ -154,7 +188,7 @@ class PurchaseOrderException extends DomainException
 
     public static function notInTransaction(): self
     {
-        return new self('PurchaseOrderLifecycle hanya boleh dipanggil di luar transaksi lain (kunci aset harus menjadi pernyataan pertama, G-235, G-245).');
+        return new self('Inti PurchaseOrderLifecycle hanya boleh berjalan di dalam transaksi (kunci aset EKSKLUSIF harus dipegang sampai commit dan menjadi pernyataan pertama transaksi, G-235, G-245).');
     }
 
     /**
@@ -172,6 +206,8 @@ class PurchaseOrderException extends DomainException
     {
         return match ($this->reason) {
             self::REASON_SEQUENCE_EXHAUSTED => 'po_type',
+            self::REASON_MITRA_UNAVAILABLE => 'mitra_id',
+            self::REASON_ASSET_UNAVAILABLE, self::REASON_ASSET_LOCKED, self::REASON_ASSET_IN_ACTIVE_PO, self::REASON_INVALID_INPUT => 'items',
             default => 'purchase_order',
         };
     }

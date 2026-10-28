@@ -27,6 +27,9 @@ class MaintenanceRecordException extends DomainException
 {
     public const REASON_ASSET_LOCKED = 'asset_locked';
 
+    /** Aset dalam PO aktif (BR-137, K-2, keputusan pemilik 27 Okt 2026): pemeliharaan internal tidak dapat dicatat. */
+    public const REASON_IN_ACTIVE_PURCHASE_ORDER = 'in_active_purchase_order';
+
     public const REASON_WORK_TYPE_UNAVAILABLE = 'work_type_unavailable';
 
     public const REASON_DATE_OUT_OF_RANGE = 'date_out_of_range';
@@ -59,6 +62,19 @@ class MaintenanceRecordException extends DomainException
     public static function assetLocked(string $assetId, string $status): self
     {
         return new self("Aset [{$assetId}] berstatus [{$status}], yang dipegang proses resminya; pemeliharaan tidak dapat dicatat.", self::REASON_ASSET_LOCKED, $assetId);
+    }
+
+    public static function inActivePurchaseOrder(string $assetId): self
+    {
+        return new self("Aset [{$assetId}] berada dalam Purchase Order aktif; pemeliharaan internal tidak dapat dicatat (BR-137, K-2).", self::REASON_IN_ACTIVE_PURCHASE_ORDER, $assetId);
+    }
+
+    /**
+     * Teks untuk pengguna dari satu alasan larangan (sama dengan pesan galat 422).
+     */
+    public static function messageFor(string $reason): string
+    {
+        return __("validation.custom.maintenance_record.{$reason}");
     }
 
     public static function workTypeUnavailable(string $assetId, string $workTypeId): self

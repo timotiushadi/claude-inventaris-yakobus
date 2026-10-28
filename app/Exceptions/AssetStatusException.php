@@ -24,6 +24,9 @@ class AssetStatusException extends DomainException
 
     public const REASON_NOTE_REQUIRED = 'note_required';
 
+    /** Aset dalam PO aktif (BR-137, K-2): status tidak boleh diubah MANUAL; hanya jalur manual yang diperiksa. */
+    public const REASON_IN_ACTIVE_PURCHASE_ORDER = 'in_active_purchase_order';
+
     /**
      * @param  string|null  $reason  salah satu konstanta REASON_*; null bila
      *                               bukan penolakan yang bisa ditampilkan ke pengguna
@@ -51,6 +54,20 @@ class AssetStatusException extends DomainException
     public static function sourceOwnedByProcess(string $name): self
     {
         return new self("Aset berstatus [{$name}], yang dipegang proses resminya; status tidak dapat diubah manual dari sini (BR-165).", self::REASON_OWNED_BY_PROCESS_SOURCE);
+    }
+
+    public static function inActivePurchaseOrder(string $assetId): self
+    {
+        return new self("Aset [{$assetId}] berada dalam Purchase Order aktif; status tidak dapat diubah manual (BR-137, G-71).", self::REASON_IN_ACTIVE_PURCHASE_ORDER);
+    }
+
+    /**
+     * Teks untuk pengguna dari satu alasan larangan (sama dengan pesan galat 422); dipakai layar yang
+     * menampilkan alasan sebelum pengguna mencoba.
+     */
+    public static function messageFor(string $reason): string
+    {
+        return __("validation.custom.status_id.{$reason}");
     }
 
     public static function noteRequired(): self

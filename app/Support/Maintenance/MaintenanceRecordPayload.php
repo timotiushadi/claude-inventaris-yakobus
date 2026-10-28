@@ -2,6 +2,7 @@
 
 namespace App\Support\Maintenance;
 
+use App\Exceptions\MaintenanceRecordException;
 use App\Http\Controllers\Assets\AssetMaintenanceController;
 use App\Models\Asset;
 use App\Models\AssetMaintenance;
@@ -24,7 +25,7 @@ class MaintenanceRecordPayload
     /** Batas catatan yang dikirim ke Detail Aset. */
     public const LIMIT = 50;
 
-    public function __construct(protected AbilityResolver $abilities) {}
+    public function __construct(protected AbilityResolver $abilities, protected MaintenanceRecorder $recorder) {}
 
     /**
      * @return array{
@@ -42,8 +43,9 @@ class MaintenanceRecordPayload
         return [
             'maintenance_records' => $this->abilities->has($user, 'asset.view') ? $this->records($asset) : null,
             'can_record' => $canRecord,
-            'locked_reason' => $canRecord && $asset->status->isOwnedByProcess()
-                ? (string) __('validation.custom.maintenance_record.asset_locked')
+            // SATU sumber aturan: MaintenanceRecorder::blockingReason() (milik proses + PO aktif, 6.5a).
+            'locked_reason' => $canRecord && ($blocking = $this->recorder->blockingReason($asset)) !== null
+                ? MaintenanceRecordException::messageFor($blocking)
                 : null,
             'options' => $canRecord ? $this->options() : null,
             'schedule' => $canRecord ? $this->schedule($asset) : null,

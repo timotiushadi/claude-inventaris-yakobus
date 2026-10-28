@@ -51,4 +51,22 @@ return [
         'extensions' => ['jpg', 'jpeg', 'png', 'webp'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Berkas Purchase Order (checkpoint 6.5a, K-5 a)
+    |--------------------------------------------------------------------------
+    |
+    | Satu penawaran final (berkas unggahan) wajib untuk Draft PO Insidental. TETAP privat:
+    | nama disk dibaca HANYA dari sini (`PurchaseOrderFiles`), sehingga penyimpanan eksternal
+    | kelak cukup mengganti konfigurasi. Tidak ada rute unduh di 6.5a dan tidak pernah URL
+    | publik; penyajian kelak lewat controller dengan pemeriksaan tenant. Batas ukuran (KB)
+    | dan ekstensi adalah default arsitek.
+    */
+    'purchase_order_disk' => env('PURCHASE_ORDER_DISK', 'local'),
+
+    'purchase_order_offer' => [
+        'max_kb' => (int) env('PURCHASE_ORDER_OFFER_MAX_KB', 10240),
+        'extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
+    ],
+
 ];
