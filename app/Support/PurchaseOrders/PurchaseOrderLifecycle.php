@@ -74,6 +74,8 @@ class PurchaseOrderLifecycle
      * Terbitkan Draft: jalur berkas ber-TTD yang SUDAH tersimpan. Jalur harus berbentuk jalur PO ini dan berkasnya ada
      * ({@see PurchaseOrderFiles::belongsToOrder()}); ketidaksesuaian = `signed_scan_invalid`. `$expectedRevision`
      * dibandingkan SESUDAH PO terkunci; klik ganda gagal `stale_revision`. Satu transaksi, tanpa percobaan ulang.
+     * Pemanggil yang memegang berkas ber-TTD (jalur sudah tersimpan) WAJIB membuangnya bila pintu ini menolak atau
+     * gagal; {@see self::issueWithUpload()} melakukannya sendiri.
      *
      * @throws PurchaseOrderException
      */
@@ -85,7 +87,12 @@ class PurchaseOrderLifecycle
             throw PurchaseOrderException::signedScanInvalid($orderId);
         }
 
-        return $this->transition($order, PurchaseOrderStatus::Terbit, $expectedRevision, $by, signedPath: $signedPath);
+        try {
+            return $this->transition($order, PurchaseOrderStatus::Terbit, $expectedRevision, $by, signedPath: $signedPath);
+        } catch (PurchaseOrderException $e) {
+            // Penolakan bisnis Terbit dijawab pada SATU kunci galat `issue` yang dibaca dialog unggah (MAJOR-1).
+            throw in_array($e->reason, PurchaseOrderException::ISSUE_FIELD_REASONS, true) ? $e->onField(PurchaseOrderException::ISSUE_FIELD) : $e;
+        }
     }
 
     /**
@@ -121,7 +128,8 @@ class PurchaseOrderLifecycle
      * Batalkan PO (Draft, Terbit, atau Dalam Pengerjaan). Alasan wajib terisi setelah `trim`, paling banyak
      * {@see PurchaseOrderException::CANCEL_REASON_MAX} karakter (`mb_strlen`); disimpan sebagai `note` event (DA-1).
      * Terbit/Dalam Pengerjaan -> Dibatalkan melepas klaim aset. Batal ganda gagal `stale_revision`; status akhir
-     * (Dibatalkan, Selesai, Ditutup) `transition_not_allowed`.
+     * (Dibatalkan, Selesai, Ditutup) `transition_not_allowed`. Catatan: `trim()` tidak membuang spasi Unicode (NBSP);
+     * alasan yang hanya berisi NBSP lolos sebagai terisi (pola sama `InterTenantGrantException`, diterima).
      *
      * @throws PurchaseOrderException
      */
@@ -188,7 +196,7 @@ class PurchaseOrderLifecycle
      * {@see self::issueBlockingReason()}; hasilnya petunjuk yang bisa basi, penentu akhir tetap penulis berkunci.
      *
      * @param  iterable<Asset>  $assets  baris aset dengan `master_status_id` dan `is_on_loan` termuat
-     * @return array<string, string> id aset => alasan, hanya aset yang terhalang, urutan masukan
+     * @return array<string, string> id aset => alasan (`asset_in_active_po` lebih dulu, lalu {@see self::issueBlockingReason()}), hanya aset yang terhalang, urutan masukan
      */
     public function issueBlockers(iterable $assets): array
     {
@@ -205,6 +213,18 @@ class PurchaseOrderLifecycle
         foreach ($list as $asset) {
             /** @var MasterStatus $status */
             $status = $statuses->get($asset->master_status_id) ?? MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+
+            // Urutan yang sama dengan jalur berkunci: klaim PO aktif lain (assertClaimable) sebelum aturan bisnis (guardTransition).
+            if (! array_key_exists('active_purchase_order_id', $asset->getAttributes())) {
+                throw new LogicException('Aset dimuat tanpa kolom active_purchase_order_id; petunjuk Terbit membutuhkannya (BR-137).');
+            }
+
+            if ($asset->active_purchase_order_id !== null) {
+                $blockers[$asset->id] = PurchaseOrderException::REASON_ASSET_IN_ACTIVE_PO;
+
+                continue;
+            }
+
             $reason = self::issueBlockingReason($asset, $status, isset($facts['loans'][$asset->id]), isset($facts['grants'][$asset->id]));
 
             if ($reason !== null) {
@@ -453,7 +473,7 @@ class PurchaseOrderLifecycle
                 } catch (UniqueConstraintViolationException $e) {
                     // Lapis terakhir (G-195): UNIQUE `active_asset_id` menolak klaim ganda yang lolos pemeriksaan di atas.
                     if (self::isActiveAssetUniqueViolation($e)) {
-                        throw PurchaseOrderException::assetInActivePurchaseOrder($orderId, (string) $item->asset_id);
+                        throw PurchaseOrderException::assetInActivePurchaseOrder($orderId, (string) $item->asset_id, ($assets[strtolower((string) $item->asset_id)] ?? null)?->asset_number);
                     }
 
                     throw $e;

@@ -14,11 +14,14 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *
  *  - {@see self::create()} dan {@see self::updateDraft()}: `po.create` DAN `maintenance.view` (pola G-225: yang
  *    menulis harus juga dapat melihat) -- Admin, Inventaris, Sie Sarpras;
- *  - {@see self::viewAny()} (Daftar PO, 6.5b) dan {@see self::view()}: `maintenance.view`.
+ *  - {@see self::viewAny()} (Daftar PO, 6.5b) dan {@see self::view()}: `maintenance.view`;
+ *  - {@see self::issue()} (unggah scan ber-TTD = Terbit, 6.6a): `po.upload-signed` DAN `maintenance.view` -- Admin,
+ *    Inventaris; {@see self::cancel()}: `po.cancel` DAN `maintenance.view` -- Admin, Inventaris, Sie Sarpras;
+ *  - {@see self::print()} (cetak, 6.6b) dan {@see self::viewDocuments()} (unduh penawaran dan scan ber-TTD):
+ *    `maintenance.view` (semua peran kecuali Auditor). `po.sign-physical` tidak dipakai sistem.
  *
- * PO tenant lain sudah 404 oleh binding rute (TenantScope, ADR-0001). Aturan bisnis (hanya Draft, revisi) ditegakkan
- * {@see PurchaseOrderWriter} (409), bukan di sini (403). Batal PO (`po.cancel`) dan unggah
- * scan ber-TTD (`po.upload-signed`) menyusul di 6.6.
+ * PO tenant lain sudah 404 oleh binding rute (TenantScope, ADR-0001). Aturan bisnis (status, revisi, kondisi aset)
+ * ditegakkan {@see PurchaseOrderWriter} dan PurchaseOrderLifecycle (409/422), bukan di sini (403).
  */
 class PurchaseOrderPolicy
 {
@@ -40,6 +43,26 @@ class PurchaseOrderPolicy
     }
 
     public function view(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function issue(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'po.upload-signed') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function cancel(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'po.cancel') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function print(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function viewDocuments(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'maintenance.view');
     }

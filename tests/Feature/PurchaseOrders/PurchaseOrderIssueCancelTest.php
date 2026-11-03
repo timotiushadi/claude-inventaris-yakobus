@@ -216,9 +216,11 @@ class PurchaseOrderIssueCancelTest extends TestCase
         $exception = $this->rejection(fn () => $this->issue($draft));
 
         $this->assertSame(PurchaseOrderException::REASON_ASSET_LOCKED, $exception->reason);
+        $this->assertSame('issue', $exception->field(), 'Penolakan bisnis Terbit dijawab pada kunci galat issue.');
+        $this->assertSame('issue', array_key_first($exception->toValidationException()->errors()));
         $this->assertSame($second->asset_number, $exception->assetNumber);
         $this->assertStringContainsString($second->asset_number, $exception->userMessage());
-        $this->assertStringContainsString($second->asset_number, $exception->toValidationException()->errors()['items'][0]);
+        $this->assertStringContainsString($second->asset_number, $exception->toValidationException()->errors()['issue'][0]);
         $this->assertNull($this->marker($first), 'Aset pertama tidak boleh terklaim sebagian.');
         $this->assertStillDraft($draft);
         $this->assertCount($storedBefore, $this->storedFiles(), 'Berkas ber-TTD dibuang.');
@@ -235,6 +237,7 @@ class PurchaseOrderIssueCancelTest extends TestCase
         $exception = $this->rejection(fn () => $this->issue($draft));
         $this->assertSame(PurchaseOrderException::REASON_ASSET_ON_LOAN, $exception->reason);
         $this->assertSame($b->asset_number, $exception->assetNumber);
+        $this->assertSame('issue', $exception->field());
         $this->assertStillDraft($draft);
         $this->assertSame([], $this->storedFiles());
 
@@ -270,6 +273,7 @@ class PurchaseOrderIssueCancelTest extends TestCase
 
         $exception = $this->rejection(fn () => $this->issue($draft));
         $this->assertSame(PurchaseOrderException::REASON_ASSET_GRANT_OPEN, $exception->reason);
+        $this->assertSame('issue', $exception->field());
         $this->assertSame($b->asset_number, $exception->assetNumber);
         $this->assertNull($this->marker($a));
         $this->assertStillDraft($draft);
@@ -301,6 +305,7 @@ class PurchaseOrderIssueCancelTest extends TestCase
         foreach (['inactive', 'wrongRole', 'removed'] as $key) {
             $exception = $this->rejection(fn () => $this->issue($drafts[$key]));
             $this->assertSame(PurchaseOrderException::REASON_MITRA_UNAVAILABLE, $exception->reason, $key);
+            $this->assertSame('issue', $exception->field(), $key);
             $this->assertStillDraft($drafts[$key]);
         }
 
@@ -321,6 +326,12 @@ class PurchaseOrderIssueCancelTest extends TestCase
         $this->assertSame(PurchaseOrderException::REASON_ASSET_IN_ACTIVE_PO, $exception->reason);
         $this->assertContains($exception->reason, PurchaseOrderException::CONFLICT_REASONS);
         $this->assertSame($b->asset_number, $exception->assetNumber);
+        $this->assertSame('items', $exception->field(), 'Konflik tidak berpindah ke kunci issue.');
+
+        // Teks yang DIRENDER (JSON 409) memuat nomor aset, bukan hanya propertinya (DA-6).
+        $response = $exception->render(Request::create('/purchase-orders/x/issue', 'POST', server: ['HTTP_ACCEPT' => 'application/json']));
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertStringContainsString($b->asset_number, json_decode((string) $response->getContent(), true)['message']);
         $this->assertNull($this->marker($a));
         $this->assertSame($first->id, $this->marker($b));
         $this->assertSame(PurchaseOrderStatus::Draft, PurchaseOrder::query()->findOrFail($second->id)->status);
@@ -555,15 +566,18 @@ class PurchaseOrderIssueCancelTest extends TestCase
         $this->assertSame($ownPath, $this->lifecycle()->issue($draft, $ownPath, 1, $this->poUser())->signed_scan_path);
     }
 
-    public function test_d31_the_hint_and_the_door_give_the_same_reason_for_all_five_asset_conditions(): void
+    public function test_d31_the_hint_and_the_door_give_the_same_reason_for_all_six_asset_conditions(): void
     {
         $free = $this->poAsset();
         $loaned = $this->poAsset();
         $stuck = $this->poAsset();
         $granted = $this->poAsset();
         $owned = $this->poAsset();
-        $assets = ['free' => $free, 'loaned' => $loaned, 'stuck' => $stuck, 'granted' => $granted, 'owned' => $owned];
+        $claimed = $this->poAsset();
+        $assets = ['free' => $free, 'loaned' => $loaned, 'stuck' => $stuck, 'granted' => $granted, 'owned' => $owned, 'claimed' => $claimed];
         $drafts = array_map(fn (Asset $asset): PurchaseOrder => $this->makeDraft([$asset]), $assets);
+        $holder = $this->makeDraft([$claimed]);
+        $this->issue($holder);
 
         $this->loanOf($loaned);
         $this->setOnLoanFlag($stuck, true);
@@ -576,6 +590,7 @@ class PurchaseOrderIssueCancelTest extends TestCase
             'stuck' => PurchaseOrderException::REASON_ASSET_ON_LOAN,
             'granted' => PurchaseOrderException::REASON_ASSET_GRANT_OPEN,
             'owned' => PurchaseOrderException::REASON_ASSET_LOCKED,
+            'claimed' => PurchaseOrderException::REASON_ASSET_IN_ACTIVE_PO,
         ];
 
         $hints = $this->lifecycle()->issueBlockers(array_map(fn (Asset $asset): Asset => Asset::query()->findOrFail($asset->id), array_values($assets)));

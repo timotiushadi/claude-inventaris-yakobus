@@ -189,6 +189,7 @@ class PurchaseOrderLifecycleTest extends TestCase
             $this->fail('Klaim kedua seharusnya ditolak UNIQUE.');
         } catch (PurchaseOrderException $e) {
             $this->assertSame(PurchaseOrderException::REASON_ASSET_IN_ACTIVE_PO, $e->reason);
+            $this->assertSame($a->asset_number, $e->assetNumber, 'Jalur cadangan UNIQUE tetap menyebut nomor aset (DA-6).');
         }
 
         $this->assertSame($first->id, $this->marker($a));

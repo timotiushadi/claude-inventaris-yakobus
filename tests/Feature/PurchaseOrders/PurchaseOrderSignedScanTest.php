@@ -142,6 +142,7 @@ class PurchaseOrderSignedScanTest extends TestCase
             'awalan jalur dibelokkan' => ["x/purchase-orders/{$tenantId}/{$orderId}-".Str::uuid7().'-signed.pdf', $tenantId, $orderId],
             'ekstensi tidak diizinkan' => ["purchase-orders/{$tenantId}/{$orderId}-".Str::uuid7().'-signed.exe', $tenantId, $orderId],
             'akhiran tambahan' => [$good.'.php', $tenantId, $orderId],
+            'akhiran newline' => [$good."\n", $tenantId, $orderId],
             'bukan teks' => [null, $tenantId, $orderId],
         ];
 

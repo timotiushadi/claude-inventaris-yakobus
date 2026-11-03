@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use DomainException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
@@ -266,11 +267,39 @@ class PurchaseOrderException extends DomainException
     }
 
     /**
+     * Alasan penolakan bisnis pintu TERBIT yang dijawab pada SATU kunci galat `issue` (dibaca dialog unggah, MAJOR-1
+     * review 6.6a). Jalur Draft dan pintu lain tidak berubah: kunci khusus ini dipasang {@see self::onField()} oleh
+     * {@see PurchaseOrderLifecycle::issue()}, bukan oleh pengecualiannya sendiri.
+     */
+    public const ISSUE_FIELD_REASONS = [
+        self::REASON_ASSET_LOCKED,
+        self::REASON_ASSET_ON_LOAN,
+        self::REASON_ASSET_GRANT_OPEN,
+        self::REASON_MITRA_UNAVAILABLE,
+    ];
+
+    /** Kunci galat pintu Terbit untuk {@see self::ISSUE_FIELD_REASONS}. */
+    public const ISSUE_FIELD = 'issue';
+
+    /** Kunci galat yang menimpa {@see self::field()}; null = pemetaan bawaan menurut alasan. */
+    protected ?string $fieldOverride = null;
+
+    /**
+     * Pasang kunci galat bergantung-konteks (mis. `issue` dari pintu Terbit). Mengembalikan pengecualian yang sama.
+     */
+    public function onField(string $field): static
+    {
+        $this->fieldOverride = $field;
+
+        return $this;
+    }
+
+    /**
      * Kolom formulir yang menampung galatnya.
      */
     public function field(): string
     {
-        return match ($this->reason) {
+        return $this->fieldOverride ?? match ($this->reason) {
             self::REASON_SEQUENCE_EXHAUSTED => 'po_type',
             self::REASON_MITRA_UNAVAILABLE => 'mitra_id',
             self::REASON_ASSET_UNAVAILABLE, self::REASON_ASSET_LOCKED, self::REASON_ASSET_IN_ACTIVE_PO, self::REASON_ASSET_ON_LOAN, self::REASON_ASSET_GRANT_OPEN, self::REASON_INVALID_INPUT => 'items',
@@ -325,7 +354,12 @@ class PurchaseOrderException extends DomainException
             return app(ExceptionHandler::class)->render($request, $this->toValidationException());
         }
 
+        // DA-6: nomor aset penghalang ikut disebut juga di jalur konflik (toast / JSON 409).
         $message = __('ui.purchase_order.flash.'.$this->reason);
+
+        if ($this->assetNumber !== null && $this->assetNumber !== '') {
+            $message .= ' '.__('validation.custom.purchase_order.asset_ref', ['asset' => $this->assetNumber]);
+        }
 
         if ($request->expectsJson() && ! $request->header('X-Inertia')) {
             return response()->json(['message' => $message, 'reason' => $this->reason], 409);

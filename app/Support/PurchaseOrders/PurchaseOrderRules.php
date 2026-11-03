@@ -78,7 +78,8 @@ class PurchaseOrderRules
     }
 
     /**
-     * Urutan kunci baku: id aset huruf kecil, `SORT_STRING` (G-125). SATU definisi untuk Writer dan Lifecycle.
+     * Urutan kunci baku: id huruf kecil, `SORT_STRING` (G-125). SATU definisi untuk Writer dan Lifecycle. Dipakai juga
+     * untuk id BARIS PO (`purchase_order_items.id`, kunci utama; 6.6a) walau namanya `...AssetIds`: urutannya sama.
      *
      * @param  array<int|string, mixed>  $assetIds
      * @return list<string>

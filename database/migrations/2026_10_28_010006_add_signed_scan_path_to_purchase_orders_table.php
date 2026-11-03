@@ -13,7 +13,8 @@ return new class extends Migration
      * Terbit (unggahan scan ber-TTD) dan tidak pernah diganti (koreksi = Batalkan PO + Draft baru). Hanya
      * `PurchaseOrderLifecycle` yang menulisnya, di dalam `PurchaseOrder::unlocking()`. Jalur bukan kunci
      * pencarian: TANPA indeks dan TANPA UNIQUE (peringatan galat 1553 tidak berlaku). Data lama: PO yang
-     * ada masih Draft, jadi kolom null tanpa pengisian mundur.
+     * ada masih Draft, jadi kolom null tanpa pengisian mundur. `->after('offer_path')` hanya INSTANT di MySQL >= 8.0.29
+     * (CI memakai 8.4); di versi lebih lama MySQL membangun ulang tabel, wajar untuk tabel sekecil ini.
      */
     public function up(): void
     {

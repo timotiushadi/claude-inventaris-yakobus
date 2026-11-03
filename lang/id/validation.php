@@ -290,6 +290,11 @@ return [
         ],
         // Pesan khusus bentuk isian request Draft PO (StorePurchaseOrderDraftRequest, UpdatePurchaseOrderDraftRequest); tidak dipilih lewat reason.
         'purchase_order_form' => [
+            'signed_scan_required' => 'Berkas PO bertanda tangan wajib diunggah.',
+            'signed_scan_type' => 'Berkas PO bertanda tangan harus berupa PDF, JPG, atau PNG.',
+            'signed_scan_size' => 'Berkas PO bertanda tangan terlalu besar atau gagal diunggah (maksimal :max MB).',
+            'cancel_reason_required' => 'Alasan pembatalan wajib diisi.',
+            'cancel_reason_too_long' => 'Alasan pembatalan terlalu panjang (maksimal :max karakter).',
             'type_invalid' => 'Jenis PO harus Rutin atau Insidental.',
             'type_prohibited' => 'Jenis PO tidak dapat diubah setelah Draft disimpan.',
             'mitra_required' => 'Mitra belum dipilih.',

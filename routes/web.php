@@ -46,6 +46,7 @@ use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderDocumentController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScanController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
 use App\Http\Controllers\QrRoomController;
@@ -480,6 +481,24 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.update')
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:updateDraft,purchaseOrder']);
+    // Terbit (unggah scan ber-TTD), Batal, dan unduh berkas (checkpoint 6.6a, FR-13, ST-P5). Rute cetak
+    // (`purchase-orders.print`) milik 6.6b. Wewenang lewat Policy; aturan bisnis ditegakkan PurchaseOrderLifecycle.
+    Route::post('purchase-orders/{purchaseOrder}/issue', [PurchaseOrderController::class, 'issue'])
+        ->name('purchase-orders.issue.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:issue,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/cancellation', [PurchaseOrderController::class, 'cancel'])
+        ->name('purchase-orders.cancellation.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:cancel,purchaseOrder']);
+    Route::get('purchase-orders/{purchaseOrder}/offer/file', [PurchaseOrderDocumentController::class, 'offer'])
+        ->name('purchase-orders.offer.file')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:viewDocuments,purchaseOrder']);
+    Route::get('purchase-orders/{purchaseOrder}/signed/file', [PurchaseOrderDocumentController::class, 'signed'])
+        ->name('purchase-orders.signed.file')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:viewDocuments,purchaseOrder']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok

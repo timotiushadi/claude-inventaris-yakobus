@@ -113,7 +113,7 @@ class PurchaseOrderFiles
     {
         return is_string($path)
             && preg_match(
-                '#^purchase-orders/'.preg_quote($tenantId, '#').'/'.preg_quote($orderId, '#').'-[0-9a-f-]{36}-signed\.('.implode('|', array_map('preg_quote', self::signedExtensions())).')$#i',
+                '#^purchase-orders/'.preg_quote($tenantId, '#').'/'.preg_quote($orderId, '#').'-[0-9a-f-]{36}-signed\.('.implode('|', array_map('preg_quote', self::signedExtensions())).')\z#i',
                 $path,
             ) === 1;
     }

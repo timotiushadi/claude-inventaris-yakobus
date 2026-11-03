@@ -28,8 +28,9 @@ use Illuminate\Support\Carbon;
  * kerusakan tak terjadwal; jenis dan nomor beku sejak Draft disimpan (G-194).
  *
  * Penulisnya dua, dan tidak ada yang lain: {@see PurchaseOrderWriter} (membuat PO dan menulis isi
- * Draft: header dan baris) dan {@see PurchaseOrderLifecycle} (SATU-SATUNYA penulis `status`,
- * `purchase_order_items.active_asset_id`, `assets.active_purchase_order_id`, dan event transisi).
+ * Draft: header dan baris) dan {@see PurchaseOrderLifecycle} (SATU-SATUNYA penulis `status`, `signed_scan_path`,
+ * `purchase_order_items.active_asset_id`, `assets.active_purchase_order_id`, dan event transisi). `signed_scan_path`
+ * (6.6a) diisi SEKALI saat Terbit di dalam `unlocking()` dan tidak pernah berubah lagi, juga di dalam `unlocking()` (ST-P5).
  * Yang dijaga di event model: `tenant_id`, `po_type`, `po_number`, `number_year`, `number_sequence`
  * tidak pernah berubah; `status` dan `revision` hanya berubah di dalam {@see self::unlocking()};
  * begitu status asli bukan Draft ("Terbit membeku", G-195) SETIAP kolom yang berubah harus sedang

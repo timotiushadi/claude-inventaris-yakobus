@@ -26,7 +26,9 @@ class PurchaseOrderLifecycleProbe extends PurchaseOrderLifecycle
 
     /**
      * Inti terkunci dengan himpunan aset yang diberikan pemanggil (uji `po_changed` dan jalur tanpa baca di luar).
-     * Id baris PO dan `mitra_id` dibaca dari database apa adanya kecuali diberikan (bacaan basi buatan test).
+     * Id baris PO dan `mitra_id` dibaca dari database apa adanya kecuali diberikan (bacaan basi buatan test). AWAS:
+     * bacaan `pluck`/`value` ini, bila dipanggil di dalam transaksi pemanggil, membentuk snapshot SEBELUM kunci aset
+     * (G-235); test MySQL M91-M93 WAJIB memanggil pintu `issue()` TANPA transaksi luar, bukan method ini.
      *
      * @param  list<string>  $assetIds
      * @param  list<string>|null  $staleItemIds  id baris PO basi; null = dibaca dari database
