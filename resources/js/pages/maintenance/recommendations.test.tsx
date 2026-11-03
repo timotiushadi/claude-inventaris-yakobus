@@ -46,7 +46,12 @@ vi.mock('@/lib/translations', () => ({
 const row = (
     overrides: Partial<RecommendationRow> = {},
 ): RecommendationRow => ({
-    asset: { id: 'a1', asset_number: 'SY-0102-001', name: 'Genset' },
+    asset: {
+        id: 'a1',
+        asset_number: 'SY-0102-001',
+        name: 'Genset',
+        in_active_purchase_order: false,
+    },
     room_label: '010-01 · Sakristi',
     last_maintained_at: '2026-04-30',
     next_due_at: '2026-10-31',
@@ -72,6 +77,7 @@ const page = (
         month?: RecommendationRow[];
         overdue?: RecommendationRow[];
         viewAsset?: boolean;
+        createPo?: boolean;
         pending?: boolean;
         rescued?: string[];
     } = {},
@@ -88,7 +94,10 @@ const page = (
                       ? {}
                       : { overdue: part(props.overdue ?? []) }),
               }),
-        can: { view_asset: props.viewAsset ?? true },
+        can: {
+            view_asset: props.viewAsset ?? true,
+            create_po: props.createPo ?? false,
+        },
     };
 
     setDeferredPage(pageProps, rescued);
@@ -127,6 +136,7 @@ describe('Rekomendasi Pemeliharaan Rutin (SCR-G01)', () => {
                             id: 'a2',
                             asset_number: 'SY-0102-002',
                             name: 'Pompa',
+                            in_active_purchase_order: false,
                         },
                         due_state: 'overdue',
                         days_remaining: null,
@@ -220,7 +230,7 @@ describe('Rekomendasi Pemeliharaan Rutin (SCR-G01)', () => {
         ).toHaveLength(0);
     });
 
-    it('V6: tanpa PO -- tidak ada checkbox, tidak ada tombol, tidak ada "Buat PO Rutin" (milik 6.5b)', () => {
+    it('V6: tanpa can.create_po -- tidak ada checkbox, tidak ada tombol, tidak ada "Buat PO Rutin"', () => {
         render(
             page({
                 overdue: [
@@ -229,6 +239,7 @@ describe('Rekomendasi Pemeliharaan Rutin (SCR-G01)', () => {
                             id: 'a2',
                             asset_number: 'SY-0102-002',
                             name: 'Pompa',
+                            in_active_purchase_order: false,
                         },
                     }),
                 ],

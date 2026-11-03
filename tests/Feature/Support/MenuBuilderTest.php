@@ -207,8 +207,8 @@ class MenuBuilderTest extends TestCase
         $this->assertSame('/loans', $movement['children'][1]['href']);
     }
 
-    // P6 (6.4b, K-5)
-    public function test_the_maintenance_group_lists_exactly_the_recommendations_child_and_hides_without_the_capability(): void
+    // P6 (6.4b, K-5); 6.5b menambah anak `purchase_orders` (P24).
+    public function test_the_maintenance_group_lists_exactly_the_recommendations_and_purchase_order_children_and_hides_without_the_capability(): void
     {
         $tenant = Tenant::factory()->create();
         app(TenantContext::class)->set($tenant, remember: false);
@@ -218,11 +218,13 @@ class MenuBuilderTest extends TestCase
         $maintenance = collect(app(MenuBuilder::class)->build($holder))->firstWhere('key', 'maintenance');
 
         $this->assertNotNull($maintenance);
-        $this->assertSame(['recommendations'], array_column($maintenance['children'], 'key'));
-        $this->assertSame(['shell.maintenance_menu.recommendations'], array_column($maintenance['children'], 'label_key'));
+        $this->assertSame(['recommendations', 'purchase_orders'], array_column($maintenance['children'], 'key'));
+        $this->assertSame(['shell.maintenance_menu.recommendations', 'shell.maintenance_menu.purchase_orders'], array_column($maintenance['children'], 'label_key'));
         $this->assertSame(route('maintenance.recommendations.index', absolute: false), $maintenance['href']);
         $this->assertSame('/maintenance/recommendations', $maintenance['children'][0]['href']);
+        $this->assertSame('/purchase-orders', $maintenance['children'][1]['href']);
         $this->assertSame('Rekomendasi Rutin', __('ui.shell.maintenance_menu.recommendations'));
+        $this->assertSame('Purchase Order', __('ui.shell.maintenance_menu.purchase_orders'));
         $this->assertNull(collect(app(MenuBuilder::class)->build($auditor))->firstWhere('key', 'maintenance'));
     }
 

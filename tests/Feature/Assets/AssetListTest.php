@@ -347,6 +347,7 @@ class AssetListTest extends TestCase
                 'division',
                 'id',
                 'imported_without_photo',
+                'in_active_purchase_order',
                 'is_on_loan',
                 'loan_overdue',
                 'name',
@@ -358,6 +359,8 @@ class AssetListTest extends TestCase
             ];
             sort($expectedKeys);
 
+            // 6.5b: kunci ke-16 `in_active_purchase_order` (chip Dalam PO Aktif, BR-170) -- bentuk baris bertambah satu, bukan lebih.
+            $this->assertCount(16, $rowKeys);
             $this->assertSame($expectedKeys, $rowKeys, 'Kunci baris harus PERSIS sesuai harapan');
 
             // Struktur status: name, dihitung_aset_aktif, wajib_diaudit, mengunci_transaksi
@@ -398,7 +401,7 @@ class AssetListTest extends TestCase
             $roomRow = $page->toArray()['props']['assets']['data'][0];
         });
 
-        $this->assertCount(15, $listRow);
+        $this->assertCount(16, $listRow);
         $this->assertTrue($listRow['loan_overdue']);
         $this->assertNotNull($listRow['photo_url']);
         $this->assertSame($listRow, $roomRow);

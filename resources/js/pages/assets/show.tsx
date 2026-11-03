@@ -1,11 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
 import { ImageOff } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import AssetEditController from '@/actions/App/Http/Controllers/Assets/AssetEditController';
 import AssetGrantController from '@/actions/App/Http/Controllers/Assets/AssetGrantController';
 import AssetStickerController from '@/actions/App/Http/Controllers/Assets/AssetStickerController';
+import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
 import { AssetLoanHistory } from '@/components/assets/asset-loan-history';
 import { AssetActionsMenu } from '@/components/assets/asset-actions-menu';
 import {
@@ -78,6 +80,8 @@ type Asset = {
     unit_type: string;
     status: AssetStatus;
     is_on_loan: boolean;
+    /** Aset dalam PO aktif (6.5b, BR-170); dari server lewat kontrak kondisi. */
+    in_active_purchase_order?: boolean;
     imported_without_photo: boolean;
     photo_url: string | null;
     photos: { id: string; url: string; is_primary: boolean }[];
@@ -138,6 +142,10 @@ type Props = {
     conditions?: GrantConditions;
     /** Hibah berjalan (status, tenant tujuan); tautan BA hanya bagi pemegang kapabilitas. */
     grant?: GrantBlock | null;
+    /** PO aktif aset ini (6.5b, Q8): hanya bagi pemegang `maintenance.view`; chip tetap lewat `asset.in_active_purchase_order`. */
+    active_purchase_order?: { id: string; po_number: string } | null;
+    /** Alasan Hibahkan nonaktif (6.5b, Q6); null bila tak terhalang atau tak berwenang. */
+    grant_blocked_reason?: string | null;
     can: {
         change_status: boolean;
         manage_child_items: boolean;
@@ -237,6 +245,8 @@ export default function AssetsShow({
     maintenance_record_schedule: maintenanceRecordSchedule = null,
     conditions,
     grant = null,
+    active_purchase_order: activePurchaseOrder = null,
+    grant_blocked_reason: grantBlockedReason = null,
     can,
 }: Props) {
     const t = useTranslation();
@@ -246,6 +256,7 @@ export default function AssetsShow({
         asset.is_on_loan ||
         currentLoan !== null ||
         conditions?.grant_in_process === true ||
+        asset.in_active_purchase_order === true ||
         asset.imported_without_photo;
     const loanAsset = {
         id: asset.id,
@@ -266,6 +277,7 @@ export default function AssetsShow({
     // Wadah alasan terhalang di desktop (#196): alasan tiap pemicu di-portal ke sini, di luar kluster aksi.
     const [reasonSlot, setReasonSlot] = useState<HTMLElement | null>(null);
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const grantBlockedId = useId();
 
     // Pola tab WAI-ARIA: panah kiri/kanan, Home, dan End memindahkan tab aktif.
     const onTabKeyDown = (event: KeyboardEvent, index: number) => {
@@ -353,6 +365,9 @@ export default function AssetsShow({
                                 kind="grant_in_process"
                                 variant={conditions.held ? 'held' : undefined}
                             />
+                        )}
+                        {asset.in_active_purchase_order && (
+                            <ConditionChip kind="in_active_purchase_order" />
                         )}
                         {asset.imported_without_photo && (
                             <ConditionChip kind="imported_without_photo" />
@@ -447,6 +462,7 @@ export default function AssetsShow({
                                         canGrant={
                                             can.grant === true && grant === null
                                         }
+                                        grantBlockedReason={grantBlockedReason}
                                         canEdit={can.edit}
                                         canPrintSticker={can.print_sticker}
                                     />
@@ -500,21 +516,55 @@ export default function AssetsShow({
                                     reasonContainer={reasonSlot}
                                 />
 
-                                {can.grant === true && grant === null && (
-                                    <Button
-                                        variant="outline"
-                                        asChild
-                                        className={desktopActionClass}
-                                    >
-                                        <Link
-                                            href={AssetGrantController.create(
-                                                asset.id,
-                                            )}
+                                {can.grant === true &&
+                                    grant === null &&
+                                    (grantBlockedReason !== null ? (
+                                        // Terhalang (6.5b, Q6): nonaktif beralasan, tetap dapat difokus (`aria-disabled`, bukan `disabled`); alasan di wadah alasan di bawah kluster.
+                                        <>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                aria-disabled="true"
+                                                aria-describedby={
+                                                    grantBlockedId
+                                                }
+                                                onClick={(event) =>
+                                                    event.preventDefault()
+                                                }
+                                                className={`${desktopActionClass} aria-disabled:opacity-45`}
+                                            >
+                                                {t(
+                                                    'asset_detail.grant.trigger',
+                                                )}
+                                            </Button>
+                                            {reasonSlot !== null &&
+                                                createPortal(
+                                                    <p
+                                                        id={grantBlockedId}
+                                                        className="text-foreground text-xs"
+                                                    >
+                                                        {grantBlockedReason}
+                                                    </p>,
+                                                    reasonSlot,
+                                                )}
+                                        </>
+                                    ) : (
+                                        <Button
+                                            variant="outline"
+                                            asChild
+                                            className={desktopActionClass}
                                         >
-                                            {t('asset_detail.grant.trigger')}
-                                        </Link>
-                                    </Button>
-                                )}
+                                            <Link
+                                                href={AssetGrantController.create(
+                                                    asset.id,
+                                                )}
+                                            >
+                                                {t(
+                                                    'asset_detail.grant.trigger',
+                                                )}
+                                            </Link>
+                                        </Button>
+                                    ))}
 
                                 {can.edit && (
                                     <Button
@@ -555,6 +605,30 @@ export default function AssetsShow({
                         </>
                     )}
                 </div>
+
+                {activePurchaseOrder !== null && (
+                    <section
+                        aria-label={t('purchase_order.asset_panel.title')}
+                        className="bg-surface text-foreground grid max-w-prose gap-1.5 px-3 py-2.5 text-[13px]"
+                    >
+                        <h2 className="text-[13px] font-bold">
+                            {t('purchase_order.asset_panel.title')}
+                        </h2>
+                        <p>
+                            {t('purchase_order.asset_panel.body', {
+                                number: activePurchaseOrder.po_number,
+                            })}
+                        </p>
+                        <Link
+                            href={PurchaseOrderScreenController.show(
+                                activePurchaseOrder.id,
+                            )}
+                            className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
+                        >
+                            {t('purchase_order.asset_panel.open')}
+                        </Link>
+                    </section>
+                )}
 
                 {((isMobileShell && currentLoan !== null) ||
                     grant !== null) && (

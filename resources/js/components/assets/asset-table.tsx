@@ -33,6 +33,8 @@ export type AssetRow = {
     /** Kondisi Dalam Proses Hibah / Tertahan dari server (5.6a); tidak dihitung di klien. */
     conditions?: GrantConditions;
     imported_without_photo: boolean;
+    /** Aset dalam PO aktif (6.5b, BR-170); dari server lewat kontrak kondisi, tidak dihitung di klien. */
+    in_active_purchase_order?: boolean;
     unit_type: string;
     book_value_accounting: string | null;
     photo_url: string | null;
@@ -123,6 +125,7 @@ function Chips({ row }: { row: AssetRow }) {
             row.is_on_loan ||
             row.loan_overdue ||
             row.conditions?.grant_in_process ||
+            row.in_active_purchase_order ||
             row.imported_without_photo
         )
     ) {
@@ -149,6 +152,9 @@ function Chips({ row }: { row: AssetRow }) {
                     kind="grant_in_process"
                     variant={row.conditions.held ? 'held' : undefined}
                 />
+            )}
+            {row.in_active_purchase_order && (
+                <ConditionChip compact kind="in_active_purchase_order" />
             )}
             {row.imported_without_photo && (
                 <ConditionChip compact kind="imported_without_photo" />

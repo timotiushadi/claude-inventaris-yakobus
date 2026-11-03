@@ -4,6 +4,7 @@ import {
     HandHelping,
     Hourglass,
     ImageOff,
+    Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -19,17 +20,19 @@ import { cn } from '@/lib/utils';
 
 /**
  * Kondisi transaksi yang sudah punya data (PRD-02, daftar tertutup BR-170).
- * Dalam PO Aktif menyusul bersama pemiliknya (Fase 6).
+ * Dalam PO Aktif (6.5b, DA-5): ikon `Wrench`, tanpa varian.
  */
 export type ConditionKind =
     | 'on_loan'
     | 'imported_without_photo'
-    | 'grant_in_process';
+    | 'grant_in_process'
+    | 'in_active_purchase_order';
 
 const icons = {
     on_loan: HandHelping,
     imported_without_photo: ImageOff,
     grant_in_process: FileSignature,
+    in_active_purchase_order: Wrench,
 } as const;
 
 /**

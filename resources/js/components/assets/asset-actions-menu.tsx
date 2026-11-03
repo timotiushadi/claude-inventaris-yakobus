@@ -53,6 +53,8 @@ type Props = {
     };
     /** `can.grant === true && grant === null`: tautan ke SCR-F08. */
     canGrant: boolean;
+    /** Alasan Hibahkan terhalang (6.5b, Q6): terisi = butir nonaktif beralasan, tanpa tautan. */
+    grantBlockedReason?: string | null;
     canEdit: boolean;
     canPrintSticker: boolean;
 };
@@ -74,6 +76,7 @@ export function AssetActionsMenu({
     statusChange,
     loan,
     canGrant,
+    grantBlockedReason = null,
     canEdit,
     canPrintSticker,
 }: Props) {
@@ -82,6 +85,8 @@ export function AssetActionsMenu({
     const reasonId = useId();
     const statusLabelId = useId();
     const statusReasonId = useId();
+    const grantLabelId = useId();
+    const grantReasonId = useId();
     const [lendOpen, setLendOpen] = useState(false);
     const [statusOpen, setStatusOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -182,13 +187,34 @@ export function AssetActionsMenu({
                             </DropdownMenuItem>
                         ))}
 
-                    {canGrant && (
-                        <DropdownMenuItem asChild className={menuItemClass}>
-                            <Link href={AssetGrantController.create(asset.id)}>
-                                {t('asset_detail.grant.trigger')}
-                            </Link>
-                        </DropdownMenuItem>
-                    )}
+                    {canGrant &&
+                        (grantBlockedReason !== null ? (
+                            <DropdownMenuItem
+                                aria-disabled="true"
+                                aria-labelledby={grantLabelId}
+                                aria-describedby={grantReasonId}
+                                onSelect={(event) => event.preventDefault()}
+                                className={`${menuItemClass} flex-col items-start gap-0.5`}
+                            >
+                                <span id={grantLabelId} className="opacity-45">
+                                    {t('asset_detail.grant.trigger')}
+                                </span>
+                                <span
+                                    id={grantReasonId}
+                                    className="text-foreground text-xs whitespace-normal"
+                                >
+                                    {grantBlockedReason}
+                                </span>
+                            </DropdownMenuItem>
+                        ) : (
+                            <DropdownMenuItem asChild className={menuItemClass}>
+                                <Link
+                                    href={AssetGrantController.create(asset.id)}
+                                >
+                                    {t('asset_detail.grant.trigger')}
+                                </Link>
+                            </DropdownMenuItem>
+                        ))}
 
                     {canEdit && (
                         <DropdownMenuItem asChild className={menuItemClass}>

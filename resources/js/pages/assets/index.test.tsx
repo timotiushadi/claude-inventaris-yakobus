@@ -263,6 +263,7 @@ describe('Daftar Aset: filter kondisi peminjaman terlambat (5.4b)', () => {
             'on_loan_overdue',
             'imported_without_photo',
             'grant_in_process',
+            'in_active_purchase_order',
         ]);
         expect(
             screen.getByRole('option', {
@@ -600,5 +601,27 @@ describe('Daftar Aset: baris tertunda (G-191)', () => {
         expect(screen.queryByText('asset_list.no_results')).toBeNull();
         expect(screen.queryByText('asset_list.empty')).toBeNull();
         expect(screen.getByRole('navigation')).toBeInTheDocument();
+    });
+});
+
+describe('Daftar Aset: filter kondisi Dalam PO Aktif (6.5b, V3)', () => {
+    it('menawarkan Dalam PO Aktif dan mengirimnya sebagai in_active_purchase_order', () => {
+        render(page({}));
+        openFilters();
+
+        expect(
+            screen.getByRole('option', {
+                name: 'condition_chip.in_active_purchase_order',
+            }),
+        ).toBeInTheDocument();
+
+        fireEvent.change(
+            screen.getByLabelText('asset_list.filters.condition'),
+            { target: { value: 'in_active_purchase_order' } },
+        );
+
+        expect(inertia.gets.at(-1)?.data).toMatchObject({
+            condition: 'in_active_purchase_order',
+        });
     });
 });

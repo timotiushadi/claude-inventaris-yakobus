@@ -4,6 +4,7 @@ namespace App\Support\PurchaseOrders;
 
 use App\Models\Asset;
 use App\Support\Assets\PendingModuleTransactionConditions;
+use Illuminate\Database\Eloquent\Builder;
 use LogicException;
 
 /**
@@ -41,5 +42,20 @@ class ActivePurchaseOrderConditions extends PendingModuleTransactionConditions
         }
 
         return $asset->getAttribute('active_purchase_order_id') !== null;
+    }
+
+    /**
+     * Padanan KUERI dari {@see self::isInActivePurchaseOrder()} (BR-170, checkpoint 6.5b): SATU-SATUNYA predikat
+     * "dalam PO aktif" per kueri (saringan Daftar Aset). Membaca penanda yang sama (K-1); tanpa subkueri ke PO.
+     * Penanda hanya ada selama PO aktif (dipasang dan dilepas {@see PurchaseOrderLifecycle}), jadi Draft tidak
+     * dihitung. Sengaja BUKAN bagian interface `AssetTransactionConditions` (dasar ±10 kelas anonim di test);
+     * fake kontrak di container tidak memengaruhi saringan ini karena method-nya konkret.
+     *
+     * @param  Builder<Asset>  $assets  pembangun kueri aset (tabel `assets` tak beralias)
+     * @return Builder<Asset>
+     */
+    public function constrainToActive(Builder $assets): Builder
+    {
+        return $assets->whereNotNull('assets.active_purchase_order_id');
     }
 }

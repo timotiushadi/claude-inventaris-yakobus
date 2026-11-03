@@ -46,6 +46,8 @@ use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderScanController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Scan\ScanController;
@@ -445,9 +447,32 @@ Route::middleware(['auth'])->group(function () {
         ->name('maintenance.recommendations.index')
         ->middleware(['tenant', 'can:maintenance.view']);
 
-    // Purchase Order (checkpoint 6.5a, FR-13): HANYA rute tulis Draft; layar Daftar/Detail menyusul di 6.5b, pintu
-    // Terbit dan Batal di 6.6. Parameter `{purchaseOrder}` (BUKAN `grant`: `Route::bind('grant')` berlaku global).
-    // PO tenant lain 404 (TenantScope + urutan middleware 3.3b).
+    // Purchase Order (checkpoint 6.5a, FR-13): rute tulis Draft; layar Daftar (SCR-G03) dan Detail (SCR-G06) sejak
+    // 6.5b, pintu Terbit dan Batal di 6.6. Parameter `{purchaseOrder}` (BUKAN `grant`: `Route::bind('grant')`
+    // berlaku global). PO tenant lain 404 (TenantScope + urutan middleware 3.3b). Rute statis `purchase-orders`
+    // didaftarkan SEBELUM `{purchaseOrder}`.
+    Route::get('purchase-orders', [PurchaseOrderScreenController::class, 'index'])
+        ->name('purchase-orders.index')
+        ->middleware(['tenant', 'can:viewAny,'.PurchaseOrder::class]);
+    // SCR-G04 Buat PO (jenis di URL; `?ids[]=` dari Rekomendasi) dan SCR-G05 Ubah Draft (6.5b): hanya form; yang
+    // menulis tetap rute POST/PUT di bawah. Rute statis `create/{type}` didaftarkan sebelum `{purchaseOrder}`.
+    Route::get('purchase-orders/create/{type}', [PurchaseOrderScreenController::class, 'create'])
+        ->name('purchase-orders.create')
+        ->whereIn('type', ['rutin', 'insidental'])
+        ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);
+    // Pencarian aset lewat scan QR di form PO (6.5b, S1/S2): JSON baca-saja, butuh `po.create` + `maintenance.view`
+    // (Policy `create`), `asset.scan-qr`, dan `asset.view`. Didaftarkan SEBELUM `{purchaseOrder}`.
+    Route::get('purchase-orders/scan-candidate', [PurchaseOrderScanController::class, 'candidate'])
+        ->name('purchase-orders.scan-candidate')
+        ->middleware(['tenant', 'can:create,'.PurchaseOrder::class, 'can:asset.scan-qr', 'can:asset.view']);
+    Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderScreenController::class, 'show'])
+        ->name('purchase-orders.show')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:view,purchaseOrder']);
+    Route::get('purchase-orders/{purchaseOrder}/edit', [PurchaseOrderScreenController::class, 'edit'])
+        ->name('purchase-orders.edit')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:updateDraft,purchaseOrder']);
     Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])
         ->name('purchase-orders.store')
         ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);

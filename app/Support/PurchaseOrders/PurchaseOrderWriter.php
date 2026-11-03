@@ -248,14 +248,34 @@ class PurchaseOrderWriter
 
         foreach ($locked as $asset) {
             $status = $statuses[$asset->master_status_id] ??= MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+            $reason = $this->draftBlockingReason($asset, $status);
 
-            if ($status->isOwnedByProcess()) {
-                return PurchaseOrderException::assetLocked($asset->id);
+            if ($reason !== null) {
+                return $reason === PurchaseOrderException::REASON_ASSET_LOCKED
+                    ? PurchaseOrderException::assetLocked($asset->id)
+                    : PurchaseOrderException::assetInActivePurchaseOrder(null, $asset->id);
             }
+        }
 
-            if ($this->conditions->isInActivePurchaseOrder($asset)) {
-                return PurchaseOrderException::assetInActivePurchaseOrder(null, $asset->id);
-            }
+        return null;
+    }
+
+    /**
+     * Alasan aset tidak boleh masuk Draft PO (D-2, G-192), murni tanpa query dan tanpa kunci: SATU aturan untuk
+     * penulis ({@see self::lockAndCheckAssets()}, atas baris terkunci) dan untuk petunjuk layar (atas baris tanpa
+     * kunci). Urutan pemeriksaan: status milik proses lebih dulu, lalu PO aktif. Aset dipinjam dan hibah Diajukan
+     * boleh masuk Draft, jadi bukan alasan.
+     *
+     * @return string|null `PurchaseOrderException::REASON_ASSET_LOCKED`, `REASON_ASSET_IN_ACTIVE_PO`, atau null
+     */
+    public function draftBlockingReason(Asset $asset, MasterStatus $status): ?string
+    {
+        if ($status->isOwnedByProcess()) {
+            return PurchaseOrderException::REASON_ASSET_LOCKED;
+        }
+
+        if ($this->conditions->isInActivePurchaseOrder($asset)) {
+            return PurchaseOrderException::REASON_ASSET_IN_ACTIVE_PO;
         }
 
         return null;
@@ -271,7 +291,7 @@ class PurchaseOrderWriter
     {
         $mitra = $mitraId === '' ? null : Partner::query()->whereKey($mitraId)->sharedLock()->first();
 
-        if ($mitra === null || ! $mitra->is_active || ! in_array($mitra->role, [Partner::ROLE_VENDOR, Partner::ROLE_BOTH], true)) {
+        if ($mitra === null || ! $mitra->isEligibleForPurchaseOrder()) {
             return PurchaseOrderException::mitraUnavailable($mitraId);
         }
 

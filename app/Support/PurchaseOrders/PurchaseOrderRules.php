@@ -47,6 +47,29 @@ class PurchaseOrderRules
     }
 
     /**
+     * Jumlah daftar nilai desimal "x.yy" (kolom `decimal(18,2)`) menjadi string "x.yy", tanpa float (6.5b, aturan
+     * uang). Bagian rupiah dan bagian sen dijumlah TERPISAH sebagai int lalu dibawa: 100 baris bernilai maksimum
+     * melewati `PHP_INT_MAX` bila dijumlah dalam sen, sedangkan jumlah bagian rupiahnya tidak.
+     *
+     * @param  array<int, mixed>  $values  string desimal tersimpan
+     */
+    public static function sumTotals(array $values): string
+    {
+        $whole = 0;
+        $fraction = 0;
+
+        foreach ($values as $value) {
+            [$units, $cents] = array_pad(explode('.', (string) $value, 2), 2, '');
+            $whole += (int) $units;
+            $fraction += (int) str_pad(substr($cents, 0, 2), 2, '0');
+        }
+
+        $whole += intdiv($fraction, 100);
+
+        return $whole.'.'.str_pad((string) ($fraction % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * Total baris = harga satuan x jumlah, dalam sen lalu string desimal.
      */
     public static function lineTotal(string $unitPrice, int $quantity): string

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Assets;
 
+use App\Contracts\Assets\AssetTransactionConditions;
 use App\Enums\ChildItemType;
 use App\Exceptions\AssetStatusException;
+use App\Exceptions\InterTenantGrantException;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -25,7 +27,9 @@ use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Maintenance\MaintenanceRecordPayload;
 use App\Support\Maintenance\MaintenanceSchedulePayload;
+use App\Support\PurchaseOrders\AssetPurchaseOrderPayload;
 use App\Support\Transfers\AssetGrantPayload;
+use App\Support\Transfers\InterTenantGrantor;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -72,6 +76,9 @@ class AssetController extends Controller
         protected MaintenanceSchedulePayload $maintenancePayload,
         protected MaintenanceRecordPayload $maintenanceRecordPayload,
         protected AssetStatusChanger $statusChanger,
+        protected AssetTransactionConditions $conditions,
+        protected AssetPurchaseOrderPayload $purchaseOrderPayload,
+        protected InterTenantGrantor $grantor,
     ) {}
 
     public function index(Request $request): Response
@@ -138,6 +145,9 @@ class AssetController extends Controller
         $maintenance = $this->maintenancePayload->for($user, $asset);
         $maintenanceRecord = $this->maintenanceRecordPayload->for($user, $asset);
         $viewDepreciation = $this->abilities->has($user, 'depreciation.view');
+        $canGrant = $user->can('grant', $asset);
+        // Hibahkan nonaktif beralasan untuk SEMUA alasan penulis hibah (6.5b, Q6); SATU sumber aturan: InterTenantGrantor.
+        $grantBlockingReason = $canGrant ? $this->grantor->blockingReason($asset) : null;
 
         return Inertia::render('assets/show', [
             'asset' => $this->detail($asset),
@@ -215,6 +225,9 @@ class AssetController extends Controller
             'maintenance_record_options' => $maintenanceRecord['options'],
             'maintenance_record_schedule' => $maintenanceRecord['schedule'],
             'child_item_b_options' => $canManageChildItems && ! $childItemsLocked ? $this->componentOptions() : null,
+            // Dalam PO Aktif (6.5b): nomor PO + tautan hanya bagi `maintenance.view`; chip ada di `asset.in_active_purchase_order`.
+            'active_purchase_order' => $this->purchaseOrderPayload->for($user, $asset),
+            'grant_blocked_reason' => $grantBlockingReason === null ? null : InterTenantGrantException::messageFor($grantBlockingReason),
             'can' => [
                 'change_status' => $canChangeStatus,
                 'manage_child_items' => $canManageChildItems,
@@ -224,7 +237,7 @@ class AssetController extends Controller
                 'move' => $transfer['can_move'],
                 'lend' => $loan['can_lend'],
                 'return_loan' => $loan['can_return'],
-                'grant' => $user->can('grant', $asset),
+                'grant' => $canGrant,
                 'manage_maintenance_schedule' => $maintenance['can_manage'],
                 'record_maintenance' => $maintenanceRecord['can_record'],
             ],
@@ -429,6 +442,8 @@ class AssetController extends Controller
             'status' => $this->statusPayload($asset->status),
             'is_on_loan' => $asset->is_on_loan,
             'imported_without_photo' => $asset->imported_without_photo,
+            // Chip "Dalam PO Aktif" (6.5b, BR-170): lewat kontrak kondisi, bukan membaca kolom penanda.
+            'in_active_purchase_order' => $this->conditions->isInActivePurchaseOrder($asset),
             'photo_url' => $primary === null ? null : Storage::disk('public')->url($primary->path),
             'photos' => $asset->photos->map(fn ($photo): array => [
                 'id' => $photo->id,

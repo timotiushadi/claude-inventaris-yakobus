@@ -15,8 +15,9 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 /**
- * Buat dan Ubah Draft Purchase Order (checkpoint 6.5a, FR-13, BR-51). HANYA rute tulis: layar Daftar/Detail PO dan
- * rute lihat menyusul di 6.5b (rute `purchase-orders.index` belum ada); pintu Terbit dan Batal di 6.6. Wewenang lewat
+ * Buat dan Ubah Draft Purchase Order (checkpoint 6.5a, FR-13, BR-51). HANYA rute tulis: layar Daftar/Detail PO ada di
+ * {@see PurchaseOrderScreenController} (6.5b); pintu Terbit dan Batal di 6.6. Simpan berhasil lewat Inertia = 303 ke
+ * Detail PO (DA-1); cadangan `back()` dan "coba lagi" = Daftar PO. Wewenang lewat
  * `can:create` / `can:updateDraft,purchaseOrder` ({@see PurchaseOrderPolicy}); seluruh penulisan lewat
  * {@see PurchaseOrderWriter}, yang penolakannya merender dirinya sendiri (`PurchaseOrderException`: 409/toast untuk
  * konflik, 422 untuk larangan dan isian salah) dan dicatat satu baris INFO. Hanya kegagalan proses basis data
@@ -48,7 +49,7 @@ class PurchaseOrderController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.purchase_order.flash.created')]);
 
-        return back(303, fallback: route('dashboard'));
+        return redirect()->route('purchase-orders.show', $order, 303);
     }
 
     public function update(UpdatePurchaseOrderDraftRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderWriter $writer): RedirectResponse|JsonResponse
@@ -79,7 +80,7 @@ class PurchaseOrderController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.purchase_order.flash.updated')]);
 
-        return back(303, fallback: route('dashboard'));
+        return redirect()->route('purchase-orders.show', $order, 303);
     }
 
     protected function wantsJson(Request $request): bool
@@ -100,7 +101,7 @@ class PurchaseOrderController extends Controller
 
         Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
 
-        return back(303, fallback: route('dashboard'));
+        return back(303, fallback: route('purchase-orders.index'));
     }
 
     /**

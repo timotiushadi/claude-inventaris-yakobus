@@ -126,10 +126,11 @@ class MaintenanceRecommendationScreenTest extends TestCase
         $row = $screen['props']['due_this_month']['data'][0];
 
         $this->assertSame(['asset', 'room_label', 'last_maintained_at', 'next_due_at', 'due_state', 'days_remaining', 'days_overdue'], array_keys($row));
-        $this->assertSame(['id', 'asset_number', 'name'], array_keys($row['asset']));
+        // 6.5b: kunci `in_active_purchase_order` (pilih-banyak Buat PO Rutin) dan `can.create_po` bertambah.
+        $this->assertSame(['id', 'asset_number', 'name', 'in_active_purchase_order'], array_keys($row['asset']));
         $this->assertSame('due', $row['due_state']);
         $this->assertSame(0, $row['days_remaining']);
-        $this->assertSame(['view_asset' => true], $screen['props']['can']);
+        $this->assertSame(['view_asset' => true, 'create_po' => true], $screen['props']['can']);
         $this->assertSame([], $screen['props']['overdue']['data']);
     }
 
@@ -246,13 +247,14 @@ class MaintenanceRecommendationScreenTest extends TestCase
     }
 
     // P7
-    public function test_p7_the_dashboard_maintenance_queue_points_to_the_screen_and_procurement_stays_hidden(): void
+    public function test_p7_the_dashboard_blocks_point_to_their_screens_and_procurement_status_opens_the_purchase_order_list(): void
     {
         $detailHref = new ReflectionMethod(DashboardController::class, 'detailHref');
         $controller = app(DashboardController::class);
 
         $this->assertSame('/maintenance/recommendations', $detailHref->invoke($controller, 'maintenance_queue'));
-        $this->assertNull($detailHref->invoke($controller, 'procurement_status'));
+        // 6.5b (DA-8, P25): Status Pengadaan menuju Daftar PO; rute lama `maintenance.index` tetap tidak ada.
+        $this->assertSame('/purchase-orders', $detailHref->invoke($controller, 'procurement_status'));
         $this->assertFalse(Route::has('maintenance.index'));
     }
 
