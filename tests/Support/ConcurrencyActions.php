@@ -30,6 +30,7 @@ use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
 use App\Support\PurchaseOrders\PoNumberIssuer;
+use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
@@ -91,6 +92,8 @@ final class ConcurrencyActions
             'po_create_draft' => self::poCreateDraft($params),
             'po_update_draft' => self::poUpdateDraft($params),
             'po_transition' => self::poTransition($params),
+            'po_issue' => self::poIssue($params),
+            'po_cancel' => self::poCancel($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -462,6 +465,39 @@ final class ConcurrencyActions
         $moved = app(PurchaseOrderLifecycleProbe::class)->move($order, PurchaseOrderStatus::from((string) $params['to']), $by, (int) $params['expected_revision']);
 
         return ['po_id' => $moved->id, 'status' => $moved->status->value, 'revision' => $moved->revision];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::issue()` (checkpoint 6.6a): PO dimuat dulu (route binding, bisa basi), lalu pintu
+     * `PurchaseOrderLifecycle::issue()` dengan jalur berkas ber-TTD yang SUDAH disimpan test di disk sungguhan. Pintu
+     * dipanggil TANPA transaksi luar (syarat G-235). Parameter: `po_id`, `user_id`, `path`, `expected_revision`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poIssue(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $issued = app(PurchaseOrderLifecycle::class)->issue($order, (string) $params['path'], (int) $params['expected_revision'], $by);
+
+        return ['po_id' => $issued->id, 'status' => $issued->status->value, 'revision' => $issued->revision];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::cancel()`: pintu `PurchaseOrderLifecycle::cancel()`. Parameter: `po_id`, `user_id`,
+     * `reason`, `expected_revision`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poCancel(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $cancelled = app(PurchaseOrderLifecycle::class)->cancel($order, (string) $params['reason'], (int) $params['expected_revision'], $by);
+
+        return ['po_id' => $cancelled->id, 'status' => $cancelled->status->value, 'revision' => $cancelled->revision];
     }
 
     /**
