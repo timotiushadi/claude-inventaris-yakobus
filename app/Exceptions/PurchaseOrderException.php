@@ -192,6 +192,11 @@ class PurchaseOrderException extends DomainException
     }
 
     /**
+    public static function signedScanAlreadySet(string $purchaseOrderId): self
+    {
+        return new self("PO [{$purchaseOrderId}] sudah punya berkas bertanda tangan; berkas tidak dapat diganti (ST-P5). Koreksi = Batalkan PO lalu buat Draft baru.");
+    }
+
      * Teks untuk pengguna dari satu alasan; sama persis dengan pesan galat 422.
      */
     public static function messageFor(string $reason): string

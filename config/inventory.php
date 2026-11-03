@@ -69,4 +69,19 @@ return [
         'extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Berkas PO bertanda tangan (checkpoint 6.6a, DA-3, ST-P5)
+    |--------------------------------------------------------------------------
+    |
+    | Scan PO cetak yang sudah ditandatangani, diunggah saat PO Terbit. Disk yang sama dengan
+    | `purchase_order_disk` (privat; `PurchaseOrderFiles::disk()` menolak disk publik, DA-8).
+    | Berkas ini TIDAK dapat diganti sesudah Terbit (Q4). Batas ukuran (KB) dan ekstensi:
+    | default arsitek, sama pola dengan penawaran.
+    */
+    'purchase_order_signed' => [
+        'max_kb' => (int) env('PURCHASE_ORDER_SIGNED_MAX_KB', 10240),
+        'extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
+    ],
+
 ];
