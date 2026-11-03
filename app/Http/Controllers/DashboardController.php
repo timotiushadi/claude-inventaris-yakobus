@@ -59,7 +59,7 @@ class DashboardController extends Controller
         'asset_counts' => 'assets.index',
         'child_item_due_dates' => 'assets.index',
         'room_characteristics' => 'locations.index',
-        'procurement_status' => 'maintenance.index',
+        'procurement_status' => 'purchase-orders.index',
         'maintenance_queue' => 'maintenance.recommendations.index',
         'notifications' => 'notifications.index',
         'tertahan_banner' => 'transfer-ledger.index',

@@ -14,7 +14,7 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *
  *  - {@see self::create()} dan {@see self::updateDraft()}: `po.create` DAN `maintenance.view` (pola G-225: yang
  *    menulis harus juga dapat melihat) -- Admin, Inventaris, Sie Sarpras;
- *  - {@see self::view()}: `maintenance.view`.
+ *  - {@see self::viewAny()} (Daftar PO, 6.5b) dan {@see self::view()}: `maintenance.view`.
  *
  * PO tenant lain sudah 404 oleh binding rute (TenantScope, ADR-0001). Aturan bisnis (hanya Draft, revisi) ditegakkan
  * {@see PurchaseOrderWriter} (409), bukan di sini (403). Batal PO (`po.cancel`) dan unggah
@@ -32,6 +32,11 @@ class PurchaseOrderPolicy
     public function updateDraft(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'po.create') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function viewAny(User $user): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.view');
     }
 
     public function view(User $user, PurchaseOrder $order): bool

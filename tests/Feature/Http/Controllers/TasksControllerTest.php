@@ -7,7 +7,6 @@ use App\Models\Tenant;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
@@ -126,23 +125,21 @@ class TasksControllerTest extends TestCase
         }
     }
 
-    public function test_item_detail_link_degrades_to_null_until_its_route_exists_then_activates(): void
+    /**
+     * 6.5b (P25): rute `purchase-orders.index` sudah ada, jadi tautan butir "TTD PO" langsung ke Daftar PO. Versi 6.5a menguji
+     * peralihan "tanpa rute -> null -> rute uji -> tautan"; peralihan itu tidak dapat diulang karena rute sungguhan terdaftar.
+     */
+    public function test_item_detail_link_points_to_the_purchase_order_list_now_that_its_route_exists(): void
     {
         $tenant = Tenant::factory()->create(['code' => 'SY']);
         $user = $this->userWithRole($tenant, $this->roleWith('sarpras', ['task.view']));
 
-        $withoutRoute = $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->withSession([TenantContext::SESSION_KEY => $tenant->id])
             ->get(route('tasks.index'));
-        $items = $withoutRoute->viewData('page')['props']['task']['items'];
-        $this->assertNull($items[0]['href']);
+        $items = $response->viewData('page')['props']['task']['items'];
 
-        Route::name('purchase-orders.index')->get('/uji-tugas-po', fn () => 'ok');
-
-        $withRoute = $this->actingAs($user)
-            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
-            ->get(route('tasks.index'));
-        $items = $withRoute->viewData('page')['props']['task']['items'];
+        $this->assertSame('/purchase-orders', $items[0]['href']);
         $this->assertSame(route('purchase-orders.index', absolute: false), $items[0]['href']);
     }
 }

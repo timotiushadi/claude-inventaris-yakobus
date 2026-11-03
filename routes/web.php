@@ -46,6 +46,7 @@ use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Scan\ScanController;
@@ -445,9 +446,17 @@ Route::middleware(['auth'])->group(function () {
         ->name('maintenance.recommendations.index')
         ->middleware(['tenant', 'can:maintenance.view']);
 
-    // Purchase Order (checkpoint 6.5a, FR-13): HANYA rute tulis Draft; layar Daftar/Detail menyusul di 6.5b, pintu
-    // Terbit dan Batal di 6.6. Parameter `{purchaseOrder}` (BUKAN `grant`: `Route::bind('grant')` berlaku global).
-    // PO tenant lain 404 (TenantScope + urutan middleware 3.3b).
+    // Purchase Order (checkpoint 6.5a, FR-13): rute tulis Draft; layar Daftar (SCR-G03) dan Detail (SCR-G06) sejak
+    // 6.5b, pintu Terbit dan Batal di 6.6. Parameter `{purchaseOrder}` (BUKAN `grant`: `Route::bind('grant')`
+    // berlaku global). PO tenant lain 404 (TenantScope + urutan middleware 3.3b). Rute statis `purchase-orders`
+    // didaftarkan SEBELUM `{purchaseOrder}`.
+    Route::get('purchase-orders', [PurchaseOrderScreenController::class, 'index'])
+        ->name('purchase-orders.index')
+        ->middleware(['tenant', 'can:viewAny,'.PurchaseOrder::class]);
+    Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderScreenController::class, 'show'])
+        ->name('purchase-orders.show')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:view,purchaseOrder']);
     Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])
         ->name('purchase-orders.store')
         ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);

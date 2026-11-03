@@ -108,13 +108,14 @@ class MenuBuilder
     ];
 
     /**
-     * Anak menu grup Pemeliharaan (checkpoint 6.4b, K-5): Rekomendasi Rutin (SCR-G01). Anak lain (Daftar PO,
-     * dan seterusnya) menyusul di 6.5b dan sesudahnya.
+     * Anak menu grup Pemeliharaan (checkpoint 6.4b, K-5): Rekomendasi Rutin (SCR-G01) dan, sejak 6.5b, Purchase Order
+     * (SCR-G03). Anak lain menyusul di fase sesudahnya.
      *
      * @var list<array{key: string, route: string, capability: string}>
      */
     private const MAINTENANCE_CHILDREN = [
         ['key' => 'recommendations', 'route' => 'maintenance.recommendations.index', 'capability' => 'maintenance.view'],
+        ['key' => 'purchase_orders', 'route' => 'purchase-orders.index', 'capability' => 'maintenance.view'],
     ];
 
     public function __construct(

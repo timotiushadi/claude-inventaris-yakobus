@@ -130,6 +130,7 @@ return [
         ],
         'maintenance_menu' => [
             'recommendations' => 'Rekomendasi Rutin',
+            'purchase_orders' => 'Purchase Order',
         ],
         'menu_drawer_title' => 'Menu Lainnya',
         'submenu_toggle' => 'Buka atau tutup :label',
@@ -1124,9 +1125,9 @@ return [
         // Hibah Antar Tenant (5.6a): label tetap; varian Tertahan hanya menambah teks pembaca layar.
         'grant_in_process' => 'Dalam Proses Hibah Antar Tenant',
         'grant_in_process_held_sr' => 'tertahan: penerimaan di tenant tujuan belum selesai',
-    ],
         // Purchase Order (6.5b, BR-170): label tetap; tanpa varian.
         'in_active_purchase_order' => 'Dalam PO Aktif',
+    ],
 
     // SCR-C01 Daftar Aset (checkpoint 4.4a).
     'asset_list' => [
@@ -2622,6 +2623,103 @@ return [
 
     // Purchase Order (checkpoint 6.5a): toast konflik; layar PO menyusul di 6.5b.
     'purchase_order' => [
+        // Status tersimpan dan jenis PO (6.5b, DA-3): teks biasa, bukan badge.
+        'status' => [
+            'draft' => 'Draft',
+            'terbit' => 'Terbit',
+            'dalam_pengerjaan' => 'Dalam Pengerjaan',
+            'selesai' => 'Selesai',
+            'ditutup' => 'Ditutup',
+            'dibatalkan' => 'Dibatalkan',
+        ],
+        'type' => [
+            'rutin' => 'Rutin',
+            'insidental' => 'Insidental',
+        ],
+        // SCR-G03 Daftar PO (6.5b).
+        'list' => [
+            'title' => 'Purchase Order',
+            'subtitle' => 'PO tenant ini: Draft, yang sedang berjalan, dan yang sudah selesai.',
+            'create_routine' => 'Buat PO Rutin',
+            'create_incidental' => 'Buat PO Insidental',
+            'caption' => 'Daftar Purchase Order, tahun nomor terbaru di atas',
+            'filters' => [
+                'status' => 'Status',
+                'type' => 'Jenis',
+                'year' => 'Periode (tahun nomor)',
+                'all' => 'Semua',
+                'reset' => 'Atur Ulang',
+            ],
+            'columns' => [
+                'number' => 'Nomor PO',
+                'type' => 'Jenis',
+                'mitra' => 'Mitra',
+                'status' => 'Status',
+                'assets' => 'Jumlah Aset',
+                'value' => 'Nilai',
+            ],
+            'asset_count' => ':count aset',
+            'open_label' => 'Buka PO :number',
+            'empty' => [
+                'none_title' => 'Belum ada Purchase Order',
+                'none_body_can' => 'Buat PO Rutin dari Rekomendasi Pemeliharaan atau PO Insidental untuk perbaikan di luar jadwal.',
+                'none_body' => 'PO dibuat Admin, Inventaris, atau Sie Sarpras.',
+                'filtered_title' => 'Tidak ada PO yang cocok',
+                'filtered_body' => 'Tidak ada PO dengan filter ini. Atur ulang filter untuk melihat semua PO.',
+            ],
+            'range' => ':from–:to dari :total PO',
+            'page' => 'Halaman :page dari :last',
+            'previous' => 'Sebelumnya',
+            'next' => 'Berikutnya',
+            'nav' => 'Halaman daftar PO',
+        ],
+        // SCR-G06 Detail PO (6.5b).
+        'detail' => [
+            'breadcrumb' => 'Detail PO',
+            'back' => 'Kembali ke Daftar PO',
+            'mitra' => 'Mitra',
+            'value' => 'Nilai',
+            'status' => 'Status',
+            'type' => 'Jenis',
+            'edit_draft' => 'Ubah Draft',
+            'tabs_label' => 'Bagian Detail PO',
+            'tabs' => [
+                'assets' => 'Daftar Aset',
+                'work_sessions' => 'Sesi Kerja',
+                'status_proposals' => 'Usulan Status',
+                'documents' => 'Dokumen',
+                'payments' => 'Pembayaran',
+            ],
+            'placeholder' => [
+                'work_sessions' => 'Belum ada sesi kerja. Bagian ini terisi setelah fitur Sesi Kerja Vendor tersedia.',
+                'status_proposals' => 'Belum ada usulan status. Bagian ini terisi setelah fitur Usulan Status Pekerjaan tersedia.',
+                'payments' => 'Belum ada catatan pembayaran. Bagian ini terisi setelah fitur Pembayaran tersedia.',
+            ],
+            'documents' => [
+                'offer_stored' => 'Berkas penawaran tersimpan.',
+                'offer_none' => 'Tidak ada berkas penawaran.',
+                'note' => 'Cetak PO dan unggah PO bertanda tangan tersedia pada tahap berikutnya.',
+            ],
+            'status_note' => 'Status PO berpindah otomatis mengikuti kemajuan pekerjaan; tidak perlu diubah dari layar ini.',
+            'problem' => 'Deskripsi masalah',
+            'note' => 'Catatan',
+            'assets_caption' => 'Aset dalam PO ini, urut nomor aset',
+            'assets_empty' => 'PO ini belum memuat aset.',
+            'columns' => [
+                'asset' => 'Aset',
+                'room' => 'Ruangan',
+                'unit_price' => 'Harga Satuan',
+                'quantity' => 'Jumlah',
+                'total' => 'Total',
+                'note' => 'Catatan',
+            ],
+        ],
+        // Panel "Dalam PO Aktif" di Detail Aset (6.5b, Q8).
+        'asset_panel' => [
+            'title' => 'Dalam Purchase Order Aktif',
+            'body' => 'Aset ini sedang dalam PO :number. Selama PO itu aktif, aset tidak dapat dipindahkan, dipinjamkan, dihibahkan, atau diubah statusnya.',
+            'open' => 'Buka Detail PO',
+        ],
         'flash' => [
             'created' => 'Draft PO tersimpan.',
             'updated' => 'Draft PO diperbarui.',

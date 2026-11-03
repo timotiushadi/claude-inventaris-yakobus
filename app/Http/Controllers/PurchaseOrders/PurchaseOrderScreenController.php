@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Controllers\PurchaseOrders;
+
+use App\Http\Controllers\Controller;
+use App\Models\PurchaseOrder;
+use App\Policies\PurchaseOrderPolicy;
+use App\Support\PurchaseOrders\PurchaseOrderDetailPayload;
+use App\Support\PurchaseOrders\PurchaseOrderListQuery;
+use App\Support\PurchaseOrders\PurchaseOrderRowPayload;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * SCR-G03 Daftar PO dan SCR-G06 Detail PO (checkpoint 6.5b, FR-13). Layar baca: penulisan Draft tetap di
+ * {@see PurchaseOrderController} (6.5a) lewat penulis tunggal `PurchaseOrderWriter`; pintu Terbit dan Batal di 6.6.
+ * Wewenang di rute lewat {@see PurchaseOrderPolicy} (`viewAny`, `view`: `maintenance.view`). PO tenant lain 404
+ * (binding rute dengan TenantScope, urutan middleware 3.3b).
+ *
+ * Daftar: baris dimuat tertunda (`Inertia::defer(..., rescue: true)`), SELURUH paginate dan payload di dalam
+ * closure; pengalihan "halaman di luar jangkauan" memakai `total()` pembangun kueri yang sama, hanya bila
+ * `page > 1`.
+ */
+class PurchaseOrderScreenController extends Controller
+{
+    public function __construct(
+        protected PurchaseOrderListQuery $query,
+        protected PurchaseOrderRowPayload $rows,
+        protected PurchaseOrderDetailPayload $detail,
+    ) {}
+
+    public function index(Request $request): Response|RedirectResponse
+    {
+        // Query string bukan formulir: nilai tak sah (status/jenis/tahun) diabaikan, bukan galat.
+        $filters = Validator::make($request->query(), PurchaseOrderListQuery::rules())->valid();
+        $page = (int) ($filters['page'] ?? 1);
+
+        if ($page > 1) {
+            $total = $this->query->total($filters);
+            $lastPage = max(1, (int) ceil($total / PurchaseOrderListQuery::PER_PAGE));
+
+            if ($total > 0 && $page > $lastPage) {
+                return redirect()->to($request->fullUrlWithQuery(['page' => $lastPage]));
+            }
+        }
+
+        return Inertia::render('purchase-orders/index', [
+            'purchase_orders' => Inertia::defer(function () use ($filters): array {
+                $orders = $this->query->paginate($filters);
+
+                return [
+                    'data' => $orders->getCollection()->map(fn (PurchaseOrder $order): array => $this->rows->row($order))->values()->all(),
+                    'current_page' => $orders->currentPage(),
+                    'last_page' => $orders->lastPage(),
+                    'per_page' => $orders->perPage(),
+                    'total' => $orders->total(),
+                    'from' => $orders->firstItem(),
+                    'to' => $orders->lastItem(),
+                    'prev_url' => $orders->previousPageUrl(),
+                    'next_url' => $orders->nextPageUrl(),
+                ];
+            }, rescue: true),
+            'filters' => array_filter(
+                array_intersect_key($filters, array_flip(['status', 'type', 'year'])),
+                fn (mixed $value): bool => filled($value),
+            ),
+            // Berkuery: dibungkus fn supaya permintaan parsial (hanya `purchase_orders`) tidak menjalankannya lagi.
+            'year_options' => fn (): array => $this->query->years(),
+            'can' => [
+                'create' => $request->user()->can('create', PurchaseOrder::class),
+            ],
+        ]);
+    }
+
+    public function show(Request $request, PurchaseOrder $purchaseOrder): Response
+    {
+        $purchaseOrder->load(['mitra', 'items.asset.item', 'items.asset.location']);
+
+        return Inertia::render('purchase-orders/show', $this->detail->for($request->user(), $purchaseOrder));
+    }
+}

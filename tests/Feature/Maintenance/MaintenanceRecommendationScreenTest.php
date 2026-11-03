@@ -246,13 +246,14 @@ class MaintenanceRecommendationScreenTest extends TestCase
     }
 
     // P7
-    public function test_p7_the_dashboard_maintenance_queue_points_to_the_screen_and_procurement_stays_hidden(): void
+    public function test_p7_the_dashboard_blocks_point_to_their_screens_and_procurement_status_opens_the_purchase_order_list(): void
     {
         $detailHref = new ReflectionMethod(DashboardController::class, 'detailHref');
         $controller = app(DashboardController::class);
 
         $this->assertSame('/maintenance/recommendations', $detailHref->invoke($controller, 'maintenance_queue'));
-        $this->assertNull($detailHref->invoke($controller, 'procurement_status'));
+        // 6.5b (DA-8, P25): Status Pengadaan menuju Daftar PO; rute lama `maintenance.index` tetap tidak ada.
+        $this->assertSame('/purchase-orders', $detailHref->invoke($controller, 'procurement_status'));
         $this->assertFalse(Route::has('maintenance.index'));
     }
 
