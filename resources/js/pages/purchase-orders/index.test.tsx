@@ -163,6 +163,35 @@ describe('Daftar PO (SCR-G03, 6.5b, V6)', () => {
         ).not.toBeInTheDocument();
     });
 
+    it('tombol Buat PO Rutin dan Insidental hanya bila can.create, menuju rute formulir', () => {
+        const { unmount } = render(page({ canCreate: true }));
+
+        expect(
+            screen.getByRole('link', {
+                name: 'purchase_order.list.create_routine',
+            }),
+        ).toHaveAttribute('href', '/purchase-orders/create/rutin');
+        expect(
+            screen.getByRole('link', {
+                name: 'purchase_order.list.create_incidental',
+            }),
+        ).toHaveAttribute('href', '/purchase-orders/create/insidental');
+        unmount();
+
+        render(page({ canCreate: false }));
+
+        expect(
+            screen.queryByRole('link', {
+                name: 'purchase_order.list.create_routine',
+            }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', {
+                name: 'purchase_order.list.create_incidental',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
     it('keadaan kosong hasil filter: Atur Ulang mengosongkan filter', () => {
         render(page({ rows: [], filters: { status: 'terbit' } }));
 

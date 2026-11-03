@@ -142,6 +142,18 @@ export default function PurchaseOrdersShow({
                         </dl>
                     </div>
 
+                    {can.update_draft && (
+                        <Button asChild className="h-11">
+                            <Link
+                                href={PurchaseOrderScreenController.edit(
+                                    order.id,
+                                )}
+                            >
+                                {t('purchase_order.detail.edit_draft')}
+                            </Link>
+                        </Button>
+                    )}
+
                     {editBlockedReason !== null && (
                         <div className="grid max-w-64 justify-items-start gap-1">
                             <Button

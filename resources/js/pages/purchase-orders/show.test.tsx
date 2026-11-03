@@ -131,6 +131,21 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
         );
     });
 
+    it('Draft berwenang: Ubah Draft menjadi tautan aktif ke formulir ubah, tanpa tombol nonaktif', () => {
+        renderShow({});
+
+        expect(
+            screen.getByRole('link', {
+                name: 'purchase_order.detail.edit_draft',
+            }),
+        ).toHaveAttribute('href', '/purchase-orders/po1/edit');
+        expect(
+            screen.queryByRole('button', {
+                name: 'purchase_order.detail.edit_draft',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
     it('tombol tahap 6.6 (Cetak, Unggah ber-TTD, Batalkan) tidak ada di DOM', () => {
         renderShow({ status: 'terbit', reason: 'x', tabs: ALL_TABS });
 

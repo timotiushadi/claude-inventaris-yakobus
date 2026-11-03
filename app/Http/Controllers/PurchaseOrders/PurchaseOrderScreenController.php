@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\PurchaseOrders;
 
+use App\Enums\PurchaseOrderStatus;
+use App\Enums\PurchaseOrderType;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseOrder;
 use App\Policies\PurchaseOrderPolicy;
 use App\Support\PurchaseOrders\PurchaseOrderDetailPayload;
+use App\Support\PurchaseOrders\PurchaseOrderFormPayload;
 use App\Support\PurchaseOrders\PurchaseOrderListQuery;
 use App\Support\PurchaseOrders\PurchaseOrderRowPayload;
 use Illuminate\Http\RedirectResponse;
@@ -15,8 +18,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * SCR-G03 Daftar PO dan SCR-G06 Detail PO (checkpoint 6.5b, FR-13). Layar baca: penulisan Draft tetap di
- * {@see PurchaseOrderController} (6.5a) lewat penulis tunggal `PurchaseOrderWriter`; pintu Terbit dan Batal di 6.6.
+ * SCR-G03 Daftar PO, SCR-G06 Detail PO, serta form SCR-G04 (Buat) dan SCR-G05 (Ubah Draft) (checkpoint 6.5b, FR-13).
+ * Layar ini hanya MEMBACA: penulisan Draft tetap di {@see PurchaseOrderController} (6.5a) lewat penulis tunggal
+ * `PurchaseOrderWriter`; pintu Terbit dan Batal di 6.6.
  * Wewenang di rute lewat {@see PurchaseOrderPolicy} (`viewAny`, `view`: `maintenance.view`). PO tenant lain 404
  * (binding rute dengan TenantScope, urutan middleware 3.3b).
  *
@@ -30,6 +34,7 @@ class PurchaseOrderScreenController extends Controller
         protected PurchaseOrderListQuery $query,
         protected PurchaseOrderRowPayload $rows,
         protected PurchaseOrderDetailPayload $detail,
+        protected PurchaseOrderFormPayload $form,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -80,5 +85,42 @@ class PurchaseOrderScreenController extends Controller
         $purchaseOrder->load(['mitra', 'items.asset.item', 'items.asset.location']);
 
         return Inertia::render('purchase-orders/show', $this->detail->for($request->user(), $purchaseOrder));
+    }
+
+    /**
+     * Form Buat Draft (jenis di URL). `?ids[]=` datang dari pilih-banyak Rekomendasi; `?asset_q=` hanya dibaca
+     * prop `asset_candidates` pada partial reload kotak cari.
+     */
+    public function create(Request $request, string $type): Response
+    {
+        $ids = $request->query('ids');
+
+        return Inertia::render('purchase-orders/form', $this->form->forCreate(
+            $request->user(),
+            PurchaseOrderType::from($type),
+            is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [],
+            $this->assetQuery($request),
+        ));
+    }
+
+    /**
+     * Form Ubah Draft. PO yang sudah bukan Draft isinya membeku (G-195): dialihkan 303 ke Detail PO dengan toast info.
+     */
+    public function edit(Request $request, PurchaseOrder $purchaseOrder): Response|RedirectResponse
+    {
+        if ($purchaseOrder->status !== PurchaseOrderStatus::Draft) {
+            Inertia::flash('toast', ['type' => 'info', 'message' => __('ui.purchase_order.flash.not_draft')]);
+
+            return redirect()->route('purchase-orders.show', $purchaseOrder, 303);
+        }
+
+        return Inertia::render('purchase-orders/form', $this->form->forEdit($request->user(), $purchaseOrder, $this->assetQuery($request)));
+    }
+
+    protected function assetQuery(Request $request): ?string
+    {
+        $query = $request->query('asset_q');
+
+        return is_string($query) ? $query : null;
     }
 }

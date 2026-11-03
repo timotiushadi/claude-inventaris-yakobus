@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
 import {
     DeferredList,
@@ -30,7 +30,7 @@ type Props = {
     purchase_orders?: PurchaseOrdersProp;
     filters: Filters;
     year_options: number[];
-    /** Wewenang membuat Draft (`PurchaseOrderPolicy::create`); tombol Buat menyusul bersama layar formulirnya. */
+    /** Wewenang membuat Draft (`PurchaseOrderPolicy::create`): tombol Buat PO Rutin dan Insidental. */
     can: { create: boolean };
 };
 
@@ -115,13 +115,46 @@ export default function PurchaseOrdersIndex({
             <Head title={t('purchase_order.list.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <div className="grid gap-1">
-                    <h1 className="text-h5 text-foreground font-extrabold">
-                        {t('purchase_order.list.title')}
-                    </h1>
-                    <p className="text-foreground text-[13px]">
-                        {t('purchase_order.list.subtitle')}
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+                    <div className="grid gap-1">
+                        <h1 className="text-h5 text-foreground font-extrabold">
+                            {t('purchase_order.list.title')}
+                        </h1>
+                        <p className="text-foreground text-[13px]">
+                            {t('purchase_order.list.subtitle')}
+                        </p>
+                    </div>
+
+                    {/* Hanya bagi yang berwenang membuat Draft (`PurchaseOrderPolicy::create`). */}
+                    {can.create && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                asChild
+                                className="min-h-11 md:h-9 md:min-h-0"
+                            >
+                                <Link
+                                    href={PurchaseOrderScreenController.create(
+                                        'rutin',
+                                    )}
+                                >
+                                    {t('purchase_order.list.create_routine')}
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="min-h-11 md:h-9 md:min-h-0"
+                            >
+                                <Link
+                                    href={PurchaseOrderScreenController.create(
+                                        'insidental',
+                                    )}
+                                >
+                                    {t('purchase_order.list.create_incidental')}
+                                </Link>
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="border-divider grid gap-3 border p-3 sm:grid-cols-2 lg:grid-cols-4">

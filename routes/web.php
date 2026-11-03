@@ -453,10 +453,20 @@ Route::middleware(['auth'])->group(function () {
     Route::get('purchase-orders', [PurchaseOrderScreenController::class, 'index'])
         ->name('purchase-orders.index')
         ->middleware(['tenant', 'can:viewAny,'.PurchaseOrder::class]);
+    // SCR-G04 Buat PO (jenis di URL; `?ids[]=` dari Rekomendasi) dan SCR-G05 Ubah Draft (6.5b): hanya form; yang
+    // menulis tetap rute POST/PUT di bawah. Rute statis `create/{type}` didaftarkan sebelum `{purchaseOrder}`.
+    Route::get('purchase-orders/create/{type}', [PurchaseOrderScreenController::class, 'create'])
+        ->name('purchase-orders.create')
+        ->whereIn('type', ['rutin', 'insidental'])
+        ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);
     Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderScreenController::class, 'show'])
         ->name('purchase-orders.show')
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:view,purchaseOrder']);
+    Route::get('purchase-orders/{purchaseOrder}/edit', [PurchaseOrderScreenController::class, 'edit'])
+        ->name('purchase-orders.edit')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:updateDraft,purchaseOrder']);
     Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])
         ->name('purchase-orders.store')
         ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);

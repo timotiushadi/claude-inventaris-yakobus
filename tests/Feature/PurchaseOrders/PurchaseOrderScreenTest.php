@@ -138,6 +138,12 @@ class PurchaseOrderScreenTest extends TestCase
         $this->actingAs($user)->withSession($this->tenantSession())->get(route('purchase-orders.show', $foreign->id))->assertNotFound();
         $this->actingAs($user)->withSession($this->tenantSession())->get(route('purchase-orders.show', (string) Str::uuid()))->assertNotFound();
         $this->actingAs($user)->withSession($this->tenantSession())->get('/purchase-orders/bukan-uuid')->assertNotFound();
+
+        // Bagian `edit` (commit 4): PO tenant lain, uuid acak, dan bukan-uuid sama-sama 404; PO sendiri 200.
+        $this->actingAs($user)->withSession($this->tenantSession())->get(route('purchase-orders.edit', $own))->assertOk();
+        $this->actingAs($user)->withSession($this->tenantSession())->get(route('purchase-orders.edit', $foreign->id))->assertNotFound();
+        $this->actingAs($user)->withSession($this->tenantSession())->get(route('purchase-orders.edit', (string) Str::uuid()))->assertNotFound();
+        $this->actingAs($user)->withSession($this->tenantSession())->get('/purchase-orders/bukan-uuid/edit')->assertNotFound();
     }
 
     /**
@@ -294,6 +300,14 @@ class PurchaseOrderScreenTest extends TestCase
                 ->where('update_draft_blocked_reason', __('ui.purchase_order.flash.not_draft'))
                 ->where('purchase_order.status', 'terbit')
                 ->etc());
+
+        // Bagian `edit` (commit 4): PO bukan Draft dialihkan 303 ke Detail PO dengan toast info.
+        $this->actingAs($this->poUser('admin'))->withSession($this->tenantSession())
+            ->get(route('purchase-orders.edit', $order))
+            ->assertStatus(303)
+            ->assertRedirect(route('purchase-orders.show', $order))
+            ->assertSessionHas('inertia.flash_data.toast.type', 'info')
+            ->assertSessionHas('inertia.flash_data.toast.message', __('ui.purchase_order.flash.not_draft'));
     }
 
     /**
@@ -369,6 +383,15 @@ class PurchaseOrderScreenTest extends TestCase
             'detail.assets_caption', 'detail.assets_empty', 'detail.columns.asset', 'detail.columns.room', 'detail.columns.unit_price',
             'detail.columns.quantity', 'detail.columns.total', 'detail.columns.note',
             'asset_panel.title', 'asset_panel.body', 'asset_panel.open', 'flash.not_draft',
+            // Form Buat/Ubah Draft dan kotak cari aset (commit 4).
+            'list.create_routine', 'list.create_incidental',
+            'form.title_create_rutin', 'form.title_create_insidental', 'form.title_edit', 'form.breadcrumb_create', 'form.breadcrumb_edit',
+            'form.back_list', 'form.back_detail', 'form.scope_note', 'form.error_title', 'form.mitra', 'form.mitra_placeholder', 'form.mitra_ineligible',
+            'form.mitra_empty', 'form.problem', 'form.offer', 'form.offer_hint', 'form.offer_stored_hint', 'form.note', 'form.note_optional',
+            'form.assets_heading', 'form.assets_empty', 'form.unavailable', 'form.truncated', 'form.unit_price', 'form.quantity', 'form.row_note',
+            'form.remove', 'form.remove_label', 'form.max_reached', 'form.save', 'form.saving', 'form.cancel',
+            'candidates.label', 'candidates.placeholder', 'candidates.hint', 'candidates.results_label', 'candidates.none', 'candidates.add',
+            'candidates.add_label', 'candidates.in_list',
         ];
 
         foreach ($keys as $key) {

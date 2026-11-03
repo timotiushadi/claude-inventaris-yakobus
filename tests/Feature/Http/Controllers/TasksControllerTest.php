@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Http\Controllers;
 
+use App\Http\Controllers\TasksController;
 use App\Models\AssetDraft;
 use App\Models\Tenant;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Concerns\BuildsTenantRoles;
 use Tests\TestCase;
@@ -141,5 +143,34 @@ class TasksControllerTest extends TestCase
 
         $this->assertSame('/purchase-orders', $items[0]['href']);
         $this->assertSame(route('purchase-orders.index', absolute: false), $items[0]['href']);
+    }
+
+    /**
+     * 6.5b (N4): mekanisme graceful-degrade `Route::has()` tetap terjaga dengan nama rute yang belum terdaftar: kategori
+     * tanpa rute bertautan `null`; begitu rutenya terdaftar (di sini rute uji fiktif), tautannya muncul.
+     */
+    public function test_a_category_without_a_registered_route_degrades_to_a_null_link_until_the_route_exists(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('admin', ['task.view']));
+        $routes = (new \ReflectionClassConstant(TasksController::class, 'CATEGORY_ROUTES'))->getValue();
+        $load = fn (): array => $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'))
+            ->viewData('page')['props']['task']['items'];
+
+        $unregistered = array_keys(array_filter($routes, fn (string $name): bool => ! Route::has($name)));
+        $this->assertNotEmpty($unregistered, 'Perlu sedikitnya satu kategori yang rutenya belum ada.');
+
+        $items = $load();
+        $target = collect($items)->first(fn (array $item): bool => in_array($item['category'], $unregistered, true));
+        $this->assertNotNull($target, 'Peran uji harus punya butir dari kategori tanpa rute.');
+        $this->assertNull($target['href']);
+
+        Route::get('/uji-rute-fiktif', fn () => 'ok')->name($routes[$target['category']]);
+        Route::getRoutes()->refreshNameLookups();
+
+        $after = collect($load())->first(fn (array $item): bool => $item['category'] === $target['category']);
+        $this->assertSame('/uji-rute-fiktif', $after['href']);
     }
 }
