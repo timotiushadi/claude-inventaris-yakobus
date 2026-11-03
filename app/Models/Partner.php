@@ -8,6 +8,7 @@ use App\Models\Concerns\RecordsSharedMasterWrites;
 use App\Policies\PartnerPolicy;
 use Database\Factories\PartnerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,4 +49,28 @@ class Partner extends Model implements MasterRecord
     public const ROLE_VENDOR = 'vendor';
 
     public const ROLE_BOTH = 'both';
+
+    /**
+     * Mitra yang boleh dipilih untuk Draft PO baru (D-3, G-192): peran Vendor atau Keduanya, aktif, belum dibuang
+     * (`SoftDeletes` menyaring yang dibuang). Satu aturan, dua bentuk: bentuk kueri ini dan
+     * {@see self::isEligibleForPurchaseOrder()} per baris; test membandingkan keduanya dengan penulis Draft.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeEligibleForPurchaseOrder(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('is_active'), true)
+            ->whereIn($this->qualifyColumn('role'), [self::ROLE_VENDOR, self::ROLE_BOTH]);
+    }
+
+    /**
+     * Padanan per baris dari {@see self::scopeEligibleForPurchaseOrder()}; tanpa query. Instans yang dibuang
+     * lunak ikut ditolak (padanan penyaring `SoftDeletes` pada bentuk kueri).
+     */
+    public function isEligibleForPurchaseOrder(): bool
+    {
+        return ! $this->trashed()
+            && $this->is_active
+            && in_array($this->role, [self::ROLE_VENDOR, self::ROLE_BOTH], true);
+    }
 }
