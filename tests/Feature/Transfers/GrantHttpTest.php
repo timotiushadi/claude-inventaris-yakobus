@@ -525,9 +525,9 @@ class GrantHttpTest extends TestCase
         $this->assertSame(S::Diajukan, $grant->fresh()->status);
     }
 
-    public function test_the_permission_matrix_is_unchanged(): void
+    public function test_the_permission_matrix_has_the_totals_since_po_cancel(): void
     {
-        $this->assertSame(57, DB::table('permissions')->count());
-        $this->assertSame(180, DB::table('role_permissions')->count());
+        $this->assertSame(58, DB::table('permissions')->count());
+        $this->assertSame(183, DB::table('role_permissions')->count());
     }
 }

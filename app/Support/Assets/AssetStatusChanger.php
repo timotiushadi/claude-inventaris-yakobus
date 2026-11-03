@@ -2,6 +2,7 @@
 
 namespace App\Support\Assets;
 
+use App\Contracts\Assets\AssetTransactionConditions;
 use App\Enums\AssetStatusChangeSource;
 use App\Exceptions\AssetStatusException;
 use App\Models\Asset;
@@ -28,6 +29,16 @@ use Illuminate\Support\Facades\DB;
 class AssetStatusChanger
 {
     /**
+     * Kontrak kondisi transaksi dipanggil malas lewat container (bukan konstruktor): subkelas anonim di test lama
+     * (`new class extends AssetStatusChanger`) tidak punya argumen konstruktor, dan binding kontrak yang diganti test
+     * (`app()->instance(...)`) tetap berlaku.
+     */
+    protected function conditions(): AssetTransactionConditions
+    {
+        return app(AssetTransactionConditions::class);
+    }
+
+    /**
      * Zona untuk menghitung tahun buku: aplikasi berjalan di UTC, sedangkan
      * tahun buku gereja mengikuti kalender WIB (ADR-0007 D-02).
      */
@@ -47,6 +58,32 @@ class AssetStatusChanger
         }
 
         return $this->change($asset, $target, $by, AssetStatusChangeSource::Manual, null, $note, guardProcessStatuses: true);
+    }
+
+    /**
+     * SATU sumber aturan "status tidak boleh diubah MANUAL" (checkpoint 6.5a, K-2): aset berstatus milik proses
+     * ({@see MasterStatus::isOwnedByProcess()}, BR-165) ATAU aset dalam PO aktif (BR-137, penanda pada baris aset,
+     * {@see AssetTransactionConditions}). Dipakai `changeManually` pada baris TERKUNCI dan, tanpa kunci sebagai
+     * petunjuk, oleh Detail Aset dan kartu scan (`change_status_blocked_reason`, `changeable_statuses = []`). Jangan
+     * menulis ulang aturannya di controller. Hanya jalur manual yang memeriksa: `markGrantedInterTenant` (proses
+     * hibah) dan kelak sumber usulan vendor (6.9, G-193) memakai method lain.
+     *
+     * @param  MasterStatus|null  $current  status aset yang sudah dibaca pemanggil (baris terkunci); null = relasi `status`
+     * @return string|null `AssetStatusException::REASON_OWNED_BY_PROCESS_SOURCE` | `REASON_IN_ACTIVE_PURCHASE_ORDER`
+     */
+    public function manualChangeBlockingReason(Asset $asset, ?MasterStatus $current = null): ?string
+    {
+        $current ??= $asset->status;
+
+        if ($current->isOwnedByProcess()) {
+            return AssetStatusException::REASON_OWNED_BY_PROCESS_SOURCE;
+        }
+
+        if ($this->conditions()->isInActivePurchaseOrder($asset)) {
+            return AssetStatusException::REASON_IN_ACTIVE_PURCHASE_ORDER;
+        }
+
+        return null;
     }
 
     /**
@@ -101,8 +138,14 @@ class AssetStatusChanger
                     throw AssetStatusException::targetOwnedByProcess($next->name);
                 }
 
-                if ($current->isOwnedByProcess()) {
+                $blocking = $this->manualChangeBlockingReason($locked, $current);
+
+                if ($blocking === AssetStatusException::REASON_OWNED_BY_PROCESS_SOURCE) {
                     throw AssetStatusException::sourceOwnedByProcess($current->name);
+                }
+
+                if ($blocking === AssetStatusException::REASON_IN_ACTIVE_PURCHASE_ORDER) {
+                    throw AssetStatusException::inActivePurchaseOrder($locked->id);
                 }
             }
 

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Scan;
 
 use App\Enums\ScanCodeKind;
+use App\Exceptions\AssetStatusException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Scan\ResolveScanRequest;
 use App\Models\Asset;
 use App\Support\Assets\AssetLoanPayload;
+use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\StatusBadgePayload;
@@ -38,6 +40,7 @@ class ScanController extends Controller
         protected AssetTransferPayload $transferPayload,
         protected AssetLoanPayload $loanPayload,
         protected AssetGrantPayload $grantPayload,
+        protected AssetStatusChanger $statusChanger,
     ) {}
 
     public function index(): Response
@@ -71,7 +74,9 @@ class ScanController extends Controller
         $asset->load(['item.category', 'category', 'location.parent', 'status', 'photos']);
 
         $canChangeStatus = $user->can('changeStatus', $asset);
-        $blocked = $canChangeStatus && $asset->status->isOwnedByProcess();
+        // SATU sumber aturan (milik proses + PO aktif): AssetStatusChanger, sama dengan Detail Aset (6.5a).
+        $blockingReason = $canChangeStatus ? $this->statusChanger->manualChangeBlockingReason($asset) : null;
+        $blocked = $blockingReason !== null;
         $primary = $asset->photos->firstWhere('is_primary', true);
         $transfer = $this->transferPayload->for($user, $asset);
         $loan = $this->loanPayload->for($user, $asset);
@@ -98,7 +103,7 @@ class ScanController extends Controller
                     'return_loan' => $loan['can_return'],
                 ],
                 'changeable_statuses' => ! $blocked && $canChangeStatus ? ChangeableStatuses::for($asset) : [],
-                'change_status_blocked_reason' => $blocked ? __('validation.custom.status_id.owned_by_process_source') : null,
+                'change_status_blocked_reason' => $blockingReason === null ? null : AssetStatusException::messageFor($blockingReason),
                 'move_blocked_reason' => $transfer['move_blocked_reason'],
                 'transfer_options' => $transfer['transfer_options'],
                 'current_loan' => $loan['current_loan'],

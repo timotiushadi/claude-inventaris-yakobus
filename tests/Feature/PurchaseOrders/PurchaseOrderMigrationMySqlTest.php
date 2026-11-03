@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature\PurchaseOrders;
+
+use App\Enums\PurchaseOrderStatus;
+use App\Models\Asset;
+use App\Models\Partner;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Concerns\BuildsConcurrencyWorld;
+use Tests\Concerns\RequiresMySqlTestDatabase;
+use Tests\TestCase;
+
+/**
+ * Checkpoint 6.5a, M78 -- kelima migrasi PO di MySQL sungguhan, naik-turun-naik dua kali (DDL MySQL memutus
+ * transaksi dan galat 1553/1828 hanya muncul di InnoDB, jadi tidak bisa dibuktikan di SQLite): nama indeks
+ * <= 64 karakter, DECIMAL(18,2), kunci asing kolom penanda aset dibuang tanpa galat walau aset sedang
+ * bertanda, banyak NULL di UNIQUE `active_asset_id` sah dan nilai ganda ditolak galat 1062 (juga lewat SQL
+ * mentah yang melewati penjaga model).
+ */
+#[Group('mysql')]
+class PurchaseOrderMigrationMySqlTest extends TestCase
+{
+    use BuildsConcurrencyWorld, RequiresMySqlTestDatabase;
+
+    /** Urutan GULUNG (terbaru lebih dulu). */
+    private const MIGRATIONS = [
+        'database/migrations/2026_10_28_010005_add_active_purchase_order_id_to_assets_table.php',
+        'database/migrations/2026_10_28_010004_create_purchase_order_status_events_table.php',
+        'database/migrations/2026_10_28_010003_create_po_number_counters_table.php',
+        'database/migrations/2026_10_28_010002_create_purchase_order_items_table.php',
+        'database/migrations/2026_10_28_010001_create_purchase_orders_table.php',
+    ];
+
+    private const TABLES = ['purchase_orders', 'purchase_order_items', 'po_number_counters', 'purchase_order_status_events'];
+
+    private function assertSchema(): void
+    {
+        foreach (self::TABLES as $table) {
+            $this->assertTrue(Schema::hasTable($table), "{$table} harus ada");
+
+            foreach (Schema::getIndexes($table) as $index) {
+                $this->assertLessThanOrEqual(64, strlen($index['name']), "Nama indeks {$index['name']} melewati 64 karakter");
+            }
+        }
+
+        $indexes = collect(Schema::getIndexes('purchase_order_items'))->mapWithKeys(fn (array $index): array => [$index['name'] => $index['unique']])->all();
+        $this->assertTrue($indexes['poi_active_asset_unique'] ?? false);
+        $this->assertTrue($indexes['poi_po_asset_unique'] ?? false);
+
+        $types = collect(Schema::getColumns('purchase_order_items'))->mapWithKeys(fn (array $column): array => [$column['name'] => $column['type']])->all();
+        $this->assertSame('decimal(18,2)', $types['unit_price']);
+        $this->assertSame('decimal(18,2)', $types['total_price']);
+
+        $foreign = collect(Schema::getForeignKeys('assets'))->first(fn (array $key): bool => $key['columns'] === ['active_purchase_order_id']);
+        $this->assertNotNull($foreign, 'assets.active_purchase_order_id harus punya kunci asing');
+        $this->assertSame('purchase_orders', $foreign['foreign_table']);
+
+        // Tanpa kunci asing di active_asset_id (sengaja, K-1): sisipan anak ber-FK mengunci induk bersama.
+        $this->assertSame([], collect(Schema::getForeignKeys('purchase_order_items'))->filter(fn (array $key): bool => in_array('active_asset_id', $key['columns'], true))->all());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rawItem(PurchaseOrder $order, Asset $asset, ?string $active): array
+    {
+        return [
+            'id' => (string) Str::uuid7(), 'tenant_id' => $this->sy->id, 'purchase_order_id' => $order->id, 'asset_id' => $asset->id,
+            'unit_price' => '1500000.50', 'quantity' => 1, 'total_price' => '1500000.50', 'active_asset_id' => $active,
+            'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+
+    public function test_m78_the_migrations_go_down_and_up_twice_and_the_active_asset_unique_behaves(): void
+    {
+        $this->assertSchema();
+
+        for ($round = 1; $round <= 2; $round++) {
+            // Data nyata di semua tabel PO dan penanda di baris aset: gulung tidak boleh tersangkut kunci asing.
+            $partner = Partner::factory()->create(['role' => Partner::ROLE_VENDOR]);
+            $order = PurchaseOrder::factory()->create(['tenant_id' => $this->sy->id, 'mitra_id' => $partner->id]);
+            $asset = $this->makeAsset();
+            DB::table('purchase_order_items')->insert($this->rawItem($order, $asset, $asset->id));
+            DB::table('assets')->where('id', $asset->id)->update(['active_purchase_order_id' => $order->id]);
+            DB::table('po_number_counters')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => $this->sy->id, 'po_type' => 'rutin', 'year' => 2026, 'last_number' => 1, 'created_at' => now(), 'updated_at' => now()]);
+            DB::table('purchase_order_status_events')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => $this->sy->id, 'purchase_order_id' => $order->id, 'to_status' => 'draft', 'created_at' => now()]);
+
+            foreach (self::MIGRATIONS as $path) {
+                $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => $path, '--force' => true]), "rollback ronde {$round}: {$path}\n".Artisan::output());
+            }
+
+            foreach (self::TABLES as $table) {
+                $this->assertFalse(Schema::hasTable($table), "{$table} harus hilang ronde {$round}");
+            }
+            $this->assertFalse(Schema::hasColumn('assets', 'active_purchase_order_id'));
+
+            $this->assertSame(0, Artisan::call('migrate', ['--force' => true]), "migrate ronde {$round}\n".Artisan::output());
+            $this->assertSchema();
+        }
+
+        // NULL berulang sah; nilai ganda ditolak 1062 lewat SQL mentah (melewati penjaga model).
+        $partner = Partner::factory()->create(['role' => Partner::ROLE_VENDOR]);
+        $order = PurchaseOrder::factory()->create(['tenant_id' => $this->sy->id, 'mitra_id' => $partner->id]);
+        $other = PurchaseOrder::factory()->create(['tenant_id' => $this->sy->id, 'mitra_id' => $partner->id]);
+        $third = PurchaseOrder::factory()->create(['tenant_id' => $this->sy->id, 'mitra_id' => $partner->id]);
+        $a = $this->makeAsset();
+        $b = $this->makeAsset();
+        DB::table('purchase_order_items')->insert($this->rawItem($order, $a, null));
+        DB::table('purchase_order_items')->insert($this->rawItem($order, $b, null));
+        $this->assertSame(2, DB::table('purchase_order_items')->whereNull('active_asset_id')->count(), 'NULL berulang di UNIQUE harus sah.');
+
+        // Aset yang sama di dua PO sebagai Draft (active NULL) sah; klaim pertama sah.
+        DB::table('purchase_order_items')->insert($this->rawItem($other, $a, null));
+        DB::table('purchase_order_items')->insert($this->rawItem($other, $b, $b->id));
+
+        try {
+            DB::table('purchase_order_items')->insert($this->rawItem($third, $b, $b->id));
+            $this->fail('Klaim kedua atas aset yang sama harus ditolak UNIQUE.');
+        } catch (QueryException $e) {
+            $this->assertSame(1062, $e->errorInfo[1] ?? null);
+            $this->assertStringContainsString('poi_active_asset_unique', $e->getMessage());
+        }
+
+        $this->assertSame(1, DB::table('purchase_order_items')->where('active_asset_id', $b->id)->count());
+        $this->assertSame(PurchaseOrderStatus::Draft, $order->fresh()->status);
+        $this->assertNotNull(PurchaseOrderItem::query()->first());
+    }
+}

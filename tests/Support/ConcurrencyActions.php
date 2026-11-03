@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use App\Enums\PurchaseOrderStatus;
+use App\Enums\PurchaseOrderType;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -12,6 +14,7 @@ use App\Models\Borrower;
 use App\Models\InterTenantTransfer;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
+use App\Models\PurchaseOrder;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Rules\InternalBorrowerTenant;
@@ -26,6 +29,8 @@ use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
+use App\Support\PurchaseOrders\PoNumberIssuer;
+use App\Support\PurchaseOrders\PurchaseOrderWriter;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
@@ -39,6 +44,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -80,6 +86,11 @@ final class ConcurrencyActions
             'record_loan' => self::recordLoan($params),
             'save_maintenance_schedule' => self::saveMaintenanceSchedule($params),
             'record_maintenance' => self::recordMaintenance($params),
+            'issue_po_number' => self::issuePoNumber($params),
+            'issue_po_number_then_fail' => self::issuePoNumberThenFail($params),
+            'po_create_draft' => self::poCreateDraft($params),
+            'po_update_draft' => self::poUpdateDraft($params),
+            'po_transition' => self::poTransition($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -354,6 +365,103 @@ final class ConcurrencyActions
         $record = app(MaintenanceRecorder::class)->record($asset, $params['data'], null, null, $by);
 
         return ['record_id' => $record->id, 'asset_id' => $record->asset_id];
+    }
+
+    /**
+     * Seperti pembuat Draft PO (checkpoint 6.5a, M79): `prepare()` di luar transaksi (baris penghitung sudah
+     * disiapkan induk), lalu `issue()` di dalam transaksi. Parameter: `po_type`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function issuePoNumber(array $params): array
+    {
+        $type = PurchaseOrderType::from((string) $params['po_type']);
+        $issuer = app(PoNumberIssuer::class);
+
+        $year = PoNumberIssuer::yearNow();
+
+        $issuer->prepare($type, $year);
+        $issued = DB::transaction(fn () => $issuer->issue($type, $year));
+
+        return ['po_number' => $issued->poNumber, 'sequence' => $issued->sequence];
+    }
+
+    /**
+     * Seperti Draft yang gagal SESUDAH nomor terbit (M79b): `issue()` di dalam transaksi, lalu pengecualian
+     * sebelum commit. Penghitung harus kembali ke nilai semula. Parameter: `po_type`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function issuePoNumberThenFail(array $params): array
+    {
+        $type = PurchaseOrderType::from((string) $params['po_type']);
+        $issuer = app(PoNumberIssuer::class);
+        $year = PoNumberIssuer::yearNow();
+
+        $issuer->prepare($type, $year);
+        DB::transaction(function () use ($issuer, $type, $year): void {
+            $issuer->issue($type, $year);
+
+            throw new RuntimeException('Draft gagal sesudah nomor terbit.');
+        });
+
+        return [];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::store()` (checkpoint 6.5a): `PurchaseOrderWriter::create()`. Parameter: `user_id`,
+     * `mitra_id`, `items` (daftar `asset_id`, `unit_price`, `quantity`), `po_type` (bawaan rutin).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poCreateDraft(array $params): array
+    {
+        $by = User::query()->findOrFail($params['user_id']);
+        $order = app(PurchaseOrderWriter::class)->create([
+            'po_type' => (string) ($params['po_type'] ?? 'rutin'),
+            'mitra_id' => (string) $params['mitra_id'],
+            'items' => (array) $params['items'],
+        ], null, $by);
+
+        return ['po_id' => $order->id, 'po_number' => $order->po_number];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::update()`: PO dimuat dulu (route binding, bisa basi), lalu
+     * `PurchaseOrderWriter::updateDraft()`. Parameter: `po_id`, `user_id`, `mitra_id`, `items`, `expected_revision`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poUpdateDraft(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $updated = app(PurchaseOrderWriter::class)->updateDraft($order, [
+            'mitra_id' => (string) $params['mitra_id'],
+            'items' => (array) $params['items'],
+        ], null, (int) $params['expected_revision'], $by);
+
+        return ['po_id' => $updated->id, 'revision' => $updated->revision];
+    }
+
+    /**
+     * Transisi lewat inti Lifecycle (subkelas probe; pintu publik baru lahir di 6.6): PO dimuat dulu, lalu id aset dibaca
+     * tanpa kunci di luar transaksi, lalu transaksi. Parameter: `po_id`, `to`, `user_id`, `expected_revision`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poTransition(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $moved = app(PurchaseOrderLifecycleProbe::class)->move($order, PurchaseOrderStatus::from((string) $params['to']), $by, (int) $params['expected_revision']);
+
+        return ['po_id' => $moved->id, 'status' => $moved->status->value, 'revision' => $moved->revision];
     }
 
     /**

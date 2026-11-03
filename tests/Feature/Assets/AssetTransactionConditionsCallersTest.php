@@ -4,10 +4,13 @@ namespace Tests\Feature\Assets;
 
 use App\Contracts\Assets\AssetTransactionConditions;
 use App\Exceptions\AssetLoanException;
+use App\Exceptions\AssetStatusException;
 use App\Exceptions\AssetTransferException;
 use App\Exceptions\InterTenantGrantException;
+use App\Exceptions\MaintenanceRecordException;
 use App\Models\Asset;
 use App\Models\AssetLoan;
+use App\Models\AssetMaintenance;
 use App\Models\AssetTransfer;
 use App\Models\Borrower;
 use App\Models\InterTenantTransfer;
@@ -17,8 +20,11 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\TransferReason;
 use App\Models\User;
+use App\Models\WorkType;
 use App\Support\Assets\AssetLoanRecorder;
 use App\Support\Assets\AssetMover;
+use App\Support\Assets\AssetStatusChanger;
+use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\MasterStatusSeeder;
 use Database\Seeders\PermissionSeeder;
@@ -230,6 +236,43 @@ class AssetTransactionConditionsCallersTest extends TestCase
         ])->assertSessionHasNoErrors()->assertRedirect(route('assets.show', $loaned->id));
         $this->assertFalse(Asset::query()->withoutGlobalScopes()->findOrFail($loaned->id)->is_on_loan);
         $this->assertNotNull(AssetLoan::query()->withoutGlobalScopes()->findOrFail($loan->id)->actual_return_date);
+    }
+
+    public function test_an_active_purchase_order_stops_the_manual_status_change_and_the_maintenance_record_through_the_contract(): void
+    {
+        $status = MasterStatus::query()->where('code', 'RUSAK_RINGAN')->firstOrFail();
+        $asset = $this->asset();
+        $workType = WorkType::factory()->create(['tenant_id' => $this->sy->id]);
+        $data = ['maintenance_date' => '2026-10-10', 'master_work_type_id' => $workType->id];
+        $fake = $this->fake(inPurchaseOrder: true, auditPeriodId: null);
+
+        // Ubah status MANUAL.
+        $before = $fake->purchaseOrderCalls;
+        try {
+            app(AssetStatusChanger::class)->changeManually($asset, $status, $this->setup, 'uji');
+            $this->fail('Ubah status manual seharusnya ditolak.');
+        } catch (AssetStatusException $e) {
+            $this->assertSame(AssetStatusException::REASON_IN_ACTIVE_PURCHASE_ORDER, $e->reason);
+        }
+        $this->assertGreaterThan($before, $fake->purchaseOrderCalls, 'AssetStatusChanger tidak menanyakan kondisi PO.');
+        $this->assertSame('BAIK', MasterStatus::query()->findOrFail(Asset::query()->findOrFail($asset->id)->master_status_id)->code);
+
+        // Catat pemeliharaan internal.
+        $before = $fake->purchaseOrderCalls;
+        try {
+            app(MaintenanceRecorder::class)->record($asset, $data, null, null, $this->setup);
+            $this->fail('Pencatatan pemeliharaan seharusnya ditolak.');
+        } catch (MaintenanceRecordException $e) {
+            $this->assertSame(MaintenanceRecordException::REASON_IN_ACTIVE_PURCHASE_ORDER, $e->reason);
+        }
+        $this->assertGreaterThan($before, $fake->purchaseOrderCalls, 'MaintenanceRecorder tidak menanyakan kondisi PO.');
+        $this->assertSame(0, AssetMaintenance::query()->withoutGlobalScopes()->count());
+
+        // Kontrol positif: jawaban "tidak" membuat keduanya berhasil.
+        $fake->inPurchaseOrder = false;
+        app(AssetStatusChanger::class)->changeManually($asset, $status, $this->setup, 'uji');
+        app(MaintenanceRecorder::class)->record($asset, $data, null, null, $this->setup);
+        $this->assertSame(1, AssetMaintenance::query()->withoutGlobalScopes()->count());
     }
 
     public function test_a_running_audit_period_requires_confirmation_for_move_and_correction_and_is_recorded_on_the_row(): void

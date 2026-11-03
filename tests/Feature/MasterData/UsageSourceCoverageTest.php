@@ -235,6 +235,37 @@ class UsageSourceCoverageTest extends TestCase
         $this->assertTrue($this->isRegistered('master_work_types', 'asset_maintenances', 'master_work_type_id'));
     }
 
+    /**
+     * Checkpoint 6.5a (K-7, S16; meniru F5-T7a): himpunan kunci asing keempat tabel PO ke tabel master TERBACA
+     * PERSIS satu, `purchase_orders.mitra_id` -> `partners`, dan terdaftar di `sources()`. Kunci asing ke
+     * `assets`, `purchase_orders`, `users`, dan `tenants` bukan tabel master, jadi tidak dihitung. Bukan lulus kosong.
+     */
+    public function test_the_purchase_order_tables_have_exactly_one_master_foreign_key_and_it_is_registered(): void
+    {
+        $poTables = ['purchase_orders', 'purchase_order_items', 'po_number_counters', 'purchase_order_status_events'];
+        $existing = array_column(Schema::getTables(), 'name');
+        foreach ($poTables as $table) {
+            $this->assertContains($table, $existing, "Tabel PO [{$table}] tidak ditemukan.");
+        }
+
+        $masters = $this->masterTables();
+        $this->assertGreaterThanOrEqual(12, count($masters), 'Penelusuran model master diam-diam kosong.');
+
+        $found = [];
+        foreach ($poTables as $table) {
+            foreach (Schema::getForeignKeys($table) as $foreignKey) {
+                if (array_key_exists($foreignKey['foreign_table'], $masters)) {
+                    foreach ($foreignKey['columns'] as $column) {
+                        $found["{$table}.{$column}"] = $foreignKey['foreign_table'];
+                    }
+                }
+            }
+        }
+
+        $this->assertSame(['purchase_orders.mitra_id' => 'partners'], $found, 'Kunci asing PO ke tabel master berubah: klasifikasikan yang baru.');
+        $this->assertTrue($this->isRegistered('partners', 'purchase_orders', 'mitra_id'), 'Mitra harus terdaftar di sources() untuk PO (K-7).');
+    }
+
     public function test_every_exception_still_points_at_a_real_foreign_key(): void
     {
         $actual = [];

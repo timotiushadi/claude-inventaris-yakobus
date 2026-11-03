@@ -12,6 +12,7 @@ use App\Support\Assets\AssetLoanRecorder;
 use App\Support\Assets\AssetLoanReturner;
 use App\Support\Assets\AssetMover;
 use App\Support\Assets\AssetStatusChanger;
+use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
 use Closure;
 use Database\Factories\AssetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -56,6 +57,7 @@ use Illuminate\Support\Carbon;
  * @property string $division_id
  * @property string $master_status_id
  * @property bool $is_on_loan
+ * @property string|null $active_purchase_order_id penanda "dalam PO aktif" (BR-137, K-1, G-195, checkpoint 6.5a); hanya berubah lewat PurchaseOrderLifecycle
  * @property string $unit_type benda_sendiri|wadah_set
  * @property int|null $acquired_day
  * @property int|null $acquired_month
@@ -98,6 +100,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, AssetChildItemHistory> $childItemHistories
  * @property-read AssetMaintenanceSchedule|null $maintenanceSchedule
  * @property-read Collection<int, AssetMaintenance> $maintenances
+ * @property-read PurchaseOrder|null $activePurchaseOrder
  */
 #[Fillable([
     'asset_number', 'master_item_id', 'master_category_id', 'name_note', 'brand', 'model_type', 'serial_number', 'location_id', 'division_id',
@@ -129,10 +132,13 @@ class Asset extends Model
      * `AssetLoanRecorder` dan dimatikan `AssetLoanReturner`; penanda ini terpisah
      * dari status aset. Penjaganya hanya di `updating`, jadi aset baru (finalisasi,
      * impor) tetap boleh dibuat dengan `false`.
+     * `active_purchase_order_id` (BR-137, K-1, checkpoint 6.5a) hanya diisi dan dikosongkan
+     * `PurchaseOrderLifecycle` di dalam `Asset::unlocking(['active_purchase_order_id'], ...)`; ia
+     * penanda "aset dalam PO aktif" yang dibaca dari baris aset yang sudah dikunci pemanggil.
      *
      * @var list<string>
      */
-    public const GUARDED_COLUMNS = ['master_status_id', 'location_id', 'book_value_accounting', 'book_value_tax', 'is_on_loan'];
+    public const GUARDED_COLUMNS = ['master_status_id', 'location_id', 'book_value_accounting', 'book_value_tax', 'is_on_loan', 'active_purchase_order_id'];
 
     /**
      * Kolom terjaga yang sedang dibuka oleh proses resmi.
@@ -141,8 +147,27 @@ class Asset extends Model
      */
     protected static array $unlockedColumns = [];
 
+    /**
+     * Nilai bawaan atribut baru. `active_purchase_order_id` null supaya aset yang BARU dibuat (pabrik,
+     * finalisasi, impor) membawa kuncinya dan kontrak {@see ActivePurchaseOrderConditions} bisa menjawab
+     * tanpa baca ulang. Aset yang dimuat dari database tidak terpengaruh: `newFromBuilder()` mengganti
+     * seluruh atribut dengan isi baris, jadi pemuat dengan daftar kolom yang melupakan kolom ini tetap gagal
+     * keras (D-5).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['active_purchase_order_id' => null];
+
     protected static function booted(): void
     {
+        // Aset tidak boleh lahir sudah ditandai "dalam PO aktif": penanda hanya diisi PurchaseOrderLifecycle
+        // di dalam `unlocking()` pada baris yang sudah ada (pola PurchaseOrderItem::creating, BR-137, K-1).
+        static::creating(function (Asset $asset): void {
+            if ($asset->getAttribute('active_purchase_order_id') !== null && ! in_array('active_purchase_order_id', self::$unlockedColumns, true)) {
+                throw AssetStatusException::guardedColumn('active_purchase_order_id');
+            }
+        });
+
         static::updating(function (Asset $asset): void {
             if ($asset->isDirty('asset_number')) {
                 throw AssetNumberException::immutable((string) $asset->getOriginal('asset_number'));
@@ -314,6 +339,17 @@ class Asset extends Model
     public function openLoan(): HasOne
     {
         return $this->hasOne(AssetLoan::class)->whereNull('actual_return_date');
+    }
+
+    /**
+     * PO aktif yang mengikat aset ini (penanda `active_purchase_order_id`, K-1). Untuk membaca
+     * "apakah dalam PO aktif" pakai {@see ActivePurchaseOrderConditions}, bukan relasi ini.
+     *
+     * @return BelongsTo<PurchaseOrder, $this>
+     */
+    public function activePurchaseOrder(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrder::class, 'active_purchase_order_id');
     }
 
     /**

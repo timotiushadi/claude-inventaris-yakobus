@@ -13,13 +13,13 @@ use App\Exceptions\DashboardDataSourceException;
 use App\Exceptions\DonorVisibilityDataSourceException;
 use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
-use App\Support\Assets\PendingModuleTransactionConditions;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Invoice\GeminiInvoiceReader;
 use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
+use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -45,9 +45,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(InvoiceReader::class, GeminiInvoiceReader::class);
 
         // Kondisi PO aktif (BR-137) dan Periode Stock Opname berjalan (BR-142)
-        // untuk Pemindahan (G-71). Sementara: modulnya (Fase 6/7) belum ada.
-        // Ganti binding ini begitu tabelnya lahir; test penjaga akan gagal.
-        $this->app->bind(AssetTransactionConditions::class, PendingModuleTransactionConditions::class);
+        // untuk Pemindahan (G-71). PO aktif sungguhan sejak 6.5a (penanda di baris aset,
+        // K-1); Periode Stock Opname masih "modul belum ada" (Fase 7): ganti binding ini
+        // lagi begitu `stock_opname_periods` lahir; test penjaga akan gagal.
+        $this->app->bind(AssetTransactionConditions::class, ActivePurchaseOrderConditions::class);
 
         // scoped, bukan singleton: tenant aktif milik satu request. Pada server
         // yang berumur panjang (Octane, queue worker) singleton akan membawa

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Assets;
 
 use App\Enums\ChildItemType;
+use App\Exceptions\AssetStatusException;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -15,6 +16,7 @@ use App\Models\MasterUnit;
 use App\Support\Assets\AssetListQuery;
 use App\Support\Assets\AssetListRowPayload;
 use App\Support\Assets\AssetLoanPayload;
+use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\AssetTransferPayload;
 use App\Support\Assets\ChangeableStatuses;
 use App\Support\Assets\ChildItems\DueStatus;
@@ -69,6 +71,7 @@ class AssetController extends Controller
         protected AssetGrantPayload $grantPayload,
         protected MaintenanceSchedulePayload $maintenancePayload,
         protected MaintenanceRecordPayload $maintenanceRecordPayload,
+        protected AssetStatusChanger $statusChanger,
     ) {}
 
     public function index(Request $request): Response
@@ -121,7 +124,9 @@ class AssetController extends Controller
         ]);
 
         $canChangeStatus = $user->can('changeStatus', $asset);
-        $blocked = $canChangeStatus && $asset->status->isOwnedByProcess();
+        // SATU sumber aturan (milik proses + PO aktif): AssetStatusChanger, sama dengan yang dipakai changeManually (6.5a).
+        $blockingReason = $canChangeStatus ? $this->statusChanger->manualChangeBlockingReason($asset) : null;
+        $blocked = $blockingReason !== null;
         $canManageChildItems = $user->can('manageChildItems', $asset);
         $childItemsLocked = $canManageChildItems && $asset->status->isOwnedByProcess();
         $componentsB = $this->componentsB($asset);
@@ -160,7 +165,7 @@ class AssetController extends Controller
             // Dua prop di bawah dipakai dialog Ubah Status (SCR-C16):
             // tombol nonaktif beralasan bila aset dipegang proses resminya (S-01, ST-P4).
             'changeable_statuses' => ! $blocked && $canChangeStatus ? ChangeableStatuses::for($asset) : [],
-            'change_status_blocked_reason' => $blocked ? __('validation.custom.status_id.owned_by_process_source') : null,
+            'change_status_blocked_reason' => $blockingReason === null ? null : AssetStatusException::messageFor($blockingReason),
             // Item Anak Tipe A (4.5a): daftar dengan tenggat aktif dan riwayat penuntasan.
             // Penanda wewenang ada di `can.manage_child_items`. Aset berstatus milik proses hanya dibaca; alasannya dikirim bagi yang berwenang.
             'child_items_a' => $this->childItemsA($asset),

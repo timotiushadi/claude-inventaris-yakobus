@@ -2,6 +2,7 @@
 
 namespace App\Support\Maintenance;
 
+use App\Contracts\Assets\AssetTransactionConditions;
 use App\Exceptions\MaintenanceRecordException;
 use App\Models\Asset;
 use App\Models\AssetMaintenance;
@@ -22,8 +23,9 @@ use Throwable;
  *
  * Yang TIDAK pernah ditulis: tabel `assets` sama sekali (status, nilai buku, `updated_at`, foto utama
  * tidak berubah; status ortogonal terhadap pemeliharaan, MRD §7). Kapitalisasi biaya ke nilai aset
- * (BR-150) tidak dikerjakan (G-197, Fase 9). Aset dalam PO aktif atau sedang dipinjam TIDAK ditolak
- * (A2; diputuskan ulang di 6.5a).
+ * (BR-150) tidak dikerjakan (G-197, Fase 9). Aset sedang dipinjam TIDAK ditolak (A2). Aset dalam PO aktif DITOLAK
+ * sejak 6.5a (K-2, keputusan pemilik 27 Okt 2026, `in_active_purchase_order`, 422): dibaca dari baris aset yang
+ * sudah terkunci lewat {@see self::blockingReason()}.
  *
  * Urutan: (1) masukan murni diperiksa dan foto disimpan DI LUAR transaksi (dibuang bila apa pun
  * gagal); (2) satu transaksi tanpa retry dengan urutan kunci baku: aset (`lockForUpdate`, WAJIB
@@ -38,7 +40,33 @@ class MaintenanceRecorder
     public function __construct(
         protected MaintenanceScheduleEditor $scheduleEditor,
         protected MaintenancePhotoFiles $photos,
+        protected AssetTransactionConditions $conditions,
     ) {}
+
+    /**
+     * SATU sumber aturan "pemeliharaan tidak dapat dicatat" (checkpoint 6.5a, K-2): aset berstatus milik proses
+     * ({@see MasterStatus::isOwnedByProcess()}, `asset_locked`) ATAU aset dalam PO aktif (`in_active_purchase_order`,
+     * penanda pada baris aset, {@see AssetTransactionConditions}). Dipakai `record()` pada baris TERKUNCI dan
+     * `MaintenanceRecordPayload` (`locked_reason`) tanpa kunci sebagai petunjuk. Edit data aset, Jadwal, dan Item
+     * Anak TIDAK ikut dilarang (G-217, G-193).
+     *
+     * @param  MasterStatus|null  $status  status yang sudah dibaca pemanggil dari baris terkunci; null = relasi `status`
+     * @return string|null `MaintenanceRecordException::REASON_ASSET_LOCKED` | `REASON_IN_ACTIVE_PURCHASE_ORDER`
+     */
+    public function blockingReason(Asset $asset, ?MasterStatus $status = null): ?string
+    {
+        $status ??= $asset->status;
+
+        if ($status->isOwnedByProcess()) {
+            return MaintenanceRecordException::REASON_ASSET_LOCKED;
+        }
+
+        if ($this->conditions->isInActivePurchaseOrder($asset)) {
+            return MaintenanceRecordException::REASON_IN_ACTIVE_PURCHASE_ORDER;
+        }
+
+        return null;
+    }
 
     /**
      * @param  array<string, mixed>  $data  `validated()` StoreMaintenanceRecordRequest
@@ -71,8 +99,16 @@ class MaintenanceRecorder
                 $locked = Asset::query()->lockForUpdate()->findOrFail($assetId);
                 $status = MasterStatus::withTrashed()->findOrFail($locked->master_status_id);
 
-                if ($status->isOwnedByProcess()) {
+                // Larangan SESUDAH kunci aset (baris terkunci dan statusnya dibaca dari sana): milik proses atau
+                // dalam PO aktif (K-2). SATU sumber aturan: blockingReason().
+                $blocking = $this->blockingReason($locked, $status);
+
+                if ($blocking === MaintenanceRecordException::REASON_ASSET_LOCKED) {
                     throw MaintenanceRecordException::assetLocked($assetId, $status->name);
+                }
+
+                if ($blocking === MaintenanceRecordException::REASON_IN_ACTIVE_PURCHASE_ORDER) {
+                    throw MaintenanceRecordException::inActivePurchaseOrder($assetId);
                 }
 
                 $workTypeId = (string) $data['master_work_type_id'];

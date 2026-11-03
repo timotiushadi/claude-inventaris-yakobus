@@ -115,6 +115,7 @@ return [
             'target_inactive' => 'Status yang dipilih tidak aktif atau sudah dibuang, tidak dapat dipilih.',
             'owned_by_process_target' => 'Status ini hanya dipasang oleh proses resminya (audit, penghapusan, hibah, atau penggantian), tidak dapat dipilih manual.',
             'owned_by_process_source' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi statusnya tidak dapat diubah manual dari sini.',
+            'in_active_purchase_order' => 'Aset sedang berada dalam Purchase Order yang masih berjalan, jadi statusnya tidak dapat diubah manual.',
             'rejected' => 'Perubahan status ditolak. Muat ulang halaman lalu coba lagi.',
         ],
         'note' => [
@@ -185,6 +186,7 @@ return [
         // bila `reason` kosong. `date_required`, `note_too_long`, `photo_*` dipasang per request.
         'maintenance_record' => [
             'asset_locked' => 'Aset ini sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi pemeliharaan tidak dapat dicatat.',
+            'in_active_purchase_order' => 'Aset sedang berada dalam Purchase Order yang masih berjalan, jadi pemeliharaan internal tidak dapat dicatat.',
             'work_type_unavailable' => 'Jenis Pekerjaan belum dipilih, tidak aktif, atau sudah dibuang. Pilih Jenis Pekerjaan lain.',
             'date_required' => 'Tanggal pemeliharaan wajib diisi.',
             'date_out_of_range' => 'Tanggal pemeliharaan harus tanggal kalender yang sah antara 1 Januari 2000 sampai 31 Desember 2099.',
@@ -264,6 +266,42 @@ return [
             'cancel_reason_required' => 'Alasan pembatalan wajib diisi.',
             'cancel_reason_too_long' => 'Alasan pembatalan terlalu panjang (maksimal 1000 karakter).',
             'rejected' => 'Proses hibah ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
+        // Purchase Order (checkpoint 6.5a); dipilih lewat PurchaseOrderException::reason. `asset_in_active_po`,
+        // `po_changed`, `stale_revision`, dan `not_draft` berupa konflik (409 / toast `ui.purchase_order.flash.*`).
+        'purchase_order' => [
+            'sequence_exhausted' => 'Nomor urut PO tahun ini sudah habis (9999). Hubungi Admin.',
+            'transition_not_allowed' => 'Status PO ini tidak dapat diubah ke status yang diminta.',
+            'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
+            'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
+            'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
+            'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
+            'mitra_unavailable' => 'Mitra belum dipilih, bukan Vendor, tidak aktif, atau sudah dibuang. Pilih Mitra lain.',
+            'asset_unavailable' => 'Salah satu aset tidak ditemukan. Muat ulang halaman lalu pilih aset lagi.',
+            'asset_locked' => 'Salah satu aset sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi tidak dapat masuk PO.',
+            'invalid_input' => 'Isian PO tidak sah. Periksa kembali jenis, aset, harga, dan jumlah.',
+            'rejected' => 'Proses PO ditolak. Muat ulang halaman lalu coba lagi.',
+        ],
+        // Pesan khusus bentuk isian request Draft PO (StorePurchaseOrderDraftRequest, UpdatePurchaseOrderDraftRequest); tidak dipilih lewat reason.
+        'purchase_order_form' => [
+            'type_invalid' => 'Jenis PO harus Rutin atau Insidental.',
+            'type_prohibited' => 'Jenis PO tidak dapat diubah setelah Draft disimpan.',
+            'mitra_required' => 'Mitra belum dipilih.',
+            'problem_required' => 'Deskripsi masalah wajib diisi untuk PO Insidental.',
+            'problem_too_long' => 'Deskripsi masalah terlalu panjang (maksimal :max karakter).',
+            'note_too_long' => 'Catatan terlalu panjang (maksimal :max karakter).',
+            'offer_required' => 'Berkas penawaran final wajib diunggah untuk PO Insidental.',
+            'offer_prohibited' => 'PO Rutin tidak memakai berkas penawaran.',
+            'offer_type' => 'Berkas penawaran harus berupa PDF, JPG, atau PNG.',
+            'offer_size' => 'Berkas penawaran terlalu besar atau gagal diunggah (maksimal :max MB).',
+            'items_required' => 'Pilih sedikitnya satu aset.',
+            'items_max' => 'Satu PO paling banyak memuat :max aset.',
+            'asset_required' => 'Aset pada baris PO belum dipilih.',
+            'asset_duplicate' => 'Aset yang sama tidak boleh muncul dua kali dalam satu PO.',
+            'price_invalid' => 'Harga satuan harus angka nol atau lebih dengan titik sebagai pemisah dan paling banyak dua angka di belakang titik.',
+            'quantity_invalid' => 'Jumlah harus bilangan bulat antara :min dan :max.',
+            'item_note_too_long' => 'Catatan baris terlalu panjang (maksimal :max karakter).',
+            'expected_revision_required' => 'Revisi PO yang dilihat wajib dikirim. Muat ulang halaman lalu coba lagi.',
         ],
         // Pesan khusus bentuk isian request Hibah (StoreGrantRequest, UploadGrantDocumentRequest); tidak dipilih lewat reason.
         'inter_tenant_grant_form' => [
