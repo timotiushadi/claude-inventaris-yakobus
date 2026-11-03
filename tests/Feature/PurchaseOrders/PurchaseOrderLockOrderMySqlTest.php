@@ -34,6 +34,7 @@ use Tests\Concerns\RequiresMySqlTestDatabase;
 use Tests\Concerns\RunsConcurrentWorker;
 use Tests\Support\PurchaseOrderLifecycleProbe;
 use Tests\Support\PurchaseOrderLifecycleUncheckedProbe;
+use Tests\Support\PurchaseOrderLifecycleUnguardedProbe;
 use Tests\TestCase;
 use Throwable;
 
@@ -150,13 +151,14 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
      *
      * @param  list<Asset>  $assets
      * @param  callable(): mixed  $whileHeld
+     * @param  bool  $bypassIssueGuards  true = probe tanpa validasi bisnis Terbit (6.6a), untuk keadaan yang tak lagi bisa dicapai lewat pintu resmi (hibah sudah Diajukan sebelum klaim, M82c)
      */
-    private function holdingClaim(PurchaseOrder $draft, array $assets, callable $whileHeld): mixed
+    private function holdingClaim(PurchaseOrder $draft, array $assets, callable $whileHeld, bool $bypassIssueGuards = false): mixed
     {
         DB::beginTransaction();
 
         try {
-            $this->probe()->moveLocked($draft->id, PurchaseOrderStatus::Terbit, $draft->revision, $this->admin, $this->ids($assets));
+            ($bypassIssueGuards ? app(PurchaseOrderLifecycleUnguardedProbe::class) : $this->probe())->moveLocked($draft->id, PurchaseOrderStatus::Terbit, $draft->revision, $this->admin, $this->ids($assets));
             $result = $whileHeld();
             DB::commit();
 
@@ -230,14 +232,14 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
-    private function actionAgainstClaim(PurchaseOrder $draft, array $assets, string $action, array $params): array
+    private function actionAgainstClaim(PurchaseOrder $draft, array $assets, string $action, array $params, bool $bypassIssueGuards = false): array
     {
         $handle = null;
 
         $this->holdingClaim($draft, $assets, function () use ($action, $params, &$handle): void {
             $handle = $this->startWorker($action, ['tenant_id' => $this->sy->id, 'user_id' => $this->admin->id, ...$params]);
             $this->waitUntilBlocked(1);
-        });
+        }, $bypassIssueGuards);
 
         return $this->collectWorker($handle);
     }
@@ -384,7 +386,7 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
         Storage::disk(GrantDocumentFiles::DISK)->put($path, 'ba');
 
         try {
-            $result = $this->actionAgainstClaim($draft, [$a], 'grant_close', ['transfer_id' => $grant->id, 'ba_number' => 'BA/001/2026', 'document_path' => $path]);
+            $result = $this->actionAgainstClaim($draft, [$a], 'grant_close', ['transfer_id' => $grant->id, 'ba_number' => 'BA/001/2026', 'document_path' => $path], bypassIssueGuards: true);
         } finally {
             Storage::disk(GrantDocumentFiles::DISK)->delete($path);
         }

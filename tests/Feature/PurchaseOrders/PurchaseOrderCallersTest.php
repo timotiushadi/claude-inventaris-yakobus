@@ -166,8 +166,9 @@ class PurchaseOrderCallersTest extends TestCase
 
         // Dipinjam LEBIH DULU (Draft menerima aset dipinjam, D-2), lalu PO aktif mengklaimnya: kembali tetap boleh (G-86).
         $loaned = $this->freeAsset();
+        // Sejak 6.6a Terbit menolak aset yang dipinjam, jadi keadaan ini hanya dicapai lewat probe tanpa pengait.
         $loan = app(AssetLoanRecorder::class)->record($loaned, $this->borrower->id, '2026-10-15', '2026-10-18', null, $this->poUser());
-        $this->makeActivePo([$loaned]);
+        $this->makeActivePoBypassingIssueGuards([$loaned]);
 
         $this->asAdmin()->post(route('assets.loans.return.store', [$loaned->id, $loan->id]), ['actual_return_date' => '2026-10-15', 'returned_by_name' => 'Pak Budi'])
             ->assertSessionHasNoErrors();
@@ -189,8 +190,9 @@ class PurchaseOrderCallersTest extends TestCase
         $this->assertSame(0, InterTenantTransfer::query()->withoutGlobalScopes()->count());
 
         // Ajukan hibah LEBIH DULU (Draft menerima hibah Diajukan, D-2), lalu klaim PO, lalu BA final ditolak.
+        // Sejak 6.6a Terbit menolak aset ber-hibah Diajukan, jadi keadaan ini hanya dicapai lewat probe tanpa pengait.
         $grant = app(InterTenantGrantor::class)->request($free, $this->other, $this->poUser());
-        $this->makeActivePo([$free]);
+        $this->makeActivePoBypassingIssueGuards([$free]);
 
         try {
             app(InterTenantGrantor::class)->closeAtOriginWithUpload($grant, 'BA/001/2026', UploadedFile::fake()->create('ba.pdf', 50, 'application/pdf'), $this->poUser());

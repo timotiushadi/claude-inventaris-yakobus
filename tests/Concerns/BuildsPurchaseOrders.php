@@ -16,6 +16,7 @@ use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PurchaseOrderLifecycleProbe;
+use Tests\Support\PurchaseOrderLifecycleUnguardedProbe;
 
 /**
  * Dunia uji Purchase Order SQLite (checkpoint 6.5a, tahap 2): seed matriks kewenangan sungguhan, dua tenant (SY aktif,
@@ -131,6 +132,18 @@ trait BuildsPurchaseOrders
         }
 
         return $order;
+    }
+
+    /**
+     * PO Terbit yang MELEWATI validasi bisnis Terbit (6.6a): hanya untuk keadaan yang tak lagi bisa dicapai lewat pintu
+     * resmi, mis. aset yang sudah dipinjam atau punya hibah Diajukan lalu diklaim PO. Lihat
+     * {@see PurchaseOrderLifecycleUnguardedProbe}.
+     *
+     * @param  list<Asset>  $assets
+     */
+    protected function makeActivePoBypassingIssueGuards(array $assets): PurchaseOrder
+    {
+        return app(PurchaseOrderLifecycleUnguardedProbe::class)->move($this->makeDraft($assets), PurchaseOrderStatus::Terbit, $this->poUser());
     }
 
     /**

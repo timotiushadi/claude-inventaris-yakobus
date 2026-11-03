@@ -52,6 +52,24 @@ class PurchaseOrderException extends DomainException
     /** Aset berstatus milik proses (Dihapus, Hilang, Dihibahkan, dst.) tidak boleh masuk PO (D-2). */
     public const REASON_ASSET_LOCKED = 'asset_locked';
 
+    /** Aset sedang dipinjam (peminjaman terbuka atau `is_on_loan`); PO tidak boleh Terbit (DA-5). */
+    public const REASON_ASSET_ON_LOAN = 'asset_on_loan';
+
+    /** Aset punya hibah antar tenant yang masih berjalan; PO tidak boleh Terbit (DA-5). */
+    public const REASON_ASSET_GRANT_OPEN = 'asset_grant_open';
+
+    /** Berkas PO bertanda tangan tidak ada atau jalurnya bukan milik PO ini (6.6a). */
+    public const REASON_SIGNED_SCAN_INVALID = 'signed_scan_invalid';
+
+    /** Alasan batal kosong (Q5). */
+    public const REASON_CANCEL_REASON_REQUIRED = 'cancel_reason_required';
+
+    /** Alasan batal lebih dari {@see self::CANCEL_REASON_MAX} karakter (Q5). */
+    public const REASON_CANCEL_REASON_TOO_LONG = 'cancel_reason_too_long';
+
+    /** Panjang maksimum alasan batal (karakter, `mb_strlen` sesudah `trim`; pola InterTenantGrantException). */
+    public const CANCEL_REASON_MAX = 1000;
+
     /** Isian yang seharusnya sudah ditolak FormRequest (jumlah baris, duplikat, harga, jumlah, jenis). */
     public const REASON_INVALID_INPUT = 'invalid_input';
 
@@ -63,18 +81,21 @@ class PurchaseOrderException extends DomainException
         self::REASON_PO_CHANGED,
         self::REASON_STALE_REVISION,
         self::REASON_NOT_DRAFT,
+        self::REASON_TRANSITION_NOT_ALLOWED,
     ];
 
     /**
      * @param  string|null  $reason  salah satu konstanta REASON_*; null bila bukan penolakan yang bisa ditampilkan
      * @param  string|null  $purchaseOrderId  PO yang ditolak (log)
      * @param  string|null  $assetId  aset yang menyebabkan penolakan (log)
+     * @param  string|null  $assetNumber  nomor aset penghalang; bila ada, ikut disebut di teks untuk pengguna (DA-6)
      */
     public function __construct(
         string $message,
         public readonly ?string $reason = null,
         public readonly ?string $purchaseOrderId = null,
         public readonly ?string $assetId = null,
+        public readonly ?string $assetNumber = null,
     ) {
         parent::__construct($message);
     }
@@ -89,11 +110,11 @@ class PurchaseOrderException extends DomainException
         return new self("PO [{$purchaseOrderId}] tidak boleh berpindah dari [{$from}] ke [{$to}] (peta transisi PurchaseOrderStatus).", self::REASON_TRANSITION_NOT_ALLOWED, $purchaseOrderId);
     }
 
-    public static function assetInActivePurchaseOrder(?string $purchaseOrderId, string $assetId): self
+    public static function assetInActivePurchaseOrder(?string $purchaseOrderId, string $assetId, ?string $assetNumber = null): self
     {
         $subject = $purchaseOrderId === null ? 'Draft PO baru' : "PO [{$purchaseOrderId}]";
 
-        return new self("Aset [{$assetId}] sudah berada dalam PO aktif lain; {$subject} ditolak seluruhnya (G-195).", self::REASON_ASSET_IN_ACTIVE_PO, $purchaseOrderId, $assetId);
+        return new self("Aset [{$assetId}] sudah berada dalam PO aktif lain; {$subject} ditolak seluruhnya (G-195).", self::REASON_ASSET_IN_ACTIVE_PO, $purchaseOrderId, $assetId, $assetNumber);
     }
 
     public static function purchaseOrderChanged(string $purchaseOrderId): self
@@ -121,9 +142,34 @@ class PurchaseOrderException extends DomainException
         return new self("Aset [{$assetId}] tidak ditemukan di tenant aktif.", self::REASON_ASSET_UNAVAILABLE, null, $assetId);
     }
 
-    public static function assetLocked(string $assetId): self
+    public static function assetLocked(string $assetId, ?string $assetNumber = null, ?string $purchaseOrderId = null): self
     {
-        return new self("Aset [{$assetId}] berstatus milik proses; tidak boleh masuk PO (D-2).", self::REASON_ASSET_LOCKED, null, $assetId);
+        return new self("Aset [{$assetId}] berstatus milik proses; tidak boleh masuk PO (D-2).", self::REASON_ASSET_LOCKED, $purchaseOrderId, $assetId, $assetNumber);
+    }
+
+    public static function assetOnLoan(string $purchaseOrderId, string $assetId, ?string $assetNumber = null): self
+    {
+        return new self("Aset [{$assetId}] sedang dipinjam; PO [{$purchaseOrderId}] tidak boleh Terbit (DA-5).", self::REASON_ASSET_ON_LOAN, $purchaseOrderId, $assetId, $assetNumber);
+    }
+
+    public static function assetGrantOpen(string $purchaseOrderId, string $assetId, ?string $assetNumber = null): self
+    {
+        return new self("Aset [{$assetId}] punya hibah antar tenant yang masih berjalan; PO [{$purchaseOrderId}] tidak boleh Terbit (DA-5).", self::REASON_ASSET_GRANT_OPEN, $purchaseOrderId, $assetId, $assetNumber);
+    }
+
+    public static function signedScanInvalid(string $purchaseOrderId): self
+    {
+        return new self("Berkas bertanda tangan PO [{$purchaseOrderId}] tidak ada atau jalurnya bukan milik PO ini.", self::REASON_SIGNED_SCAN_INVALID, $purchaseOrderId);
+    }
+
+    public static function cancelReasonRequired(string $purchaseOrderId): self
+    {
+        return new self("Alasan batal PO [{$purchaseOrderId}] wajib diisi (Q5).", self::REASON_CANCEL_REASON_REQUIRED, $purchaseOrderId);
+    }
+
+    public static function cancelReasonTooLong(string $purchaseOrderId): self
+    {
+        return new self("Alasan batal PO [{$purchaseOrderId}] melebihi ".self::CANCEL_REASON_MAX.' karakter (Q5).', self::REASON_CANCEL_REASON_TOO_LONG, $purchaseOrderId);
     }
 
     public static function invalidInput(string $why): self
@@ -144,6 +190,11 @@ class PurchaseOrderException extends DomainException
     public static function guardedColumn(string $column): self
     {
         return new self("Kolom [{$column}] PO hanya boleh berubah lewat PurchaseOrderLifecycle atau PurchaseOrderWriter (BR-137); tidak ada edit langsung.");
+    }
+
+    public static function signedScanAlreadySet(string $purchaseOrderId): self
+    {
+        return new self("PO [{$purchaseOrderId}] sudah punya berkas bertanda tangan; berkas tidak dapat diganti (ST-P5). Koreksi = Batalkan PO lalu buat Draft baru.");
     }
 
     public static function definitionImmutable(string $column): self
@@ -192,16 +243,26 @@ class PurchaseOrderException extends DomainException
     }
 
     /**
-    public static function signedScanAlreadySet(string $purchaseOrderId): self
-    {
-        return new self("PO [{$purchaseOrderId}] sudah punya berkas bertanda tangan; berkas tidak dapat diganti (ST-P5). Koreksi = Batalkan PO lalu buat Draft baru.");
-    }
-
      * Teks untuk pengguna dari satu alasan; sama persis dengan pesan galat 422.
      */
     public static function messageFor(string $reason): string
     {
         return __("validation.custom.purchase_order.{$reason}");
+    }
+
+    /**
+     * Teks untuk pengguna dari pengecualian ini: teks alasan, ditambah nomor aset penghalang bila ada (DA-6). Tanpa
+     * nomor aset sama persis dengan {@see self::messageFor()}.
+     */
+    public function userMessage(): string
+    {
+        $message = __($this->translationKey());
+
+        if ($this->assetNumber === null || $this->assetNumber === '') {
+            return $message;
+        }
+
+        return $message.' '.__('validation.custom.purchase_order.asset_ref', ['asset' => $this->assetNumber]);
     }
 
     /**
@@ -212,7 +273,9 @@ class PurchaseOrderException extends DomainException
         return match ($this->reason) {
             self::REASON_SEQUENCE_EXHAUSTED => 'po_type',
             self::REASON_MITRA_UNAVAILABLE => 'mitra_id',
-            self::REASON_ASSET_UNAVAILABLE, self::REASON_ASSET_LOCKED, self::REASON_ASSET_IN_ACTIVE_PO, self::REASON_INVALID_INPUT => 'items',
+            self::REASON_ASSET_UNAVAILABLE, self::REASON_ASSET_LOCKED, self::REASON_ASSET_IN_ACTIVE_PO, self::REASON_ASSET_ON_LOAN, self::REASON_ASSET_GRANT_OPEN, self::REASON_INVALID_INPUT => 'items',
+            self::REASON_CANCEL_REASON_REQUIRED, self::REASON_CANCEL_REASON_TOO_LONG => 'reason',
+            self::REASON_SIGNED_SCAN_INVALID => 'signed_scan',
             default => 'purchase_order',
         };
     }
@@ -229,7 +292,7 @@ class PurchaseOrderException extends DomainException
 
     public function toValidationException(): ValidationException
     {
-        return ValidationException::withMessages([$this->field() => __($this->translationKey())]);
+        return ValidationException::withMessages([$this->field() => $this->userMessage()]);
     }
 
     /**
@@ -243,7 +306,7 @@ class PurchaseOrderException extends DomainException
             return false;
         }
 
-        Log::info($this->getMessage(), ['reason' => $this->reason, 'purchase_order_id' => $this->purchaseOrderId, 'asset_id' => $this->assetId]);
+        Log::info($this->getMessage(), ['reason' => $this->reason, 'purchase_order_id' => $this->purchaseOrderId, 'asset_id' => $this->assetId, 'asset_number' => $this->assetNumber]);
 
         return true;
     }

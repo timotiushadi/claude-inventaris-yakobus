@@ -5,8 +5,11 @@ namespace Tests\Feature\PurchaseOrders;
 use App\Enums\PurchaseOrderStatus;
 use App\Exceptions\PurchaseOrderException;
 use App\Models\Asset;
+use App\Models\Partner;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
+use App\Support\PurchaseOrders\PurchaseOrderRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BuildsPurchaseOrders;
@@ -241,6 +244,42 @@ class PurchaseOrderLifecycleTest extends TestCase
         $this->assertSame([PurchaseOrderStatus::Draft, 1], [$draft->fresh()->status, $draft->fresh()->revision]);
         $this->assertNull($this->marker($a));
         $this->assertPurchaseOrderInvariant();
+    }
+
+    public function test_d4b_stale_item_ids_and_a_stale_mitra_are_refused_as_po_changed_without_a_claim(): void
+    {
+        $a = $this->poAsset();
+        $b = $this->poAsset();
+        $draft = $this->makeDraft([$a, $b]);
+        $other = $this->makeDraft([$this->poAsset()]);
+        $user = $this->poUser();
+        $assetIds = PurchaseOrderRules::sortedAssetIds([$a->id, $b->id]);
+        $realItems = PurchaseOrderItem::query()->where('purchase_order_id', $draft->id)->pluck('id')->all();
+        $foreignItem = PurchaseOrderItem::query()->where('purchase_order_id', $other->id)->value('id');
+        $otherMitra = Partner::factory()->create(['role' => Partner::ROLE_VENDOR, 'is_active' => true]);
+
+        $stale = [
+            'baris sudah terhapus' => fn () => $this->probe()->moveLocked($draft->id, PurchaseOrderStatus::Terbit, 1, $user, $assetIds, staleItemIds: [$realItems[0], '00000000-0000-7000-8000-000000000000']),
+            'baris milik PO lain' => fn () => $this->probe()->moveLocked($draft->id, PurchaseOrderStatus::Terbit, 1, $user, $assetIds, staleItemIds: [$realItems[0], $foreignItem]),
+            'Mitra berganti' => fn () => $this->probe()->moveLocked($draft->id, PurchaseOrderStatus::Terbit, 1, $user, $assetIds, staleMitraId: $otherMitra->id),
+        ];
+
+        foreach ($stale as $label => $call) {
+            try {
+                DB::transaction($call);
+                $this->fail("{$label} seharusnya ditolak.");
+            } catch (PurchaseOrderException $e) {
+                $this->assertSame(PurchaseOrderException::REASON_PO_CHANGED, $e->reason, $label);
+            }
+        }
+
+        $this->assertSame([null, null], [$this->marker($a), $this->marker($b)]);
+        $this->assertSame([PurchaseOrderStatus::Draft, 1], [$draft->fresh()->status, $draft->fresh()->revision]);
+        $this->assertPurchaseOrderInvariant();
+
+        // Kontrol positif: bacaan segar lolos.
+        DB::transaction(fn () => $this->probe()->moveLocked($draft->id, PurchaseOrderStatus::Terbit, 1, $user, $assetIds));
+        $this->assertSame(PurchaseOrderStatus::Terbit, $draft->fresh()->status);
     }
 
     public function test_s13_the_core_refuses_to_run_outside_a_transaction_unless_it_is_nested_in_one(): void

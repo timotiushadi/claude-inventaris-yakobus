@@ -2,62 +2,239 @@
 
 namespace App\Support\PurchaseOrders;
 
+use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Enums\PurchaseOrderStatus;
 use App\Exceptions\PurchaseOrderException;
 use App\Models\Asset;
+use App\Models\AssetLoan;
+use App\Models\InterTenantTransfer;
 use App\Models\MasterStatus;
+use App\Models\Partner;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
 use App\Models\User;
 use App\Support\Transfers\InterTenantTransferLedger;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use LogicException;
+use Throwable;
 
 /**
- * SATU-SATUNYA penulis `purchase_orders.status`, `purchase_order_items.active_asset_id`,
- * `assets.active_purchase_order_id`, dan event transisi (BR-137, G-192, G-195), checkpoint 6.5a. Peta transisi
- * ada di {@see PurchaseOrderStatus::allowedNext()} (satu tempat).
+ * SATU-SATUNYA penulis `purchase_orders.status` dan `purchase_orders.signed_scan_path`,
+ * `purchase_order_items.active_asset_id`, `assets.active_purchase_order_id`, dan event transisi (BR-137, G-192,
+ * G-195), checkpoint 6.5a dan 6.6a. Peta transisi ada di {@see PurchaseOrderStatus::allowedNext()} (satu tempat).
  *
- * TANPA pintu publik di 6.5a (K-3): hanya inti {@see self::transition()} / {@see self::transitionLocked()}
- * (`protected`) yang lahir, diuji lewat SUBKELAS test (`Tests\Support\PurchaseOrderLifecycleProbe`, preseden subkelas
- * anonim `AssetMover`). Pintu publik `issue`/`cancel` (wewenang, validasi bisnis Terbit: status aset, dipinjam, hibah
- * Diajukan, Mitra nonaktif) menyusul di 6.6; inti ini hanya menegakkan INVARIAN: masuk himpunan aktif (Terbit,
- * Dalam Pengerjaan, Selesai) = setiap aset harus bebas penanda (jika tidak `asset_in_active_po` dan SELURUH PO
- * ditolak, tanpa klaim sebagian), tenant aset = tenant PO, lalu `active_asset_id` baris dan penanda aset terisi;
- * keluar himpunan aktif = keduanya dikosongkan; antar status aktif = klaim tidak disentuh.
+ * PINTU PUBLIK (6.6a): {@see self::issue()} / {@see self::issueWithUpload()} (Draft -> Terbit, unggah scan ber-TTD)
+ * dan {@see self::cancel()} (Draft | Terbit | Dalam Pengerjaan -> Dibatalkan, alasan wajib). Transisi lain
+ * (Terbit -> Dalam Pengerjaan, Selesai, Ditutup) milik 6.8/6.11 dan hanya hidup di inti `protected`
+ * ({@see self::transition()}), yang juga dipakai subkelas test (`Tests\Support\PurchaseOrderLifecycleProbe`, preseden
+ * subkelas anonim `AssetMover`). Inti menegakkan INVARIAN: masuk himpunan aktif (Terbit, Dalam Pengerjaan, Selesai) =
+ * setiap aset harus bebas penanda (jika tidak `asset_in_active_po` dan SELURUH PO ditolak, tanpa klaim sebagian), tenant
+ * aset = tenant PO, lalu `active_asset_id` baris dan penanda aset terisi; keluar himpunan aktif = keduanya dikosongkan;
+ * antar status aktif = klaim tidak disentuh. Validasi bisnis Terbit (status aset, dipinjam, hibah, Mitra) dan penutupan
+ * Sesi Kerja saat Batal ada di {@see self::guardTransition()}, DI INTI, supaya tidak ada jalan ke Terbit/Batal (termasuk
+ * subkelas test) yang melompatinya.
  *
- * URUTAN KUNCI BAKU (analisis deadlock 6.5a, K-1; dibuktikan MySQL M80 sampai M85):
- *  1. [DI LUAR transaksi] id aset baris PO dibaca TANPA kunci (hanya untuk tahu apa yang dikunci);
+ * URUTAN KUNCI BAKU (analisis deadlock 6.5a K-1 dan 6.6a; dibuktikan MySQL M80 sampai M99):
+ *  1. [DI LUAR transaksi] berkas ber-TTD disimpan (Terbit); id aset, id baris PO, dan `mitra_id` dibaca TANPA kunci
+ *     (hanya untuk tahu apa yang dikunci);
  *  2. aset EKSKLUSIF, terurut `id` huruf kecil `SORT_STRING`, PERNYATAAN PERTAMA transaksi (G-125, G-235);
- *  3. PO EKSKLUSIF lewat KUNCI UTAMA;
- *  4. `expected_revision` dan peta transisi;
- *  5. baris PO dibaca ulang (snapshot sesudah kunci PO) dan himpunan aset dibandingkan dengan langkah 1
- *     (beda = `po_changed`);
- *  6. (masuk aktif) baris status aset BERSAMA terurut (G-128: Admin yang mengedit status menunggu);
- *  7. tulis `active_asset_id` baris; lalu penanda aset lewat `Asset::unlocking(['active_purchase_order_id'])`
- *     PER BARIS (DILARANG update massal); lalu status PO; lalu event.
+ *  3. (hanya Terbit) Mitra BERSAMA, urutan yang sama dengan penulis Draft (aset -> Mitra -> PO); Mitra SESUDAH PO
+ *     = risiko siklus tiga pihak;
+ *  4. PO EKSKLUSIF lewat KUNCI UTAMA;
+ *  5. `expected_revision`, peta transisi, dan `mitra_id` dicocokkan (beda = `po_changed`);
+ *  6. baris PO EKSKLUSIF lewat KUNCI UTAMA per id terurut (BUKAN kunci rentang `where purchase_order_id`: gap lock
+ *     menahan sisipan Draft lain, pelajaran M14c/M63; BUKAN bacaan biasa: snapshot basi, klaim jatuh ke baris
+ *     terhapus). Baris yang hilang atau himpunan aset yang berbeda = `po_changed`. Aman karena penulis Draft selalu
+ *     menghapus lalu menyisip ulang dengan id baru;
+ *  7. (masuk aktif) baris status aset BERSAMA terurut (G-128: Admin yang mengedit status menunggu); baris DISIMPAN;
+ *  8. {@see self::guardTransition()}: validasi bisnis Terbit (bacaan biasa `asset_loans`/`inter_tenant_transfers`
+ *     SESUDAH kunci aset) atau penutupan Sesi Kerja (Batal; Sesi Kerja 6.7 wajib dikunci lewat kunci utama sebagai anak
+ *     PO), sebelum tulisan apa pun;
+ *  9. tulis `active_asset_id` baris; lalu penanda aset lewat `Asset::unlocking(['active_purchase_order_id'])` PER BARIS
+ *     (DILARANG update massal); lalu status PO (+ `signed_scan_path` pada Terbit, di `save()` yang sama) dan revisi;
+ *     lalu event.
  * Penanda aset TIDAK pernah ditulis sebelum PO terkunci (S->X: UPDATE kolom FK memasang kunci BERSAMA pada baris
- * PO induknya). Syarat pemanggil: jangan dipanggil dari transaksi luar yang sudah membaca tanpa kunci (G-235,
- * G-245); {@see self::transitionLocked()} menolak berjalan di luar transaksi.
+ * PO induknya). KEWAJIBAN PEMANGGIL (aturan docblock, bukan penjaga kode, G-235/G-245): pintu publik dipanggil sebagai
+ * transaksi TERLUAR (hanya dari controller); jangan dipanggil dari transaksi luar yang sudah membaca. Inti menolak
+ * berjalan di luar transaksi ({@see self::transitionLocked()}). Risiko diterima: kelas M23/M47 (kunci status bersama
+ * lawan edit status Admin; korban 1213 ditangani `ConcurrencyFailure` di controller).
  */
 class PurchaseOrderLifecycle
 {
+    public function __construct(
+        protected PurchaseOrderFiles $files,
+        protected WorkSessionTerminator $terminator,
+    ) {}
+
     /**
-     * Seluruh transisi, termasuk pembacaan id aset di luar transaksi dan transaksinya sendiri (tanpa percobaan ulang;
+     * Terbitkan Draft: jalur berkas ber-TTD yang SUDAH tersimpan. Jalur harus berbentuk jalur PO ini dan berkasnya ada
+     * ({@see PurchaseOrderFiles::belongsToOrder()}); ketidaksesuaian = `signed_scan_invalid`. `$expectedRevision`
+     * dibandingkan SESUDAH PO terkunci; klik ganda gagal `stale_revision`. Satu transaksi, tanpa percobaan ulang.
+     *
+     * @throws PurchaseOrderException
+     */
+    public function issue(PurchaseOrder $order, string $signedPath, int $expectedRevision, User $by): PurchaseOrder
+    {
+        $orderId = (string) $order->getKey();
+
+        if (! PurchaseOrderFiles::belongsToOrder($signedPath, (string) $order->tenant_id, $orderId) || ! $this->files->exists($signedPath)) {
+            throw PurchaseOrderException::signedScanInvalid($orderId);
+        }
+
+        return $this->transition($order, PurchaseOrderStatus::Terbit, $expectedRevision, $by, signedPath: $signedPath);
+    }
+
+    /**
+     * Seperti {@see self::issue()} tetapi berkas diunggah di sini: disimpan SEBELUM transaksi dan dibuang bila
+     * pengecualian apa pun terjadi (termasuk korban konkurensi), sepola `InterTenantGrantor::closeAtOriginWithUpload()`.
+     * Pembuangan terjadi di dalam method ini, jadi pemanggil yang membungkusnya dengan
+     * `ConcurrencyFailure::attempt()` tidak pernah meninggalkan berkas yatim saat `attempt()` menelan galat. PO yang
+     * tidak terlihat di tenant aktif ditolak SEBELUM berkas ditulis ({@see ModelNotFoundException}).
+     *
+     * @throws PurchaseOrderException
+     * @throws ModelNotFoundException
+     */
+    public function issueWithUpload(PurchaseOrder $order, UploadedFile $file, int $expectedRevision, User $by): PurchaseOrder
+    {
+        $orderId = (string) $order->getKey();
+
+        if (! PurchaseOrder::query()->whereKey($orderId)->exists()) {
+            throw (new ModelNotFoundException)->setModel(PurchaseOrder::class, [$orderId]);
+        }
+
+        $path = $this->files->storeSigned($file, (string) $order->tenant_id, $orderId);
+
+        try {
+            return $this->issue($order, $path, $expectedRevision, $by);
+        } catch (Throwable $e) {
+            $this->files->delete($path);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Batalkan PO (Draft, Terbit, atau Dalam Pengerjaan). Alasan wajib terisi setelah `trim`, paling banyak
+     * {@see PurchaseOrderException::CANCEL_REASON_MAX} karakter (`mb_strlen`); disimpan sebagai `note` event (DA-1).
+     * Terbit/Dalam Pengerjaan -> Dibatalkan melepas klaim aset. Batal ganda gagal `stale_revision`; status akhir
+     * (Dibatalkan, Selesai, Ditutup) `transition_not_allowed`.
+     *
+     * @throws PurchaseOrderException
+     */
+    public function cancel(PurchaseOrder $order, string $reason, int $expectedRevision, User $by): PurchaseOrder
+    {
+        $orderId = (string) $order->getKey();
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            throw PurchaseOrderException::cancelReasonRequired($orderId);
+        }
+
+        if (mb_strlen($reason) > PurchaseOrderException::CANCEL_REASON_MAX) {
+            throw PurchaseOrderException::cancelReasonTooLong($orderId);
+        }
+
+        return $this->transition($order, PurchaseOrderStatus::Dibatalkan, $expectedRevision, $by, $reason);
+    }
+
+    /**
+     * Alasan aset ini menghalangi PO Terbit, atau null bila boleh. FUNGSI MURNI (tanpa query, tanpa kunci) dan SATU-
+     * SATUNYA aturan: dipakai {@see self::guardTransition()} atas baris yang SUDAH terkunci dan layar sebagai petunjuk
+     * ({@see self::issueBlockers()}, hasilnya bisa basi). Urutan: status milik proses (aturan Draft yang sama, DA-5),
+     * lalu dipinjam (`is_on_loan` ATAU peminjaman terbuka; keadaan macet `is_on_loan` tanpa baris tetap menghalangi),
+     * lalu hibah antar tenant yang masih berjalan. "Dalam PO aktif" TIDAK di sini: itu klaim, ditegakkan
+     * {@see self::assertClaimable()} dan UNIQUE.
+     *
+     * @return string|null `PurchaseOrderException::REASON_ASSET_LOCKED`, `REASON_ASSET_ON_LOAN`, `REASON_ASSET_GRANT_OPEN`, atau null
+     */
+    public static function issueBlockingReason(Asset $asset, MasterStatus $status, bool $openLoan, bool $openGrant): ?string
+    {
+        if ($status->isOwnedByProcess()) {
+            return PurchaseOrderException::REASON_ASSET_LOCKED;
+        }
+
+        if ($asset->is_on_loan || $openLoan) {
+            return PurchaseOrderException::REASON_ASSET_ON_LOAN;
+        }
+
+        if ($openGrant) {
+            return PurchaseOrderException::REASON_ASSET_GRANT_OPEN;
+        }
+
+        return null;
+    }
+
+    /**
+     * Alasan Mitra menghalangi PO Terbit (Q6 = A): predikat yang SAMA dengan Draft,
+     * {@see Partner::isEligibleForPurchaseOrder()}; null (tidak ada, tak terlihat karena dibuang) juga ditolak.
+     * Murni, tanpa query.
+     *
+     * @return string|null `PurchaseOrderException::REASON_MITRA_UNAVAILABLE` atau null
+     */
+    public static function mitraBlockingReason(?Partner $mitra): ?string
+    {
+        return $mitra === null || ! $mitra->isEligibleForPurchaseOrder()
+            ? PurchaseOrderException::REASON_MITRA_UNAVAILABLE
+            : null;
+    }
+
+    /**
+     * Petunjuk untuk layar: aset mana yang menghalangi Terbit dan alasannya, TANPA kunci dan dengan jumlah kueri
+     * konstan (status, peminjaman terbuka, hibah terbuka: tiga kueri `whereIn` berapa pun jumlah asetnya). Aturannya
+     * {@see self::issueBlockingReason()}; hasilnya petunjuk yang bisa basi, penentu akhir tetap penulis berkunci.
+     *
+     * @param  iterable<Asset>  $assets  baris aset dengan `master_status_id` dan `is_on_loan` termuat
+     * @return array<string, string> id aset => alasan, hanya aset yang terhalang, urutan masukan
+     */
+    public function issueBlockers(iterable $assets): array
+    {
+        $list = collect($assets)->values();
+
+        if ($list->isEmpty()) {
+            return [];
+        }
+
+        $statuses = MasterStatus::withTrashed()->whereIn('id', $list->pluck('master_status_id')->unique()->values()->all())->get()->keyBy('id');
+        $facts = $this->openFacts(array_values(array_map(fn (Asset $asset): string => $asset->id, $list->all())));
+        $blockers = [];
+
+        foreach ($list as $asset) {
+            /** @var MasterStatus $status */
+            $status = $statuses->get($asset->master_status_id) ?? MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+            $reason = self::issueBlockingReason($asset, $status, isset($facts['loans'][$asset->id]), isset($facts['grants'][$asset->id]));
+
+            if ($reason !== null) {
+                $blockers[$asset->id] = $reason;
+            }
+        }
+
+        return $blockers;
+    }
+
+    /**
+     * Seluruh transisi, termasuk pembacaan id di luar transaksi dan transaksinya sendiri (tanpa percobaan ulang;
      * kegagalan konkurensi diserahkan ke pemanggil lewat `ConcurrencyFailure`).
      *
      * @throws PurchaseOrderException
      */
-    protected function transition(PurchaseOrder $order, PurchaseOrderStatus $to, int $expectedRevision, User $by, ?string $note = null, ?string $workSessionId = null): PurchaseOrder
+    protected function transition(PurchaseOrder $order, PurchaseOrderStatus $to, int $expectedRevision, User $by, ?string $note = null, ?string $workSessionId = null, ?string $signedPath = null): PurchaseOrder
     {
+        $orderId = (string) $order->getKey();
+
         // Langkah 1: tanpa kunci, di luar transaksi.
-        $assetIds = PurchaseOrderRules::sortedAssetIds(
-            PurchaseOrderItem::query()->where('purchase_order_id', $order->getKey())->pluck('asset_id')->all(),
-        );
+        $rows = PurchaseOrderItem::query()->where('purchase_order_id', $orderId)->get(['id', 'asset_id']);
+        $assetIds = PurchaseOrderRules::sortedAssetIds($rows->pluck('asset_id')->all());
+        $itemIds = PurchaseOrderRules::sortedAssetIds($rows->pluck('id')->all());
+        $mitraId = $to === PurchaseOrderStatus::Terbit
+            ? PurchaseOrder::query()->whereKey($orderId)->value('mitra_id')
+            : null;
 
         return DB::transaction(
-            fn (): PurchaseOrder => $this->transitionLocked((string) $order->getKey(), $to, $expectedRevision, $by, $note, $workSessionId, $assetIds),
+            fn (): PurchaseOrder => $this->transitionLocked($orderId, $to, $expectedRevision, $by, $note, $workSessionId, $assetIds, $itemIds, is_string($mitraId) ? $mitraId : null, $signedPath),
             1,
         );
     }
@@ -92,7 +269,7 @@ class PurchaseOrderLifecycle
             }
 
             if ($asset->active_purchase_order_id !== null) {
-                throw PurchaseOrderException::assetInActivePurchaseOrder($order->id, $asset->id);
+                throw PurchaseOrderException::assetInActivePurchaseOrder($order->id, $asset->id, $asset->asset_number);
             }
         }
     }
@@ -109,16 +286,86 @@ class PurchaseOrderLifecycle
     }
 
     /**
-     * Inti transisi, WAJIB di dalam transaksi dan sebagai pernyataan pertama transaksi itu.
+     * Peminjaman terbuka dan hibah antar tenant yang masih berjalan untuk sekumpulan aset: DUA kueri `whereIn`,
+     * berapa pun jumlah asetnya (dipakai jalur berkunci dan petunjuk layar). Bacaan biasa; di jalur berkunci dipanggil
+     * SESUDAH kunci aset (aset yang dikunci eksklusif tidak bisa dipinjam/dihibahkan sebelum commit).
      *
-     * @param  list<string>  $assetIds  id aset baris PO yang dibaca tanpa kunci di luar transaksi (terurut baku)
+     * @param  list<string>  $assetIds
+     * @return array{loans: array<string, true>, grants: array<string, true>}
+     */
+    protected function openFacts(array $assetIds): array
+    {
+        $loans = AssetLoan::query()->whereIn('asset_id', $assetIds)->whereNull('actual_return_date')->pluck('asset_id')->all();
+        $grants = InterTenantTransfer::query()->inGrantProcess()->whereIn('from_asset_id', $assetIds)->pluck('from_asset_id')->all();
+
+        return [
+            'loans' => array_fill_keys(array_map('strval', $loans), true),
+            'grants' => array_fill_keys(array_map('strval', $grants), true),
+        ];
+    }
+
+    /**
+     * Pengait validasi bisnis di INTI, dipanggil sesudah semua kunci dipegang dan sebelum tulisan apa pun:
+     *  - Terbit: setiap aset (urut kunci; penghalang PERTAMA yang dilaporkan, lengkap dengan nomor asetnya, DA-6) lolos
+     *    {@see self::issueBlockingReason()}, lalu Mitra terkunci lolos {@see self::mitraBlockingReason()} (Q6);
+     *  - Dibatalkan: {@see WorkSessionTerminator::terminateForCancellation()} SATU kali (Q7).
+     * Subkelas yang menimpa pengait ini melepas penjaga; hanya boleh di test yang membuktikan lapis lain.
+     *
+     * @param  array<string, Asset>  $assets  aset terkunci eksklusif, kunci = id
+     * @param  array<string, MasterStatus>  $statuses  baris status terkunci bersama (hanya saat masuk himpunan aktif), kunci = id status
      *
      * @throws PurchaseOrderException
      */
-    protected function transitionLocked(string $orderId, PurchaseOrderStatus $to, int $expectedRevision, User $by, ?string $note, ?string $workSessionId, array $assetIds): PurchaseOrder
+    protected function guardTransition(PurchaseOrder $order, PurchaseOrderStatus $to, array $assets, array $statuses, ?Partner $mitra, User $by): void
+    {
+        if ($to === PurchaseOrderStatus::Terbit) {
+            $facts = $this->openFacts(array_keys($assets));
+
+            foreach ($assets as $assetId => $asset) {
+                $reason = self::issueBlockingReason($asset, $statuses[$asset->master_status_id], isset($facts['loans'][$assetId]), isset($facts['grants'][$assetId]));
+
+                if ($reason !== null) {
+                    throw $this->blockingException($reason, $order, $asset);
+                }
+            }
+
+            if (self::mitraBlockingReason($mitra) !== null) {
+                throw PurchaseOrderException::mitraUnavailable((string) $order->mitra_id);
+            }
+        }
+
+        if ($to === PurchaseOrderStatus::Dibatalkan) {
+            $this->terminator->terminateForCancellation($order, $by);
+        }
+    }
+
+    protected function blockingException(string $reason, PurchaseOrder $order, Asset $asset): PurchaseOrderException
+    {
+        return match ($reason) {
+            PurchaseOrderException::REASON_ASSET_LOCKED => PurchaseOrderException::assetLocked($asset->id, $asset->asset_number, $order->id),
+            PurchaseOrderException::REASON_ASSET_ON_LOAN => PurchaseOrderException::assetOnLoan($order->id, $asset->id, $asset->asset_number),
+            default => PurchaseOrderException::assetGrantOpen($order->id, $asset->id, $asset->asset_number),
+        };
+    }
+
+    /**
+     * Inti transisi, WAJIB di dalam transaksi dan sebagai pernyataan pertama transaksi itu.
+     *
+     * @param  list<string>  $assetIds  id aset baris PO yang dibaca tanpa kunci di luar transaksi (terurut baku)
+     * @param  list<string>  $itemIds  id baris PO yang dibaca tanpa kunci di luar transaksi (terurut baku)
+     * @param  string|null  $mitraId  `mitra_id` PO yang dibaca tanpa kunci; dipakai hanya untuk Terbit (Mitra dikunci bersama)
+     * @param  string|null  $signedPath  jalur berkas ber-TTD yang ditulis di `save()` yang sama dengan status; hanya untuk Terbit
+     *
+     * @throws PurchaseOrderException
+     */
+    protected function transitionLocked(string $orderId, PurchaseOrderStatus $to, int $expectedRevision, User $by, ?string $note, ?string $workSessionId, array $assetIds, array $itemIds, ?string $mitraId = null, ?string $signedPath = null): PurchaseOrder
     {
         if (DB::transactionLevel() < 1) {
             throw PurchaseOrderException::notInTransaction();
+        }
+
+        if ($signedPath !== null && $to !== PurchaseOrderStatus::Terbit) {
+            throw new LogicException('Berkas bertanda tangan hanya ditulis pada transisi ke Terbit.');
         }
 
         // Langkah 2: aset EKSKLUSIF terurut. Aset tenant lain / tidak ada = PO berubah di bawah pemanggil.
@@ -134,7 +381,13 @@ class PurchaseOrderLifecycle
             $assets[$assetId] = $asset;
         }
 
-        // Langkah 3-4: PO EKSKLUSIF lewat kunci utama, revisi, peta.
+        // Langkah 3: Mitra BERSAMA, sesudah aset dan SEBELUM PO, hanya untuk Terbit. Mitra yang sudah dibuang/tidak ada
+        // menghasilkan null dan ditolak di pengait (sesudah revisi dan peta diperiksa).
+        $mitra = $to === PurchaseOrderStatus::Terbit && $mitraId !== null
+            ? Partner::query()->whereKey($mitraId)->sharedLock()->first()
+            : null;
+
+        // Langkah 4-5: PO EKSKLUSIF lewat kunci utama, revisi, peta.
         /** @var PurchaseOrder $order */
         $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($orderId);
 
@@ -148,9 +401,24 @@ class PurchaseOrderLifecycle
             throw PurchaseOrderException::transitionNotAllowed($orderId, $from->value, $to->value);
         }
 
-        // Langkah 5: baca ulang baris (snapshot sesudah kunci PO) dan bandingkan himpunannya.
-        $items = PurchaseOrderItem::query()->where('purchase_order_id', $orderId)->orderBy('id')->get();
-        $current = PurchaseOrderRules::sortedAssetIds($items->pluck('asset_id')->all());
+        if ($to === PurchaseOrderStatus::Terbit && $order->mitra_id !== $mitraId) {
+            throw PurchaseOrderException::purchaseOrderChanged($orderId);
+        }
+
+        // Langkah 6: baris PO EKSKLUSIF lewat KUNCI UTAMA per id terurut (bukan kunci rentang, bukan bacaan biasa).
+        $items = [];
+
+        foreach ($itemIds as $itemId) {
+            $item = PurchaseOrderItem::query()->lockForUpdate()->find($itemId);
+
+            if ($item === null || $item->purchase_order_id !== $orderId) {
+                throw PurchaseOrderException::purchaseOrderChanged($orderId);
+            }
+
+            $items[] = $item;
+        }
+
+        $current = PurchaseOrderRules::sortedAssetIds(array_map(fn (PurchaseOrderItem $item): string => $item->asset_id, $items));
 
         if ($current !== $assetIds) {
             throw PurchaseOrderException::purchaseOrderChanged($orderId);
@@ -158,20 +426,24 @@ class PurchaseOrderLifecycle
 
         $entering = ! $from->isActive() && $to->isActive();
         $leaving = $from->isActive() && ! $to->isActive();
+        $statuses = [];
 
         if ($entering) {
             $this->assertClaimable($order, $assets);
 
-            // Langkah 6: baris status aset BERSAMA terurut (G-128); validasi bisnis status = 6.6.
+            // Langkah 7: baris status aset BERSAMA terurut (G-128); baris DISIMPAN untuk validasi bisnis di pengait.
             $statusIds = array_values(array_unique(array_map(fn (Asset $asset): string => $asset->master_status_id, $assets)));
             sort($statusIds, SORT_STRING);
 
             foreach ($statusIds as $statusId) {
-                MasterStatus::query()->withTrashed()->whereKey($statusId)->sharedLock()->first();
+                $statuses[$statusId] = MasterStatus::query()->withTrashed()->whereKey($statusId)->sharedLock()->firstOrFail();
             }
         }
 
-        // Langkah 7: klaim, lalu penanda aset per baris, lalu status PO, lalu event.
+        // Langkah 8: validasi bisnis / penutupan Sesi Kerja, sebelum tulisan apa pun.
+        $this->guardTransition($order, $to, $assets, $statuses, $mitra, $by);
+
+        // Langkah 9: klaim, lalu penanda aset per baris, lalu status PO, lalu event.
         if ($entering || $leaving) {
             $claim = $entering;
 
@@ -196,10 +468,17 @@ class PurchaseOrderLifecycle
             }
         }
 
-        PurchaseOrder::unlocking(['status', 'revision', 'updated_by'], function () use ($order, $to, $by): void {
+        $columns = $signedPath === null ? ['status', 'revision', 'updated_by'] : ['status', 'revision', 'updated_by', 'signed_scan_path'];
+
+        PurchaseOrder::unlocking($columns, function () use ($order, $to, $by, $signedPath): void {
             $order->status = $to;
             $order->revision = $order->revision + 1;
             $order->updated_by = $by->id;
+
+            if ($signedPath !== null) {
+                $order->signed_scan_path = $signedPath;
+            }
+
             $order->save();
         });
 

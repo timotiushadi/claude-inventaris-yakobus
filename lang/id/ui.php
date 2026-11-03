@@ -2799,6 +2799,7 @@ return [
             'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
             'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
             'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
+            'transition_not_allowed' => 'Status PO ini tidak dapat diubah ke status yang diminta. Muat ulang halaman untuk melihat status terbaru.',
         ],
     ],
 
