@@ -2775,6 +2775,22 @@ return [
             'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
             'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
         ],
+        // Pindai QR aset di form PO (6.5b, S1 sampai S4). `errors.*` juga dipakai server (JSON 422).
+        'scan' => [
+            'open' => 'Pindai QR',
+            'close' => 'Tutup pemindai',
+            'panel_label' => 'Pindai QR aset',
+            'hint' => 'Arahkan kamera ke QR aset. Aset yang terbaca ditambahkan ke daftar. Bila kamera tidak bisa dipakai, cari aset lewat kotak cari.',
+            'added' => ':number ditambahkan.',
+            'duplicate' => ':number sudah ada di daftar.',
+            'limit' => 'Satu PO paling banyak memuat :max aset; pemindaian dihentikan.',
+            'network_error' => 'Kode belum dapat diperiksa. Periksa koneksi lalu coba lagi.',
+            'errors' => [
+                'not_found' => 'Aset dengan kode itu tidak ditemukan di tenant ini.',
+                'room_code' => 'Ini QR ruangan, bukan QR aset. Pindai QR yang menempel pada aset.',
+                'unrecognized' => 'Kode tidak dikenali sebagai QR aset.',
+            ],
+        ],
     ],
 
 ];

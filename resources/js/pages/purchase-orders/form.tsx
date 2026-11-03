@@ -13,6 +13,7 @@ import InputError from '@/components/input-error';
 import { AssetCandidateSearch } from '@/components/purchase-orders/asset-candidate-search';
 import { MitraSelect } from '@/components/purchase-orders/mitra-select';
 import { PoItemRows } from '@/components/purchase-orders/po-item-rows';
+import { PoScanPanel } from '@/components/purchase-orders/po-scan-panel';
 import type {
     MitraOption,
     PoCandidate,
@@ -67,7 +68,7 @@ const FIELD_KEYS = ['mitra_id', 'problem_description', 'note', 'offer'];
 
 /**
  * SCR-G04 Buat PO dan SCR-G05 Ubah Draft (`purchase-orders.create` / `purchase-orders.edit`), checkpoint 6.5b: SATU
- * form untuk keduanya. Aset dipilih lewat `?ids[]=` (Rekomendasi), kotak cari, dan (4b) pindai QR; baris memakai satu
+ * form untuk keduanya. Aset dipilih lewat `?ids[]=` (Rekomendasi), kotak cari, dan pindai QR (`PoScanPanel`); baris memakai satu
  * bentuk kandidat dari server. Form TIDAK memuat total dan tidak menghitung apa pun dari harga: harga selalu string
  * mentah, total hanya dari server (Detail PO, Q4).
  *
@@ -390,19 +391,28 @@ export default function PurchaseOrdersForm({
                     )}
 
                     {can.scan_assets && (
-                        <AssetCandidateSearch
-                            candidates={candidates}
-                            answeredFor={candidatesQ}
-                            existingIds={existingIds}
-                            disabledReason={
-                                atLimit
-                                    ? t('purchase_order.form.max_reached', {
-                                          max: limits.max_items,
-                                      })
-                                    : null
-                            }
-                            onAdd={addCandidate}
-                        />
+                        <>
+                            <PoScanPanel
+                                existingIds={existingIds}
+                                atLimit={atLimit}
+                                maxItems={limits.max_items}
+                                onAdd={addCandidate}
+                            />
+                            {/* Jalan keluar bila kamera ditolak atau tak ada: kotak cari selalu dirender. */}
+                            <AssetCandidateSearch
+                                candidates={candidates}
+                                answeredFor={candidatesQ}
+                                existingIds={existingIds}
+                                disabledReason={
+                                    atLimit
+                                        ? t('purchase_order.form.max_reached', {
+                                              max: limits.max_items,
+                                          })
+                                        : null
+                                }
+                                onAdd={addCandidate}
+                            />
+                        </>
                     )}
                 </section>
 

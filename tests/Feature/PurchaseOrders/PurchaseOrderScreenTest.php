@@ -392,6 +392,9 @@ class PurchaseOrderScreenTest extends TestCase
             'form.remove', 'form.remove_label', 'form.max_reached', 'form.save', 'form.saving', 'form.cancel',
             'candidates.label', 'candidates.placeholder', 'candidates.hint', 'candidates.results_label', 'candidates.none', 'candidates.add',
             'candidates.add_label', 'candidates.in_list',
+            // Pindai QR di form PO (commit 4b).
+            'scan.open', 'scan.close', 'scan.panel_label', 'scan.hint', 'scan.added', 'scan.duplicate', 'scan.limit', 'scan.network_error',
+            'scan.errors.not_found', 'scan.errors.room_code', 'scan.errors.unrecognized',
         ];
 
         foreach ($keys as $key) {

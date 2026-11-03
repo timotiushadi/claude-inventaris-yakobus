@@ -46,6 +46,7 @@ use App\Http\Controllers\Movements\LoanController;
 use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderScanController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
@@ -459,6 +460,11 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.create')
         ->whereIn('type', ['rutin', 'insidental'])
         ->middleware(['tenant', 'can:create,'.PurchaseOrder::class]);
+    // Pencarian aset lewat scan QR di form PO (6.5b, S1/S2): JSON baca-saja, butuh `po.create` + `maintenance.view`
+    // (Policy `create`), `asset.scan-qr`, dan `asset.view`. Didaftarkan SEBELUM `{purchaseOrder}`.
+    Route::get('purchase-orders/scan-candidate', [PurchaseOrderScanController::class, 'candidate'])
+        ->name('purchase-orders.scan-candidate')
+        ->middleware(['tenant', 'can:create,'.PurchaseOrder::class, 'can:asset.scan-qr', 'can:asset.view']);
     Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderScreenController::class, 'show'])
         ->name('purchase-orders.show')
         ->whereUuid('purchaseOrder')
