@@ -111,7 +111,7 @@ jobs:
       # docs/prd/10-multi-tenant-user-akses.md, ditutup di checkpoint 2.2.
       - name: Verify the seeded permission matrix
         run: |
-          EXPECTED="3 tenant / 7 role / 57 permission / 180 role_permissions"
+          EXPECTED="3 tenant / 7 role / 58 permission / 183 role_permissions"
           ACTUAL=$(php artisan tinker --execute "echo App\Models\Tenant::count(), ' tenant / ', App\Models\Role::count(), ' role / ', App\Models\Permission::count(), ' permission / ', DB::table('role_permissions')->count(), ' role_permissions';")
           echo "diharapkan: $EXPECTED"
           echo "terbaca   : $ACTUAL"
