@@ -1,13 +1,18 @@
 import { Head, Link } from '@inertiajs/react';
+import { useState } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import MaintenanceRecommendationController from '@/actions/App/Http/Controllers/Maintenance/MaintenanceRecommendationController';
+import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
 import {
     DeferredList,
     OutOfRangeNotice,
     useRememberListRows,
 } from '@/components/deferred-list';
 import { RecommendationTable } from '@/components/maintenance/recommendation-table';
-import type { RecommendationRow } from '@/components/maintenance/recommendation-table';
+import type {
+    RecommendationRow,
+    RecommendationSelection,
+} from '@/components/maintenance/recommendation-table';
 import { PaginationBar } from '@/components/pagination-bar';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/lib/translations';
@@ -27,17 +32,27 @@ type Props = {
     /** Tertunda (G-191): undefined sampai permintaan kedua selesai. */
     due_this_month?: PartProp;
     overdue?: PartProp;
-    can: { view_asset: boolean };
+    can: { view_asset: boolean; create_po: boolean };
 };
 
 type Part = 'month' | 'overdue';
 
 /**
+ * Batas aset per PO. Server tetap menegakkannya (`PurchaseOrderRules::MAX_ITEMS`, dan form memotong
+ * `?ids[]=`); angka ini hanya menahan pilihan di layar.
+ */
+const MAX_PO_ITEMS = 100;
+
+/**
  * SCR-G01 Rekomendasi Pemeliharaan Rutin (`maintenance.recommendations.index`), checkpoint 6.4b.
  * Layar baca: dua bagian (Bulan Berjalan, Terlewat Jadwal), masing-masing dimuat tertunda dengan
  * paginasi sendiri. Halaman hanya MENAMPILKAN keadaan dari server (`MaintenanceDueTiming`, 6.4a);
- * tidak ada perhitungan tanggal di klien. Aset tanpa jadwal tidak pernah muncul. Tanpa checkbox
- * dan tanpa tombol PO (6.5b); satu-satunya aksi per baris adalah tautan "Buka aset".
+ * tidak ada perhitungan tanggal di klien. Aset tanpa jadwal tidak pernah muncul.
+ *
+ * 6.5b: bagi yang berwenang membuat PO (`can.create_po`) tiap baris punya kotak centang dan ada bar aksi
+ * "Buat PO Rutin" (tautan ke form dengan `?ids[]=`). Pilihan hanya berlaku untuk baris yang SEDANG dimuat
+ * (kedua bagian, halaman berjalan, maksimal 100; tanpa keranjang lintas halaman): id yang tidak lagi dimuat
+ * dibuang dari pilihan. Aset dalam PO aktif tidak dapat dipilih.
  */
 export default function MaintenanceRecommendations({
     due_this_month: dueThisMonth,
@@ -45,6 +60,32 @@ export default function MaintenanceRecommendations({
     can,
 }: Props) {
     const t = useTranslation();
+    const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+
+    // Baris yang sedang dimuat dan boleh dipilih (bukan dalam PO aktif); pilihan lain dibuang.
+    const loaded = new Set(
+        [...(dueThisMonth?.data ?? []), ...(overdue?.data ?? [])]
+            .filter((row) => !row.asset.in_active_purchase_order)
+            .map((row) => row.asset.id),
+    );
+    const selected = new Set([...picked].filter((id) => loaded.has(id)));
+    const selection: RecommendationSelection = {
+        enabled: can.create_po,
+        selected,
+        atLimit: selected.size >= MAX_PO_ITEMS,
+        maxItems: MAX_PO_ITEMS,
+        onToggle: (assetId) => {
+            const next = new Set(selected);
+
+            if (next.has(assetId)) {
+                next.delete(assetId);
+            } else if (next.size < MAX_PO_ITEMS) {
+                next.add(assetId);
+            }
+
+            setPicked(next);
+        },
+    };
 
     return (
         <>
@@ -67,17 +108,66 @@ export default function MaintenanceRecommendations({
                     {t('maintenance_recommendation.intro')}
                 </p>
 
+                {can.create_po && (
+                    <div
+                        role="region"
+                        aria-label={t(
+                            'maintenance_recommendation.action_bar_label',
+                        )}
+                        className="bg-surface flex flex-wrap items-center justify-between gap-3 px-3 py-2.5"
+                    >
+                        <p
+                            role="status"
+                            aria-live="polite"
+                            className="text-foreground text-[13px]"
+                        >
+                            {selected.size === 0
+                                ? t('maintenance_recommendation.select_hint')
+                                : t(
+                                      'maintenance_recommendation.selected_count',
+                                      {
+                                          count: selected.size,
+                                          max: MAX_PO_ITEMS,
+                                      },
+                                  )}
+                        </p>
+                        {selected.size > 0 ? (
+                            <Button asChild className="min-h-11">
+                                <Link
+                                    href={PurchaseOrderScreenController.create(
+                                        'rutin',
+                                        { query: { ids: [...selected] } },
+                                    )}
+                                >
+                                    {t('maintenance_recommendation.create_po')}
+                                </Link>
+                            </Button>
+                        ) : (
+                            <Button
+                                type="button"
+                                aria-disabled="true"
+                                onClick={(event) => event.preventDefault()}
+                                className="min-h-11 aria-disabled:opacity-45"
+                            >
+                                {t('maintenance_recommendation.create_po')}
+                            </Button>
+                        )}
+                    </div>
+                )}
+
                 <PartSection
                     part="month"
                     data="due_this_month"
                     prop={dueThisMonth}
                     canViewAsset={can.view_asset}
+                    selection={selection}
                 />
                 <PartSection
                     part="overdue"
                     data="overdue"
                     prop={overdue}
                     canViewAsset={can.view_asset}
+                    selection={selection}
                 />
             </div>
         </>
@@ -89,11 +179,13 @@ function PartSection({
     data,
     prop,
     canViewAsset,
+    selection,
 }: {
     part: Part;
     data: string;
     prop: PartProp | undefined;
     canViewAsset: boolean;
+    selection: RecommendationSelection;
 }) {
     const t = useTranslation();
     const headingId = `recommendation-${part}-heading`;
@@ -119,6 +211,7 @@ function PartSection({
                     listKey={data}
                     prop={prop}
                     canViewAsset={canViewAsset}
+                    selection={selection}
                 />
             </DeferredList>
         </section>
@@ -131,11 +224,13 @@ function PartList({
     listKey,
     prop,
     canViewAsset,
+    selection,
 }: {
     part: Part;
     listKey: string;
     prop: PartProp | undefined;
     canViewAsset: boolean;
+    selection: RecommendationSelection;
 }) {
     const t = useTranslation();
     useRememberListRows(listKey, prop?.data.length ?? 0);
@@ -195,6 +290,7 @@ function PartList({
         <>
             <RecommendationTable
                 rows={prop.data}
+                selection={selection}
                 canViewAsset={canViewAsset}
                 caption={t(`maintenance_recommendation.captions.${part}`)}
             />

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Maintenance;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssetMaintenanceSchedule;
+use App\Models\PurchaseOrder;
 use App\Support\Assets\FiscalCalendar;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Maintenance\MaintenanceDueTiming;
@@ -84,6 +85,9 @@ class MaintenanceRecommendationController extends Controller
             // permintaan, bukan Policy per baris. Hanya petunjuk tautan "Buka aset".
             'can' => [
                 'view_asset' => $this->abilities->has($user, 'asset.view'),
+                // Tombol "Buat PO Rutin" (6.5b): wewenang yang sama dengan `purchase-orders.create` (`po.create` DAN
+                // `maintenance.view`), bukan sekadar `maintenance.view`.
+                'create_po' => $user->can('create', PurchaseOrder::class),
             ],
         ]);
     }

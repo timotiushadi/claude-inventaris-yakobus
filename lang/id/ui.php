@@ -1752,6 +1752,15 @@ return [
         'next' => 'Berikutnya',
         'nav_month' => 'Halaman daftar Bulan Berjalan',
         'nav_overdue' => 'Halaman daftar Terlewat Jadwal',
+        // Pilih-banyak untuk "Buat PO Rutin" (6.5b); hanya bagi yang berwenang membuat PO.
+        'select_row' => 'Pilih :number untuk PO Rutin',
+        'select_column' => 'Pilih',
+        'in_po_reason' => 'Aset ini sudah dalam PO aktif, jadi tidak dapat dipilih untuk PO baru.',
+        'max_selected' => 'Satu PO paling banyak memuat :max aset.',
+        'action_bar_label' => 'Aksi pilihan aset',
+        'select_hint' => 'Centang aset yang dikerjakan satu vendor, lalu buat PO Rutin. Hanya aset yang sedang dimuat di halaman ini yang dapat dipilih.',
+        'selected_count' => ':count aset dipilih (maksimal :max)',
+        'create_po' => 'Buat PO Rutin',
     ],
 
     // Penanda Peminjam Internal di layar peminjaman, Detail Aset, kartu scan, dan Riwayat (5.5b, G-163).
@@ -2766,15 +2775,6 @@ return [
             'add_label' => 'Tambah :number ke PO',
             'in_list' => 'Sudah ada di daftar',
         ],
-        'flash' => [
-            'created' => 'Draft PO tersimpan.',
-            'updated' => 'Draft PO diperbarui.',
-            'concurrency_retry' => 'Draft PO belum tersimpan karena bentrok dengan proses lain. Coba lagi.',
-            'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
-            'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
-            'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
-            'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
-        ],
         // Pindai QR aset di form PO (6.5b, S1 sampai S4). `errors.*` juga dipakai server (JSON 422).
         'scan' => [
             'open' => 'Pindai QR',
@@ -2790,6 +2790,15 @@ return [
                 'room_code' => 'Ini QR ruangan, bukan QR aset. Pindai QR yang menempel pada aset.',
                 'unrecognized' => 'Kode tidak dikenali sebagai QR aset.',
             ],
+        ],
+        'flash' => [
+            'created' => 'Draft PO tersimpan.',
+            'updated' => 'Draft PO diperbarui.',
+            'concurrency_retry' => 'Draft PO belum tersimpan karena bentrok dengan proses lain. Coba lagi.',
+            'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
+            'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
+            'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
+            'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
         ],
     ],
 

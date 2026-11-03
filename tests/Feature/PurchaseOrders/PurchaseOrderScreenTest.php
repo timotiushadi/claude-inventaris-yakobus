@@ -401,6 +401,11 @@ class PurchaseOrderScreenTest extends TestCase
             $this->assertTrue(Lang::has("ui.purchase_order.{$key}"), "kunci {$key}");
         }
 
+        // Pilih-banyak Rekomendasi (commit 5).
+        foreach (['select_row', 'select_column', 'in_po_reason', 'max_selected', 'action_bar_label', 'select_hint', 'selected_count', 'create_po'] as $key) {
+            $this->assertTrue(Lang::has("ui.maintenance_recommendation.{$key}"), "kunci maintenance_recommendation.{$key}");
+        }
+
         $this->assertTrue(Lang::has('ui.condition_chip.in_active_purchase_order'));
         $this->assertTrue(Lang::has('ui.shell.maintenance_menu.purchase_orders'));
     }

@@ -126,10 +126,11 @@ class MaintenanceRecommendationScreenTest extends TestCase
         $row = $screen['props']['due_this_month']['data'][0];
 
         $this->assertSame(['asset', 'room_label', 'last_maintained_at', 'next_due_at', 'due_state', 'days_remaining', 'days_overdue'], array_keys($row));
-        $this->assertSame(['id', 'asset_number', 'name'], array_keys($row['asset']));
+        // 6.5b: kunci `in_active_purchase_order` (pilih-banyak Buat PO Rutin) dan `can.create_po` bertambah.
+        $this->assertSame(['id', 'asset_number', 'name', 'in_active_purchase_order'], array_keys($row['asset']));
         $this->assertSame('due', $row['due_state']);
         $this->assertSame(0, $row['days_remaining']);
-        $this->assertSame(['view_asset' => true], $screen['props']['can']);
+        $this->assertSame(['view_asset' => true, 'create_po' => true], $screen['props']['can']);
         $this->assertSame([], $screen['props']['overdue']['data']);
     }
 
