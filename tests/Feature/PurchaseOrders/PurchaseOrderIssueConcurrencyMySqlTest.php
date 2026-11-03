@@ -37,9 +37,9 @@ use Throwable;
  * justru membuktikan akibat bila dilanggar. Berkas ber-TTD disiapkan di disk `local` SUNGGUHAN (anak tidak berbagi
  * `Storage::fake`) dan dibersihkan di tearDown.
  *
- * BATAS JUJUR: antrean kunci InnoDB tidak dijamin FIFO; M89, M90, M92b, M94 mengandalkan urutan masuk antrean yang dibuat
- * deterministik lewat "mulai satu per satu lalu tunggu tertahan" dan dijalankan berulang. M92b, M99 tidak deterministik
- * dalam urutan pemenang (asersi memeriksa himpunan hasil yang sah). Mutasi penjaga dicatat di tiap test.
+ * BATAS JUJUR: antrean kunci InnoDB tidak dijamin FIFO; M89, M92b, M94 mengandalkan urutan masuk antrean yang dibuat
+ * deterministik lewat "mulai satu per satu lalu tunggu tertahan" dan dijalankan berulang (M92b merah bila antrean tidak
+ * FIFO). M90 tidak bergantung urutan (pemenangnya dihitung saat test jalan). Hanya M99 yang menerima himpunan hasil sah. Mutasi penjaga dicatat di tiap test.
  */
 #[Group('mysql')]
 class PurchaseOrderIssueConcurrencyMySqlTest extends TestCase
@@ -339,8 +339,8 @@ class PurchaseOrderIssueConcurrencyMySqlTest extends TestCase
     /**
      * M92b: bukti premis snapshot dengan PROSES TERPISAH. Pekerja hibah memegang kunci aset (antre lebih dulu), commit TANPA
      * mengubah baris aset; Terbit (antre sesudahnya) harus melihat Buku baru dan DITOLAK `asset_grant_open`. Bergantung pada
-     * urutan antrean InnoDB (tidak dijamin FIFO): bila Terbit yang lebih dulu, Terbit sah dan test ini menandainya di
-     * pesan galat; dijalankan berulang. Mutasi: satu bacaan biasa sebelum kunci aset di dalam transaksi Terbit -> lolos.
+     * urutan antrean InnoDB (tidak dijamin FIFO): bila Terbit yang lebih dulu, Terbit sah dan test ini MERAH (pesan galat
+     * menandainya); dijalankan berulang. Mutasi: satu bacaan biasa sebelum kunci aset di dalam transaksi Terbit -> lolos.
      */
     public function test_m92b_a_grant_worker_committing_without_touching_the_asset_row_is_still_seen_by_the_waiting_issue(): void
     {
