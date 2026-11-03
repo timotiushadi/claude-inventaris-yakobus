@@ -136,6 +136,22 @@ describe('ScanResultCard', () => {
         expect(screen.getByText('condition_chip.on_loan')).toBeTruthy();
     });
 
+    it('V5 menampilkan chip Dalam PO Aktif hanya bila in_active_purchase_order dari server', () => {
+        const { rerender } = render(<ScanResultCard result={base} />);
+        expect(
+            screen.queryByText('condition_chip.in_active_purchase_order'),
+        ).toBeNull();
+
+        rerender(
+            <ScanResultCard
+                result={{ ...base, in_active_purchase_order: true }}
+            />,
+        );
+        expect(
+            screen.getByText('condition_chip.in_active_purchase_order'),
+        ).toHaveAttribute('data-condition', 'in_active_purchase_order');
+    });
+
     it('merender Ubah Status hanya bila can.change_status', () => {
         const { rerender } = render(<ScanResultCard result={base} />);
         expect(screen.getByTestId('trigger')).toBeTruthy();

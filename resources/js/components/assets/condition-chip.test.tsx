@@ -12,6 +12,7 @@ vi.mock('@/lib/translations', () => ({
             'condition_chip.on_loan_overdue_sr': 'terlambat dikembalikan',
             'condition_chip.grant_in_process':
                 'Dalam Proses Hibah Antar Tenant',
+            'condition_chip.in_active_purchase_order': 'Dalam PO Aktif',
             'condition_chip.grant_in_process_held_sr':
                 'tertahan: penerimaan di tenant tujuan belum selesai',
         })[key] ?? key,
@@ -317,5 +318,39 @@ describe('ConditionChip compact (ikon + popover, issue #192 R1)', () => {
         expect(
             screen.getByRole('dialog', { name: 'Sedang Dipinjamkan' }),
         ).toBeInTheDocument();
+    });
+});
+
+describe('ConditionChip Dalam PO Aktif (6.5b, V1)', () => {
+    it('menampilkan label, data-condition, dan ikon aria-hidden tanpa varian', () => {
+        const { container } = render(
+            <ConditionChip kind="in_active_purchase_order" />,
+        );
+
+        const chip = screen.getByText('Dalam PO Aktif');
+        expect(chip).toHaveAttribute(
+            'data-condition',
+            'in_active_purchase_order',
+        );
+        expect(chip).not.toHaveAttribute('data-variant');
+        expect(chip).toHaveClass('border-neutral-700', 'bg-transparent');
+        expect(container.querySelector('svg')).toHaveAttribute(
+            'aria-hidden',
+            'true',
+        );
+    });
+
+    it('kompak: tombol ikon dengan label sr-only', () => {
+        const { container } = render(
+            <ConditionChip compact kind="in_active_purchase_order" />,
+        );
+
+        const button = container.querySelector(
+            '[data-condition="in_active_purchase_order"]',
+        );
+        expect(button).toHaveAttribute('data-compact', 'true');
+        expect(button?.querySelector('.sr-only')).toHaveTextContent(
+            'Dalam PO Aktif',
+        );
     });
 });

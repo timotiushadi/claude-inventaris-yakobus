@@ -1125,6 +1125,8 @@ return [
         'grant_in_process' => 'Dalam Proses Hibah Antar Tenant',
         'grant_in_process_held_sr' => 'tertahan: penerimaan di tenant tujuan belum selesai',
     ],
+        // Purchase Order (6.5b, BR-170): label tetap; tanpa varian.
+        'in_active_purchase_order' => 'Dalam PO Aktif',
 
     // SCR-C01 Daftar Aset (checkpoint 4.4a).
     'asset_list' => [

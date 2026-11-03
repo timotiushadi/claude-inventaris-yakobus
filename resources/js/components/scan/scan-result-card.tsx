@@ -29,6 +29,8 @@ export type ScanResult = {
     main_location: string | null;
     status: AssetStatus;
     is_on_loan: boolean;
+    /** Aset dalam PO aktif (6.5b, BR-170); dari server lewat kontrak kondisi. */
+    in_active_purchase_order?: boolean;
     /** Kondisi Dalam Proses Hibah / Tertahan dari server (5.6a). */
     conditions?: GrantConditions;
     photo_url: string | null;
@@ -128,6 +130,9 @@ export function ScanResultCard({ result }: { result: ScanResult }) {
                                         : undefined
                                 }
                             />
+                        )}
+                        {result.in_active_purchase_order && (
+                            <ConditionChip kind="in_active_purchase_order" />
                         )}
                         {result.conditions?.grant_in_process && (
                             <ConditionChip

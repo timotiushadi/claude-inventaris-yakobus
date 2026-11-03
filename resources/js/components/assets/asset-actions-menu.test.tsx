@@ -129,6 +129,7 @@ type Overrides = {
     status?: StatusOverrides;
     loan?: Partial<React.ComponentProps<typeof AssetActionsMenu>['loan']>;
     canGrant?: boolean;
+    grantBlockedReason?: string | null;
     canEdit?: boolean;
     canPrintSticker?: boolean;
     asset?: typeof asset;
@@ -152,6 +153,7 @@ const element = (overrides: Overrides = {}) => (
             ...overrides.loan,
         }}
         canGrant={overrides.canGrant ?? true}
+        grantBlockedReason={overrides.grantBlockedReason ?? null}
         canEdit={overrides.canEdit ?? true}
         canPrintSticker={overrides.canPrintSticker ?? true}
     />
@@ -641,5 +643,37 @@ describe('Menu Aksi Detail Aset: target sentuh dan fokus (M8)', () => {
             // Garis fokus global dipulihkan pada focus-visible, tidak dihapus.
             expect(item.className).toMatch(/focus-visible:outline-solid/);
         }
+    });
+});
+
+describe('Menu Aksi Detail Aset: Hibahkan terhalang (6.5b, Q6)', () => {
+    it('nonaktif beralasan: bukan tautan, alasan terlihat sebagai deskripsi, Enter tidak menutup menu', async () => {
+        render(element({ grantBlockedReason: 'Aset dalam PO aktif.' }));
+        const menu = await openMenu();
+
+        const item = screen.getByRole('menuitem', {
+            name: 'asset_detail.grant.trigger',
+        });
+
+        expect(item).toHaveAttribute('aria-disabled', 'true');
+        expect(item).toHaveAccessibleDescription('Aset dalam PO aktif.');
+        expect(item.closest('a')).toBeNull();
+        expect(
+            within(item).getByText('asset_detail.grant.trigger').className,
+        ).toMatch(/opacity-45/);
+
+        fireEvent.keyDown(item, { key: 'Enter' });
+        expect(menu).toBeInTheDocument();
+    });
+
+    it('tanpa alasan Hibahkan tetap tautan sungguhan', async () => {
+        render(element({}));
+        await openMenu();
+
+        expect(
+            screen.getByRole('menuitem', {
+                name: 'asset_detail.grant.trigger',
+            }),
+        ).toHaveAttribute('href', '/assets/a1/grants/create');
     });
 });

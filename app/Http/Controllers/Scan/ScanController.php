@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Scan;
 
+use App\Contracts\Assets\AssetTransactionConditions;
 use App\Enums\ScanCodeKind;
 use App\Exceptions\AssetStatusException;
 use App\Http\Controllers\Controller;
@@ -41,6 +42,7 @@ class ScanController extends Controller
         protected AssetLoanPayload $loanPayload,
         protected AssetGrantPayload $grantPayload,
         protected AssetStatusChanger $statusChanger,
+        protected AssetTransactionConditions $conditions,
     ) {}
 
     public function index(): Response
@@ -92,6 +94,9 @@ class ScanController extends Controller
                 'main_location' => $asset->location->parent?->name,
                 'status' => StatusBadgePayload::for($asset->status),
                 'is_on_loan' => $asset->is_on_loan,
+                // Chip "Dalam PO Aktif" (6.5b, BR-170): lewat kontrak kondisi. Kartu scan tidak punya tombol Hibahkan,
+                // jadi tidak ada alasan hibah di sini.
+                'in_active_purchase_order' => $this->conditions->isInActivePurchaseOrder($asset),
                 // Kondisi Dalam Proses Hibah dan Tertahan (5.6a): satu kueri, rumus tunggal.
                 'conditions' => $this->grantPayload->conditions($this->grantPayload->openGrants([$asset->id])->get($asset->id)),
                 'photo_url' => $primary === null ? null : Storage::disk('public')->url($primary->path),

@@ -11,6 +11,7 @@ use App\Models\Location;
 use App\Models\MasterCategory;
 use App\Models\MasterItem;
 use App\Models\MasterStatus;
+use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -29,8 +30,8 @@ use Illuminate\Validation\Rule;
  * Kondisi transaksi yang sudah punya data: Sedang Dipinjamkan
  * (`is_on_loan`), Hasil Impor -- Foto Belum Lengkap
  * (`imported_without_photo`), dan Dalam Proses Hibah Antar Tenant (5.6a,
- * rumus tunggal `inGrantProcess()`). Dalam PO Aktif baru bisa disaring setelah
- * modulnya lahir (BR-170).
+ * rumus tunggal `inGrantProcess()`), dan Dalam PO Aktif (6.5b, BR-170, predikat
+ * tunggal `ActivePurchaseOrderConditions::constrainToActive()`).
  */
 class AssetListQuery
 {
@@ -45,6 +46,9 @@ class AssetListQuery
 
     /** Dalam Proses Hibah Antar Tenant (5.6a, BR-170): hibah aktif sisi asal, rumus tunggal `inGrantProcess()`. */
     public const CONDITION_GRANT_IN_PROCESS = 'grant_in_process';
+
+    /** Dalam PO Aktif (6.5b, BR-170): predikat kueri tunggal `ActivePurchaseOrderConditions::constrainToActive()`. */
+    public const CONDITION_IN_ACTIVE_PURCHASE_ORDER = 'in_active_purchase_order';
 
     /** @var list<string> */
     public const SORTS = ['created', 'number', 'name', 'status', 'year', 'value'];
@@ -66,7 +70,7 @@ class AssetListQuery
             'status' => ['nullable', 'string', 'max:36'],
             'source' => ['nullable', Rule::in(AcquisitionSource::values())],
             'unit' => ['nullable', Rule::in([Asset::UNIT_BENDA_SENDIRI, Asset::UNIT_WADAH_SET])],
-            'condition' => ['nullable', Rule::in([self::CONDITION_ON_LOAN, self::CONDITION_ON_LOAN_OVERDUE, self::CONDITION_IMPORTED_WITHOUT_PHOTO, self::CONDITION_GRANT_IN_PROCESS])],
+            'condition' => ['nullable', Rule::in([self::CONDITION_ON_LOAN, self::CONDITION_ON_LOAN_OVERDUE, self::CONDITION_IMPORTED_WITHOUT_PHOTO, self::CONDITION_GRANT_IN_PROCESS, self::CONDITION_IN_ACTIVE_PURCHASE_ORDER])],
             'year_from' => ['nullable', 'integer', 'between:1950,2100'],
             'year_to' => ['nullable', 'integer', 'between:1950,2100'],
             'sort' => ['nullable', Rule::in(self::SORTS)],
@@ -198,6 +202,7 @@ class AssetListQuery
             self::CONDITION_ON_LOAN_OVERDUE => $query->whereIn('assets.id', AssetLoan::query()->overdue(FiscalCalendar::now()->format('Y-m-d'))->select('asset_id')),
             self::CONDITION_IMPORTED_WITHOUT_PHOTO => $query->where('assets.imported_without_photo', true),
             self::CONDITION_GRANT_IN_PROCESS => $query->whereIn('assets.id', InterTenantTransfer::query()->inGrantProcess()->where('from_tenant_id', app(TenantContext::class)->id())->select('from_asset_id')),
+            self::CONDITION_IN_ACTIVE_PURCHASE_ORDER => app(ActivePurchaseOrderConditions::class)->constrainToActive($query),
             default => null,
         };
 

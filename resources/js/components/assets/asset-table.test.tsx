@@ -446,3 +446,29 @@ describe('AssetTable tanpa luapan menyamping di ponsel (R2, 360-390px)', () => {
         expect(wrapper?.classList).toContain('md:block');
     });
 });
+
+describe('AssetTable kondisi Dalam PO Aktif (6.5b, V2)', () => {
+    it('chip kompak hanya pada baris yang bertanda dari server', () => {
+        renderTable([
+            row({
+                id: 'p1',
+                asset_number: 'SY-P1',
+                in_active_purchase_order: true,
+            }),
+            row({
+                id: 'p2',
+                asset_number: 'SY-P2',
+                in_active_purchase_order: false,
+            }),
+            row({ id: 'p3', asset_number: 'SY-P3' }),
+        ]);
+
+        const desktop = document.querySelector('table') as HTMLElement;
+        const chips = desktop.querySelectorAll(
+            '[data-condition="in_active_purchase_order"]',
+        );
+        expect(chips).toHaveLength(1);
+        expect(chips[0]).toHaveAttribute('data-compact', 'true');
+        expect(chips[0].closest('tr')).toHaveTextContent('SY-P1');
+    });
+});
