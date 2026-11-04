@@ -3,6 +3,7 @@ import {
     formatCalendarDate,
     formatDateTimeWib,
     formatDisplayDate,
+    formatFileSize,
     formatRupiah,
     formatRupiahExact,
     isIsoDate,
@@ -144,5 +145,26 @@ describe('formatDateTimeWib', () => {
         expect(formatDateTimeWib('2026-10-03T18:00:00+00:00')).toMatch(
             /4 Oktober 2026.*01\.00/,
         );
+    });
+});
+
+describe('formatFileSize (V19, 6.6b)', () => {
+    it('byte, KB, dan MB dengan satu desimal berkoma', () => {
+        expect(formatFileSize(0)).toBe('0 B');
+        expect(formatFileSize(1023)).toBe('1023 B');
+        expect(formatFileSize(1024)).toBe('1 KB');
+        expect(formatFileSize(1536)).toBe('1,5 KB');
+        expect(formatFileSize(10 * 1024 * 1024)).toBe('10 MB');
+    });
+
+    it('membulatkan ke satu desimal dan naik satuan saat pembulatan mencapai 1024', () => {
+        expect(formatFileSize(1100)).toBe('1,1 KB');
+        expect(formatFileSize(1048575)).toBe('1 MB');
+        expect(formatFileSize(1572864)).toBe('1,5 MB');
+    });
+
+    it('nilai tidak sah menjadi tanda strip', () => {
+        expect(formatFileSize(-1)).toBe('—');
+        expect(formatFileSize(Number.NaN)).toBe('—');
     });
 });

@@ -166,3 +166,36 @@ export function formatRupiahExact(
 
     return fraction === '00' ? `Rp ${grouped}` : `Rp ${grouped},${fraction}`;
 }
+
+const fileSizeNumber = new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits: 1,
+});
+
+/**
+ * Ukuran berkas yang dipilih pengguna (pratinjau dialog Unggah PO, 6.6b):
+ * "1023 B", "1,5 KB", "10 MB" (satu desimal, koma Indonesia). Satu tempat:
+ * jangan menulis pembulatan ukuran di komponen. Hanya tampilan; batas ukuran
+ * ditegakkan server.
+ */
+export function formatFileSize(bytes: number): string {
+    if (!Number.isFinite(bytes) || bytes < 0) {
+        return '—';
+    }
+
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+
+    const units = ['KB', 'MB', 'GB'];
+    let value = bytes / 1024;
+    let unit = 0;
+
+    // Pembulatan satu desimal yang mencapai 1024 naik ke satuan berikutnya
+    // (1048575 B menjadi "1 MB", bukan "1.024 KB").
+    while (Math.round(value * 10) / 10 >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+
+    return `${fileSizeNumber.format(Math.round(value * 10) / 10)} ${units[unit]}`;
+}
