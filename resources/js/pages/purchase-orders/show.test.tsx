@@ -1,17 +1,41 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type {
+    PoDetailCan,
+    PoDetailProps,
+} from '@/components/purchase-orders/types';
+import { formatDateTimeWib } from '@/lib/format';
 import PurchaseOrdersShow from './show';
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    // Tautan Inertia dibedakan dari <a> unduh lewat `data-inertia-link`.
     Link: ({
         href,
         children,
+        ...rest
     }: {
         href: string | { url: string };
         children: ReactNode;
-    }) => <a href={typeof href === 'string' ? href : href.url}>{children}</a>,
+    } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>) => (
+        <a
+            data-inertia-link
+            href={typeof href === 'string' ? href : href.url}
+            {...rest}
+        >
+            {children}
+        </a>
+    ),
+    useForm: (initial: Record<string, unknown>) => ({
+        data: initial,
+        setData: () => {},
+        errors: {},
+        processing: false,
+        progress: null,
+        transform: () => {},
+        post: () => {},
+    }),
 }));
 
 vi.mock('@/lib/translations', () => ({
@@ -19,7 +43,24 @@ vi.mock('@/lib/translations', () => ({
         replacements ? `${key} ${JSON.stringify(replacements)}` : key,
 }));
 
-const order = (status = 'draft') => ({
+// Desktop: satu cabang header (kluster tombol); ponsel diuji di po-header-actions.test.tsx.
+vi.mock('@/hooks/use-mobile-shell', () => ({
+    useIsMobileShell: () => false,
+}));
+
+const none: PoDetailCan = {
+    update_draft: false,
+    view_asset: true,
+    issue: false,
+    cancel: false,
+    print: true,
+    view_documents: true,
+};
+
+const order = (
+    status = 'draft',
+    extra: Partial<PoDetailProps['purchase_order']> = {},
+) => ({
     id: 'po1',
     po_number: 'SY/PO/R/0001/2026',
     po_type: 'rutin',
@@ -29,8 +70,11 @@ const order = (status = 'draft') => ({
     problem_description: null,
     note: null,
     has_offer: false,
+    has_signed_scan: false,
+    issued_at: null,
     total_value: '4500001.51',
     created_at: '2026-10-15T03:00:00+00:00',
+    ...extra,
 });
 
 const items = [
@@ -56,27 +100,50 @@ const ALL_TABS = [
     'payments',
 ];
 
-const renderShow = (
-    extra: {
-        status?: string;
-        tabs?: string[];
-        reason?: string | null;
-        viewAsset?: boolean;
-    } = {},
-) =>
-    render(
+type Extra = {
+    status?: string;
+    order?: Partial<PoDetailProps['purchase_order']>;
+    tabs?: string[];
+    can?: Partial<PoDetailCan>;
+    reason?: string | null;
+    issueReason?: string | null;
+    /** Paksa `issue_limits` terisi walau `can.issue` false (komponen harus bersandar pada `can.issue`). */
+    forceLimits?: boolean;
+    cancellation?: PoDetailProps['cancellation'];
+};
+
+const renderShow = (extra: Extra = {}) => {
+    const can = { ...none, ...extra.can };
+
+    return render(
         <PurchaseOrdersShow
-            purchase_order={order(extra.status)}
+            purchase_order={order(extra.status, extra.order)}
             items={items}
             tabs={extra.tabs ?? ALL_TABS.slice(0, 4)}
-            can={{
-                update_draft:
-                    extra.reason === undefined || extra.reason === null,
-                view_asset: extra.viewAsset ?? true,
-            }}
+            can={can}
             update_draft_blocked_reason={extra.reason ?? null}
+            issue_blocked_reason={extra.issueReason ?? null}
+            issue_limits={
+                can.issue || extra.forceLimits
+                    ? { max_kb: 10240, extensions: ['pdf', 'jpg'] }
+                    : null
+            }
+            cancellation={extra.cancellation ?? null}
         />,
     );
+};
+
+const EDIT = 'purchase_order.detail.edit_draft';
+const PRINT = 'purchase_order.detail.actions.print';
+const ISSUE = 'purchase_order.issue.trigger';
+const CANCEL = 'purchase_order.cancel.trigger';
+
+/** Nama aksi header (tautan + tombol) yang tampil, urut DOM; tab dan tautan lain tidak dihitung. */
+const headerActions = () =>
+    [...screen.queryAllByRole('link'), ...screen.queryAllByRole('button')]
+        .map((element) => element.textContent)
+        .filter((name) => [EDIT, PRINT, ISSUE, CANCEL].includes(name ?? ''))
+        .sort();
 
 afterEach(() => {
     cleanup();
@@ -110,7 +177,7 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
         ).toHaveAttribute('href', '/assets/a1');
         unmount();
 
-        renderShow({ viewAsset: false });
+        renderShow({ can: { view_asset: false } });
         expect(
             screen.queryByRole('link', { name: 'SY-0102-001' }),
         ).not.toBeInTheDocument();
@@ -120,9 +187,7 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
     it('PO bukan Draft: Ubah Draft nonaktif beralasan (aria-disabled, alasan terhubung)', () => {
         renderShow({ status: 'terbit', reason: 'PO ini bukan lagi Draft.' });
 
-        const button = screen.getByRole('button', {
-            name: 'purchase_order.detail.edit_draft',
-        });
+        const button = screen.getByRole('button', { name: EDIT });
         expect(button).toHaveAttribute('aria-disabled', 'true');
         const reasonId = button.getAttribute('aria-describedby');
         expect(reasonId).toBeTruthy();
@@ -132,34 +197,18 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
     });
 
     it('Draft berwenang: Ubah Draft menjadi tautan aktif ke formulir ubah, tanpa tombol nonaktif', () => {
-        renderShow({});
+        renderShow({ can: { update_draft: true } });
 
+        expect(screen.getByRole('link', { name: EDIT })).toHaveAttribute(
+            'href',
+            '/purchase-orders/po1/edit',
+        );
         expect(
-            screen.getByRole('link', {
-                name: 'purchase_order.detail.edit_draft',
-            }),
-        ).toHaveAttribute('href', '/purchase-orders/po1/edit');
-        expect(
-            screen.queryByRole('button', {
-                name: 'purchase_order.detail.edit_draft',
-            }),
+            screen.queryByRole('button', { name: EDIT }),
         ).not.toBeInTheDocument();
     });
 
-    it('tombol tahap 6.6 (Cetak, Unggah ber-TTD, Batalkan) tidak ada di DOM', () => {
-        renderShow({ status: 'terbit', reason: 'x', tabs: ALL_TABS });
-
-        expect(screen.queryByText(/cetak/i)).not.toBeInTheDocument();
-        expect(screen.queryByText(/unggah/i)).not.toBeInTheDocument();
-        expect(screen.queryByText(/batalkan/i)).not.toBeInTheDocument();
-        // Hanya tombol tab dan satu tombol Ubah Draft yang nonaktif.
-        const names = screen.getAllByRole('button').map((b) => b.textContent);
-        expect(
-            names.filter((n) => n?.includes('detail.edit_draft')),
-        ).toHaveLength(1);
-    });
-
-    it('tab lain menampilkan placeholder; Dokumen menandai berkas penawaran tanpa unduh', () => {
+    it('tab lain menampilkan placeholder', () => {
         renderShow({ tabs: ALL_TABS });
 
         fireEvent.click(
@@ -170,18 +219,6 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
         expect(
             screen.getByText('purchase_order.detail.placeholder.work_sessions'),
         ).toBeInTheDocument();
-
-        fireEvent.click(
-            screen.getByRole('tab', {
-                name: 'purchase_order.detail.tabs.documents',
-            }),
-        );
-        expect(
-            screen.getByText('purchase_order.detail.documents.offer_none'),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('link', { name: /unduh|download/i }),
-        ).not.toBeInTheDocument();
     });
 
     it('panel penegas netral DA-10 tampil', () => {
@@ -190,5 +227,222 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
         expect(screen.getByRole('note').textContent).toBe(
             'purchase_order.detail.status_note',
         );
+    });
+});
+
+describe('Aksi header menurut status dan wewenang (V5, desktop)', () => {
+    const draftAdmin: Partial<PoDetailCan> = {
+        update_draft: true,
+        issue: true,
+        cancel: true,
+    };
+    const cases: {
+        name: string;
+        extra: Extra;
+        expected: string[];
+    }[] = [
+        {
+            name: 'Draft, Admin/Inventaris: empat aksi',
+            extra: { status: 'draft', can: draftAdmin },
+            expected: [CANCEL, EDIT, ISSUE, PRINT],
+        },
+        {
+            name: 'Draft, Sie Sarpras: Ubah Draft, Cetak, Batalkan (tanpa Unggah)',
+            extra: {
+                status: 'draft',
+                can: { update_draft: true, cancel: true },
+            },
+            expected: [CANCEL, EDIT, PRINT],
+        },
+        {
+            name: 'Draft, Bendahara/Sekretariat/Romo: hanya Cetak',
+            extra: { status: 'draft' },
+            expected: [PRINT],
+        },
+        {
+            name: 'Draft tanpa wewenang cetak (can.print false): tanpa Cetak',
+            extra: { status: 'draft', can: { print: false } },
+            expected: [],
+        },
+        {
+            name: 'Terbit walau issue_limits terkirim: tanpa Unggah (bersandar pada can.issue)',
+            extra: {
+                status: 'terbit',
+                can: { cancel: true },
+                reason: 'bukan Draft',
+                forceLimits: true,
+            },
+            expected: [CANCEL, EDIT, PRINT],
+        },
+        {
+            name: 'Terbit: Ubah Draft nonaktif, Cetak, Batalkan; tanpa Unggah',
+            extra: {
+                status: 'terbit',
+                can: { cancel: true },
+                reason: 'bukan Draft',
+            },
+            expected: [CANCEL, EDIT, PRINT],
+        },
+        {
+            name: 'Dalam Pengerjaan: sama dengan Terbit',
+            extra: {
+                status: 'dalam_pengerjaan',
+                can: { cancel: true },
+                reason: 'bukan Draft',
+            },
+            expected: [CANCEL, EDIT, PRINT],
+        },
+        {
+            name: 'Selesai: Ubah Draft nonaktif dan Cetak saja',
+            extra: { status: 'selesai', reason: 'bukan Draft' },
+            expected: [EDIT, PRINT],
+        },
+        {
+            name: 'Ditutup: Ubah Draft nonaktif dan Cetak saja',
+            extra: { status: 'ditutup', reason: 'bukan Draft' },
+            expected: [EDIT, PRINT],
+        },
+        {
+            name: 'Dibatalkan: Ubah Draft nonaktif dan Cetak saja',
+            extra: { status: 'dibatalkan', reason: 'bukan Draft' },
+            expected: [EDIT, PRINT],
+        },
+    ];
+
+    it.each(cases)('$name', ({ extra, expected }) => {
+        renderShow(extra);
+
+        expect(headerActions()).toEqual([...expected].sort());
+        // Tanpa tombol "Ganti berkas" di status mana pun (Q4) dan tanpa pemicu menu Aksi di desktop.
+        expect(screen.queryByText(/ganti|replace/i)).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', {
+                name: 'purchase_order.detail.actions.trigger',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('Cetak adalah tautan Inertia ke halaman cetak', () => {
+        renderShow({ status: 'terbit' });
+
+        const print = screen.getByRole('link', { name: PRINT });
+        expect(print).toHaveAttribute('href', '/purchase-orders/po1/print');
+        expect(print).toHaveAttribute('data-inertia-link');
+    });
+});
+
+describe('Tab Dokumen (V17)', () => {
+    const openDocuments = () =>
+        fireEvent.click(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.documents',
+            }),
+        );
+
+    it('Terbit dengan dua berkas: tautan unduh biasa (bukan tautan Inertia), waktu unggah WIB, tanpa Ganti', () => {
+        renderShow({
+            status: 'terbit',
+            order: {
+                po_type: 'insidental',
+                has_offer: true,
+                has_signed_scan: true,
+                issued_at: '2026-10-16T05:30:00+00:00',
+            },
+        });
+        openDocuments();
+
+        const offer = screen.getByRole('link', {
+            name: 'purchase_order.detail.documents.offer_download',
+        });
+        const signed = screen.getByRole('link', {
+            name: 'purchase_order.detail.documents.signed_download',
+        });
+
+        expect(offer).toHaveAttribute(
+            'href',
+            '/purchase-orders/po1/offer/file',
+        );
+        expect(signed).toHaveAttribute(
+            'href',
+            '/purchase-orders/po1/signed/file',
+        );
+        expect(offer).not.toHaveAttribute('data-inertia-link');
+        expect(signed).not.toHaveAttribute('data-inertia-link');
+        expect(
+            screen.getByText(
+                `purchase_order.detail.documents.issued_at ${JSON.stringify({
+                    at: formatDateTimeWib('2026-10-16T05:30:00+00:00'),
+                })}`,
+            ),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(ISSUE)).not.toBeInTheDocument();
+        expect(screen.queryByText(/ganti|replace/i)).not.toBeInTheDocument();
+    });
+
+    it('Draft tanpa berkas: langkah berikutnya, tanpa tautan unduh', () => {
+        renderShow({ status: 'draft' });
+        openDocuments();
+
+        expect(
+            screen.getByText(
+                'purchase_order.detail.documents.signed_none_draft',
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('purchase_order.detail.documents.offer_none'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('link', { name: /download/ }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('PO dibatalkan dari Draft: "tidak ada" bagi berkas bertanda tangan, bukan langkah Draft', () => {
+        renderShow({ status: 'dibatalkan' });
+        openDocuments();
+
+        expect(
+            screen.getByText('purchase_order.detail.documents.signed_none'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                'purchase_order.detail.documents.signed_none_draft',
+            ),
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('Panel pembatalan (V18)', () => {
+    it('menampilkan alasan dan waktu batal tanpa nama pelaku', () => {
+        renderShow({
+            status: 'dibatalkan',
+            cancellation: {
+                reason: 'salah vendor',
+                cancelled_at: '2026-10-16T06:00:00+00:00',
+            },
+        });
+
+        expect(
+            screen.getByText('purchase_order.detail.cancellation.title'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'purchase_order.detail.cancellation.reason {"reason":"salah vendor"}',
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                `purchase_order.detail.cancellation.cancelled_at ${JSON.stringify(
+                    { at: formatDateTimeWib('2026-10-16T06:00:00+00:00') },
+                )}`,
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('tidak dirender bila PO tidak dibatalkan', () => {
+        renderShow({ status: 'terbit' });
+
+        expect(
+            screen.queryByText('purchase_order.detail.cancellation.title'),
+        ).not.toBeInTheDocument();
     });
 });

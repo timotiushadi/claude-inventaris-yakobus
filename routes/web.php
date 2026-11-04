@@ -481,8 +481,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.update')
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:updateDraft,purchaseOrder']);
-    // Terbit (unggah scan ber-TTD), Batal, dan unduh berkas (checkpoint 6.6a, FR-13, ST-P5). Rute cetak
-    // (`purchase-orders.print`) milik 6.6b. Wewenang lewat Policy; aturan bisnis ditegakkan PurchaseOrderLifecycle.
+    // Terbit (unggah scan ber-TTD), Batal, dan unduh berkas (checkpoint 6.6a, FR-13, ST-P5). Wewenang lewat Policy;
+    // aturan bisnis ditegakkan PurchaseOrderLifecycle.
     Route::post('purchase-orders/{purchaseOrder}/issue', [PurchaseOrderController::class, 'issue'])
         ->name('purchase-orders.issue.store')
         ->whereUuid('purchaseOrder')
@@ -499,6 +499,12 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.signed.file')
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:viewDocuments,purchaseOrder']);
+    // SCR-G07 Cetak PO (checkpoint 6.6b, Q1 = A, Q9): HTML + `window.print`, semua status bagi `maintenance.view`.
+    // Parameter tetap `{purchaseOrder}` (BUKAN `grant`, G-278).
+    Route::get('purchase-orders/{purchaseOrder}/print', [PurchaseOrderScreenController::class, 'print'])
+        ->name('purchase-orders.print')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:print,purchaseOrder']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok

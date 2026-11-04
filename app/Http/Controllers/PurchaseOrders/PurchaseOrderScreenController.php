@@ -10,6 +10,7 @@ use App\Policies\PurchaseOrderPolicy;
 use App\Support\PurchaseOrders\PurchaseOrderDetailPayload;
 use App\Support\PurchaseOrders\PurchaseOrderFormPayload;
 use App\Support\PurchaseOrders\PurchaseOrderListQuery;
+use App\Support\PurchaseOrders\PurchaseOrderPrintPayload;
 use App\Support\PurchaseOrders\PurchaseOrderRowPayload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * SCR-G03 Daftar PO, SCR-G06 Detail PO, serta form SCR-G04 (Buat) dan SCR-G05 (Ubah Draft) (checkpoint 6.5b, FR-13).
- * Layar ini hanya MEMBACA: penulisan Draft tetap di {@see PurchaseOrderController} (6.5a) lewat penulis tunggal
- * `PurchaseOrderWriter`; pintu Terbit dan Batal di 6.6.
+ * SCR-G03 Daftar PO, SCR-G06 Detail PO, form SCR-G04 (Buat) dan SCR-G05 (Ubah Draft) (checkpoint 6.5b, FR-13), serta
+ * SCR-G07 Cetak PO (6.6b). Layar ini hanya MEMBACA: penulisan Draft tetap di {@see PurchaseOrderController} (6.5a)
+ * lewat penulis tunggal `PurchaseOrderWriter`; pintu Terbit dan Batal (6.6a) di controller yang sama.
  * Wewenang di rute lewat {@see PurchaseOrderPolicy} (`viewAny`, `view`: `maintenance.view`). PO tenant lain 404
  * (binding rute dengan TenantScope, urutan middleware 3.3b).
  *
@@ -35,6 +36,7 @@ class PurchaseOrderScreenController extends Controller
         protected PurchaseOrderRowPayload $rows,
         protected PurchaseOrderDetailPayload $detail,
         protected PurchaseOrderFormPayload $form,
+        protected PurchaseOrderPrintPayload $printPayload,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -82,9 +84,26 @@ class PurchaseOrderScreenController extends Controller
 
     public function show(Request $request, PurchaseOrder $purchaseOrder): Response
     {
-        $purchaseOrder->load(['mitra', 'items.asset.item', 'items.asset.location']);
+        $purchaseOrder->load([
+            'mitra',
+            'items.asset.item',
+            'items.asset.location',
+            // Hanya event Terbit/Dibatalkan (waktu terbit dan info pembatalan): satu kueri.
+            'statusEvents' => fn ($query) => $query->whereIn('to_status', [PurchaseOrderStatus::Terbit->value, PurchaseOrderStatus::Dibatalkan->value]),
+        ]);
 
         return Inertia::render('purchase-orders/show', $this->detail->for($request->user(), $purchaseOrder));
+    }
+
+    /**
+     * SCR-G07 Cetak PO (6.6b, Q1 = A: HTML + `window.print`). Terbuka di SEMUA status bagi pemegang `maintenance.view`
+     * (`can:print`, Q9); isinya daftar putih {@see PurchaseOrderPrintPayload}.
+     */
+    public function print(PurchaseOrder $purchaseOrder): Response
+    {
+        $purchaseOrder->load(['mitra', 'items.asset.item', 'items.asset.location']);
+
+        return Inertia::render('purchase-orders/print', $this->printPayload->for($purchaseOrder));
     }
 
     /**
