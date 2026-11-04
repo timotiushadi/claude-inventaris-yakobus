@@ -136,7 +136,11 @@ function IssueForm({
     const busy = processing || form.processing;
     const file = data.signed_scan;
     const complete = file !== null && confirmed;
-    const maxMb = Math.max(1, Math.floor(limits.max_kb / 1024));
+    // Batas dan jenis berkas dari konfigurasi server (petunjuk saja), bukan angka atau daftar yang ditulis di klien.
+    const maxSize = formatFileSize(limits.max_kb * 1024);
+    const types = limits.extensions
+        .map((extension) => extension.toUpperCase())
+        .join(', ');
     const percent = form.progress?.percentage ?? 0;
     const id = (name: string) => `${uid}-${name}`;
 
@@ -156,7 +160,7 @@ function IssueForm({
 
     const fileError =
         errors.signed_scan ??
-        (tooLarge ? t('purchase_order.issue.too_large', { max: maxMb }) : '');
+        (tooLarge ? t('purchase_order.issue.too_large', { max: maxSize }) : '');
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -249,7 +253,10 @@ function IssueForm({
                     id={id('signed_scan-hint')}
                     className="text-foreground/70 text-xs"
                 >
-                    {t('purchase_order.issue.file_hint', { max: maxMb })}
+                    {t('purchase_order.issue.file_hint', {
+                        types,
+                        max: maxSize,
+                    })}
                 </p>
                 <InputError
                     id={id('signed_scan-error')}

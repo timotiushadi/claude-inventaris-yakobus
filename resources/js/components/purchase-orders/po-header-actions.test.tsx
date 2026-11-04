@@ -18,7 +18,10 @@ import {
 import { PoHeaderActions } from './po-header-actions';
 import type { PoDetailCan, PoDetailOrder } from './types';
 
-const env = vi.hoisted(() => ({ mobile: false }));
+const env = vi.hoisted(() => ({
+    mobile: false,
+    errors: {} as Record<string, string>,
+}));
 
 vi.mock('@/hooks/use-mobile-shell', () => ({
     useIsMobileShell: () => env.mobile,
@@ -51,7 +54,7 @@ vi.mock('@inertiajs/react', async () => {
                 data,
                 setData: (key: string, value: unknown) =>
                     setState((current) => ({ ...current, [key]: value })),
-                errors: {},
+                errors: env.errors,
                 processing: false,
                 progress: null,
                 transform: () => {},
@@ -140,6 +143,7 @@ const draftAdmin: Overrides = {
 
 beforeEach(() => {
     env.mobile = false;
+    env.errors = {};
 });
 
 afterEach(() => {
@@ -383,5 +387,95 @@ describe('Aksi header ponsel: dialog dari menu (V8)', () => {
 
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         await waitFor(() => expect(issue).toHaveFocus());
+    });
+});
+
+describe('Dialog tetap terpasang selama terbuka (MAJOR-1)', () => {
+    const pdf = () =>
+        new File(['%PDF'], 'ttd.pdf', { type: 'application/pdf' });
+    const terbit: Overrides = {
+        status: 'terbit',
+        can: { cancel: true },
+        editReason: 'bukan Draft',
+    };
+    const done: Overrides = { status: 'dibatalkan', editReason: 'bukan Draft' };
+
+    const openIssue = () => {
+        fireEvent.click(screen.getByRole('button', { name: ISSUE }));
+        fireEvent.change(
+            screen.getByLabelText('purchase_order.issue.file_label'),
+            { target: { files: [pdf()] } },
+        );
+    };
+
+    it('petunjuk penghalang muncul saat dialog Unggah terbuka: dialog, berkas, dan galat issue tetap ada', () => {
+        const { rerender } = render(element(draftAdmin));
+
+        openIssue();
+        env.errors = { issue: 'Aset penghalang pertama: SY-0102-001.' };
+        rerender(element({ ...draftAdmin, issueReason: 'X' }));
+
+        const dialog = screen.getByRole('dialog');
+
+        expect(dialog).toBeInTheDocument();
+        expect(within(dialog).getByText('ttd.pdf')).toBeInTheDocument();
+        expect(within(dialog).getByRole('alert')).toHaveTextContent(
+            'Aset penghalang pertama: SY-0102-001.',
+        );
+        // Pemicu (tersembunyi di balik dialog) menampilkan keadaan terhalang.
+        expect(
+            screen.getByRole('button', { name: ISSUE, hidden: true }),
+        ).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByText('X')).toBeInTheDocument();
+    });
+
+    it('aksi Unggah hilang (status Terbit): dialog tertutup dan tidak "hantu" saat kembali aktif', () => {
+        const { rerender } = render(element(draftAdmin));
+
+        openIssue();
+        rerender(element(terbit));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        rerender(element(draftAdmin));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('dialog Unggah tertutup lalu terhalang: tidak terbuka sendiri', () => {
+        const { rerender } = render(element(draftAdmin));
+
+        openIssue();
+        fireEvent.click(
+            within(screen.getByRole('dialog')).getByRole('button', {
+                name: 'purchase_order.issue.close',
+            }),
+        );
+        rerender(element({ ...draftAdmin, issueReason: 'X' }));
+        rerender(element(draftAdmin));
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('dialog Batalkan tetap terbuka saat petunjuk Unggah berubah, tertutup bila aksi hilang, dan tidak hantu', () => {
+        const { rerender } = render(element(draftAdmin));
+
+        fireEvent.click(screen.getByRole('button', { name: CANCEL }));
+        fireEvent.change(
+            screen.getByLabelText('purchase_order.cancel.reason_label'),
+            { target: { value: 'salah vendor' } },
+        );
+        rerender(element({ ...draftAdmin, issueReason: 'X' }));
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(
+            screen.getByLabelText('purchase_order.cancel.reason_label'),
+        ).toHaveValue('salah vendor');
+
+        rerender(element(done));
+        expect(screen.queryByRole('dialog')).toBeNull();
+
+        rerender(element(draftAdmin));
+        expect(screen.queryByRole('dialog')).toBeNull();
     });
 });

@@ -397,7 +397,7 @@ class PurchaseOrderScreenTest extends TestCase
             'scan.errors.not_found', 'scan.errors.room_code', 'scan.errors.unrecognized',
             // Dokumen PO (6.6b, E15): cetak, lembar, dialog Unggah dan Batalkan, tab Dokumen, info pembatalan.
             'print.title', 'print.breadcrumb', 'print.hint', 'print.pdf_hint', 'print.now', 'print.back',
-            'sheet.heading', 'sheet.tenant', 'sheet.number', 'sheet.type', 'sheet.status', 'sheet.revision', 'sheet.created_at', 'sheet.mitra',
+            'sheet.heading', 'sheet.type', 'sheet.status', 'sheet.revision', 'sheet.created_at', 'sheet.mitra',
             'sheet.mitra_address', 'sheet.mitra_pic', 'sheet.problem', 'sheet.note', 'sheet.columns.asset_number', 'sheet.columns.name',
             'sheet.columns.room', 'sheet.columns.note', 'sheet.columns.unit_price', 'sheet.columns.quantity', 'sheet.columns.total', 'sheet.total',
             'sheet.signatures_title', 'sheet.sign_sarpras', 'sheet.sign_romo',
@@ -405,7 +405,7 @@ class PurchaseOrderScreenTest extends TestCase
             'issue.trigger', 'issue.title', 'issue.description', 'issue.revision_current', 'issue.confirm_revision', 'issue.file_label',
             'issue.file_hint', 'issue.preview_label', 'issue.uploading', 'issue.too_large', 'issue.error_title', 'issue.warning', 'issue.submit',
             'issue.submitting', 'issue.close',
-            'cancel.trigger', 'cancel.title', 'cancel.warning', 'cancel.summary.number', 'cancel.summary.mitra', 'cancel.summary.status',
+            'cancel.trigger', 'cancel.title', 'cancel.warning', 'cancel.warning_draft', 'cancel.summary.number', 'cancel.summary.mitra', 'cancel.summary.status',
             'cancel.summary.assets', 'cancel.summary.sessions', 'cancel.sessions_none', 'cancel.reason_label', 'cancel.reason_hint', 'cancel.counter',
             'cancel.error_title', 'cancel.confirm', 'cancel.saving', 'cancel.back',
             'detail.documents.heading', 'detail.documents.offer_label', 'detail.documents.offer_download', 'detail.documents.signed_label',

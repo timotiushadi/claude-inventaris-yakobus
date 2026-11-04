@@ -75,13 +75,17 @@ const orderOf = (revision = 3, status = 'draft') => ({
 });
 
 const dialog = (
-    props: { revision?: number; onOpenChange?: (open: boolean) => void } = {},
+    props: {
+        revision?: number;
+        onOpenChange?: (open: boolean) => void;
+        limits?: { max_kb: number; extensions: string[] };
+    } = {},
 ) => (
     <PoIssueDialog
         open
         onOpenChange={props.onOpenChange ?? vi.fn()}
         order={orderOf(props.revision)}
-        limits={limits}
+        limits={props.limits ?? limits}
     />
 );
 
@@ -195,6 +199,36 @@ describe('PoIssueDialog: kirim (V9, V10)', () => {
     });
 });
 
+describe('PoIssueDialog: petunjuk berkas dari konfigurasi (MINOR-3)', () => {
+    it('jenis dan ukuran maksimal dibangun dari limits, bukan teks tetap', () => {
+        render(
+            dialog({ limits: { max_kb: 1536, extensions: ['pdf', 'tiff'] } }),
+        );
+
+        expect(
+            screen.getByText(
+                'purchase_order.issue.file_hint {"types":"PDF, TIFF","max":"1,5 MB"}',
+            ),
+        ).toBeInTheDocument();
+        expect(fileInput()).toHaveAttribute('accept', '.pdf,.tiff');
+    });
+
+    it('pesan terlalu besar memakai ukuran yang sama', () => {
+        render(dialog({ limits: { max_kb: 1536, extensions: ['pdf'] } }));
+        pick(pdf());
+        fireEvent.click(confirmBox());
+        fireEvent.click(submitButton());
+
+        act(() => {
+            calls()[0].options.onHttpException?.({ status: 413 });
+        });
+
+        expect(
+            screen.getByText('purchase_order.issue.too_large {"max":"1,5 MB"}'),
+        ).toBeInTheDocument();
+    });
+});
+
 describe('PoIssueDialog: aturan tutup, 413, dan konflik (V11, V12)', () => {
     const submitted = (onOpenChange = vi.fn()) => {
         render(dialog({ onOpenChange }));
@@ -244,7 +278,7 @@ describe('PoIssueDialog: aturan tutup, 413, dan konflik (V11, V12)', () => {
 
         expect(result).toBe(false);
         expect(
-            screen.getByText('purchase_order.issue.too_large {"max":10}'),
+            screen.getByText('purchase_order.issue.too_large {"max":"10 MB"}'),
         ).toBeInTheDocument();
         expect(fileInput()).toHaveAttribute('aria-invalid', 'true');
         expect(onOpenChange).not.toHaveBeenCalled();

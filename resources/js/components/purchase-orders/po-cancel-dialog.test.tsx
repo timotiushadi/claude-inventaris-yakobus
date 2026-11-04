@@ -71,12 +71,16 @@ const orderOf = (revision = 3, status = 'terbit') => ({
 });
 
 const dialog = (
-    props: { revision?: number; onOpenChange?: (open: boolean) => void } = {},
+    props: {
+        revision?: number;
+        status?: string;
+        onOpenChange?: (open: boolean) => void;
+    } = {},
 ) => (
     <PoCancelDialog
         open
         onOpenChange={props.onOpenChange ?? vi.fn()}
-        order={orderOf(props.revision)}
+        order={orderOf(props.revision, props.status)}
     />
 );
 
@@ -224,5 +228,37 @@ describe('PoCancelDialog (V16)', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('NIT: teks peringatan netral untuk Draft (aset belum terikat) dan menyebut aset dilepas untuk PO aktif', () => {
+        const { unmount } = render(dialog({ status: 'draft' }));
+
+        expect(
+            screen.getByText('purchase_order.cancel.warning_draft'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText('purchase_order.cancel.warning'),
+        ).not.toBeInTheDocument();
+        unmount();
+
+        render(dialog({ status: 'terbit' }));
+
+        expect(
+            screen.getByText('purchase_order.cancel.warning'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText('purchase_order.cancel.warning_draft'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('NIT: penghitung tidak diumumkan setiap ketikan (tanpa aria-live)', () => {
+        render(dialog());
+        type('abc');
+
+        const counter = screen.getByText(
+            'purchase_order.cancel.counter {"count":3,"max":1000}',
+        );
+
+        expect(counter).not.toHaveAttribute('aria-live');
     });
 });

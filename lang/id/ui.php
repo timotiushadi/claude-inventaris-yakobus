@@ -2752,8 +2752,6 @@ return [
         // Lembar cetak PO (6.6b, Q2): rekening bank dan terbilang sengaja tidak dimuat.
         'sheet' => [
             'heading' => 'Purchase Order',
-            'tenant' => 'Tenant',
-            'number' => 'Nomor PO',
             'type' => 'Jenis',
             'status' => 'Status',
             'revision' => 'Revisi :number',
@@ -2785,10 +2783,10 @@ return [
             'revision_current' => 'PO ini berada pada Revisi :revision.',
             'confirm_revision' => 'Berkas ini adalah cetakan Revisi :revision.',
             'file_label' => 'Scan PO bertanda tangan',
-            'file_hint' => 'PDF, JPG, atau PNG, maksimal :max MB.',
+            'file_hint' => 'Jenis berkas: :types. Ukuran maksimal :max.',
             'preview_label' => 'Pratinjau berkas',
             'uploading' => 'Mengunggah :percent%',
-            'too_large' => 'Berkas terlalu besar untuk diunggah (maksimal :max MB).',
+            'too_large' => 'Berkas terlalu besar untuk diunggah (maksimal :max).',
             'error_title' => 'PO belum dapat diterbitkan',
             'warning' => 'Dengan unggah ini PO terbit dan aset di dalamnya terikat PO. Unggah hanya sekali: berkas bertanda tangan tidak dapat diganti sesudahnya.',
             'submit' => 'Unggah dan Terbitkan',
@@ -2799,6 +2797,8 @@ return [
         'cancel' => [
             'trigger' => 'Batalkan PO',
             'title' => 'Batalkan PO :number',
+            // Draft belum mengikat aset, jadi tidak ada aset yang dilepas.
+            'warning_draft' => 'Pembatalan tidak dapat dibatalkan lagi. PO tetap tercatat sebagai Dibatalkan.',
             'warning' => 'Pembatalan tidak dapat dibatalkan lagi. Aset dalam PO dilepas dan dapat dipindahkan lagi; PO tetap tercatat sebagai Dibatalkan.',
             'summary' => [
                 'number' => 'Nomor PO',

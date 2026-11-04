@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ChevronDown } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
 import {
@@ -370,22 +370,39 @@ function ActionDialogs({
     issueFocusRef: RefObject<HTMLElement | null>;
     cancelFocusRef: RefObject<HTMLElement | null>;
 }) {
+    // Penolakan server (mis. `errors.issue`) dapat membuat petunjuk penghalang terisi pada render ulang sementara dialog
+    // terbuka: dialog tidak boleh dilepas di tengah keadaan terbuka (berkas hilang, galat tak tampil, fokus ke body).
+    // Paksa tutup HANYA bila aksinya hilang (status berubah); `open` tidak boleh tertinggal true ("hantu").
+    useEffect(() => {
+        if (state.issue === 'hidden') {
+            setIssueOpen(false);
+        }
+    }, [state.issue, setIssueOpen]);
+
+    useEffect(() => {
+        if (!state.cancel) {
+            setCancelOpen(false);
+        }
+    }, [state.cancel, setCancelOpen]);
+
     return (
         <>
-            {state.issue === 'active' && issueLimits !== null && (
-                <PoIssueDialog
-                    open={issueOpen}
-                    onOpenChange={setIssueOpen}
-                    order={{
-                        id: order.id,
-                        po_number: order.po_number,
-                        revision: order.revision,
-                        status: order.status,
-                    }}
-                    limits={issueLimits}
-                    restoreFocusTo={issueFocusRef}
-                />
-            )}
+            {issueLimits !== null &&
+                (state.issue === 'active' ||
+                    (state.issue === 'blocked' && issueOpen)) && (
+                    <PoIssueDialog
+                        open={issueOpen}
+                        onOpenChange={setIssueOpen}
+                        order={{
+                            id: order.id,
+                            po_number: order.po_number,
+                            revision: order.revision,
+                            status: order.status,
+                        }}
+                        limits={issueLimits}
+                        restoreFocusTo={issueFocusRef}
+                    />
+                )}
 
             {state.cancel && (
                 <PoCancelDialog

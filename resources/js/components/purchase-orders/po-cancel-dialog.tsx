@@ -173,7 +173,11 @@ function CancelForm({
                     })}
                 </DialogTitle>
                 <DialogDescription className="text-foreground text-[13px]">
-                    {t('purchase_order.cancel.warning')}
+                    {t(
+                        seen.status === 'draft'
+                            ? 'purchase_order.cancel.warning_draft'
+                            : 'purchase_order.cancel.warning',
+                    )}
                 </DialogDescription>
             </DialogHeader>
 
@@ -224,7 +228,7 @@ function CancelForm({
                         <p id={id('reason-hint')}>
                             {t('purchase_order.cancel.reason_hint')}
                         </p>
-                        <p aria-live="polite">
+                        <p>
                             {t('purchase_order.cancel.counter', {
                                 count: data.reason.length,
                                 max: REASON_MAX,

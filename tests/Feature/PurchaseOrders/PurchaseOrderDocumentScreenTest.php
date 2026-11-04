@@ -299,6 +299,8 @@ class PurchaseOrderDocumentScreenTest extends TestCase
         $toast = session('inertia.flash_data.toast.message');
         $this->assertStringContainsString($q->asset_number, $toast);
         $this->assertStringNotContainsString($p->asset_number, $toast);
+        // Dua sumber teks (flash konflik vs petunjuk): hari ini identik; bila menyimpang, test ini memberi tahu.
+        $this->assertSame($hint, $toast);
     }
 
     /**

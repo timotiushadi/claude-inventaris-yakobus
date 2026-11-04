@@ -252,9 +252,11 @@ class PurchaseOrderException extends DomainException
     }
 
     /**
-     * SATU-SATUNYA pembangun teks "alasan + Aset penghalang pertama: X" (DA-6): dipakai {@see self::userMessage()} dan
-     * petunjuk layar `PurchaseOrderIssueHint` (6.6b), supaya teks petunjuk identik dengan pesan penolakan server.
-     * Tanpa nomor aset sama persis dengan {@see self::messageFor()}.
+     * Satu pembangun teks "alasan + Aset penghalang pertama: X" (DA-6) untuk jalur galat 422 ({@see self::userMessage()})
+     * dan petunjuk layar `PurchaseOrderIssueHint` (6.6b), supaya teks petunjuk identik dengan pesan penolakan server.
+     * Jalur KONFLIK ({@see self::render()}) merangkai teks `ui.purchase_order.flash.{alasan}` + `asset_ref` sendiri; saat
+     * ini teksnya sama dengan `validation.custom.purchase_order.{alasan}` (diuji E11 b), tetapi dua sumber teks itu dapat
+     * menyimpang bila salah satunya diubah. Tanpa nomor aset sama persis dengan {@see self::messageFor()}.
      */
     public static function messageWithAsset(string $reason, ?string $assetNumber): string
     {
