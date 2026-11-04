@@ -56,3 +56,59 @@ export type PoSheetData = {
 };
 
 export type PoPrintProps = { id: string; sheet: PoSheetData };
+
+/** Detail PO untuk layar G06 dan dialog (payload `PurchaseOrderDetailPayload`). */
+export type PoDetailOrder = {
+    id: string;
+    po_number: string;
+    po_type: string;
+    status: string;
+    revision: number;
+    mitra: { name: string };
+    problem_description: string | null;
+    note: string | null;
+    has_offer: boolean;
+    has_signed_scan: boolean;
+    /** ISO dari event Terbit; null sebelum terbit. */
+    issued_at: string | null;
+    /** String desimal dari server; tidak pernah diubah ke angka di klien. */
+    total_value: string;
+    created_at: string | null;
+};
+
+export type PoDetailItem = {
+    asset: { id: string; asset_number: string; name: string; room: string };
+    unit_price: string;
+    quantity: number;
+    total_price: string;
+    note: string | null;
+};
+
+export type PoDetailCan = {
+    update_draft: boolean;
+    view_asset: boolean;
+    issue: boolean;
+    cancel: boolean;
+    print: boolean;
+    view_documents: boolean;
+};
+
+/** Batas unggah scan ber-TTD dari konfigurasi server; hanya petunjuk, server menegakkan. */
+export type PoIssueLimits = { max_kb: number; extensions: string[] };
+
+/** Info pembatalan tanpa pelaku (Q10). */
+export type PoCancellation = { reason: string | null; cancelled_at: string };
+
+export type PoDetailProps = {
+    purchase_order: PoDetailOrder;
+    items: PoDetailItem[];
+    /** Tab yang boleh dilihat (DA-2); Pembayaran hanya bagi pemegang `po.payment.view`. */
+    tabs: string[];
+    can: PoDetailCan;
+    /** Alasan "Ubah Draft" nonaktif (PO bukan Draft); null bila tidak berlaku. */
+    update_draft_blocked_reason: string | null;
+    /** Alasan Unggah nonaktif (penghalang Terbit, menyebut nomor aset); null bila boleh atau bukan pemegang. */
+    issue_blocked_reason: string | null;
+    issue_limits: PoIssueLimits | null;
+    cancellation: PoCancellation | null;
+};

@@ -1,10 +1,15 @@
 import { Head, Link } from '@inertiajs/react';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
+import { PoDocumentsPanel } from '@/components/purchase-orders/po-documents-panel';
+import { PoHeaderActions } from '@/components/purchase-orders/po-header-actions';
+import type {
+    PoDetailItem,
+    PoDetailProps,
+} from '@/components/purchase-orders/types';
 import { TabStrip } from '@/components/tab-strip';
-import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -13,49 +18,19 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { formatRupiahExact } from '@/lib/format';
+import { formatDateTimeWib, formatRupiahExact } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 
-type PurchaseOrderDetail = {
-    id: string;
-    po_number: string;
-    po_type: string;
-    status: string;
-    revision: number;
-    mitra: { name: string };
-    problem_description: string | null;
-    note: string | null;
-    has_offer: boolean;
-    /** String desimal dari server; tidak pernah diubah ke angka di klien. */
-    total_value: string;
-    created_at: string | null;
-};
-
-type Item = {
-    asset: { id: string; asset_number: string; name: string; room: string };
-    unit_price: string;
-    quantity: number;
-    total_price: string;
-    note: string | null;
-};
-
-type Props = {
-    purchase_order: PurchaseOrderDetail;
-    items: Item[];
-    /** Tab yang boleh dilihat (DA-2); Pembayaran hanya bagi pemegang `po.payment.view`. */
-    tabs: string[];
-    can: { update_draft: boolean; view_asset: boolean };
-    /** Alasan "Ubah Draft" nonaktif (PO bukan Draft); null bila tidak berlaku. */
-    update_draft_blocked_reason: string | null;
-};
+type Item = PoDetailItem;
 
 const PLACEHOLDER_TABS = ['work_sessions', 'status_proposals', 'payments'];
 
 /**
- * SCR-G06 Detail PO (`purchase-orders.show`), checkpoint 6.5b. Layar baca: header (nomor, jenis, Mitra, status
- * teks, nilai), panel penegas netral tentang perpindahan status otomatis (DA-10), lima tab (DA-2): Daftar Aset
- * berisi, Dokumen hanya menandai ada-tidaknya berkas penawaran (unduh = 6.6), tab lain placeholder. Tombol Cetak PO,
- * Unggah ber-TTD, dan Batalkan PO TIDAK dirender (6.6). Semua nilai uang dari string server.
+ * SCR-G06 Detail PO (`purchase-orders.show`), checkpoint 6.5b dan 6.6b. Header (nomor, jenis, Mitra, status teks,
+ * nilai) dengan aksi `PoHeaderActions` (Ubah Draft, Cetak, Unggah ber-TTD, Batalkan; satu cabang desktop/ponsel),
+ * panel penegas netral tentang perpindahan status otomatis (DA-10), panel info pembatalan di atas tab bila PO
+ * dibatalkan (DA-6b-2: alasan dan waktu, tanpa pelaku), lima tab (DA-2): Daftar Aset berisi, Dokumen memuat unduh
+ * penawaran dan scan bertanda tangan (`PoDocumentsPanel`), tab lain placeholder. Semua nilai uang dari string server.
  */
 export default function PurchaseOrdersShow({
     purchase_order: order,
@@ -63,11 +38,13 @@ export default function PurchaseOrdersShow({
     tabs,
     can,
     update_draft_blocked_reason: editBlockedReason,
-}: Props) {
+    issue_blocked_reason: issueBlockedReason,
+    issue_limits: issueLimits,
+    cancellation,
+}: PoDetailProps) {
     const t = useTranslation();
     const [tab, setTab] = useState(tabs[0] ?? 'assets');
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-    const blockedId = useId();
 
     // Pola tab WAI-ARIA: panah kiri/kanan, Home, dan End memindahkan tab aktif.
     const onTabKeyDown = (event: KeyboardEvent, index: number) => {
@@ -142,38 +119,14 @@ export default function PurchaseOrdersShow({
                         </dl>
                     </div>
 
-                    {can.update_draft && (
-                        <Button asChild className="h-11">
-                            <Link
-                                href={PurchaseOrderScreenController.edit(
-                                    order.id,
-                                )}
-                            >
-                                {t('purchase_order.detail.edit_draft')}
-                            </Link>
-                        </Button>
-                    )}
-
-                    {editBlockedReason !== null && (
-                        <div className="grid max-w-64 justify-items-start gap-1">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                aria-disabled="true"
-                                aria-describedby={blockedId}
-                                onClick={(event) => event.preventDefault()}
-                                className="h-11 aria-disabled:opacity-45"
-                            >
-                                {t('purchase_order.detail.edit_draft')}
-                            </Button>
-                            <p
-                                id={blockedId}
-                                className="text-foreground text-xs"
-                            >
-                                {editBlockedReason}
-                            </p>
-                        </div>
-                    )}
+                    <PoHeaderActions
+                        order={order}
+                        assetCount={items.length}
+                        can={can}
+                        updateDraftBlockedReason={editBlockedReason}
+                        issueBlockedReason={issueBlockedReason}
+                        issueLimits={issueLimits}
+                    />
                 </div>
 
                 <p
@@ -182,6 +135,40 @@ export default function PurchaseOrdersShow({
                 >
                     {t('purchase_order.detail.status_note')}
                 </p>
+
+                {cancellation !== null && (
+                    <section
+                        aria-labelledby="po-cancellation-title"
+                        className="bg-surface text-foreground grid gap-1 px-3 py-2.5 text-[13px]"
+                    >
+                        <h2
+                            id="po-cancellation-title"
+                            className="font-extrabold"
+                        >
+                            {t('purchase_order.detail.cancellation.title')}
+                        </h2>
+                        {cancellation.reason !== null && (
+                            <p className="whitespace-pre-line">
+                                {t(
+                                    'purchase_order.detail.cancellation.reason',
+                                    {
+                                        reason: cancellation.reason,
+                                    },
+                                )}
+                            </p>
+                        )}
+                        <p className="text-foreground/70 text-xs">
+                            {t(
+                                'purchase_order.detail.cancellation.cancelled_at',
+                                {
+                                    at: formatDateTimeWib(
+                                        cancellation.cancelled_at,
+                                    ),
+                                },
+                            )}
+                        </p>
+                    </section>
+                )}
 
                 {order.problem_description !== null && (
                     <div className="text-foreground grid gap-0.5 text-[13px]">
@@ -247,20 +234,10 @@ export default function PurchaseOrdersShow({
                     )}
 
                     {tab === 'documents' && (
-                        <div className="text-foreground grid gap-1 text-[13px]">
-                            <p>
-                                {order.has_offer
-                                    ? t(
-                                          'purchase_order.detail.documents.offer_stored',
-                                      )
-                                    : t(
-                                          'purchase_order.detail.documents.offer_none',
-                                      )}
-                            </p>
-                            <p className="text-foreground/70 text-xs">
-                                {t('purchase_order.detail.documents.note')}
-                            </p>
-                        </div>
+                        <PoDocumentsPanel
+                            order={order}
+                            canViewDocuments={can.view_documents}
+                        />
                     )}
 
                     {PLACEHOLDER_TABS.includes(tab) && (
