@@ -252,18 +252,28 @@ class PurchaseOrderException extends DomainException
     }
 
     /**
-     * Teks untuk pengguna dari pengecualian ini: teks alasan, ditambah nomor aset penghalang bila ada (DA-6). Tanpa
-     * nomor aset sama persis dengan {@see self::messageFor()}.
+     * SATU-SATUNYA pembangun teks "alasan + Aset penghalang pertama: X" (DA-6): dipakai {@see self::userMessage()} dan
+     * petunjuk layar `PurchaseOrderIssueHint` (6.6b), supaya teks petunjuk identik dengan pesan penolakan server.
+     * Tanpa nomor aset sama persis dengan {@see self::messageFor()}.
      */
-    public function userMessage(): string
+    public static function messageWithAsset(string $reason, ?string $assetNumber): string
     {
-        $message = __($this->translationKey());
+        $message = self::messageFor($reason);
 
-        if ($this->assetNumber === null || $this->assetNumber === '') {
+        if ($assetNumber === null || $assetNumber === '') {
             return $message;
         }
 
-        return $message.' '.__('validation.custom.purchase_order.asset_ref', ['asset' => $this->assetNumber]);
+        return $message.' '.__('validation.custom.purchase_order.asset_ref', ['asset' => $assetNumber]);
+    }
+
+    /**
+     * Teks untuk pengguna dari pengecualian ini: teks alasan, ditambah nomor aset penghalang bila ada (DA-6). Tanpa
+     * alasan dipakai teks `rejected` ({@see self::translationKey()}).
+     */
+    public function userMessage(): string
+    {
+        return self::messageWithAsset($this->reason ?? 'rejected', $this->assetNumber);
     }
 
     /**

@@ -268,7 +268,7 @@ class PurchaseOrderScreenTest extends TestCase
                 $keys = array_keys($props['purchase_order']);
                 sort($keys);
 
-                $this->assertSame(['created_at', 'has_offer', 'id', 'mitra', 'note', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'total_value'], $keys);
+                $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'total_value'], $keys);
                 $this->assertTrue($props['purchase_order']['has_offer']);
                 $this->assertSame('2100001.50', $props['purchase_order']['total_value']);
                 $this->assertSame(['name' => $this->vendor->name], $props['purchase_order']['mitra']);
@@ -379,7 +379,7 @@ class PurchaseOrderScreenTest extends TestCase
             'detail.breadcrumb', 'detail.back', 'detail.mitra', 'detail.value', 'detail.status', 'detail.type', 'detail.edit_draft', 'detail.tabs_label',
             'detail.tabs.assets', 'detail.tabs.work_sessions', 'detail.tabs.status_proposals', 'detail.tabs.documents', 'detail.tabs.payments',
             'detail.placeholder.work_sessions', 'detail.placeholder.status_proposals', 'detail.placeholder.payments',
-            'detail.documents.offer_stored', 'detail.documents.offer_none', 'detail.documents.note', 'detail.status_note', 'detail.problem', 'detail.note',
+            'detail.documents.offer_none', 'detail.status_note', 'detail.problem', 'detail.note',
             'detail.assets_caption', 'detail.assets_empty', 'detail.columns.asset', 'detail.columns.room', 'detail.columns.unit_price',
             'detail.columns.quantity', 'detail.columns.total', 'detail.columns.note',
             'asset_panel.title', 'asset_panel.body', 'asset_panel.open', 'flash.not_draft',
@@ -395,10 +395,31 @@ class PurchaseOrderScreenTest extends TestCase
             // Pindai QR di form PO (commit 4b).
             'scan.open', 'scan.close', 'scan.panel_label', 'scan.hint', 'scan.added', 'scan.duplicate', 'scan.limit', 'scan.network_error',
             'scan.errors.not_found', 'scan.errors.room_code', 'scan.errors.unrecognized',
+            // Dokumen PO (6.6b, E15): cetak, lembar, dialog Unggah dan Batalkan, tab Dokumen, info pembatalan.
+            'print.title', 'print.breadcrumb', 'print.hint', 'print.pdf_hint', 'print.now', 'print.back',
+            'sheet.heading', 'sheet.tenant', 'sheet.number', 'sheet.type', 'sheet.status', 'sheet.revision', 'sheet.created_at', 'sheet.mitra',
+            'sheet.mitra_address', 'sheet.mitra_pic', 'sheet.problem', 'sheet.note', 'sheet.columns.asset_number', 'sheet.columns.name',
+            'sheet.columns.room', 'sheet.columns.note', 'sheet.columns.unit_price', 'sheet.columns.quantity', 'sheet.columns.total', 'sheet.total',
+            'sheet.signatures_title', 'sheet.sign_sarpras', 'sheet.sign_romo',
+            'detail.actions.trigger', 'detail.actions.print',
+            'issue.trigger', 'issue.title', 'issue.description', 'issue.revision_current', 'issue.confirm_revision', 'issue.file_label',
+            'issue.file_hint', 'issue.preview_label', 'issue.uploading', 'issue.too_large', 'issue.error_title', 'issue.warning', 'issue.submit',
+            'issue.submitting', 'issue.close',
+            'cancel.trigger', 'cancel.title', 'cancel.warning', 'cancel.summary.number', 'cancel.summary.mitra', 'cancel.summary.status',
+            'cancel.summary.assets', 'cancel.summary.sessions', 'cancel.sessions_none', 'cancel.reason_label', 'cancel.reason_hint', 'cancel.counter',
+            'cancel.error_title', 'cancel.confirm', 'cancel.saving', 'cancel.back',
+            'detail.documents.heading', 'detail.documents.offer_label', 'detail.documents.offer_download', 'detail.documents.signed_label',
+            'detail.documents.signed_download', 'detail.documents.signed_none_draft', 'detail.documents.signed_none', 'detail.documents.issued_at',
+            'detail.cancellation.title', 'detail.cancellation.reason', 'detail.cancellation.cancelled_at',
         ];
 
         foreach ($keys as $key) {
             $this->assertTrue(Lang::has("ui.purchase_order.{$key}"), "kunci {$key}");
+        }
+
+        // Kunci lama yang dihapus 6.6b tidak boleh tersisa (teks "tahap berikutnya" sudah basi).
+        foreach (['detail.documents.offer_stored', 'detail.documents.note'] as $removed) {
+            $this->assertFalse(Lang::has("ui.purchase_order.{$removed}"), "kunci basi {$removed}");
         }
 
         // Pilih-banyak Rekomendasi (commit 5).

@@ -170,9 +170,14 @@ class PurchaseOrderDocumentHttpTest extends TestCase
         $this->get(route('purchase-orders.signed.file', $order))->assertRedirect('/login');
     }
 
-    public function test_d18_no_print_route_exists_yet(): void
+    public function test_d18_the_print_route_exists_since_6_6b_and_follows_the_policy(): void
     {
-        $this->assertFalse(Route::has('purchase-orders.print'), 'Rute cetak milik 6.6b.');
+        $order = $this->makeDraft([$this->poAsset()]);
+
+        $this->assertTrue(Route::has('purchase-orders.print'), 'Rute cetak lahir di 6.6b.');
+        $this->get(route('purchase-orders.print', $order))->assertRedirect('/login');
+        $this->as($this->poUser('auditor'))->get(route('purchase-orders.print', $order))->assertForbidden();
+        $this->as($this->poUser('romo'))->get(route('purchase-orders.print', $order))->assertOk();
     }
 
     public function test_d20_an_order_of_another_tenant_is_404_on_every_route_and_nothing_changes(): void
