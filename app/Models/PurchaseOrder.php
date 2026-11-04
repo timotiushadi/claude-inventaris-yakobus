@@ -28,8 +28,9 @@ use Illuminate\Support\Carbon;
  * kerusakan tak terjadwal; jenis dan nomor beku sejak Draft disimpan (G-194).
  *
  * Penulisnya dua, dan tidak ada yang lain: {@see PurchaseOrderWriter} (membuat PO dan menulis isi
- * Draft: header dan baris) dan {@see PurchaseOrderLifecycle} (SATU-SATUNYA penulis `status`,
- * `purchase_order_items.active_asset_id`, `assets.active_purchase_order_id`, dan event transisi).
+ * Draft: header dan baris) dan {@see PurchaseOrderLifecycle} (SATU-SATUNYA penulis `status`, `signed_scan_path`,
+ * `purchase_order_items.active_asset_id`, `assets.active_purchase_order_id`, dan event transisi). `signed_scan_path`
+ * (6.6a) diisi SEKALI saat Terbit di dalam `unlocking()` dan tidak pernah berubah lagi, juga di dalam `unlocking()` (ST-P5).
  * Yang dijaga di event model: `tenant_id`, `po_type`, `po_number`, `number_year`, `number_sequence`
  * tidak pernah berubah; `status` dan `revision` hanya berubah di dalam {@see self::unlocking()};
  * begitu status asli bukan Draft ("Terbit membeku", G-195) SETIAP kolom yang berubah harus sedang
@@ -52,6 +53,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $problem_description wajib untuk Insidental
  * @property string|null $note
  * @property string|null $offer_path berkas penawaran final di disk privat (Insidental, K-5 a)
+ * @property string|null $signed_scan_path scan PO bertanda tangan (6.6a, DA-2); diisi SEKALI saat Terbit oleh PurchaseOrderLifecycle, tidak pernah diganti (Q4)
  * @property int $revision naik pada setiap penulisan Draft dan setiap transisi (dasar `expected_revision`)
  * @property string $created_by
  * @property string|null $updated_by
@@ -85,7 +87,7 @@ class PurchaseOrder extends Model
      *
      * @var list<string>
      */
-    public const GUARDED_COLUMNS = ['status', 'revision'];
+    public const GUARDED_COLUMNS = ['status', 'revision', 'signed_scan_path'];
 
     /**
      * Kolom yang boleh dibuka {@see self::unlocking()}: kolom terjaga, plus `updated_by` yang ikut
@@ -93,7 +95,7 @@ class PurchaseOrder extends Model
      *
      * @var list<string>
      */
-    public const UNLOCKABLE_COLUMNS = ['status', 'revision', 'updated_by'];
+    public const UNLOCKABLE_COLUMNS = ['status', 'revision', 'signed_scan_path', 'updated_by'];
 
     /**
      * Kolom terjaga yang sedang dibuka oleh penulis resmi.
@@ -121,6 +123,10 @@ class PurchaseOrder extends Model
             if ($status !== PurchaseOrderStatus::Draft && ! self::isUnlocked('status')) {
                 throw PurchaseOrderException::guardedColumn('status');
             }
+
+            if ($order->getAttribute('signed_scan_path') !== null && ! self::isUnlocked('signed_scan_path')) {
+                throw PurchaseOrderException::guardedColumn('signed_scan_path');
+            }
         });
 
         static::updating(function (PurchaseOrder $order): void {
@@ -136,6 +142,11 @@ class PurchaseOrder extends Model
                 if (in_array($column, self::GUARDED_COLUMNS, true) && ! self::isUnlocked($column)) {
                     throw PurchaseOrderException::guardedColumn($column);
                 }
+            }
+
+            // Berkas ber-TTD diisi SEKALI (ST-P5, Q4): nilai asli yang sudah terisi tidak berubah, juga di dalam unlocking().
+            if (in_array('signed_scan_path', $changed, true) && $order->getRawOriginal('signed_scan_path') !== null) {
+                throw PurchaseOrderException::signedScanAlreadySet((string) $order->getKey());
             }
 
             // "Terbit membeku" (G-195): sesudah Draft, hanya penulis resmi yang membuka kolomnya.

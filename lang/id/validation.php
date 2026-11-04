@@ -268,7 +268,7 @@ return [
             'rejected' => 'Proses hibah ditolak. Muat ulang halaman lalu coba lagi.',
         ],
         // Purchase Order (checkpoint 6.5a); dipilih lewat PurchaseOrderException::reason. `asset_in_active_po`,
-        // `po_changed`, `stale_revision`, dan `not_draft` berupa konflik (409 / toast `ui.purchase_order.flash.*`).
+        // `po_changed`, `stale_revision`, `not_draft`, dan `transition_not_allowed` (6.6a, DA-4) berupa konflik (409 / toast `ui.purchase_order.flash.*`).
         'purchase_order' => [
             'sequence_exhausted' => 'Nomor urut PO tahun ini sudah habis (9999). Hubungi Admin.',
             'transition_not_allowed' => 'Status PO ini tidak dapat diubah ke status yang diminta.',
@@ -279,11 +279,22 @@ return [
             'mitra_unavailable' => 'Mitra belum dipilih, bukan Vendor, tidak aktif, atau sudah dibuang. Pilih Mitra lain.',
             'asset_unavailable' => 'Salah satu aset tidak ditemukan. Muat ulang halaman lalu pilih aset lagi.',
             'asset_locked' => 'Salah satu aset sedang dipegang proses resminya (audit, penghapusan, hibah, atau penggantian), jadi tidak dapat masuk PO.',
+            'asset_on_loan' => 'Salah satu aset sedang dipinjam, jadi PO belum dapat diterbitkan. Selesaikan pengembaliannya lebih dulu.',
+            'asset_grant_open' => 'Salah satu aset sedang dalam proses hibah antar tenant, jadi PO belum dapat diterbitkan. Batalkan atau selesaikan hibahnya lebih dulu.',
+            'asset_ref' => 'Aset penghalang pertama: :asset.',
+            'signed_scan_invalid' => 'Berkas PO bertanda tangan tidak ditemukan atau tidak sah. Unggah ulang berkasnya.',
+            'cancel_reason_required' => 'Alasan pembatalan wajib diisi.',
+            'cancel_reason_too_long' => 'Alasan pembatalan terlalu panjang (maksimal 1000 karakter).',
             'invalid_input' => 'Isian PO tidak sah. Periksa kembali jenis, aset, harga, dan jumlah.',
             'rejected' => 'Proses PO ditolak. Muat ulang halaman lalu coba lagi.',
         ],
         // Pesan khusus bentuk isian request Draft PO (StorePurchaseOrderDraftRequest, UpdatePurchaseOrderDraftRequest); tidak dipilih lewat reason.
         'purchase_order_form' => [
+            'signed_scan_required' => 'Berkas PO bertanda tangan wajib diunggah.',
+            'signed_scan_type' => 'Berkas PO bertanda tangan harus berupa PDF, JPG, atau PNG.',
+            'signed_scan_size' => 'Berkas PO bertanda tangan terlalu besar atau gagal diunggah (maksimal :max MB).',
+            'cancel_reason_required' => 'Alasan pembatalan wajib diisi.',
+            'cancel_reason_too_long' => 'Alasan pembatalan terlalu panjang (maksimal :max karakter).',
             'type_invalid' => 'Jenis PO harus Rutin atau Insidental.',
             'type_prohibited' => 'Jenis PO tidak dapat diubah setelah Draft disimpan.',
             'mitra_required' => 'Mitra belum dipilih.',

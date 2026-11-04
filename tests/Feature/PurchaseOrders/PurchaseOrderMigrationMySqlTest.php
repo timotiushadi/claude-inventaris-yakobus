@@ -31,6 +31,7 @@ class PurchaseOrderMigrationMySqlTest extends TestCase
 
     /** Urutan GULUNG (terbaru lebih dulu). */
     private const MIGRATIONS = [
+        'database/migrations/2026_10_28_010006_add_signed_scan_path_to_purchase_orders_table.php',
         'database/migrations/2026_10_28_010005_add_active_purchase_order_id_to_assets_table.php',
         'database/migrations/2026_10_28_010004_create_purchase_order_status_events_table.php',
         'database/migrations/2026_10_28_010003_create_po_number_counters_table.php',
@@ -76,6 +77,38 @@ class PurchaseOrderMigrationMySqlTest extends TestCase
             'unit_price' => '1500000.50', 'quantity' => 1, 'total_price' => '1500000.50', 'active_asset_id' => $active,
             'created_at' => now(), 'updated_at' => now(),
         ];
+    }
+
+    /**
+     * Checkpoint 6.6a, M98 -- migrasi `signed_scan_path` digulung dan dinaikkan dua kali LEWAT data nyata (PO yang
+     * sudah berisi jalur): kolom hilang dan kembali sebagai VARCHAR(255) NULL tanpa indeks apa pun (tidak ada galat
+     * 1553), dan data PO lain tetap utuh.
+     */
+    public function test_m98_the_signed_scan_path_migration_goes_down_and_up_twice_without_an_index(): void
+    {
+        $path = 'database/migrations/2026_10_28_010006_add_signed_scan_path_to_purchase_orders_table.php';
+
+        for ($round = 1; $round <= 2; $round++) {
+            $partner = Partner::factory()->create(['role' => Partner::ROLE_VENDOR]);
+            $order = PurchaseOrder::factory()->create(['tenant_id' => $this->sy->id, 'mitra_id' => $partner->id]);
+            DB::table('purchase_orders')->where('id', $order->id)->update(['signed_scan_path' => "purchase-orders/{$this->sy->id}/{$order->id}-x-signed.pdf"]);
+
+            $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => $path, '--force' => true]), "rollback ronde {$round}\n".Artisan::output());
+            $this->assertFalse(Schema::hasColumn('purchase_orders', 'signed_scan_path'));
+            $this->assertNotNull(DB::table('purchase_orders')->where('id', $order->id)->first(), 'PO tetap ada walau kolomnya digulung.');
+
+            $this->assertSame(0, Artisan::call('migrate', ['--force' => true]), "migrate ronde {$round}\n".Artisan::output());
+
+            $column = collect(Schema::getColumns('purchase_orders'))->firstWhere('name', 'signed_scan_path');
+            $this->assertNotNull($column);
+            $this->assertTrue($column['nullable']);
+            $this->assertSame('varchar(255)', $column['type']);
+            $this->assertNull(DB::table('purchase_orders')->where('id', $order->id)->value('signed_scan_path'), 'Naik kembali menghasilkan kolom kosong.');
+
+            foreach (Schema::getIndexes('purchase_orders') as $index) {
+                $this->assertNotContains('signed_scan_path', $index['columns']);
+            }
+        }
     }
 
     public function test_m78_the_migrations_go_down_and_up_twice_and_the_active_asset_unique_behaves(): void

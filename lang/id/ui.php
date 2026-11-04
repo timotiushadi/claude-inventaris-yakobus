@@ -2794,11 +2794,14 @@ return [
         'flash' => [
             'created' => 'Draft PO tersimpan.',
             'updated' => 'Draft PO diperbarui.',
-            'concurrency_retry' => 'Draft PO belum tersimpan karena bentrok dengan proses lain. Coba lagi.',
+            'issued' => 'PO diterbitkan. Berkas bertanda tangan tersimpan.',
+            'cancelled' => 'PO dibatalkan.',
+            'concurrency_retry' => 'Perubahan PO belum tersimpan karena bentrok dengan proses lain. Coba lagi.',
             'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
             'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
             'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
             'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
+            'transition_not_allowed' => 'Status PO ini tidak dapat diubah ke status yang diminta. Muat ulang halaman untuk melihat status terbaru.',
         ],
     ],
 

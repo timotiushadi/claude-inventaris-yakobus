@@ -213,6 +213,31 @@ class PolicyCapabilityGuardTest extends TestCase
     }
 
     // =============================================================================
+    // T7 -- method bernama kata kunci semi-cadangan (`print`) tetap terpindai (6.6a)
+    // =============================================================================
+
+    public function test_t7_a_public_policy_method_named_like_a_reserved_word_is_still_checked_by_t6(): void
+    {
+        $root = sys_get_temp_dir().DIRECTORY_SEPARATOR.'capability-guard-'.bin2hex(random_bytes(4));
+        mkdir($root, 0777, true);
+
+        try {
+            file_put_contents(
+                $root.DIRECTORY_SEPARATOR.'ReservedPolicy.php',
+                "<?php\n\nclass ReservedPolicy\n{\n    public function print(\$user): bool\n    {\n        return \$this->helper(\$user);\n    }\n\n    public function list(\$user, \$abilityResolver): bool\n    {\n        return \$abilityResolver->has(\$user, 'maintenance.view');\n    }\n}\n",
+            );
+
+            $scan = CapabilityLiteralScanner::scan($root, $root, policyMode: true);
+            $byName = array_column($scan['methods'], 'has_capability_call', 'method');
+
+            $this->assertSame(['print' => false, 'list' => true], $byName);
+        } finally {
+            unlink($root.DIRECTORY_SEPARATOR.'ReservedPolicy.php');
+            rmdir($root);
+        }
+    }
+
+    // =============================================================================
     // T4 -- format pesan
     // =============================================================================
 

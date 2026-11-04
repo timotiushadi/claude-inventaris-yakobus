@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\PurchaseOrders;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\PurchaseOrders\CancelPurchaseOrderRequest;
+use App\Http\Requests\PurchaseOrders\IssuePurchaseOrderRequest;
 use App\Http\Requests\PurchaseOrders\StorePurchaseOrderDraftRequest;
 use App\Http\Requests\PurchaseOrders\UpdatePurchaseOrderDraftRequest;
 use App\Models\PurchaseOrder;
 use App\Policies\PurchaseOrderPolicy;
 use App\Support\Concurrency\ConcurrencyFailure;
+use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +19,7 @@ use Inertia\Inertia;
 
 /**
  * Buat dan Ubah Draft Purchase Order (checkpoint 6.5a, FR-13, BR-51). HANYA rute tulis: layar Daftar/Detail PO ada di
- * {@see PurchaseOrderScreenController} (6.5b); pintu Terbit dan Batal di 6.6. Simpan berhasil lewat Inertia = 303 ke
+ * {@see PurchaseOrderScreenController} (6.5b); pintu Terbit dan Batal (6.6a) lewat {@see PurchaseOrderLifecycle}. Simpan berhasil lewat Inertia = 303 ke
  * Detail PO (DA-1); cadangan `back()` dan "coba lagi" = Daftar PO. Wewenang lewat
  * `can:create` / `can:updateDraft,purchaseOrder` ({@see PurchaseOrderPolicy}); seluruh penulisan lewat
  * {@see PurchaseOrderWriter}, yang penolakannya merender dirinya sendiri (`PurchaseOrderException`: 409/toast untuk
@@ -79,6 +82,60 @@ class PurchaseOrderController extends Controller
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.purchase_order.flash.updated')]);
+
+        return redirect()->route('purchase-orders.show', $order, 303);
+    }
+
+    /**
+     * Terbitkan Draft dengan scan ber-TTD (Draft -> Terbit, 6.6a). Penolakan bisnis merender dirinya sendiri; penolakan
+     * bisnis Terbit (status aset, dipinjam, hibah, Mitra) dijawab pada kunci galat `issue`, berkas tidak sah pada
+     * `signed_scan`. Berkas yang diunggah dibuang di dalam {@see PurchaseOrderLifecycle::issueWithUpload()} pada setiap
+     * penolakan, termasuk korban konkurensi (sebelum `attempt()` menelan galatnya).
+     */
+    public function issue(IssuePurchaseOrderRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderLifecycle $lifecycle): RedirectResponse|JsonResponse
+    {
+        $order = null;
+
+        $written = ConcurrencyFailure::attempt(
+            'purchase_order.issue',
+            ['purchase_order_id' => $purchaseOrder->id, 'user_id' => $request->user()->id],
+            function () use ($request, $purchaseOrder, $lifecycle, &$order): void {
+                $order = $lifecycle->issueWithUpload($purchaseOrder, $request->file('signed_scan'), $request->integer('expected_revision'), $request->user());
+            },
+        );
+
+        return $this->finish($request, $written, $order, 'issued');
+    }
+
+    /**
+     * Batalkan PO dengan alasan wajib (6.6a).
+     */
+    public function cancel(CancelPurchaseOrderRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderLifecycle $lifecycle): RedirectResponse|JsonResponse
+    {
+        $order = null;
+
+        $written = ConcurrencyFailure::attempt(
+            'purchase_order.cancel',
+            ['purchase_order_id' => $purchaseOrder->id, 'user_id' => $request->user()->id],
+            function () use ($request, $purchaseOrder, $lifecycle, &$order): void {
+                $order = $lifecycle->cancel($purchaseOrder, $request->string('reason')->toString(), $request->integer('expected_revision'), $request->user());
+            },
+        );
+
+        return $this->finish($request, $written, $order, 'cancelled');
+    }
+
+    protected function finish(Request $request, bool $written, ?PurchaseOrder $order, string $flashKey): RedirectResponse|JsonResponse
+    {
+        if (! $written || $order === null) {
+            return $this->concurrencyRetry($request);
+        }
+
+        if ($this->wantsJson($request)) {
+            return response()->json($this->summary($order), 200);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.purchase_order.flash.'.$flashKey)]);
 
         return redirect()->route('purchase-orders.show', $order, 303);
     }

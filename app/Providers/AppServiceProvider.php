@@ -7,6 +7,7 @@ use App\Contracts\Dashboard\DashboardDataProvider;
 use App\Contracts\Invoice\InvoiceReader;
 use App\Contracts\MasterData\AssetUsageProvider;
 use App\Contracts\MasterData\DonorVisibilityProvider;
+use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Contracts\Task\TaskProvider;
 use App\Exceptions\AssetUsageDataSourceException;
 use App\Exceptions\DashboardDataSourceException;
@@ -20,6 +21,7 @@ use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
 use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
+use App\Support\PurchaseOrders\PendingWorkSessionTerminator;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -49,6 +51,10 @@ class AppServiceProvider extends ServiceProvider
         // K-1); Periode Stock Opname masih "modul belum ada" (Fase 7): ganti binding ini
         // lagi begitu `stock_opname_periods` lahir; test penjaga akan gagal.
         $this->app->bind(AssetTransactionConditions::class, ActivePurchaseOrderConditions::class);
+
+        // Penutup Sesi Kerja saat PO dibatalkan (G-200, Q7, 6.6a): modul Sesi Kerja (6.7) belum ada. Ganti binding ini
+        // begitu tabel `work_sessions` lahir; `WorkSessionTerminatorGuardTest` akan gagal.
+        $this->app->bind(WorkSessionTerminator::class, PendingWorkSessionTerminator::class);
 
         // scoped, bukan singleton: tenant aktif milik satu request. Pada server
         // yang berumur panjang (Octane, queue worker) singleton akan membawa

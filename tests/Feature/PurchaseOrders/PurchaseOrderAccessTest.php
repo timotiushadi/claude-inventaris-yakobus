@@ -175,10 +175,15 @@ class PurchaseOrderAccessTest extends TestCase
             PurchaseOrderException::REASON_ASSET_UNAVAILABLE => PurchaseOrderException::assetUnavailable('a'),
             PurchaseOrderException::REASON_ASSET_LOCKED => PurchaseOrderException::assetLocked('a'),
             PurchaseOrderException::REASON_INVALID_INPUT => PurchaseOrderException::invalidInput('x'),
+            PurchaseOrderException::REASON_ASSET_ON_LOAN => PurchaseOrderException::assetOnLoan('po', 'a'),
+            PurchaseOrderException::REASON_ASSET_GRANT_OPEN => PurchaseOrderException::assetGrantOpen('po', 'a'),
+            PurchaseOrderException::REASON_SIGNED_SCAN_INVALID => PurchaseOrderException::signedScanInvalid('po'),
+            PurchaseOrderException::REASON_CANCEL_REASON_REQUIRED => PurchaseOrderException::cancelReasonRequired('po'),
+            PurchaseOrderException::REASON_CANCEL_REASON_TOO_LONG => PurchaseOrderException::cancelReasonTooLong('po'),
         ];
 
         foreach ($exceptions as $reason => $exception) {
-            $expected = in_array($reason, ['asset_in_active_po', 'po_changed', 'stale_revision', 'not_draft'], true) ? 409 : 422;
+            $expected = in_array($reason, ['asset_in_active_po', 'po_changed', 'stale_revision', 'not_draft', 'transition_not_allowed'], true) ? 409 : 422;
             $this->assertSame($reason, $exception->reason);
             $this->assertSame($expected, $exception->render($request())->getStatusCode(), $reason);
         }

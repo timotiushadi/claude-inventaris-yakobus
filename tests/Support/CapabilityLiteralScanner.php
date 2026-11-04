@@ -307,8 +307,9 @@ final class CapabilityLiteralScanner
                 $nameIndex++;
             }
 
-            // Closure dan arrow function tidak bernama.
-            if (! isset($sig[$nameIndex]) || $sig[$nameIndex]->id !== T_STRING) {
+            // Closure dan arrow function tidak bernama. Nama method boleh kata kunci semi-cadangan (`print`, `list`, `clone`,
+            // ...) yang dipindai PHP sebagai token khusus, bukan T_STRING: dikenali dari bentuk teksnya (6.6a).
+            if (! isset($sig[$nameIndex]) || preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $sig[$nameIndex]->text) !== 1) {
                 continue;
             }
 

@@ -17,7 +17,8 @@ use Tests\TestCase;
 
 /**
  * Checkpoint 6.5a, S1 -- bentuk lima migrasi PO (`2026_10_28_01000{1..5}`): kolom dan indeks PERSIS, tidak ada kolom
- * pembayaran atau berkas bertanda tangan (G-196), UNIQUE `active_asset_id` (G-195) menerima banyak NULL tetapi menolak
+ * pembayaran atau invoice (G-196; kolom berkas bertanda tangan lahir di 6.6a, `2026_10_28_010006`, dijaga
+ * `PurchaseOrderSignedScanTest`), UNIQUE `active_asset_id` (G-195) menerima banyak NULL tetapi menolak
  * nilai ganda, dan kelima migrasi bisa digulung lalu dinaikkan bersih. Bukti naik-turun di MySQL (nama indeks, galat
  * 1553, FK) ada di grup `mysql` (M78); SQLite hanya membuktikan bentuk.
  */
@@ -48,7 +49,7 @@ class PurchaseOrderSchemaTest extends TestCase
     {
         $this->assertEqualsCanonicalizing([
             'id', 'tenant_id', 'po_number', 'po_type', 'number_year', 'number_sequence', 'mitra_id', 'status',
-            'problem_description', 'note', 'offer_path', 'revision', 'created_by', 'updated_by', 'created_at', 'updated_at',
+            'problem_description', 'note', 'offer_path', 'signed_scan_path', 'revision', 'created_by', 'updated_by', 'created_at', 'updated_at',
         ], Schema::getColumnListing('purchase_orders'));
 
         $indexes = $this->indexes('purchase_orders');
@@ -60,12 +61,12 @@ class PurchaseOrderSchemaTest extends TestCase
         $this->assertSame(['tenant_id', 'status'], $this->columnsOf('po_tenant_status_idx', 'purchase_orders'));
     }
 
-    public function test_s1_no_payment_invoice_or_signed_scan_column_exists_anywhere(): void
+    public function test_s1_no_payment_or_invoice_column_exists_anywhere(): void
     {
         foreach (['purchase_orders', 'purchase_order_items', 'po_number_counters', 'purchase_order_status_events'] as $table) {
             $columns = Schema::getColumnListing($table);
 
-            foreach (['payment_status', 'invoice_path', 'signed_scan_path'] as $forbidden) {
+            foreach (['payment_status', 'invoice_path'] as $forbidden) {
                 $this->assertNotContains($forbidden, $columns, "Kolom {$forbidden} tidak boleh ada di {$table} (G-196).");
             }
         }
