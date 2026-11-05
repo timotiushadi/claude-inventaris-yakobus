@@ -16,6 +16,7 @@ use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
+use App\Support\Help\TourCatalog;
 use App\Support\Invoice\GeminiInvoiceReader;
 use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
@@ -60,6 +61,10 @@ class AppServiceProvider extends ServiceProvider
         // yang berumur panjang (Octane, queue worker) singleton akan membawa
         // tenant request sebelumnya ke request berikutnya.
         $this->app->scoped(TenantContext::class);
+
+        // scoped: katalog tur memoisasi hasil baca berkas selama satu request (ADR-0014); test menggantinya
+        // dengan katalog fixture lewat `app()->instance()`.
+        $this->app->scoped(TourCatalog::class);
 
         // scoped juga, dengan alasan yang sama: memo ability milik satu request.
         // ADR-0003 melarang menyimpan role dan ability di session; memoisasi

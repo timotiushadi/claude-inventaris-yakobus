@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Contracts\Dashboard\DashboardDataProvider;
 use App\Support\Dashboard\FixtureDashboardProvider;
+use App\Support\Help\TourGate;
 use App\Support\Menu\MenuBuilder;
 use App\Support\Tenancy\TenantAccess;
 use App\Support\Tenancy\TenantContext;
@@ -18,6 +19,7 @@ class HandleInertiaRequests extends Middleware
         protected TenantAccess $tenantAccess,
         protected MenuBuilder $menuBuilder,
         protected DashboardDataProvider $dashboardDataProvider,
+        protected TourGate $tourGate,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             ...$this->shellProps($request),
             ...$this->dashboardProps($request),
+            ...$this->helpProps($request),
 
             // Teks antarmuka tinggal di lang/id/ui.php dan dikirim ke React dari
             // sini (ADR-0010). Satu grup `ui` saja — grup lain ditambahkan bila
@@ -122,6 +125,31 @@ class HandleInertiaRequests extends Middleware
                 'menu' => $this->menuBuilder->build($request->user()),
             ],
         ];
+    }
+
+    /**
+     * `help.intro` -- daftar `{id, title}` tur pengenalan untuk NAMA RUTE yang
+     * sedang dibuka dan lolos kapabilitas pengguna (ADR-0014, jalur H). Kunci
+     * `help` HANYA ada bila ada paling sedikit satu tur: tombol Bantuan tidak
+     * boleh tampil di layar tanpa tur. Sebelum tenant dipilih kuncinya tidak
+     * ada. Tanpa query tambahan: kapabilitas sudah dihitung `MenuBuilder` di
+     * request yang sama (memo `AbilityResolver`), dan isi tur tidak ikut sini --
+     * diminta klien lewat `help.tours.show`.
+     *
+     * @return array{help?: array{intro: list<array{id: string, title: string}>}}
+     */
+    protected function helpProps(Request $request): array
+    {
+        $user = $request->user();
+        $routeName = $request->route()?->getName();
+
+        if (! $user || ! $this->tenantContext->has() || $routeName === null) {
+            return [];
+        }
+
+        $intro = $this->tourGate->introFor($user, $routeName);
+
+        return $intro === [] ? [] : ['help' => ['intro' => $intro]];
     }
 
     /**

@@ -115,6 +115,7 @@ export function AssetActionsMenu({
                         ref={triggerRef}
                         type="button"
                         variant="outline"
+                        data-tour="asset.detail.actions-menu"
                         className={headerControlClass}
                     >
                         {t('asset_detail.actions.trigger')}
