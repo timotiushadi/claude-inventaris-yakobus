@@ -18,7 +18,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { formatDateTimeWib, formatRupiahExact } from '@/lib/format';
+import {
+    formatCalendarDate,
+    formatDateTimeWib,
+    formatRupiahExact,
+} from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 
 type Item = PoDetailItem;
@@ -106,6 +110,38 @@ export default function PurchaseOrdersShow({
                                 </dt>
                                 <dd>
                                     {t(`purchase_order.status.${order.status}`)}
+                                </dd>
+                            </div>
+                            <div className="flex gap-1.5">
+                                <dt className="text-foreground/70">
+                                    {t('purchase_order.detail.subject')}:
+                                </dt>
+                                <dd>
+                                    {order.subject ??
+                                        t('purchase_order.detail.empty_value')}
+                                </dd>
+                            </div>
+                            <div className="flex gap-1.5">
+                                <dt className="text-foreground/70">
+                                    {t('purchase_order.detail.plan')}:
+                                </dt>
+                                <dd>
+                                    {order.planned_start_date !== null &&
+                                    order.planned_end_date !== null
+                                        ? t(
+                                              'purchase_order.detail.plan_range',
+                                              {
+                                                  start: formatCalendarDate(
+                                                      order.planned_start_date,
+                                                  ),
+                                                  end: formatCalendarDate(
+                                                      order.planned_end_date,
+                                                  ),
+                                              },
+                                          )
+                                        : t(
+                                              'purchase_order.detail.empty_value',
+                                          )}
                                 </dd>
                             </div>
                             <div className="flex gap-1.5">

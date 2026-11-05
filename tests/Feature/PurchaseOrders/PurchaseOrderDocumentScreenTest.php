@@ -135,8 +135,8 @@ class PurchaseOrderDocumentScreenTest extends TestCase
         $canKeys = array_keys($props['can']);
         sort($canKeys);
 
-        $this->assertCount(13, $orderKeys);
-        $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'total_value'], $orderKeys);
+        $this->assertCount(16, $orderKeys);
+        $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $orderKeys);
         $this->assertSame(['cancel', 'issue', 'print', 'update_draft', 'view_asset', 'view_documents'], $canKeys);
 
         foreach (['issue_blocked_reason', 'issue_limits', 'cancellation'] as $key) {

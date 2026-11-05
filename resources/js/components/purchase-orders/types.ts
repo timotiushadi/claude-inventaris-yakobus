@@ -65,6 +65,10 @@ export type PoDetailOrder = {
     status: string;
     revision: number;
     mitra: { name: string };
+    /** Perihal dan Rencana Pengerjaan (6.6c); null untuk PO lama. Tanggal `YYYY-MM-DD`. */
+    subject: string | null;
+    planned_start_date: string | null;
+    planned_end_date: string | null;
     problem_description: string | null;
     note: string | null;
     has_offer: boolean;

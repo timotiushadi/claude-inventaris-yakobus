@@ -175,7 +175,7 @@ class PurchaseOrderScreenTest extends TestCase
         $keys = array_keys($row);
         sort($keys);
 
-        $this->assertSame(['asset_count', 'id', 'mitra_name', 'number_year', 'po_number', 'po_type', 'status', 'total_value'], $keys);
+        $this->assertSame(['asset_count', 'id', 'mitra_name', 'number_year', 'po_number', 'po_type', 'status', 'subject', 'total_value'], $keys);
         $this->assertSame('insidental', $row['po_type']);
         $this->assertSame('1500000.00', $row['total_value']);
         $this->assertSame(1, $row['asset_count']);
@@ -268,7 +268,7 @@ class PurchaseOrderScreenTest extends TestCase
                 $keys = array_keys($props['purchase_order']);
                 sort($keys);
 
-                $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'total_value'], $keys);
+                $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $keys);
                 $this->assertTrue($props['purchase_order']['has_offer']);
                 $this->assertSame('2100001.50', $props['purchase_order']['total_value']);
                 $this->assertSame(['name' => $this->vendor->name], $props['purchase_order']['mitra']);
@@ -425,6 +425,10 @@ class PurchaseOrderScreenTest extends TestCase
         // Pilih-banyak Rekomendasi (commit 5).
         foreach (['select_row', 'select_column', 'in_po_reason', 'max_selected', 'action_bar_label', 'select_hint', 'selected_count', 'create_po'] as $key) {
             $this->assertTrue(Lang::has("ui.maintenance_recommendation.{$key}"), "kunci maintenance_recommendation.{$key}");
+        }
+
+        foreach (['phone', 'phone_column'] as $key) {
+            $this->assertTrue(Lang::has("ui.master_data.partners.{$key}"), "kunci master_data.partners.{$key}");
         }
 
         $this->assertTrue(Lang::has('ui.condition_chip.in_active_purchase_order'));

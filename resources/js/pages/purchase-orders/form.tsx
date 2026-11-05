@@ -20,6 +20,8 @@ import type {
     PoFormRow,
 } from '@/components/purchase-orders/types';
 import { Button } from '@/components/ui/button';
+import { DateField } from '@/components/ui/date-field';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/lib/translations';
 import { cn } from '@/lib/utils';
@@ -30,6 +32,10 @@ type EditOrder = {
     po_type: string;
     revision: number;
     mitra_id: string;
+    /** Null untuk Draft lama sebelum 6.6c: isian dibiarkan kosong dan wajib diisi saat simpan. */
+    subject: string | null;
+    planned_start_date: string | null;
+    planned_end_date: string | null;
     problem_description: string | null;
     note: string | null;
     has_offer: boolean;
@@ -57,6 +63,9 @@ type Props = {
 
 type FormShape = {
     mitra_id: string;
+    subject: string;
+    planned_start_date: string;
+    planned_end_date: string;
     problem_description: string;
     note: string;
     offer: File | null;
@@ -64,7 +73,15 @@ type FormShape = {
 };
 
 /** Kunci galat yang punya bidang sendiri; sisanya (mis. `items`) masuk kotak galat tingkat form. */
-const FIELD_KEYS = ['mitra_id', 'problem_description', 'note', 'offer'];
+const FIELD_KEYS = [
+    'mitra_id',
+    'subject',
+    'planned_start_date',
+    'planned_end_date',
+    'problem_description',
+    'note',
+    'offer',
+];
 
 /**
  * SCR-G04 Buat PO dan SCR-G05 Ubah Draft (`purchase-orders.create` / `purchase-orders.edit`), checkpoint 6.5b: SATU
@@ -98,6 +115,9 @@ export default function PurchaseOrdersForm({
 
     const form = useForm<FormShape>({
         mitra_id: order?.mitra_id ?? '',
+        subject: order?.subject ?? '',
+        planned_start_date: order?.planned_start_date ?? '',
+        planned_end_date: order?.planned_end_date ?? '',
         problem_description: order?.problem_description ?? '',
         note: order?.note ?? '',
         offer: null,
@@ -149,6 +169,18 @@ export default function PurchaseOrdersForm({
         form.transform((current) => {
             const sent: Record<string, unknown> = {
                 mitra_id: current.mitra_id,
+                // SELALU dikirim (PUT = penggantian penuh, G-272): Perihal kosong menghasilkan galat per kunci di
+                // isiannya, bukan 422 yang tak terlihat; tanggal kosong = null. Teks mentah DateField yang belum
+                // lengkap diteruskan apa adanya dan ditolak server (klien tidak membandingkan tanggal).
+                subject: current.subject === '' ? null : current.subject,
+                planned_start_date:
+                    current.planned_start_date === ''
+                        ? null
+                        : current.planned_start_date,
+                planned_end_date:
+                    current.planned_end_date === ''
+                        ? null
+                        : current.planned_end_date,
                 problem_description:
                     isInsidental && current.problem_description !== ''
                         ? current.problem_description
@@ -259,6 +291,88 @@ export default function PurchaseOrdersForm({
                     onChange={(value) => setData('mitra_id', value)}
                     error={errors.mitra_id}
                 />
+
+                <div className="grid gap-2">
+                    <Label htmlFor={`${uid}-subject`}>
+                        {t('purchase_order.form.subject')}
+                    </Label>
+                    <Input
+                        id={`${uid}-subject`}
+                        value={data.subject}
+                        maxLength={150}
+                        required
+                        placeholder={t('purchase_order.form.subject_hint')}
+                        onChange={(event) =>
+                            setData('subject', event.target.value)
+                        }
+                        aria-invalid={errors.subject ? true : undefined}
+                        aria-describedby={
+                            errors.subject ? `${uid}-subject-error` : undefined
+                        }
+                        className={cn(errors.subject && invalidClass)}
+                    />
+                    <InputError
+                        id={`${uid}-subject-error`}
+                        className="text-xs"
+                        message={errors.subject}
+                    />
+                </div>
+
+                <fieldset className="grid gap-2">
+                    <legend className="text-foreground text-sm font-medium">
+                        {t('purchase_order.form.plan')}
+                    </legend>
+                    <p
+                        id={`${uid}-plan-hint`}
+                        className="text-foreground/70 text-xs"
+                    >
+                        {t('purchase_order.form.plan_hint')}
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor={`${uid}-plan-start`}>
+                                {t('purchase_order.form.plan_start')}
+                            </Label>
+                            <DateField
+                                id={`${uid}-plan-start`}
+                                value={data.planned_start_date}
+                                onChange={(value) =>
+                                    setData('planned_start_date', value)
+                                }
+                                aria-invalid={
+                                    errors.planned_start_date ? true : undefined
+                                }
+                                aria-describedby={`${uid}-plan-hint${errors.planned_start_date ? ` ${uid}-plan-start-error` : ''}`}
+                            />
+                            <InputError
+                                id={`${uid}-plan-start-error`}
+                                className="text-xs"
+                                message={errors.planned_start_date}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor={`${uid}-plan-end`}>
+                                {t('purchase_order.form.plan_end')}
+                            </Label>
+                            <DateField
+                                id={`${uid}-plan-end`}
+                                value={data.planned_end_date}
+                                onChange={(value) =>
+                                    setData('planned_end_date', value)
+                                }
+                                aria-invalid={
+                                    errors.planned_end_date ? true : undefined
+                                }
+                                aria-describedby={`${uid}-plan-hint${errors.planned_end_date ? ` ${uid}-plan-end-error` : ''}`}
+                            />
+                            <InputError
+                                id={`${uid}-plan-end-error`}
+                                className="text-xs"
+                                message={errors.planned_end_date}
+                            />
+                        </div>
+                    </div>
+                </fieldset>
 
                 {isInsidental && (
                     <>

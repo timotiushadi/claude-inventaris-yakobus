@@ -40,6 +40,7 @@ class PartnerController extends Controller
                 'work_category' => $partner->work_category,
                 'bank_account' => $partner->bank_account,
                 'contact_pic' => $partner->contact_pic,
+                'phone' => $partner->phone,
                 'address' => $partner->address,
                 'is_active' => $partner->is_active,
             ])->all(),

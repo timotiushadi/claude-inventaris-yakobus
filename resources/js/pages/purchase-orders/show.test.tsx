@@ -67,6 +67,9 @@ const order = (
     status,
     revision: 1,
     mitra: { name: 'CV Teknik Jaya' },
+    subject: 'Perawatan AC' as string | null,
+    planned_start_date: '2025-12-08' as string | null,
+    planned_end_date: '2025-12-19' as string | null,
     problem_description: null,
     note: null,
     has_offer: false,
@@ -443,6 +446,44 @@ describe('Panel pembatalan (V18)', () => {
 
         expect(
             screen.queryByText('purchase_order.detail.cancellation.title'),
+        ).not.toBeInTheDocument();
+    });
+});
+
+describe('Perihal dan Rencana di header Detail PO (6.6c, V29)', () => {
+    it('menampilkan Perihal dan rentang Rencana lewat formatCalendarDate (tanpa nol di depan)', () => {
+        renderShow({});
+
+        expect(screen.getByText('Perawatan AC')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'purchase_order.detail.plan_range {"start":"8 Desember 2025","end":"19 Desember 2025"}',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('PO lama tanpa Perihal dan Rencana menampilkan tanda kosong, bukan teks "null"', () => {
+        renderShow({
+            order: {
+                subject: null,
+                planned_start_date: null,
+                planned_end_date: null,
+            },
+        });
+
+        expect(
+            screen.getAllByText('purchase_order.detail.empty_value'),
+        ).toHaveLength(2);
+        expect(screen.queryByText(/null/)).not.toBeInTheDocument();
+    });
+
+    it('hanya satu tanggal terisi (data tak sah) tidak menampilkan rentang separuh', () => {
+        renderShow({
+            order: { planned_start_date: '2025-12-08', planned_end_date: null },
+        });
+
+        expect(
+            screen.queryByText(/purchase_order.detail.plan_range/),
         ).not.toBeInTheDocument();
     });
 });

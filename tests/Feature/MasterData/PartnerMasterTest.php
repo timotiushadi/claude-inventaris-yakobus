@@ -3,6 +3,7 @@
 namespace Tests\Feature\MasterData;
 
 use App\Models\Partner;
+use App\Models\SharedMasterAuditLog;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
@@ -120,6 +121,73 @@ class PartnerMasterTest extends TestCase
             ->assertInertiaFlash('toast.message', '0 data dihapus. Yang masih dipakai (di tenant ini atau tenant lain) tidak ikut dihapus: Vendor Kapel. Nonaktifkan saja bila tidak ingin dipakai lagi.');
 
         $this->assertNull($partner->fresh()?->deleted_at);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function partnerInput(array $overrides = []): array
+    {
+        return [
+            'name' => 'CV Telepon', 'role' => 'vendor', 'work_category' => 'Renovasi',
+            'bank_account' => 'BCA 123', 'contact_pic' => 'Budi', 'address' => 'Jl. A',
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * 6.6c, N1: telepon opsional ditambah, diubah, dikosongkan; spasi dan karakter lebar nol dirapikan; 31 karakter ditolak.
+     */
+    public function test_n1_the_phone_is_optional_tidied_limited_to_30_characters_and_can_be_cleared(): void
+    {
+        $this->as($this->admin)->post(route('master-data.partners.store'), $this->partnerInput(['phone' => "  (031)  741\u{00A0}2800 \u{200B}"]))->assertSessionHasNoErrors();
+        $partner = Partner::query()->where('name', 'CV Telepon')->sole();
+        $this->assertSame('(031) 741 2800', $partner->phone);
+
+        $this->as($this->admin)->put(route('master-data.partners.update', $partner), $this->partnerInput(['phone' => '0812-9999']))->assertSessionHasNoErrors();
+        $this->assertSame('0812-9999', $partner->fresh()->phone);
+
+        $this->as($this->admin)->put(route('master-data.partners.update', $partner), $this->partnerInput(['phone' => '']))->assertSessionHasNoErrors();
+        $this->assertNull($partner->fresh()->phone, 'Isian kosong menjadi null, bukan teks kosong.');
+
+        $this->as($this->admin)->put(route('master-data.partners.update', $partner), $this->partnerInput(['phone' => "\u{00A0}\u{200B}"]))->assertSessionHasNoErrors();
+        $this->assertNull($partner->fresh()->phone);
+
+        $this->as($this->admin)->put(route('master-data.partners.update', $partner), $this->partnerInput(['phone' => str_repeat('1', 30)]))->assertSessionHasNoErrors();
+        $this->as($this->admin)->put(route('master-data.partners.update', $partner), $this->partnerInput(['phone' => str_repeat('1', 31)]))->assertSessionHasErrors(['phone']);
+        $this->assertSame(str_repeat('1', 30), $partner->fresh()->phone);
+
+        $this->as($this->admin)->get(route('master-data.partners.index'))->assertInertia(fn (Assert $page) => $page->where('partners.0.phone', str_repeat('1', 30)));
+    }
+
+    /**
+     * 6.6c, N2: mengubah telepon saja menulis TEPAT satu jejak `updated` bagi tenant SY dengan pelakunya.
+     */
+    public function test_n2_changing_only_the_phone_writes_exactly_one_shared_audit_row(): void
+    {
+        $partner = Partner::factory()->create(['name' => 'CV Audit', 'role' => 'vendor']);
+        SharedMasterAuditLog::query()->delete();
+
+        $this->as($this->admin)->put(route('master-data.partners.update', $partner), $this->partnerInput([
+            'name' => 'CV Audit', 'work_category' => $partner->work_category, 'bank_account' => $partner->bank_account,
+            'contact_pic' => $partner->contact_pic, 'address' => $partner->address, 'phone' => '0317412800',
+        ]))->assertSessionHasNoErrors();
+
+        $log = SharedMasterAuditLog::query()->where('table_name', 'partners')->sole();
+        $this->assertSame(['updated', $partner->id, $this->sy->id, $this->admin->id], [$log->action, $log->record_id, $log->tenant_id, $log->actor_id]);
+    }
+
+    /**
+     * 6.6c, N3 (DA-c7): tambah Mitra dari wizard aset tidak membawa telepon.
+     */
+    public function test_n3_the_wizard_partner_has_no_phone(): void
+    {
+        $wizardAdmin = $this->userWithRole($this->sy, $this->roleWith('wizard-admin', ['asset.manage', 'asset.bulk-draft', 'master.partner.manage']));
+        $this->as($wizardAdmin)->post(route('assets.wizard-partners.store'), $this->partnerInput(['name' => 'CV Wizard']))->assertRedirect();
+
+        $partner = Partner::query()->where('name', 'CV Wizard')->sole();
+        $this->assertNull($partner->phone);
+        $this->assertSame(Partner::ROLE_SUPPLIER, $partner->role);
     }
 
     /**
