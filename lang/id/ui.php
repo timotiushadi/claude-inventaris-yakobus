@@ -2916,4 +2916,21 @@ return [
         ],
     ],
 
+    // Tombol Bantuan dan tur panduan (jalur H, ADR-0014). HANYA teks antarmuka statis; judul dan isi tur ada di
+    // lang/id/tours/** dan dikirim lewat rute help.tours.show, bukan lewat grup ui (grup ini dikirim ke semua peran).
+    'help' => [
+        'button' => 'Bantuan',
+        'button_label' => 'Bantuan: tur layar ini',
+        'menu_label' => 'Bantuan: pilih tur',
+        'tour' => [
+            'next' => 'Lanjut',
+            'previous' => 'Kembali',
+            'done' => 'Selesai',
+            'close' => 'Tutup tur',
+            // Penampung `{{current}}` dan `{{total}}` diisi driver.js sendiri; klien menggantinya dari :current dan :total.
+            'progress' => 'Langkah :current dari :total',
+            'unavailable' => 'Tur tidak tersedia di layar ini.',
+        ],
+    ],
+
 ];

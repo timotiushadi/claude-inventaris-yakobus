@@ -1,5 +1,5 @@
 import type { Auth } from '@/types/auth';
-import type { Shell, Translations } from '@/types/ui';
+import type { Help, Shell, Translations } from '@/types/ui';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             shell?: Shell;
+            help?: Help;
             locale: string;
             translations: Translations;
             [key: string]: unknown;

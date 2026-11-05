@@ -489,6 +489,7 @@ export default function AssetsShow({
                             {/* SATU kluster aksi, rata kanan, satu tinggi (`desktopActionClass`); alasan terhalang di baris penuh sendiri di bawahnya. */}
                             <div
                                 data-testid="asset-action-cluster"
+                                data-tour="asset.detail.actions"
                                 className="ml-auto flex max-w-full flex-wrap items-start justify-end gap-2"
                             >
                                 <AssetStatusChangeTrigger
@@ -705,6 +706,7 @@ export default function AssetsShow({
 
                 <TabStrip
                     activeValue={tab}
+                    data-tour="asset.detail.tabs"
                     aria-label={t('asset_detail.tabs_label')}
                     className="gap-1"
                 >

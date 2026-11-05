@@ -73,6 +73,7 @@ export function AssetTransferTrigger({
         >
             <Button
                 type="button"
+                data-tour="asset.detail.move"
                 aria-disabled={blocked}
                 aria-describedby={blocked ? blockedId : undefined}
                 onClick={() => {

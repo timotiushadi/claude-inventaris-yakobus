@@ -1,4 +1,5 @@
 import { Menu } from 'lucide-react';
+import { HelpButton } from '@/components/help/help-button';
 import { TenantSwitcherTrigger } from '@/components/tenant-switcher/trigger';
 import { useTranslation } from '@/lib/translations';
 
@@ -8,7 +9,8 @@ type Props = {
 
 /**
  * Header mobile (UI Blueprint §4.2; dicocokkan dengan Figma `Kerangka
- * Ponsel — dasar`, node 34:74): tombol menu · Indikator Tenant Aktif.
+ * Ponsel — dasar`, node 34:74): tombol menu · Indikator Tenant Aktif · tombol
+ * Bantuan di kanan (hanya di layar yang punya tur, ADR-0014).
  * Tidak ada slot profil di sini -- beda dengan bilah atas desktop --
  * Figma memang tidak menaruhnya di header mobile. Profil/Ubah Kata
  * Sandi/Keluar karena itu ada di drawer "Menu Lainnya" (`MobileMenuDrawer`),
@@ -33,6 +35,8 @@ export function MobileHeader({ onOpenMenu }: Props) {
             </button>
 
             <TenantSwitcherTrigger />
+
+            <HelpButton className="ml-auto" />
         </header>
     );
 }

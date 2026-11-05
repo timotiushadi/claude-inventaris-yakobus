@@ -35,6 +35,17 @@ export type Shell = {
     menu: MenuItem[];
 };
 
+/** Satu tur pengenalan yang boleh dimulai di layar ini (`help.intro`, ADR-0014). */
+export type HelpTour = {
+    id: string;
+    title: string;
+};
+
+/** `help` HANYA ada bila layar ini punya tur untuk pengguna; kunci tidak ada = tombol Bantuan tidak dirender. */
+export type Help = {
+    intro: HelpTour[];
+};
+
 export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;

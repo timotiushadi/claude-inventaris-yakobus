@@ -21,6 +21,7 @@ use App\Http\Controllers\Assets\AssetTransferCancellationController;
 use App\Http\Controllers\Assets\AssetTransferController;
 use App\Http\Controllers\Auth\TenantSelectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Help\TourController;
 use App\Http\Controllers\LocationCharacteristicController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\Maintenance\MaintenanceRecommendationController;
@@ -103,6 +104,15 @@ Route::middleware(['auth'])->group(function () {
     Route::post('tenant-select', [TenantSelectionController::class, 'store'])->name('tenant.selection.store');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard')->middleware('tenant');
+
+    // Tur panduan (jalur H, ADR-0014): isi satu tur pengenalan sebagai JSON baca-saja, diminta klien hanya saat
+    // tombol Bantuan ditekan. Langkah disaring per kapabilitas di server; id tak dikenal atau tur yang tidak
+    // terlihat pengguna = 404 (bukan 403), supaya keberadaan tur tidak bocor. Tanpa kapabilitas `can:` di rute:
+    // gerbangnya `TourGate`, per tur dan per langkah.
+    Route::get('help/tours/{tour}', [TourController::class, 'show'])
+        ->name('help.tours.show')
+        ->where('tour', '[a-z0-9-]+')
+        ->middleware('tenant');
 
     // SCR-B02 Tugas Saya (checkpoint 2.12) -- can:task.view menahan akses
     // langsung ke URL bagi Bendahara/Sekretariat/Romo dengan 403 (SCR-A06),
