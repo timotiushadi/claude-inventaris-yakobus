@@ -397,8 +397,12 @@ class PurchaseOrderScreenTest extends TestCase
             'scan.errors.not_found', 'scan.errors.room_code', 'scan.errors.unrecognized',
             // Dokumen PO (6.6b, E15): cetak, lembar, dialog Unggah dan Batalkan, tab Dokumen, info pembatalan.
             'print.title', 'print.breadcrumb', 'print.hint', 'print.pdf_hint', 'print.now', 'print.back',
-            'sheet.heading', 'sheet.type', 'sheet.status', 'sheet.revision', 'sheet.created_at', 'sheet.mitra',
-            'sheet.mitra_address', 'sheet.mitra_pic', 'sheet.problem', 'sheet.note', 'sheet.columns.asset_number', 'sheet.columns.name',
+            // Header lembar dan isian baru (6.6c).
+            'print.identity_missing', 'form.subject', 'form.subject_hint', 'form.plan', 'form.plan_start', 'form.plan_end', 'form.plan_hint',
+            'detail.subject', 'detail.plan', 'detail.plan_range', 'detail.empty_value',
+            'sheet.no', 'sheet.date', 'sheet.issued_by', 'sheet.subject', 'sheet.plan', 'sheet.plan_range', 'sheet.issuer', 'sheet.recipient',
+            'sheet.phone', 'sheet.pic', 'sheet.logo_alt',
+            'sheet.heading', 'sheet.revision', 'sheet.problem', 'sheet.note', 'sheet.columns.asset_number', 'sheet.columns.name',
             'sheet.columns.room', 'sheet.columns.note', 'sheet.columns.unit_price', 'sheet.columns.quantity', 'sheet.columns.total', 'sheet.total',
             'sheet.signatures_title', 'sheet.sign_sarpras', 'sheet.sign_romo',
             'detail.actions.trigger', 'detail.actions.print',
@@ -418,7 +422,7 @@ class PurchaseOrderScreenTest extends TestCase
         }
 
         // Kunci lama yang dihapus 6.6b tidak boleh tersisa (teks "tahap berikutnya" sudah basi).
-        foreach (['detail.documents.offer_stored', 'detail.documents.note'] as $removed) {
+        foreach (['detail.documents.offer_stored', 'detail.documents.note', 'sheet.type', 'sheet.status', 'sheet.created_at', 'sheet.mitra', 'sheet.mitra_address', 'sheet.mitra_pic'] as $removed) {
             $this->assertFalse(Lang::has("ui.purchase_order.{$removed}"), "kunci basi {$removed}");
         }
 

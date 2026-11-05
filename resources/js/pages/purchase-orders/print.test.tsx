@@ -3,12 +3,14 @@ import {
     fireEvent,
     render,
     screen,
+    waitFor,
     within,
 } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PO_PRINT_CSS } from '@/components/purchase-orders/po-sheet';
 import type { PoSheetData } from '@/components/purchase-orders/types';
+import poSheetSource from '@/components/purchase-orders/po-sheet.tsx?raw';
 import PurchaseOrdersPrint from './print';
 
 vi.mock('@inertiajs/react', () => ({
@@ -32,16 +34,26 @@ vi.mock('@/lib/translations', () => ({
 }));
 
 const sheet = (overrides: Partial<PoSheetData> = {}): PoSheetData => ({
-    tenant_name: 'Paroki St. Yakobus',
+    document_date: '2026-10-04',
+    issued_by: 'Paroki St. Yakobus',
+    issuer: {
+        name: 'Paroki St. Yakobus',
+        address: 'Puri Widya Kencana Blok LL01, Citraland, Surabaya',
+        phone: '0317412800',
+        logo_url: 'http://localhost/images/tenant-logos/sy.png',
+    },
     po_number: 'SY/PO/I/0007/2026',
     po_type: 'insidental',
     status: 'terbit',
     revision: 3,
-    created_at: '2026-10-15T03:00:00+00:00',
+    subject: 'Perbaikan AC aula',
+    planned_start_date: '2025-12-08',
+    planned_end_date: '2025-12-19',
     mitra: {
         name: 'CV Teknik Jaya',
         address: 'Jl. Contoh 1, Medan',
         contact_pic: 'Bu Contoh',
+        phone: '0812-555',
     },
     problem_description: 'AC aula bocor',
     note: 'Segera dikerjakan',
@@ -90,6 +102,7 @@ describe('Cetak PO (SCR-G07, 6.6b)', () => {
                     address: 'Jl. Contoh 1, Medan',
                     contact_pic: 'Bu Contoh',
                     // Kunci di luar daftar putih tidak boleh dirender walau terkirim.
+                    phone: '0812-555',
                     bank_account: 'REK-7788-UNIK',
                 } as PoSheetData['mitra'],
             }),
@@ -97,14 +110,9 @@ describe('Cetak PO (SCR-G07, 6.6b)', () => {
         const view = within(container);
 
         for (const text of [
-            'Paroki St. Yakobus',
             'SY/PO/I/0007/2026',
-            'purchase_order.type.insidental',
-            'purchase_order.status.terbit',
-            'purchase_order.sheet.revision {"number":3}',
             'CV Teknik Jaya',
             'Jl. Contoh 1, Medan',
-            'Bu Contoh',
             'AC aula bocor',
             'Segera dikerjakan',
             'SY-0102-001',
@@ -120,9 +128,10 @@ describe('Cetak PO (SCR-G07, 6.6b)', () => {
             expect(view.getByText(text)).toBeInTheDocument();
         }
 
-        // Tanggal dibuat menurut WIB (03:00 UTC = 10.00 WIB).
-        expect(container.textContent).toMatch(/15 Oktober 2026/);
-        expect(container.textContent).toMatch(/10\.00/);
+        // Jenis, status, dan "Revisi N" tetap ada (kecil, di bawah baris "No.").
+        expect(container.textContent).toContain(
+            'purchase_order.type.insidental · purchase_order.status.terbit · purchase_order.sheet.revision {"number":3}',
+        );
         // 9999899999999900.01 melewati 2^53: tidak boleh lewat Number.
         expect(view.getAllByText('Rp 9.999.899.999.999.900,01')).toHaveLength(
             3,
@@ -145,7 +154,7 @@ describe('Cetak PO (SCR-G07, 6.6b)', () => {
         );
     });
 
-    it('V2: Cetak memanggil window.print tepat sekali dan tidak saat dimuat', () => {
+    it('V2: Cetak memanggil window.print tepat sekali dan tidak saat dimuat', async () => {
         renderPage();
 
         expect(window.print).not.toHaveBeenCalled();
@@ -154,7 +163,7 @@ describe('Cetak PO (SCR-G07, 6.6b)', () => {
             screen.getByRole('button', { name: 'purchase_order.print.now' }),
         );
 
-        expect(window.print).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
     });
 
     it('V2b: judul, petunjuk Simpan sebagai PDF, dan tautan kembali ke Detail PO (tautan Inertia)', () => {
@@ -217,5 +226,163 @@ describe('Cetak PO (SCR-G07, 6.6b)', () => {
         expect(blocks).toHaveLength(2);
         expect(blocks[0].textContent).toBe('purchase_order.sheet.sign_sarpras');
         expect(blocks[1].textContent).toBe('purchase_order.sheet.sign_romo');
+    });
+});
+
+describe('Header lembar PO (6.6c)', () => {
+    it('V22: logo berupa <img> ber-alt TANPA atribut loading; logo null = teks nama tanpa <img>', () => {
+        const { container, unmount } = renderPage();
+        const logo = container.querySelector('[data-po-sheet] img');
+
+        expect(logo).not.toBeNull();
+        expect(logo).toHaveAttribute(
+            'alt',
+            'purchase_order.sheet.logo_alt {"name":"Paroki St. Yakobus"}',
+        );
+        expect(logo).toHaveAttribute(
+            'src',
+            'http://localhost/images/tenant-logos/sy.png',
+        );
+        expect(logo).not.toHaveAttribute('loading');
+        // Salinan cetak di portal juga memuat logo yang sama.
+        expect(
+            document.querySelector('[data-po-print-root] img'),
+        ).not.toHaveAttribute('loading');
+        unmount();
+
+        const none = renderPage(
+            sheet({
+                issuer: { ...sheet().issuer, logo_url: null },
+            }),
+        );
+
+        expect(none.container.querySelector('[data-po-sheet] img')).toBeNull();
+        expect(
+            within(none.container).getAllByText('Paroki St. Yakobus').length,
+        ).toBeGreaterThan(0);
+    });
+
+    it('V23: meta Tanggal lewat formatCalendarDate (tanpa nol di depan), rentang Rencana, dan "—" bila kosong', () => {
+        const { container, unmount } = renderPage(
+            sheet({ document_date: '2025-12-04' }),
+        );
+
+        expect(container.textContent).toContain('4 Desember 2025');
+        expect(container.textContent).not.toContain('04 Desember');
+        expect(container.textContent).toContain(
+            'purchase_order.sheet.plan_range {"start":"8 Desember 2025","end":"19 Desember 2025"}',
+        );
+        unmount();
+
+        const empty = renderPage(
+            sheet({
+                subject: null,
+                planned_start_date: null,
+                planned_end_date: null,
+            }),
+        );
+        const dds = [...empty.container.querySelectorAll('dd')].map(
+            (node) => node.textContent,
+        );
+
+        // Perihal dan Rencana kosong keduanya "—".
+        expect(dds.filter((text) => text === '—')).toHaveLength(2);
+        expect(empty.container.textContent).not.toContain('plan_range');
+    });
+
+    it('V24: Penerbit dan Tujuan: "Telp : —" bila telepon null, PIC tercetak, tanpa rekening', () => {
+        const { container } = renderPage(
+            sheet({
+                issuer: { ...sheet().issuer, phone: null },
+                mitra: { ...sheet().mitra, phone: null },
+            }),
+        );
+
+        expect(
+            container.textContent?.match(
+                /purchase_order\.sheet\.phone \{"value":"—"\}/g,
+            ),
+        ).toHaveLength(2);
+        expect(container.textContent).toContain(
+            'purchase_order.sheet.pic {"value":"Bu Contoh"}',
+        );
+        expect(container.textContent).not.toMatch(/rekening|bank/i);
+
+        const headings = [...container.querySelectorAll('h3')].map(
+            (node) => node.textContent,
+        );
+        expect(headings).toContain('purchase_order.sheet.issuer');
+        expect(headings).toContain('purchase_order.sheet.recipient');
+    });
+
+    it('V25: "Revisi N" tetap tampil, total dari string server, sumber tanpa Number( atau parseFloat', () => {
+        const { container } = renderPage();
+
+        expect(container.textContent).toContain(
+            'purchase_order.sheet.revision {"number":3}',
+        );
+        expect(
+            within(container).getAllByText('Rp 9.999.899.999.999.900,01'),
+        ).toHaveLength(3);
+        expect(poSheetSource).not.toMatch(/Number\(|parseFloat/);
+    });
+
+    it('V26: CSS cetak menjaga header utuh dan tidak memuat huruf serif (batas jujur: hanya teks CSS)', () => {
+        expect(PO_PRINT_CSS).toMatch(
+            /\[data-po-header\]\s*\{\s*break-inside:\s*avoid/,
+        );
+        expect(PO_PRINT_CSS).not.toMatch(/serif/i);
+        expect(poSheetSource).not.toMatch(/font-serif|font-\[[^\]]*serif/i);
+    });
+
+    it('V27: Cetak menunggu decode() semua gambar lalu mencetak; tetap mencetak bila decode ditolak', async () => {
+        let resolveDecode: () => void = () => {};
+        // jsdom tidak punya HTMLImageElement.decode: pasang tiruan lalu bersihkan di akhir.
+        const decode = vi.fn(
+            () => new Promise<void>((resolve) => (resolveDecode = resolve)),
+        );
+        Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+            configurable: true,
+            writable: true,
+            value: decode,
+        });
+
+        renderPage();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'purchase_order.print.now' }),
+        );
+
+        await waitFor(() => expect(decode).toHaveBeenCalled());
+        expect(window.print).not.toHaveBeenCalled();
+
+        resolveDecode();
+        await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
+
+        decode.mockReset();
+        decode.mockImplementation(() => Promise.reject(new Error('gagal')));
+        (window.print as ReturnType<typeof vi.fn>).mockClear();
+        fireEvent.click(
+            screen.getByRole('button', { name: 'purchase_order.print.now' }),
+        );
+
+        await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
+        delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode;
+    });
+
+    it('panel peringatan identitas hanya di pratinjau saat alamat Penerbit kosong dan tidak ikut tercetak', () => {
+        const filled = renderPage();
+        expect(
+            screen.queryByText('purchase_order.print.identity_missing'),
+        ).toBeNull();
+        filled.unmount();
+
+        renderPage(sheet({ issuer: { ...sheet().issuer, address: null } }));
+
+        const note = screen.getByText('purchase_order.print.identity_missing');
+        expect(note).toBeInTheDocument();
+        expect(note.closest('[data-po-print-root]')).toBeNull();
+        expect(
+            document.querySelector('[data-po-print-root]')?.textContent,
+        ).not.toContain('identity_missing');
     });
 });

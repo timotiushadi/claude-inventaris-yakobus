@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import type { PoSheetData } from '@/components/purchase-orders/types';
-import { formatDateTimeWib, formatRupiahExact } from '@/lib/format';
+import { formatCalendarDate, formatRupiahExact } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 
 /**
@@ -8,7 +8,7 @@ import { useTranslation } from '@/lib/translations';
  * memakai pola Stiker (`pages/assets/stickers.tsx`) dan BUKAN pola BA Hibah (`visibility` + `position: absolute`,
  * dibuat untuk SATU halaman dan memotong isi di halaman kedua): saat mencetak seluruh aplikasi (`#app`) disembunyikan
  * dan hanya salinan lembar di `document.body` yang tampil. Kepala tabel berulang tiap halaman; baris dan blok tanda
- * tangan tidak terbelah. Di layar salinan cetak disembunyikan.
+ * tangan tidak terbelah; header hanya di halaman pertama dan tidak terbelah. Di layar salinan cetak disembunyikan.
  */
 export const PO_PRINT_CSS = `
 [data-po-print-root] { display: none; }
@@ -18,18 +18,27 @@ export const PO_PRINT_CSS = `
     [data-po-print-root] { display: block !important; }
     [data-po-print-root] thead { display: table-header-group; }
     [data-po-print-root] tr, [data-po-print-root] [data-po-signatures] { break-inside: avoid; }
+    [data-po-print-root] [data-po-header] { break-inside: avoid; }
     @page { size: A4; margin: 1.5cm; }
 }
 `;
 
 /**
- * Lembar PO (SCR-G07, Q2): hitam di atas putih seperti kertas. Memuat nama tenant, nomor, jenis, status, "Revisi N"
- * (revisi ISI dari server, Q-A), tanggal dibuat (WIB), Mitra (nama, alamat, penanggung jawab), deskripsi masalah dan
- * catatan bila ada, tabel baris, total, dan dua blok tanda tangan berlabel peran saja (Sie Sarpras, Romo; tanpa nama
- * dan tanpa tanggal, BR-36). Rekening bank dan "terbilang" TIDAK dimuat. Uang selalu dari string server.
+ * Lembar PO (SCR-G07, Q2; header 6.6c): hitam di atas putih seperti kertas, huruf Archivo (Design Foundation, tanpa
+ * serif). Baris atas: logo Penerbit (atau nama tenant bila belum ada) di kiri; "Purchase Order", "No. : ...", dan
+ * "Jenis · Status · Revisi N" (revisi ISI dari server, Q-A) di kanan. Lalu meta (Tanggal, Diterbitkan oleh, Perihal,
+ * Rencana Pengerjaan), dua kolom Penerbit dan Tujuan (Mitra), deskripsi masalah dan catatan bila ada, tabel baris,
+ * total, dan dua blok tanda tangan berlabel peran saja (Sie Sarpras, Romo; tanpa nama dan tanpa tanggal, BR-36).
+ * Rekening bank dan "terbilang" TIDAK dimuat. Uang selalu dari string server.
+ *
+ * Logo TANPA `loading="lazy"`: salinan cetak ada di portal yang `display: none` di layar, dan gambar lazy tidak
+ * dimuat di sana sehingga logo hilang dari cetakan.
  */
 export function PoSheet({ sheet }: { sheet: PoSheetData }) {
     const t = useTranslation();
+    const empty = '—';
+    const hasPlan =
+        sheet.planned_start_date !== null && sheet.planned_end_date !== null;
 
     return (
         <article
@@ -37,48 +46,85 @@ export function PoSheet({ sheet }: { sheet: PoSheetData }) {
             aria-label={t('purchase_order.sheet.heading')}
             className="grid gap-4 bg-white p-6 text-[13px] text-black"
         >
-            <header className="grid gap-1 border-b border-black pb-3">
-                <p className="text-xs">{sheet.tenant_name}</p>
-                <h2 className="text-lg font-extrabold">
-                    {t('purchase_order.sheet.heading')}
-                </h2>
-                <p className="font-mono text-sm font-bold break-all">
-                    {sheet.po_number}
-                </p>
-                <p className="text-xs font-bold">
-                    {t('purchase_order.sheet.revision', {
-                        number: sheet.revision,
-                    })}
-                </p>
-            </header>
+            <header data-po-header className="grid gap-4">
+                <div className="grid grid-cols-2 items-start gap-4">
+                    <div>
+                        {sheet.issuer.logo_url !== null ? (
+                            <img
+                                src={sheet.issuer.logo_url}
+                                alt={t('purchase_order.sheet.logo_alt', {
+                                    name: sheet.issuer.name,
+                                })}
+                                className="h-[2.2cm] w-auto"
+                            />
+                        ) : (
+                            <p className="text-base font-extrabold">
+                                {sheet.issuer.name}
+                            </p>
+                        )}
+                    </div>
+                    <div className="grid justify-items-end gap-0.5 text-right">
+                        <h2 className="text-2xl font-extrabold">
+                            {t('purchase_order.sheet.heading')}
+                        </h2>
+                        <p className="font-bold">
+                            {t('purchase_order.sheet.no')}{' '}
+                            <span className="font-mono break-all">
+                                {sheet.po_number}
+                            </span>
+                        </p>
+                        <p className="text-xs">
+                            {t(`purchase_order.type.${sheet.po_type}`)}
+                            {' · '}
+                            {t(`purchase_order.status.${sheet.status}`)}
+                            {' · '}
+                            {t('purchase_order.sheet.revision', {
+                                number: sheet.revision,
+                            })}
+                        </p>
+                    </div>
+                </div>
 
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2">
-                <Row label={t('purchase_order.sheet.type')}>
-                    {t(`purchase_order.type.${sheet.po_type}`)}
-                </Row>
-                <Row label={t('purchase_order.sheet.status')}>
-                    {t(`purchase_order.status.${sheet.status}`)}
-                </Row>
-                <Row label={t('purchase_order.sheet.created_at')}>
-                    {sheet.created_at === null
-                        ? '—'
-                        : formatDateTimeWib(sheet.created_at)}
-                </Row>
-            </dl>
-
-            <section className="grid gap-1 border-t border-black pt-3">
-                <dl className="grid gap-1">
-                    <Row label={t('purchase_order.sheet.mitra')}>
-                        {sheet.mitra.name}
-                    </Row>
-                    <Row label={t('purchase_order.sheet.mitra_address')}>
-                        {sheet.mitra.address}
-                    </Row>
-                    <Row label={t('purchase_order.sheet.mitra_pic')}>
-                        {sheet.mitra.contact_pic}
-                    </Row>
+                <dl className="grid grid-cols-[auto_auto_1fr] gap-x-2 gap-y-1">
+                    <MetaRow label={t('purchase_order.sheet.date')}>
+                        {formatCalendarDate(sheet.document_date)}
+                    </MetaRow>
+                    <MetaRow label={t('purchase_order.sheet.issued_by')}>
+                        {sheet.issued_by}
+                    </MetaRow>
+                    <MetaRow label={t('purchase_order.sheet.subject')}>
+                        {sheet.subject ?? empty}
+                    </MetaRow>
+                    <MetaRow label={t('purchase_order.sheet.plan')}>
+                        {hasPlan
+                            ? t('purchase_order.sheet.plan_range', {
+                                  start: formatCalendarDate(
+                                      sheet.planned_start_date,
+                                  ),
+                                  end: formatCalendarDate(
+                                      sheet.planned_end_date,
+                                  ),
+                              })
+                            : empty}
+                    </MetaRow>
                 </dl>
-            </section>
+
+                <div className="grid grid-cols-2 gap-6">
+                    <Party
+                        title={t('purchase_order.sheet.issuer')}
+                        name={sheet.issuer.name}
+                        address={sheet.issuer.address}
+                        phone={sheet.issuer.phone}
+                    />
+                    <Party
+                        title={t('purchase_order.sheet.recipient')}
+                        name={sheet.mitra.name}
+                        address={sheet.mitra.address}
+                        pic={sheet.mitra.contact_pic}
+                        phone={sheet.mitra.phone}
+                    />
+                </div>
+            </header>
 
             {sheet.problem_description !== null && (
                 <section className="grid gap-0.5">
@@ -179,12 +225,45 @@ export function PoSheet({ sheet }: { sheet: PoSheetData }) {
     );
 }
 
-function Row({ label, children }: { label: string; children: string }) {
+function MetaRow({ label, children }: { label: string; children: string }) {
     return (
-        <div className="grid gap-0.5">
-            <dt className="text-xs text-black/70">{label}</dt>
+        <>
+            <dt className="font-bold">{label}</dt>
+            <dd aria-hidden="true">:</dd>
             <dd>{children}</dd>
-        </div>
+        </>
+    );
+}
+
+/** Kolom Penerbit atau Tujuan: judul dengan garis ganda, nama, alamat, (PIC), baris kosong, "Telp : ...". */
+function Party({
+    title,
+    name,
+    address,
+    pic,
+    phone,
+}: {
+    title: string;
+    name: string;
+    address: string | null;
+    pic?: string;
+    phone: string | null;
+}) {
+    const t = useTranslation();
+
+    return (
+        <section className="grid content-start gap-0.5">
+            <h3 className="mb-1 border-b-[3px] border-double border-black pb-1 font-bold">
+                {title}
+            </h3>
+            <p className="font-bold">{name}</p>
+            <p className="whitespace-pre-line">{address ?? '—'}</p>
+            {pic !== undefined && (
+                <p>{t('purchase_order.sheet.pic', { value: pic })}</p>
+            )}
+            <p aria-hidden="true">&nbsp;</p>
+            <p>{t('purchase_order.sheet.phone', { value: phone ?? '—' })}</p>
+        </section>
     );
 }
 
