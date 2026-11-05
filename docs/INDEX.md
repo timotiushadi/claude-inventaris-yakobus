@@ -81,6 +81,7 @@ Read:
 - `docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md`
 - `docs/adr/0011-pembacaan-invoice-gemini.md`
 - `docs/adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md` _(menegaskan ADR-0001; menggantikan satu butir Konsekuensinya soal hibah = update `tenant_id`)_
+- `docs/adr/0014-tur-panduan-dan-tur-uji.md` _(tur panduan driver.js dan tur uji, jalur H; tidak menggantikan ADR lain; nomor 0013 dipesan untuk Akses Vendor, 6.7-dok)_
 
 ---
 

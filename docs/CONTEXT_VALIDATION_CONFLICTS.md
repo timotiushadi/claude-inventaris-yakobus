@@ -12,6 +12,8 @@
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
+**Pembaruan 5 November 2026 (checkpoint H.1, issue #255):** register sampai C47; **C47 dicatat OPEN** (kode layar SCR-A10 bentrok antara Catatan Perubahan dan Konfirmasi Kata Sandi, lihat §C47; tidak diputuskan).
+
 **Pembaruan 26 Oktober 2026 (checkpoint 6.3a, issue #220):** register sampai C46; **C46 dicatat OPEN** (urutan prioritas dokumen, lihat §C46; tidak diputuskan); **C45 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (K1 = A: catatan pemeliharaan menahan buang Jenis Pekerjaan; ROADMAP §20D, G-241). Yang OPEN: C19, C21, C22, C23, C24, C25, C46 (C23 kini juga menaungi kompromi K9: biaya dan pencatat catatan pemeliharaan hanya bagi `maintenance.view`, G-243) -- **kompromi itu DIBATALKAN 26 Oktober 2026 (checkpoint 6.3b, G-249, keputusan pemilik a = B): biaya dan pencatat catatan pemeliharaan kini terlihat semua pemegang `asset.view` (bunyi G-211); C23 tetap OPEN sebagai default G-211**.
 
 **Pembaruan 26 Oktober 2026 (checkpoint 6.2d, issue #216):** register sampai C44; **C44 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (pilihan A; ROADMAP §20D, G-232). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
@@ -831,6 +833,17 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 | `docs/ROADMAP.md` (butir G berlabel KEPUTUSAN PEMILIK) | Keputusan pemilik tercatat di ROADMAP (mis. G-197 menunda kapitalisasi BR-150 yang tertulis di MRD dan PRD-08); **ROADMAP tidak disebut di kedua urutan di atas** |
 
 Akibat nyata: BR-150/DD-35 (kapitalisasi biaya pemeliharaan) di MRD v9.5 dan PRD-08 berbeda dengan G-197 (ditunda ke Fase 9); menurut `CLAUDE.md` MRD yang menang, menurut `INDEX.md` PRD dan keputusan di atas MRD, dan tidak satu pun menyebut tempat keputusan ROADMAP. **TIDAK diputuskan di sini.** Bahan keputusan pemilik: apakah keputusan pemilik di ROADMAP berdiri sendiri di atas semuanya, dan apakah satu urutan saja (rujukan tunggal) dipakai di kedua berkas. Dirujuk dari ROADMAP §6 "Utang dari 6.3a" butir (f).
+
+## C47 — Kode Layar SCR-A10: Catatan Perubahan Lawan Konfirmasi Kata Sandi
+
+**Tingkat:** Minor · **Ditemukan:** 5 November 2026, checkpoint H.1 (issue #255) · **Status:** **OPEN** (tidak diputuskan; menunggu pemilik)
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| Keputusan pemilik 5 November 2026 (ROADMAP G-300) | Halaman Catatan Perubahan tur uji disebut **SCR-A10** |
+| `docs/design/UI_BLUEPRINT.md` §5, §7, §9, §10 | **SCR-A10 = Konfirmasi Kata Sandi** (`password_confirm`, ADR-0008), sudah dipakai di inventaris layar, matriks akses, state, dan keterlacakan FR-21 |
+
+Dua layar berbeda tidak boleh berbagi satu kode layar. H.1 TIDAK menambah baris layar baru di Blueprint dan TIDAK memutuskan kodenya; ADR-0014 butir 11 mencatat kode "belum ditetapkan". Bahan keputusan: pakai kode baru berikutnya yang bebas di Grup A (usul **SCR-A11**), ditetapkan bersama pemilik di H.3 sebelum layar digambar di FigCraft dan dibangun. Tidak memblokir H.1 (tidak ada layar yang dibangun).
 
 ---
 
