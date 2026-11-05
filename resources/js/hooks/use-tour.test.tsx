@@ -369,6 +369,35 @@ describe('useTour lewat HelpButton', () => {
         },
     );
 
+    it('chunk driver.js gagal dimuat: tidak ada galat tak tertangani, keadaan diumumkan, tombol dapat dipakai lagi', async () => {
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown) => unhandled.push(reason);
+
+        process.on('unhandledRejection', onUnhandled);
+
+        const { factory, created } = installFakeDriver();
+
+        vi.mocked(loadDriver).mockRejectedValueOnce(new Error('chunk gagal'));
+        render(<Targets />);
+        fireEvent.click(screen.getByRole('button', helpName));
+
+        await waitFor(() =>
+            expect(screen.getByRole('status')).toHaveTextContent(
+                'Tur tidak tersedia di layar ini.',
+            ),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        process.off('unhandledRejection', onUnhandled);
+
+        expect(unhandled).toEqual([]);
+        expect(factory).not.toHaveBeenCalled();
+
+        // Asal tur dibersihkan: navigasi ke jalur lain sesudahnya tidak menghentikan apa pun, dan tombol bekerja lagi.
+        fireEvent.click(screen.getByRole('button', helpName));
+        await waitFor(() => expect(factory).toHaveBeenCalledTimes(1));
+        expect(created).toHaveLength(1);
+    });
+
     it('semua teks dari lang: tanpa terjemahan, tombol dan config memakai kunci apa adanya', async () => {
         inertia.translations = {};
 

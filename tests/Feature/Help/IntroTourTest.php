@@ -18,6 +18,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\TenantSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
@@ -389,6 +390,32 @@ class IntroTourTest extends TestCase
 
         $this->actingAsRole('admin')->get('/_uji-tanpa-nama')->assertOk();
         $this->actingAsRole('admin')->get('/tidak/ada/halaman')->assertNotFound();
+    }
+
+    public function test_a_tour_file_that_fails_to_load_is_skipped_and_reported_without_breaking_pages(): void
+    {
+        $root = sys_get_temp_dir().'/tur-rusak-'.uniqid();
+        $base = require base_path('tests/Fixtures/Tours/base.php');
+        $base['structure']['routes'] = ['dashboard'];
+
+        File::ensureDirectoryExists($root.'/structure/intro');
+        File::ensureDirectoryExists($root.'/text/intro');
+        File::put($root.'/structure/intro/probe-tour.php', '<?php return '.var_export($base['structure'], true).';');
+        File::put($root.'/text/intro/probe-tour.php', '<?php return '.var_export($base['texts'], true).';');
+        File::put($root.'/structure/intro/rusak-sintaks.php', '<?php return [;');
+        File::put($root.'/structure/intro/rusak-lempar.php', '<?php throw new \RuntimeException("tur rusak");');
+        $this->temporaryDirectories[] = $root;
+        $this->useCatalog(new TourCatalog($root.'/structure', $root.'/text'));
+
+        Exceptions::fake();
+
+        // Kontrol positif: tur yang utuh tetap terkirim, dan halaman tidak jatuh.
+        $this->actingAsCustomRole(['asset.view'])->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('help.intro', [['id' => 'probe-tour', 'title' => 'Tur uji coba']]));
+
+        Exceptions::assertReported(fn (\ParseError $e) => true);
+        Exceptions::assertReported(fn (\RuntimeException $e) => $e->getMessage() === 'tur rusak');
     }
 
     public function test_h11_tour_texts_are_not_in_the_ui_group_nor_in_the_shared_translations(): void

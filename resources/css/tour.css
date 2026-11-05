@@ -2,11 +2,16 @@
    Skin tur panduan (driver.js), ADR-0014.
 
    Dimuat malas lewat `lib/tour/load-driver.ts`, SESUDAH `driver.css` bawaan.
-   Selektornya sengaja lebih spesifik (`.driver-popover.yakobus-tour`) supaya
-   urutan sisip CSS tidak menentukan hasil. Hanya token fondasi (FOUNDATION §3,
-   §5): radius 0, garis 2px, tanpa bayangan, tanpa hex, tanpa warna sukses.
+   SETIAP selektor diawali `.driver-popover.yakobus-tour` (spesifisitas 0,3,0
+   ke atas): `driver.css` punya aturan keadaan seperti
+   `.driver-popover-footer-btn:focus` dan `.driver-popover-close-btn:hover`
+   (0,2,0), jadi selektor skin yang hanya `.yakobus-tour .x` (0,2,0) akan
+   kalah-menang menurut urutan sisip CSS. Dengan awalan ini urutan tidak
+   berpengaruh dan `!important` tidak perlu. Hanya token fondasi (FOUNDATION
+   §3, §5): radius 0, garis 2px, tanpa bayangan, tanpa hex, tanpa warna sukses.
    Warna overlay diberikan lewat opsi `overlayColor` (`var(--tour-overlay)`,
-   variabel eksplisit di app.css).
+   variabel eksplisit di app.css); animasi overlay dimatikan lewat opsi
+   `animate: false` bila pengguna meminta reduced motion.
    ========================================================================== */
 
 .driver-popover.yakobus-tour {
@@ -21,28 +26,30 @@
     max-width: min(320px, calc(100vw - 2rem));
 }
 
-.yakobus-tour .driver-popover-arrow {
+.driver-popover.yakobus-tour .driver-popover-arrow {
     display: none;
 }
 
-.yakobus-tour .driver-popover-title {
+.driver-popover.yakobus-tour .driver-popover-title {
     font-size: 15px;
     font-weight: 800;
     line-height: 1.2;
     padding-right: 44px;
 }
 
-.yakobus-tour .driver-popover-description {
+.driver-popover.yakobus-tour .driver-popover-description {
     font-size: 13px;
     line-height: 1.55;
 }
 
-.yakobus-tour .driver-popover-progress-text {
+.driver-popover.yakobus-tour .driver-popover-progress-text {
     font-size: 12px;
     color: var(--muted-foreground);
 }
 
-.yakobus-tour .driver-popover-close-btn {
+.driver-popover.yakobus-tour .driver-popover-close-btn,
+.driver-popover.yakobus-tour .driver-popover-close-btn:hover,
+.driver-popover.yakobus-tour .driver-popover-close-btn:focus-visible {
     width: 44px;
     height: 44px;
     font-size: 22px;
@@ -50,7 +57,8 @@
     border-radius: 0;
 }
 
-.yakobus-tour .driver-popover-footer-btn {
+.driver-popover.yakobus-tour .driver-popover-footer-btn,
+.driver-popover.yakobus-tour .driver-popover-footer-btn:focus {
     min-height: 36px;
     padding: 6px 12px;
     font-size: 13px;
@@ -61,41 +69,42 @@
     border-radius: 0;
 }
 
-.yakobus-tour .driver-popover-footer-btn:hover {
+.driver-popover.yakobus-tour .driver-popover-footer-btn:hover,
+.driver-popover.yakobus-tour .driver-popover-footer-btn:focus {
     background-color: var(--accent);
 }
 
-.yakobus-tour .driver-popover-next-btn {
+.driver-popover.yakobus-tour .driver-popover-next-btn,
+.driver-popover.yakobus-tour .driver-popover-next-btn:hover,
+.driver-popover.yakobus-tour .driver-popover-next-btn:focus {
     color: var(--primary-foreground);
     background-color: var(--primary);
     border-color: var(--primary);
 }
 
-.yakobus-tour .driver-popover-next-btn:hover {
-    background-color: var(--primary);
+.driver-popover.yakobus-tour .driver-popover-next-btn:hover {
     opacity: 0.9;
 }
 
-.yakobus-tour .driver-popover-close-btn:focus-visible,
-.yakobus-tour .driver-popover-footer-btn:focus-visible {
+.driver-popover.yakobus-tour .driver-popover-close-btn:focus-visible,
+.driver-popover.yakobus-tour .driver-popover-footer-btn:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
 
 @media (max-width: 1023.98px) {
-    .yakobus-tour .driver-popover-footer-btn {
+    .driver-popover.yakobus-tour .driver-popover-footer-btn {
         min-height: 44px;
         min-width: 44px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .driver-fade .driver-overlay,
     .driver-fade .driver-popover.yakobus-tour {
         animation: none;
     }
 
-    .yakobus-tour .driver-popover-close-btn {
+    .driver-popover.yakobus-tour .driver-popover-close-btn {
         transition: none;
     }
 }

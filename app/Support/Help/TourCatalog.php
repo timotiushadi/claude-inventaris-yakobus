@@ -186,7 +186,15 @@ class TourCatalog
             return null;
         }
 
-        $content = require $path;
+        // Berkas dengan galat sintaks atau yang melempar dilewati dan dilaporkan: katalog dibaca di SETIAP halaman
+        // bertenant, jadi satu berkas rusak tidak boleh menjadi 500 di mana-mana (G1 tetap merah di CI).
+        try {
+            $content = require $path;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
 
         return is_array($content) ? $content : null;
     }

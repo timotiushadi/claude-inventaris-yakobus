@@ -189,7 +189,19 @@ export function useTour(returnFocusRef: RefObject<HTMLElement | null>) {
                 return;
             }
 
-            const driver = await loadDriver();
+            let driver: Awaited<ReturnType<typeof loadDriver>>;
+
+            try {
+                driver = await loadDriver();
+            } catch {
+                // Chunk gagal dimuat (jaringan putus, deploy baru): umumkan, jangan biarkan penolakan tak tertangani.
+                if (ticket === generation.current) {
+                    origin.current = null;
+                    announceUnavailable();
+                }
+
+                return;
+            }
 
             if (ticket !== generation.current) {
                 return;

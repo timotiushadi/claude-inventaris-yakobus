@@ -132,7 +132,8 @@ class TourFilesGuardTest extends TestCase
 
         return [
             'declared' => $matches[1],
-            'dynamic' => substr_count($source, 'data-tour={'),
+            // Kutip tunggal dan ekspresi sama-sama dilarang: sasaran wajib literal berkutip ganda (DA-10).
+            'dynamic' => substr_count($source, 'data-tour={') + substr_count($source, "data-tour='"),
         ];
     }
 
@@ -201,11 +202,12 @@ class TourFilesGuardTest extends TestCase
             $expected[] = (require $path)['expect'];
         }
 
-        $this->assertGreaterThanOrEqual(19, count($expected));
+        $this->assertGreaterThanOrEqual(24, count($expected));
         $this->assertEqualsCanonicalizing([
             'schema.version', 'schema.keys', 'kind', 'status', 'id', 'route.unknown', 'capability.unknown',
             'step.capability.key', 'step.roles', 'step.id.duplicate', 'target.pattern', 'target.shape',
             'text.missing', 'text.orphan', 'text.empty', 'text.html', 'text.length',
+            'routes', 'steps', 'step.shape', 'step.id', 'step.keys',
         ], array_values(array_unique($expected)));
     }
 
@@ -249,9 +251,9 @@ class TourFilesGuardTest extends TestCase
 
     public function test_g3_positive_control_the_scanner_flags_dynamic_and_collects_literal_attributes(): void
     {
-        $scan = $this->scanDataTour('<a data-tour={`x.${y}`} /><b data-tour="area.layar.elemen" /><c data-tour="area.layar.lain" />');
+        $scan = $this->scanDataTour('<a data-tour={`x.${y}`} /><b data-tour="area.layar.elemen" /><c data-tour="area.layar.lain" /><d data-tour=\'area.layar.kutip\' />');
 
-        $this->assertSame(1, $scan['dynamic']);
+        $this->assertSame(2, $scan['dynamic']);
         $this->assertSame(['area.layar.elemen', 'area.layar.lain'], $scan['declared']);
     }
 

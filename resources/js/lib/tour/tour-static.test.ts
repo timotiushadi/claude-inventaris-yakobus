@@ -125,16 +125,37 @@ describe('skin tur', () => {
         expect(rules).toContain('background-color: var(--primary)');
     });
 
-    it('semua aturan lewat .driver-popover.yakobus-tour atau turunan .yakobus-tour', () => {
+    /** Selektor tunggal (dipecah per koma) dari setiap aturan, di dalam atau di luar @media. */
+    const selectorsOf = (css: string): string[] =>
+        [...css.matchAll(/(^|[{}])\s*([^{}@;]+)\{/g)]
+            .flatMap((match) => match[2].split(','))
+            .map((selector) => selector.trim())
+            .filter((selector) => selector !== '');
+
+    it('SETIAP selektor, satu per satu, memuat .driver-popover.yakobus-tour (spesifisitas melawan driver.css)', () => {
         const rules = skin.replace(/\/\*[\s\S]*?\*\//g, '');
-        const selectors = [...rules.matchAll(/(^|\})\s*([^{}@]+)\{/g)].map(
-            (match) => match[2].trim(),
+        const selectors = selectorsOf(rules);
+
+        expect(selectors.length).toBeGreaterThan(10);
+        expect(
+            selectors.filter(
+                (selector) =>
+                    !selector.includes('.driver-popover.yakobus-tour'),
+            ),
+        ).toEqual([]);
+    });
+
+    it('kontrol positif: pemeriksa selektor menangkap selektor tanpa awalan lengkap', () => {
+        const bad = selectorsOf(
+            '.driver-popover.yakobus-tour .a, .yakobus-tour .b { color: red; } @media (x) { .driver-fade .driver-overlay { animation: none; } }',
         );
 
-        expect(selectors.length).toBeGreaterThan(5);
         expect(
-            selectors.filter((selector) => !selector.includes('yakobus-tour')),
-        ).toEqual([]);
+            bad.filter(
+                (selector) =>
+                    !selector.includes('.driver-popover.yakobus-tour'),
+            ),
+        ).toEqual(['.yakobus-tour .b', '.driver-fade .driver-overlay']);
     });
 
     it('override CSS kurang dari 150 baris', () => {
