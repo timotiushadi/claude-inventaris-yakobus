@@ -48,7 +48,7 @@ class PurchaseOrderSchemaTest extends TestCase
     public function test_s1_purchase_orders_has_exactly_the_documented_columns_and_indexes(): void
     {
         $this->assertEqualsCanonicalizing([
-            'id', 'tenant_id', 'po_number', 'po_type', 'number_year', 'number_sequence', 'mitra_id', 'status',
+            'id', 'tenant_id', 'po_number', 'po_type', 'number_year', 'number_sequence', 'subject', 'planned_start_date', 'planned_end_date', 'mitra_id', 'status',
             'problem_description', 'note', 'offer_path', 'signed_scan_path', 'revision', 'created_by', 'updated_by', 'created_at', 'updated_at',
         ], Schema::getColumnListing('purchase_orders'));
 

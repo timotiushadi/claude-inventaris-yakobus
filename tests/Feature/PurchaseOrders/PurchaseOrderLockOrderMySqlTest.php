@@ -133,7 +133,7 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
      */
     private function draft(array $assets): PurchaseOrder
     {
-        return app(PurchaseOrderWriter::class)->create(['po_type' => 'rutin', 'mitra_id' => $this->vendor->id, 'items' => $this->items($assets)], null, $this->admin);
+        return app(PurchaseOrderWriter::class)->create(['po_type' => 'rutin', 'mitra_id' => $this->vendor->id, 'subject' => 'Perihal uji PO', 'items' => $this->items($assets)], null, $this->admin);
     }
 
     /**

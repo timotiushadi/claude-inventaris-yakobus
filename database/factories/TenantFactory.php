@@ -73,6 +73,23 @@ class TenantFactory extends Factory
     }
 
     /**
+     * Tenant beridentitas penerbit lengkap (6.6c). Nilai fiktif, bertanda unik per tenant supaya test isolasi dapat
+     * mencari penandanya; `logo_path` bernilai pola sah tetapi berkasnya tidak harus ada di `public/`.
+     */
+    public function withLetterhead(): static
+    {
+        return $this->state(function (array $attributes): array {
+            $mark = Str::lower((string) ($attributes['code'] ?? 'xx'));
+
+            return [
+                'address' => 'Jl. Uji '.$mark.' No. 1'."\n".'Kota Uji '.$mark,
+                'phone' => '(021) 555-'.fake()->numerify('####'),
+                'logo_path' => 'images/tenant-logos/'.$mark.'.png',
+            ];
+        });
+    }
+
+    /**
      * Tenant yang dinonaktifkan.
      */
     public function inactive(): static

@@ -21,12 +21,15 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $type
  * @property string $color_token
+ * @property string|null $address alamat Penerbit lembar PO (boleh baris baru; 6.6c); hanya ditulis TenantIdentitySeeder
+ * @property string|null $phone telepon Penerbit lembar PO (6.6c)
+ * @property string|null $logo_path relatif ke `public/`, pola `images/tenant-logos/{kode}.png`; diperiksa saat dibaca (6.6c)
  * @property bool $is_active
  * @property Carbon|null $deleted_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['code', 'name', 'type', 'color_token', 'is_active'])]
+#[Fillable(['code', 'name', 'type', 'color_token', 'address', 'phone', 'logo_path', 'is_active'])]
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */

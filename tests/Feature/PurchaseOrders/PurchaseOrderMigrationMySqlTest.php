@@ -31,6 +31,9 @@ class PurchaseOrderMigrationMySqlTest extends TestCase
 
     /** Urutan GULUNG (terbaru lebih dulu). */
     private const MIGRATIONS = [
+        // 6.6c: kolom Perihal/Rencana ikut tabel `purchase_orders`; harus digulung lebih dulu supaya `migrate` ulang tidak
+        // menganggapnya sudah berjalan sementara tabelnya dibuat ulang tanpa kolom itu.
+        'database/migrations/2026_11_05_010001_add_subject_and_plan_to_purchase_orders_table.php',
         'database/migrations/2026_10_28_010006_add_signed_scan_path_to_purchase_orders_table.php',
         'database/migrations/2026_10_28_010005_add_active_purchase_order_id_to_assets_table.php',
         'database/migrations/2026_10_28_010004_create_purchase_order_status_events_table.php',

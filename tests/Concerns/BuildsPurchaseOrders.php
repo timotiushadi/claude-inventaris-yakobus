@@ -87,6 +87,7 @@ trait BuildsPurchaseOrders
         return [
             'po_type' => PurchaseOrderType::Rutin->value,
             'mitra_id' => $this->vendor->id,
+            'subject' => 'Perawatan rutin perangkat',
             'note' => null,
             'items' => array_map(fn (Asset $asset): array => ['asset_id' => $asset->id, 'unit_price' => '1500000.00', 'quantity' => 1], $assets),
             ...$overrides,

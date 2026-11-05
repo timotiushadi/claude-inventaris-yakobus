@@ -415,7 +415,8 @@ final class ConcurrencyActions
 
     /**
      * Seperti `PurchaseOrderController::store()` (checkpoint 6.5a): `PurchaseOrderWriter::create()`. Parameter: `user_id`,
-     * `mitra_id`, `items` (daftar `asset_id`, `unit_price`, `quantity`), `po_type` (bawaan rutin).
+     * `mitra_id`, `items` (daftar `asset_id`, `unit_price`, `quantity`), `po_type` (bawaan rutin), `subject` (bawaan
+     * "Perihal uji PO"), `planned_start_date`, `planned_end_date` (bawaan null; 6.6c).
      *
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
@@ -426,6 +427,9 @@ final class ConcurrencyActions
         $order = app(PurchaseOrderWriter::class)->create([
             'po_type' => (string) ($params['po_type'] ?? 'rutin'),
             'mitra_id' => (string) $params['mitra_id'],
+            'subject' => $params['subject'] ?? 'Perihal uji PO',
+            'planned_start_date' => $params['planned_start_date'] ?? null,
+            'planned_end_date' => $params['planned_end_date'] ?? null,
             'items' => (array) $params['items'],
         ], null, $by);
 
@@ -445,6 +449,9 @@ final class ConcurrencyActions
         $by = User::query()->findOrFail($params['user_id']);
         $updated = app(PurchaseOrderWriter::class)->updateDraft($order, [
             'mitra_id' => (string) $params['mitra_id'],
+            'subject' => $params['subject'] ?? 'Perihal uji PO',
+            'planned_start_date' => $params['planned_start_date'] ?? null,
+            'planned_end_date' => $params['planned_end_date'] ?? null,
             'items' => (array) $params['items'],
         ], null, (int) $params['expected_revision'], $by);
 
