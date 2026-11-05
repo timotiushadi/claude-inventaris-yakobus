@@ -314,7 +314,7 @@ Catatan pemisahan yang disengaja:
 |---|---|---|
 | Bilah atas kiri | Logo sistem + nama sistem (`ui.shell.app_name`) | Tautan ke Dashboard |
 | Bilah atas tengah | Indikator Tenant Aktif — kode + nama tenant + pembeda per tenant. Bentuk dan pembedanya dipegang `FOUNDATION.md` (§1 warna tenant, §5 kelas indikator) _(v2.0 — H-8)_ | Wajib di setiap layar aplikasi; pengecualian §0.2 _(v2.0 — H-17)_. Diklik → Tenant Switcher (SCR-A03). Bila pengguna hanya punya satu tenant, indikator tetap tampil tetapi tidak dapat diklik |
-| Bilah atas kanan | Pencarian global (nomor aset / nama barang) · Lonceng notifikasi + jumlah · Menu profil | Pencarian hanya menjangkau tenant aktif. Lonceng → SCR-N03. Menu profil → SCR-A04, SCR-A05, Keluar (`ui.shell.profile_menu.*`) _(v2.0 — H-12)_ |
+| Bilah atas kanan | Pencarian global (nomor aset / nama barang) · Lonceng notifikasi + jumlah · **Tombol Bantuan** · Menu profil | Pencarian hanya menjangkau tenant aktif. Lonceng → SCR-N03. Menu profil → SCR-A04, SCR-A05, Keluar (`ui.shell.profile_menu.*`) _(v2.0 — H-12)_. **Tombol Bantuan _(ADR-0014, 5 Nov 2026)_**: ikon + teks "Bantuan" tepat sebelum Menu profil; memulai tur pengenalan layar ini (satu tur = tombol langsung, lebih dari satu = menu pilihan). **Tidak dirender sama sekali di layar tanpa tur untuk pengguna itu**; tanpa pemicu otomatis. Indikator Tenant Aktif (K-03) tidak berubah |
 | Menu samping kiri | Tiga belas grup §3 | Hanya grup yang dirender bagi role (K-04, N-01) dan yang layarnya sudah dibangun (N-06) |
 | Area konten | Breadcrumb → Judul layar → Aksi utama kanan atas → Isi | — |
 | Bar bawah kontekstual | Muncul hanya saat mode multi-pilih (pemindahan massal, cetak stiker massal, pilih aset untuk PO) | Menampilkan jumlah terpilih + aksi |
@@ -323,7 +323,7 @@ Catatan pemisahan yang disengaja:
 
 | Zona | Isi |
 |---|---|
-| Header | Tombol menu · Chip Tenant Aktif (pengecualian §0.2) · Ikon pencarian _(v2.0 — H-13, U-07)_ · Lonceng notifikasi |
+| Header | Tombol menu · Chip Tenant Aktif (pengecualian §0.2) · Ikon pencarian _(v2.0 — H-13, U-07)_ · Lonceng notifikasi · **Ikon Bantuan** di kanan _(ADR-0014, 5 Nov 2026)_ (target sentuh 44 x 44; sama dengan desktop: tidak dirender di layar tanpa tur). Chip Tenant Aktif (K-03) tetap permanen |
 | Ikon pencarian | Membuka pencarian global yang sama dengan desktop: nomor aset / nama barang, tenant aktif saja |
 | Bottom Navigation (5 slot) | Dashboard · Aset · SCAN (tombol tengah menonjol) · Slot keempat · Menu Lainnya (`ui.shell.bottom_nav.*`) |
 | Slot keempat _(v2.0 — H-11, U-25)_ | **Tugas Saya** (SCR-B02) bagi Admin, Inventaris, Sarpras, Auditor. **Notifikasi** (SCR-N03) bagi Bendahara, Sekretariat, Romo — ketiganya tidak memegang kapabilitas lihat Tugas Saya |
