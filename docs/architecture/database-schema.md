@@ -369,6 +369,7 @@ erDiagram
 > **Catatan 6.5a (28 Oktober 2026, issue #234; G-267 sampai G-274): `purchase_orders`, `purchase_order_items`, `po_number_counters`, `purchase_order_status_events` dan kolom `assets.active_purchase_order_id` SUDAH ADA** (migrasi `2026_10_28_010001` sampai `010005`). Baris `purchase_orders` di tabel §5.2 di atas TIDAK diubah (rancangan awal); bentuk nyata:
 >
 > - `purchase_orders`: `tenant_id`, `po_number` (VARCHAR(30), `SY/PO/R/0001/2026`), `po_type`, `number_year` + `number_sequence` (pemecah nomor untuk UNIQUE), `mitra_id` (FK `partners` RESTRICT), `status`, `problem_description`, `note`, `offer_path` (berkas penawaran Insidental di disk privat), `revision` (default 1), `created_by`, `updated_by`, timestamps. **TANPA `payment_status`, `invoice_path`, `signed_scan_path`**: pembayaran digantikan rancangan G-196 (tabel pembayaran hanya-tambah, 6.11) dan berkas bertanda tangan milik 6.6. Indeks: `po_tenant_number_unique (tenant_id, po_number)`, `po_tenant_type_year_seq_unique (tenant_id, po_type, number_year, number_sequence)`, `po_tenant_status_idx (tenant_id, status)`.
+> - **Tambahan 6.6c (5 November 2026, issue #251; G-296):** migrasi `2026_11_05_010001` menambah di `purchase_orders`: `subject` VARCHAR(150) NULL (setelah `po_type`), `planned_start_date` dan `planned_end_date` DATE NULL (Perihal dan Rencana Pengerjaan lembar PO). Nullable agar PO lama tetap sah; wajib di penulis dan form. Hanya `PurchaseOrderWriter` yang menulis; BEKU sejak Terbit karena tidak masuk `UNLOCKABLE_COLUMNS`. Migrasi `2026_11_05_010003` menambah `partners.phone` VARCHAR(30) NULL (setelah `contact_pic`). Ketiganya TANPA indeks/UNIQUE (galat 1553 tidak berlaku); `down()` = `dropColumn`. Migrasi `...010001` ikut digulung oleh test yang membongkar `create_purchase_orders` per `--path` (S1, M78).
 > - `purchase_order_items`: FK `purchase_order_id` CASCADE (anak sejati, ADR-0007), FK `asset_id` RESTRICT, `unit_price`/`total_price` DECIMAL(18,2), `quantity`, `note`, `active_asset_id` CHAR(36) TANPA FK (salinan `asset_id` selama PO aktif; UNIQUE `poi_active_asset_unique` = satu aset satu PO aktif, G-195; NULL boleh berulang). Indeks lain: `poi_po_asset_unique (purchase_order_id, asset_id)`, `poi_tenant_asset_idx (tenant_id, asset_id)`.
 > - `po_number_counters` (`pnc_tenant_type_year_unique`), `purchase_order_status_events` (hanya-tambah, `pose_po_created_idx`; `work_session_id` TANPA FK sampai tabel sesi kerja lahir di 6.7).
 > - `assets.active_purchase_order_id` (FK RESTRICT ke `purchase_orders`, tidak melingkar): penanda "dalam PO aktif" (K-1), terjaga di `Asset::GUARDED_COLUMNS`; hanya `PurchaseOrderLifecycle` yang menulisnya. `assets.updated_at` naik saat klaim.
@@ -462,9 +463,14 @@ Tujuh tabel. Tidak ada tabel Group C+ dalam daftar ini.
 | `name`                      | VARCHAR(150)   | NOT NULL                                                |
 | `type`                      | ENUM           | `paroki`, `kapel`, `stasi`                              |
 | `color_token`               | VARCHAR(32)    | Identitas warna tenant (K-03) — token, bukan hex mentah |
+| `address`                   | VARCHAR(500) NULL | Alamat Penerbit lembar PO, boleh baris baru (6.6c); hanya `TenantIdentitySeeder` yang menulis |
+| `phone`                     | VARCHAR(30) NULL  | Telepon Penerbit lembar PO (6.6c)                    |
+| `logo_path`                 | VARCHAR(255) NULL | Relatif ke `public/`, pola `images/tenant-logos/{kode-huruf-kecil}.png`; diperiksa pola + keberadaan berkas saat dibaca `TenantLetterhead` (6.6c) |
 | `is_active`                 | TINYINT(1)     | default 1                                               |
 | `deleted_at`                | TIMESTAMP NULL | DD-05                                                   |
 | `created_at` / `updated_at` | TIMESTAMP      |                                                         |
+
+> **Catatan 6.6c (5 November 2026, issue #251; G-294, G-296):** migrasi `2026_11_05_010002` menambah `address`, `phone`, `logo_path` (semuanya NULL, TANPA indeks/UNIQUE). Penulisnya HANYA `TenantIdentitySeeder` (idempoten; hanya nilai non-null yang menimpa); `TenantSeeder` sengaja tidak memuatnya. Bentuk payload lembar hanya lewat `TenantLetterhead::for()`; `active_tenant` di props bersama tetap empat kunci. Data SY diberikan pemilik; JP dan AG masih kosong (diisi pemilik).
 
 Seed: 3 baris. **Tanpa** kolom `parent_id` — BR-167 melarang pewarisan hak dari hierarki tenant, dan menaruh kolom itu di skema mengundang orang menulis query yang mewarisi.
 
