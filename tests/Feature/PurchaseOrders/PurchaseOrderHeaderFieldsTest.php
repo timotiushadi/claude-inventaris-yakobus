@@ -209,6 +209,7 @@ class PurchaseOrderHeaderFieldsTest extends TestCase
             'selesai sebelum mulai' => [['planned_start_date' => '2025-12-19', 'planned_end_date' => '2025-12-08'], ['planned_end_date']],
             'mulai 30 Februari' => [['planned_start_date' => '2025-02-30'], ['planned_start_date']],
             'selesai 30 Februari' => [['planned_end_date' => '2025-02-30'], ['planned_end_date']],
+            'mulai 29 Februari bukan kabisat' => [['planned_start_date' => '2025-02-29', 'planned_end_date' => '2025-03-05'], ['planned_start_date']],
             'tahun mulai 0025' => [['planned_start_date' => '0025-12-08'], ['planned_start_date']],
             'tahun selesai 2100' => [['planned_end_date' => '2100-01-01'], ['planned_end_date']],
             'format mulai salah' => [['planned_start_date' => '08/12/2025'], ['planned_start_date']],
@@ -238,6 +239,14 @@ class PurchaseOrderHeaderFieldsTest extends TestCase
 
         $this->assertSame($keys, array_keys($response->json('errors')));
         $this->assertSame(0, PurchaseOrder::query()->count());
+    }
+
+    public function test_s21_a_leap_day_is_accepted_and_round_trips(): void
+    {
+        $this->store($this->validInput('rutin', ['planned_start_date' => '2024-02-29', 'planned_end_date' => '2024-03-01']))->assertCreated();
+
+        $order = PurchaseOrder::query()->sole();
+        $this->assertSame(['2024-02-29', '2024-03-01'], [$order->planned_start_date->toDateString(), $order->planned_end_date->toDateString()]);
     }
 
     public function test_s21_the_same_day_for_start_and_end_is_accepted(): void
@@ -270,8 +279,12 @@ class PurchaseOrderHeaderFieldsTest extends TestCase
             'hanya mulai' => [['subject' => 'Ok', 'planned_start_date' => '2025-12-08', 'planned_end_date' => null]],
             'hanya selesai' => [['subject' => 'Ok', 'planned_start_date' => null, 'planned_end_date' => '2025-12-19']],
             'format salah' => [['subject' => 'Ok', 'planned_start_date' => '2025-12-8', 'planned_end_date' => '2025-12-19']],
+            'tanggal tak ada (30 Februari)' => [['subject' => 'Ok', 'planned_start_date' => '2025-02-30', 'planned_end_date' => '2025-03-05']],
+            'tanggal tak ada (29 Februari bukan kabisat)' => [['subject' => 'Ok', 'planned_start_date' => '2025-02-27', 'planned_end_date' => '2025-02-29']],
             'tahun di luar batas' => [['subject' => 'Ok', 'planned_start_date' => '1999-12-31', 'planned_end_date' => '2000-01-02']],
             'perihal tanpa isi' => [['subject' => '   ']],
+            'perihal hanya NBSP' => [['subject' => "\u{00A0}"]],
+            'perihal hanya spasi lebar nol' => [['subject' => "\u{200B}"]],
             'perihal tak ada' => [['subject' => null]],
             'perihal bukan teks' => [['subject' => ['x']]],
             'perihal 151 karakter' => [['subject' => 'Ok'.str_repeat('a', 149)]],

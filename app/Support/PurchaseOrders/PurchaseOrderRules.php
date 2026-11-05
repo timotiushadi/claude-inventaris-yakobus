@@ -4,6 +4,7 @@ namespace App\Support\PurchaseOrders;
 
 use App\Exceptions\PurchaseOrderException;
 use DateTimeImmutable;
+use Illuminate\Support\Str;
 
 /**
  * Aturan isian Draft PO yang dipakai bersama FormRequest dan {@see PurchaseOrderWriter} (checkpoint 6.5a,
@@ -50,7 +51,8 @@ class PurchaseOrderRules
             throw PurchaseOrderException::invalidInput('perihal harus berupa teks');
         }
 
-        $subject = trim((string) $value);
+        // `Str::trim` (bukan `trim()`): sama dengan middleware TrimStrings, yang juga membuang NBSP dan spasi lebar nol.
+        $subject = Str::trim((string) $value);
 
         if ($subject === '') {
             if ($required) {

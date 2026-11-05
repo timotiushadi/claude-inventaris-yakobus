@@ -14,7 +14,6 @@ use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
 use App\Models\User;
 use App\Support\Tenancy\TenantContext;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -39,8 +38,8 @@ use Throwable;
  *
  * Validasi isian murni ada di FormRequest dan diulang {@see PurchaseOrderRules::normalizeItems()} (pertahanan
  * kedua). Perihal dan Rencana Pengerjaan (6.6c) ikut aturan murni yang sama, tanpa query dan di luar transaksi;
- * nilai bawaan Perihal tidak pernah dihitung di sini. Draft menolak aset berstatus milik proses dan aset yang sudah dalam PO aktif (D-2: petunjuk; penentu
- * tetap kunci aset + UNIQUE saat Terbit); aset dipinjam atau hibah Diajukan boleh masuk Draft. Mitra layak = peran
+ * nilai bawaan Perihal tidak pernah dihitung di sini. Draft menolak aset berstatus milik proses dan aset yang
+ * sudah dalam PO aktif (D-2: petunjuk; penentu tetap kunci aset + UNIQUE saat Terbit); aset dipinjam atau hibah Diajukan boleh masuk Draft. Mitra layak = peran
  * Vendor atau Keduanya, aktif, belum dibuang (D-3). Berkas penawaran disimpan SEBELUM transaksi dan dibuang bila
  * apa pun gagal; berkas lama yang diganti dibuang SESUDAH commit.
  */
@@ -208,8 +207,8 @@ class PurchaseOrderWriter
                 PurchaseOrder::unlocking(['revision', 'updated_by'], function () use ($locked, $mitraId, $subject, $planStart, $planEnd, $problem, $note, $offerPath, $by): void {
                     $locked->mitra_id = $mitraId;
                     $locked->subject = $subject;
-                    $locked->planned_start_date = $planStart === null ? null : CarbonImmutable::parse($planStart);
-                    $locked->planned_end_date = $planEnd === null ? null : CarbonImmutable::parse($planEnd);
+                    $locked->setAttribute('planned_start_date', $planStart);
+                    $locked->setAttribute('planned_end_date', $planEnd);
                     $locked->problem_description = $problem;
                     $locked->note = $note;
                     $locked->offer_path = $offerPath;
