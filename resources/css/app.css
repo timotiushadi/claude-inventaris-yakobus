@@ -246,6 +246,12 @@
     --sidebar-accent-foreground: var(--ink);
     --sidebar-border: var(--divider);
     --sidebar-ring: #ec3013;
+
+    /* Lapisan gelap di belakang sorotan tur panduan (ADR-0014). Nilainya
+       neutral-900 fondasi, gelap di kedua tema (bukan `--ink`, yang terang
+       di tema gelap). Ditulis eksplisit karena `--color-neutral-900` hanya
+       diterbitkan Tailwind bila ada utilitas yang memakainya. */
+    --tour-overlay: #2d2b2b;
 }
 
 /* ==========================================================================
