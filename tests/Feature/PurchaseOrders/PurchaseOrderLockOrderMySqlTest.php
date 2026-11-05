@@ -25,7 +25,9 @@ use App\Support\PurchaseOrders\PurchaseOrderRules;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
 use App\Support\Transfers\GrantDocumentFiles;
 use App\Support\Transfers\InterTenantGrantor;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
@@ -133,7 +135,7 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
      */
     private function draft(array $assets): PurchaseOrder
     {
-        return app(PurchaseOrderWriter::class)->create(['po_type' => 'rutin', 'mitra_id' => $this->vendor->id, 'items' => $this->items($assets)], null, $this->admin);
+        return app(PurchaseOrderWriter::class)->create(['po_type' => 'rutin', 'mitra_id' => $this->vendor->id, 'subject' => 'Perihal uji PO', 'items' => $this->items($assets)], null, $this->admin);
     }
 
     /**
@@ -710,6 +712,42 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
 
         $this->assertNull($this->marker($a));
         $this->assertSame(PurchaseOrderStatus::Draft, $draft->fresh()->status);
+    }
+
+    /**
+     * Checkpoint 6.6c, M103: aturan Perihal dan Rencana dijalankan di luar transaksi dan tanpa query, jadi pernyataan
+     * BERKUNCI pertama di transaksi penulis Draft tetap pembacaan `assets` berkunci bersama, untuk Buat DAN Ubah dengan
+     * isian baru (urutan kunci tidak berubah, G-235/M66b). Mutasi (lokal): bacaan `PurchaseOrder::find()` tanpa kunci
+     * sebelum kunci aset di `create()` -> pernyataan pertama bukan `assets` = merah.
+     */
+    public function test_m103_the_first_locked_statement_in_the_draft_writer_transaction_is_the_shared_asset_read(): void
+    {
+        [$a, $b] = $this->assets(2);
+        $statements = [];
+
+        DB::listen(function ($query) use (&$statements): void {
+            $statements[] = strtolower($query->sql);
+        });
+        Event::listen(TransactionBeginning::class, function () use (&$statements): void {
+            $statements[] = 'begin';
+        });
+
+        $header = ['subject' => 'Perihal MySQL', 'planned_start_date' => '2025-12-08', 'planned_end_date' => '2025-12-19'];
+        $order = app(PurchaseOrderWriter::class)->create(['po_type' => 'rutin', 'mitra_id' => $this->vendor->id, ...$header, 'items' => $this->items([$a, $b])], null, $this->admin);
+        $createLog = $statements;
+        $statements = [];
+        $order = app(PurchaseOrderWriter::class)->updateDraft($order, ['mitra_id' => $this->vendor->id, ...$header, 'subject' => 'Perihal MySQL 2', 'items' => $this->items([$a, $b])], null, 1, $this->admin);
+
+        foreach (['create' => $createLog, 'update' => $statements] as $name => $log) {
+            $firstBegin = array_search('begin', $log, true);
+            $this->assertNotFalse($firstBegin, "Transaksi {$name} tidak terekam.");
+            // Transaksi penulis = BEGIN terakhir sebelum pernyataan pertama yang menyentuh purchase_orders/assets berkunci.
+            $inside = array_slice($log, (int) $firstBegin + 1);
+            $this->assertStringContainsString('from `assets`', $inside[0], "Pernyataan pertama transaksi {$name}");
+            $this->assertMatchesRegularExpression('/for share|lock in share mode/', $inside[0], "Pernyataan pertama transaksi {$name} harus berkunci bersama");
+        }
+
+        $this->assertSame(['Perihal MySQL 2', 2], [$order->fresh()->subject, $order->fresh()->revision]);
     }
 
     /**

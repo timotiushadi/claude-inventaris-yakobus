@@ -31,6 +31,9 @@ class PurchaseOrderMigrationMySqlTest extends TestCase
 
     /** Urutan GULUNG (terbaru lebih dulu). */
     private const MIGRATIONS = [
+        // 6.6c: kolom Perihal/Rencana ikut tabel `purchase_orders`; harus digulung lebih dulu supaya `migrate` ulang tidak
+        // menganggapnya sudah berjalan sementara tabelnya dibuat ulang tanpa kolom itu.
+        'database/migrations/2026_11_05_010001_add_subject_and_plan_to_purchase_orders_table.php',
         'database/migrations/2026_10_28_010006_add_signed_scan_path_to_purchase_orders_table.php',
         'database/migrations/2026_10_28_010005_add_active_purchase_order_id_to_assets_table.php',
         'database/migrations/2026_10_28_010004_create_purchase_order_status_events_table.php',
@@ -108,6 +111,85 @@ class PurchaseOrderMigrationMySqlTest extends TestCase
             foreach (Schema::getIndexes('purchase_orders') as $index) {
                 $this->assertNotContains('signed_scan_path', $index['columns']);
             }
+        }
+    }
+
+    /**
+     * @return array<string, array{type: string, length: int|null, nullable: bool}>
+     */
+    private function informationSchemaColumns(string $table, array $columns): array
+    {
+        $rows = DB::select(
+            'select COLUMN_NAME as name, DATA_TYPE as type, CHARACTER_MAXIMUM_LENGTH as len, IS_NULLABLE as nullable from information_schema.COLUMNS where TABLE_SCHEMA = DATABASE() and TABLE_NAME = ? and COLUMN_NAME in ('.implode(',', array_fill(0, count($columns), '?')).')',
+            [$table, ...$columns],
+        );
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            $result[$row->name] = ['type' => strtolower((string) $row->type), 'length' => $row->len === null ? null : (int) $row->len, 'nullable' => $row->nullable === 'YES'];
+        }
+
+        return $result;
+    }
+
+    /**
+     * Checkpoint 6.6c, M102 -- ketiga migrasi (Perihal/Rencana PO, identitas tenant, telepon Mitra) digulung dan
+     * dinaikkan dua kali LEWAT data nyata: tipe kolom persis di `information_schema` (DATE, VARCHAR 150/30/500/255,
+     * semuanya NULL), tanpa indeks baru, dan baris lama tetap ada dengan nilai null sesudah naik kembali.
+     */
+    public function test_m102_the_header_migrations_go_down_and_up_twice_with_the_documented_column_types_and_no_index(): void
+    {
+        $specs = [
+            ['database/migrations/2026_11_05_010001_add_subject_and_plan_to_purchase_orders_table.php', 'purchase_orders', ['subject' => ['varchar', 150], 'planned_start_date' => ['date', null], 'planned_end_date' => ['date', null]]],
+            ['database/migrations/2026_11_05_010002_add_letterhead_to_tenants_table.php', 'tenants', ['address' => ['varchar', 500], 'phone' => ['varchar', 30], 'logo_path' => ['varchar', 255]]],
+            ['database/migrations/2026_11_05_010003_add_phone_to_partners_table.php', 'partners', ['phone' => ['varchar', 30]]],
+        ];
+
+        $partner = Partner::factory()->create(['role' => Partner::ROLE_VENDOR, 'phone' => '0812-0000']);
+        $order = PurchaseOrder::factory()->create(['tenant_id' => $this->sy->id, 'mitra_id' => $partner->id, 'subject' => 'Perihal lama', 'planned_start_date' => '2025-12-08', 'planned_end_date' => '2025-12-19']);
+        DB::table('tenants')->where('id', $this->sy->id)->update(['address' => 'Jl. Uji 1', 'phone' => '021-1', 'logo_path' => 'images/tenant-logos/sy.png']);
+        $indexesBefore = [];
+
+        foreach ($specs as [, $table]) {
+            $indexesBefore[$table] = collect(Schema::getIndexes($table))->pluck('name')->sort()->values()->all();
+        }
+
+        for ($round = 1; $round <= 2; $round++) {
+            foreach ($specs as [$path, $table, $columns]) {
+                $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => $path, '--force' => true]), "rollback ronde {$round}: {$path}\n".Artisan::output());
+
+                foreach (array_keys($columns) as $column) {
+                    $this->assertFalse(Schema::hasColumn($table, $column), "{$table}.{$column} harus hilang ronde {$round}");
+                }
+            }
+
+            $this->assertNotNull(DB::table('purchase_orders')->where('id', $order->id)->first(), 'PO tetap ada walau kolomnya digulung.');
+            $this->assertNotNull(DB::table('partners')->where('id', $partner->id)->first());
+            $this->assertNotNull(DB::table('tenants')->where('id', $this->sy->id)->first());
+            $this->assertSame(0, Artisan::call('migrate', ['--force' => true]), "migrate ronde {$round}\n".Artisan::output());
+
+            foreach ($specs as [, $table, $columns]) {
+                $actual = $this->informationSchemaColumns($table, array_keys($columns));
+
+                foreach ($columns as $column => [$type, $length]) {
+                    $this->assertSame(['type' => $type, 'length' => $length, 'nullable' => true], $actual[$column] ?? null, "{$table}.{$column} ronde {$round}");
+                }
+
+                $this->assertSame($indexesBefore[$table], collect(Schema::getIndexes($table))->pluck('name')->sort()->values()->all(), "Tidak ada indeks baru di {$table}.");
+            }
+
+            $row = DB::table('purchase_orders')->where('id', $order->id)->first();
+            $this->assertNull($row->subject);
+            $this->assertNull($row->planned_start_date);
+            $this->assertNull($row->planned_end_date);
+            $this->assertNull(DB::table('partners')->where('id', $partner->id)->value('phone'));
+            $this->assertSame([null, null, null], array_values((array) DB::table('tenants')->where('id', $this->sy->id)->first(['address', 'phone', 'logo_path'])));
+
+            // Isi lagi supaya ronde berikutnya menggulung data nyata.
+            DB::table('purchase_orders')->where('id', $order->id)->update(['subject' => 'Perihal lama', 'planned_start_date' => '2025-12-08', 'planned_end_date' => '2025-12-19']);
+            DB::table('partners')->where('id', $partner->id)->update(['phone' => '0812-0000']);
+            DB::table('tenants')->where('id', $this->sy->id)->update(['address' => 'Jl. Uji 1', 'phone' => '021-1', 'logo_path' => 'images/tenant-logos/sy.png']);
         }
     }
 

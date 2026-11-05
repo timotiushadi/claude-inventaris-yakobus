@@ -103,6 +103,7 @@ class PurchaseOrderIssueConcurrencyMySqlTest extends TestCase
         return app(PurchaseOrderWriter::class)->create([
             'po_type' => 'rutin',
             'mitra_id' => $this->vendor->id,
+            'subject' => 'Perihal uji PO',
             'items' => array_map(fn (Asset $asset): array => ['asset_id' => $asset->id, 'unit_price' => '1000.00', 'quantity' => 1], $assets),
         ], null, $this->admin);
     }

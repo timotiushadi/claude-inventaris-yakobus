@@ -126,6 +126,9 @@ const editOrder = (revision = 3) => ({
     po_type: 'rutin',
     revision,
     mitra_id: 'm1',
+    subject: 'Perihal tersimpan' as string | null,
+    planned_start_date: '2025-12-08' as string | null,
+    planned_end_date: '2025-12-19' as string | null,
     problem_description: null,
     note: null,
     has_offer: false,
@@ -167,6 +170,9 @@ describe('Form PO (SCR-G04/G05, 6.5b, V7)', () => {
         expect(call.payload).toEqual({
             po_type: 'rutin',
             mitra_id: 'm1',
+            subject: null,
+            planned_start_date: null,
+            planned_end_date: null,
             problem_description: null,
             note: null,
             items: [
@@ -208,6 +214,7 @@ describe('Form PO (SCR-G04/G05, 6.5b, V7)', () => {
         expect(call.payload.expected_revision).toBe(3);
         expect(call.payload).toHaveProperty('note', null);
         expect(call.payload).toHaveProperty('problem_description', null);
+        expect(call.payload).toHaveProperty('subject', 'Perihal tersimpan');
         expect(call.payload).not.toHaveProperty('po_type');
         expect(call.payload.items).toEqual([
             {
@@ -474,5 +481,99 @@ describe('Sumber form PO (V10, penjaga statis)', () => {
             expect(stripped, path).not.toMatch(/Number\(|parseFloat|parseInt/);
             expect(stripped, path).not.toMatch(/\btotal|formatRupiah|toFixed/i);
         }
+    });
+});
+
+describe('Perihal dan Rencana Pengerjaan form PO (6.6c, V28)', () => {
+    it('transform SELALU mengirim ketiga kunci: kosong menjadi null, isian terisi diteruskan', () => {
+        show();
+        save();
+
+        expect(inertia.calls[0].payload).toMatchObject({
+            subject: null,
+            planned_start_date: null,
+            planned_end_date: null,
+        });
+        expect(inertia.calls[0].payload).toHaveProperty('subject');
+        expect(inertia.calls[0].payload).toHaveProperty('planned_start_date');
+        expect(inertia.calls[0].payload).toHaveProperty('planned_end_date');
+
+        cleanup();
+        inertia.calls = [];
+        show();
+        fireEvent.change(screen.getByLabelText('purchase_order.form.subject'), {
+            target: { value: 'Perawatan AC' },
+        });
+        save();
+
+        expect(inertia.calls[0].payload.subject).toBe('Perawatan AC');
+    });
+
+    it('Ubah: tiga kunci terpasang dikirim ulang apa adanya (PUT = penggantian penuh)', () => {
+        show({ purchase_order: editOrder(3) });
+        save();
+
+        expect(inertia.calls[0].payload).toMatchObject({
+            subject: 'Perihal tersimpan',
+            planned_start_date: '2025-12-08',
+            planned_end_date: '2025-12-19',
+        });
+    });
+
+    it('teks mentah DateField yang belum lengkap diteruskan ke server (klien tidak membandingkan tanggal)', () => {
+        show();
+
+        fireEvent.change(
+            screen.getByLabelText('purchase_order.form.plan_start'),
+            { target: { value: '31022026' } },
+        );
+        save();
+
+        expect(inertia.calls[0].payload.planned_start_date).toBe('31/02/2026');
+        expect(inertia.calls[0].payload.planned_end_date).toBeNull();
+    });
+
+    it('Draft lama ber-Perihal null: isian kosong, tanggal kosong, bukan galat umum', () => {
+        show({
+            purchase_order: {
+                ...editOrder(1),
+                subject: null,
+                planned_start_date: null,
+                planned_end_date: null,
+            },
+        });
+
+        expect(
+            screen.getByLabelText('purchase_order.form.subject'),
+        ).toHaveValue('');
+        expect(
+            screen.getByLabelText('purchase_order.form.plan_start'),
+        ).toHaveValue('');
+        expect(
+            screen.getByLabelText('purchase_order.form.subject'),
+        ).toHaveAttribute('maxlength', '150');
+    });
+
+    it('galat per kunci tampil di isiannya dan tidak masuk kotak galat umum', () => {
+        inertia.errors = {
+            subject: 'Perihal wajib diisi.',
+            planned_end_date: 'Tanggal selesai tidak boleh lebih awal.',
+            planned_start_date: 'Rencana harus lengkap.',
+        };
+        show();
+
+        const subject = screen.getByLabelText('purchase_order.form.subject');
+        expect(subject).toHaveAttribute('aria-invalid', 'true');
+        const message = screen.getByText('Perihal wajib diisi.');
+        expect(subject.getAttribute('aria-describedby')).toContain(message.id);
+        expect(
+            screen.getByLabelText('purchase_order.form.plan_end'),
+        ).toHaveAttribute('aria-invalid', 'true');
+        expect(
+            screen.getByText('Tanggal selesai tidak boleh lebih awal.'),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Rencana harus lengkap.')).toBeInTheDocument();
+        // Satu kemunculan per pesan: tidak digandakan di kotak galat tingkat form.
+        expect(screen.getAllByText('Perihal wajib diisi.')).toHaveLength(1);
     });
 });

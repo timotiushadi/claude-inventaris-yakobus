@@ -28,6 +28,7 @@ type Partner = {
     work_category: string | null;
     bank_account: string;
     contact_pic: string;
+    phone: string | null;
     address: string;
     is_active: boolean;
 };
@@ -86,6 +87,11 @@ export default function Partners({ partners, canManage }: Props) {
             cell: (partner) => partner.contact_pic,
         },
         {
+            key: 'phone',
+            header: t('master_data.partners.phone_column'),
+            cell: (partner) => partner.phone ?? '—',
+        },
+        {
             key: 'address',
             header: t('master_data.partners.address'),
             cell: (partner) => partner.address,
@@ -135,7 +141,7 @@ export default function Partners({ partners, canManage }: Props) {
                     rows={partners}
                     columns={columns}
                     searchText={(partner) =>
-                        `${partner.name} ${partner.contact_pic}`
+                        `${partner.name} ${partner.contact_pic} ${partner.phone ?? ''}`
                     }
                     searchPlaceholder={t('master_data.partners.search')}
                     rowLabel={(partner) => partner.name}
@@ -281,6 +287,19 @@ export default function Partners({ partners, canManage }: Props) {
                                     required
                                 />
                                 <InputError message={errors.contact_pic} />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="partner-phone">
+                                    {t('master_data.partners.phone')}
+                                </Label>
+                                <Input
+                                    id="partner-phone"
+                                    name="phone"
+                                    type="tel"
+                                    defaultValue={current?.phone ?? ''}
+                                    maxLength={30}
+                                />
+                                <InputError message={errors.phone} />
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="partner-address">

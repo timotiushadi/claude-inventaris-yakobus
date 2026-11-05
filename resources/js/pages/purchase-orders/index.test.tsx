@@ -42,6 +42,7 @@ const row = (overrides: Partial<PurchaseOrderRow> = {}): PurchaseOrderRow => ({
     po_type: 'rutin',
     status: 'draft',
     mitra_name: 'CV Teknik Jaya',
+    subject: 'Perawatan AC' as string | null,
     asset_count: 3,
     total_value: '4500001.51',
     number_year: 2026,
@@ -218,5 +219,26 @@ describe('Daftar PO (SCR-G03, 6.5b, V6)', () => {
         select.dispatchEvent(new Event('change', { bubbles: true }));
 
         expect(inertia.gets.at(-1)?.data).toMatchObject({ status: 'terbit' });
+    });
+});
+
+describe('Perihal di Daftar PO (6.6c, V29)', () => {
+    it('Perihal tampil sebagai teks sekunder di baris; PO lama (null) tanpa teks tambahan', () => {
+        render(
+            page({
+                rows: [
+                    row({ id: 'p1', subject: 'Perawatan AC' }),
+                    row({
+                        id: 'p2',
+                        po_number: 'SY/PO/R/0002/2026',
+                        subject: null,
+                    }),
+                ],
+            }),
+        );
+
+        // Satu di tabel, satu di kartu ponsel (keduanya dirender; CSS memilih).
+        expect(screen.getAllByText('Perawatan AC')).toHaveLength(2);
+        expect(screen.queryByText('null')).not.toBeInTheDocument();
     });
 });

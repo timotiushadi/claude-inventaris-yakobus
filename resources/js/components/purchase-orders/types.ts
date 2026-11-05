@@ -40,18 +40,39 @@ export type PoSheetItem = {
     total_price: string;
 };
 
-/** Lembar cetak PO (SCR-G07). `revision` = revisi ISI (Q-A), dihitung server. Tanpa rekening bank dan pelaku. */
+/** Identitas Penerbit lembar (`TenantLetterhead`): `logo_url` hanya terisi bila jalur sah dan berkasnya ada. */
+export type PoIssuer = {
+    name: string;
+    address: string | null;
+    phone: string | null;
+    logo_url: string | null;
+};
+
+/**
+ * Lembar cetak PO (SCR-G07; header 6.6c). `revision` = revisi ISI (Q-A), dihitung server. Tanggal `YYYY-MM-DD`.
+ * Tanpa rekening bank, jalur berkas mentah, dan pelaku.
+ */
 export type PoSheetData = {
-    tenant_name: string;
+    document_date: string | null;
+    issued_by: string;
+    issuer: PoIssuer;
+    items: PoSheetItem[];
+    mitra: {
+        name: string;
+        address: string;
+        contact_pic: string;
+        phone: string | null;
+    };
+    note: string | null;
+    planned_end_date: string | null;
+    planned_start_date: string | null;
     po_number: string;
     po_type: string;
-    status: string;
-    revision: number;
-    created_at: string | null;
-    mitra: { name: string; address: string; contact_pic: string };
     problem_description: string | null;
-    note: string | null;
-    items: PoSheetItem[];
+    revision: number;
+    status: string;
+    subject: string | null;
+    /** String desimal dari server; tidak pernah diubah ke angka di klien. */
     total_value: string;
 };
 
@@ -65,6 +86,10 @@ export type PoDetailOrder = {
     status: string;
     revision: number;
     mitra: { name: string };
+    /** Perihal dan Rencana Pengerjaan (6.6c); null untuk PO lama. Tanggal `YYYY-MM-DD`. */
+    subject: string | null;
+    planned_start_date: string | null;
+    planned_end_date: string | null;
     problem_description: string | null;
     note: string | null;
     has_offer: boolean;

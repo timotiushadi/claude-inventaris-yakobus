@@ -18,6 +18,8 @@ export type PurchaseOrderRow = {
     po_type: string;
     status: string;
     mitra_name: string;
+    /** Perihal (6.6c); null untuk PO lama. */
+    subject: string | null;
     asset_count: number;
     /** String desimal dari server (`PurchaseOrderRules::sumTotals`); tidak pernah diubah ke angka di klien. */
     total_value: string;
@@ -77,6 +79,11 @@ export function PurchaseOrderTable({ rows }: { rows: PurchaseOrderRow[] }) {
                                     >
                                         {row.po_number}
                                     </Link>
+                                    {row.subject !== null && (
+                                        <p className="text-foreground/70 max-w-xs text-xs">
+                                            {row.subject}
+                                        </p>
+                                    )}
                                 </TableCell>
                                 <TableCell>
                                     {t(`purchase_order.type.${row.po_type}`)}
@@ -112,6 +119,11 @@ export function PurchaseOrderTable({ rows }: { rows: PurchaseOrderRow[] }) {
                         >
                             {row.po_number}
                         </Link>
+                        {row.subject !== null && (
+                            <p className="text-foreground/70 text-xs">
+                                {row.subject}
+                            </p>
+                        )}
                         <p className="text-foreground text-sm">
                             {row.mitra_name}
                         </p>

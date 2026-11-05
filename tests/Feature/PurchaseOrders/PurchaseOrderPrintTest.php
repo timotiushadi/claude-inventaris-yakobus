@@ -158,11 +158,11 @@ class PurchaseOrderPrintTest extends TestCase
         sort($rowKeys);
 
         $this->assertSame(['id', 'sheet'], array_values(array_intersect(array_keys($props), ['id', 'sheet'])));
-        $this->assertSame(['created_at', 'items', 'mitra', 'note', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'tenant_name', 'total_value'], $sheetKeys);
-        $this->assertSame(['address', 'contact_pic', 'name'], $mitraKeys);
+        $this->assertSame(['document_date', 'issued_by', 'issuer', 'items', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $sheetKeys);
+        $this->assertSame(['address', 'contact_pic', 'name', 'phone'], $mitraKeys);
         $this->assertSame(['asset_number', 'name', 'note', 'quantity', 'room', 'total_price', 'unit_price'], $rowKeys);
         $this->assertSame('Jl. Contoh 1', $props['sheet']['mitra']['address']);
-        $this->assertSame($this->tenant->name, $props['sheet']['tenant_name']);
+        $this->assertSame($this->tenant->name, $props['sheet']['issued_by']);
 
         $json = json_encode($props['sheet'], JSON_THROW_ON_ERROR);
 

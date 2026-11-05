@@ -3,6 +3,8 @@
 namespace App\Support\PurchaseOrders;
 
 use App\Exceptions\PurchaseOrderException;
+use DateTimeImmutable;
+use Illuminate\Support\Str;
 
 /**
  * Aturan isian Draft PO yang dipakai bersama FormRequest dan {@see PurchaseOrderWriter} (checkpoint 6.5a,
@@ -27,6 +29,108 @@ class PurchaseOrderRules
     public const PROBLEM_MAX = 5000;
 
     public const ITEM_NOTE_MAX = 1000;
+
+    /** Perihal lembar PO (6.6c, Q-2): wajib, paling banyak 150 karakter. */
+    public const SUBJECT_MAX = 150;
+
+    /** Batas tahun Rencana Pengerjaan (6.6c, Q-3): tanggal lampau boleh, tetapi tahun di luar rentang ini salah ketik. */
+    public const PLAN_YEAR_MIN = 2000;
+
+    public const PLAN_YEAR_MAX = 2099;
+
+    /**
+     * Perihal lembar: dirapikan (trim), paling banyak {@see self::SUBJECT_MAX} karakter. Fungsi MURNI tanpa query
+     * (6.6c): dipanggil penulis DI LUAR transaksi, di samping {@see self::normalizeItems()}. `$required` benar untuk
+     * penulis Draft (wajib), salah hanya bila pemanggil sengaja mengizinkan kosong (mengembalikan null).
+     *
+     * @throws PurchaseOrderException
+     */
+    public static function normalizeSubject(mixed $value, bool $required): ?string
+    {
+        if ($value !== null && ! is_string($value)) {
+            throw PurchaseOrderException::invalidInput('perihal harus berupa teks');
+        }
+
+        // `Str::trim` (bukan `trim()`): sama dengan middleware TrimStrings, yang juga membuang NBSP dan spasi lebar nol.
+        $subject = Str::trim((string) $value);
+
+        if ($subject === '') {
+            if ($required) {
+                throw PurchaseOrderException::invalidInput('perihal wajib diisi');
+            }
+
+            return null;
+        }
+
+        if (mb_strlen($subject) > self::SUBJECT_MAX) {
+            throw PurchaseOrderException::invalidInput('perihal paling banyak '.self::SUBJECT_MAX.' karakter');
+        }
+
+        return $subject;
+    }
+
+    /**
+     * Rencana Pengerjaan (6.6c, Q-3): mulai dan selesai BERPASANGAN (keduanya diisi atau keduanya kosong), selesai
+     * >= mulai, tanggal lampau boleh, tahun {@see self::PLAN_YEAR_MIN}..{@see self::PLAN_YEAR_MAX}. Fungsi MURNI tanpa
+     * query. String kosong dan null sama-sama "kosong".
+     *
+     * @return array{0: string|null, 1: string|null} [mulai, selesai] dalam `Y-m-d`
+     *
+     * @throws PurchaseOrderException
+     */
+    public static function normalizePlan(mixed $start, mixed $end): array
+    {
+        $from = self::calendarDate($start, 'tanggal mulai');
+        $to = self::calendarDate($end, 'tanggal selesai');
+
+        if (($from === null) !== ($to === null)) {
+            throw PurchaseOrderException::invalidInput('rencana pengerjaan harus diisi berpasangan (mulai dan selesai)');
+        }
+
+        // Tanggal `Y-m-d` yang sah berurutan secara leksikografis, jadi perbandingan string aman.
+        if ($from !== null && $to !== null && $to < $from) {
+            throw PurchaseOrderException::invalidInput('tanggal selesai tidak boleh sebelum tanggal mulai');
+        }
+
+        return [$from, $to];
+    }
+
+    /**
+     * Apakah `$value` tanggal kalender `Y-m-d` yang sah (bolak-balik) dan tahunnya dalam batas Rencana Pengerjaan.
+     * Dipakai juga FormRequest supaya aturan tanggal hanya satu.
+     */
+    public static function isPlanDate(mixed $value): bool
+    {
+        if (! is_string($value)) {
+            return false;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return false;
+        }
+
+        $year = (int) $date->format('Y');
+
+        return $year >= self::PLAN_YEAR_MIN && $year <= self::PLAN_YEAR_MAX;
+    }
+
+    /**
+     * @throws PurchaseOrderException
+     */
+    private static function calendarDate(mixed $value, string $label): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! self::isPlanDate($value)) {
+            throw PurchaseOrderException::invalidInput($label.' tidak sah (harus Y-m-d, tahun '.self::PLAN_YEAR_MIN.' sampai '.self::PLAN_YEAR_MAX.')');
+        }
+
+        return $value;
+    }
 
     /**
      * Harga satuan dalam sen. Tidak melewati float.

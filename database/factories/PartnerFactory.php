@@ -21,6 +21,7 @@ class PartnerFactory extends Factory
             'work_category' => fake()->words(2, true),
             'bank_account' => fake()->creditCardType().' '.fake()->numerify('###-###-####'),
             'contact_pic' => fake()->name(),
+            'phone' => null,
             'address' => fake()->address(),
             'is_active' => true,
         ];

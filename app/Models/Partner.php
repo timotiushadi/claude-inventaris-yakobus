@@ -32,13 +32,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $work_category wajib bila $role vendor/both (divalidasi di request)
  * @property string $bank_account
  * @property string $contact_pic
+ * @property string|null $phone telepon Mitra, teks bebas maks 30, opsional (6.6c); tercetak "Telp : ..." di lembar PO
  * @property string $address
  * @property bool $is_active
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
  */
-#[Fillable(['name', 'role', 'work_category', 'bank_account', 'contact_pic', 'address', 'is_active'])]
+#[Fillable(['name', 'role', 'work_category', 'bank_account', 'contact_pic', 'phone', 'address', 'is_active'])]
 class Partner extends Model implements MasterRecord
 {
     /** @use HasFactory<PartnerFactory> */

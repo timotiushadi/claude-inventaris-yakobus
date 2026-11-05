@@ -48,7 +48,7 @@ class PurchaseOrderSchemaTest extends TestCase
     public function test_s1_purchase_orders_has_exactly_the_documented_columns_and_indexes(): void
     {
         $this->assertEqualsCanonicalizing([
-            'id', 'tenant_id', 'po_number', 'po_type', 'number_year', 'number_sequence', 'mitra_id', 'status',
+            'id', 'tenant_id', 'po_number', 'po_type', 'number_year', 'number_sequence', 'subject', 'planned_start_date', 'planned_end_date', 'mitra_id', 'status',
             'problem_description', 'note', 'offer_path', 'signed_scan_path', 'revision', 'created_by', 'updated_by', 'created_at', 'updated_at',
         ], Schema::getColumnListing('purchase_orders'));
 
@@ -126,7 +126,11 @@ class PurchaseOrderSchemaTest extends TestCase
 
     public function test_s1_the_five_migrations_roll_back_and_migrate_up_again_cleanly(): void
     {
+        // Terbaru lebih dulu. Dua migrasi kolom (010006 dan 2026_11_05_010001) ikut digulung: tanpa itu `migrate` ulang
+        // menganggapnya sudah berjalan sementara `purchase_orders` dibuat ulang tanpa kolomnya.
         $paths = [
+            'database/migrations/2026_11_05_010001_add_subject_and_plan_to_purchase_orders_table.php',
+            'database/migrations/2026_10_28_010006_add_signed_scan_path_to_purchase_orders_table.php',
             'database/migrations/2026_10_28_010005_add_active_purchase_order_id_to_assets_table.php',
             'database/migrations/2026_10_28_010004_create_purchase_order_status_events_table.php',
             'database/migrations/2026_10_28_010003_create_po_number_counters_table.php',

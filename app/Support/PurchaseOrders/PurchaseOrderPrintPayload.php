@@ -5,12 +5,16 @@ namespace App\Support\PurchaseOrders;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
+use App\Support\Assets\FiscalCalendar;
 use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantLetterhead;
 
 /**
  * Payload lembar cetak PO (SCR-G07, checkpoint 6.6b, Q2 default arsitek): daftar putih literal, TANPA `bank_account`
  * Mitra, jalur berkas, pelaku, tenant PO, maupun id aset; baris diurutkan nomor aset (sama dengan Detail, DA-6). Ruangan
- * dibaca SAAT CETAK. Nilai uang lewat {@see PurchaseOrderRules::sumTotals()} (string, tanpa float). Syarat relasi:
+ * dibaca SAAT CETAK. Identitas Penerbit (`issuer`) hanya dari {@see TenantLetterhead} atas tenant aktif (6.6c): tanpa
+ * `logo_path` mentah; telepon Mitra ikut, rekeningnya tidak. Identitas Mitra dan tenant dibaca saat cetak, jadi cetak ulang
+ * PO Terbit bisa berbeda dari kertas bertanda tangan bila identitas itu berubah (utang, Q-11). Nilai uang lewat {@see PurchaseOrderRules::sumTotals()} (string, tanpa float). Syarat relasi:
  * `mitra`, `items.asset.item`, `items.asset.location`.
  *
  * REVISI ISI (Q-A, keputusan pemilik): `revision` naik pada setiap penulisan Draft DAN setiap transisi status
@@ -29,6 +33,7 @@ class PurchaseOrderPrintPayload
      */
     public function for(PurchaseOrder $order): array
     {
+        $tenant = $this->tenants->tenant();
         $items = $order->items
             ->sortBy(fn (PurchaseOrderItem $item): string => $item->asset->asset_number, SORT_STRING)
             ->map(fn (PurchaseOrderItem $item): array => [
@@ -45,20 +50,26 @@ class PurchaseOrderPrintPayload
         return [
             'id' => $order->id,
             'sheet' => [
-                'tenant_name' => $this->tenants->tenant()->name,
-                'po_number' => $order->po_number,
-                'po_type' => $order->po_type->value,
-                'status' => $order->status->value,
-                'revision' => $this->contentRevision($order),
-                'created_at' => $order->created_at?->toIso8601String(),
+                // Tanggal dokumen = hari Draft dibuat menurut kalender WIB (Q-12), bukan UTC.
+                'document_date' => $order->created_at?->setTimezone(FiscalCalendar::TIMEZONE)->toDateString(),
+                'issued_by' => $tenant->name,
+                'issuer' => TenantLetterhead::for($tenant),
+                'items' => $items,
                 'mitra' => [
-                    'name' => $order->mitra->name,
                     'address' => $order->mitra->address,
                     'contact_pic' => $order->mitra->contact_pic,
+                    'name' => $order->mitra->name,
+                    'phone' => $order->mitra->phone,
                 ],
-                'problem_description' => $order->problem_description,
                 'note' => $order->note,
-                'items' => $items,
+                'planned_end_date' => $order->planned_end_date?->toDateString(),
+                'planned_start_date' => $order->planned_start_date?->toDateString(),
+                'po_number' => $order->po_number,
+                'po_type' => $order->po_type->value,
+                'problem_description' => $order->problem_description,
+                'revision' => $this->contentRevision($order),
+                'status' => $order->status->value,
+                'subject' => $order->subject,
                 'total_value' => PurchaseOrderRules::sumTotals($order->items->pluck('total_price')->all()),
             ],
         ];

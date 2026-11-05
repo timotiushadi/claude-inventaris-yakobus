@@ -6,6 +6,7 @@ use App\Policies\PurchaseOrderPolicy;
 use App\Support\PurchaseOrders\PurchaseOrderFiles;
 use App\Support\PurchaseOrders\PurchaseOrderRules;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -40,8 +41,19 @@ abstract class SavePurchaseOrderDraftRequest extends FormRequest
      */
     protected function sharedRules(): array
     {
+        $start = $this->input('planned_start_date');
+        $bounds = ['after_or_equal:'.PurchaseOrderRules::PLAN_YEAR_MIN.'-01-01', 'before_or_equal:'.PurchaseOrderRules::PLAN_YEAR_MAX.'-12-31'];
+
         return [
             'mitra_id' => ['required', 'string', 'uuid'],
+            'subject' => ['required', 'string', 'max:'.PurchaseOrderRules::SUBJECT_MAX],
+            'planned_start_date' => ['nullable', 'date_format:Y-m-d', 'required_with:planned_end_date', ...$bounds],
+            'planned_end_date' => ['nullable', 'date_format:Y-m-d', 'required_with:planned_start_date', ...$bounds, function (string $attribute, mixed $value, Closure $fail) use ($start): void {
+                // Hanya dibandingkan bila kedua sisi tanggal sah; selain itu galatnya sudah dilaporkan aturan di atas.
+                if (PurchaseOrderRules::isPlanDate($start) && PurchaseOrderRules::isPlanDate($value) && $value < $start) {
+                    $fail(__('validation.custom.purchase_order_form.plan_end_before_start'));
+                }
+            }],
             'note' => ['nullable', 'string', 'max:'.PurchaseOrderRules::NOTE_MAX],
             'items' => ['required', 'array', 'min:'.PurchaseOrderRules::MIN_ITEMS, 'max:'.PurchaseOrderRules::MAX_ITEMS],
             'items.*.asset_id' => ['required', 'string', 'uuid', 'distinct'],
@@ -64,6 +76,17 @@ abstract class SavePurchaseOrderDraftRequest extends FormRequest
             'po_type.prohibited' => __($form.'type_prohibited'),
             'mitra_id.required' => __($form.'mitra_required'),
             'mitra_id.uuid' => __($form.'mitra_required'),
+            'subject.required' => __($form.'subject_required'),
+            'subject.string' => __($form.'subject_required'),
+            'subject.max' => __($form.'subject_too_long', ['max' => PurchaseOrderRules::SUBJECT_MAX]),
+            'planned_start_date.date_format' => __($form.'plan_date_invalid', ['min' => PurchaseOrderRules::PLAN_YEAR_MIN, 'max' => PurchaseOrderRules::PLAN_YEAR_MAX]),
+            'planned_start_date.after_or_equal' => __($form.'plan_date_invalid', ['min' => PurchaseOrderRules::PLAN_YEAR_MIN, 'max' => PurchaseOrderRules::PLAN_YEAR_MAX]),
+            'planned_start_date.before_or_equal' => __($form.'plan_date_invalid', ['min' => PurchaseOrderRules::PLAN_YEAR_MIN, 'max' => PurchaseOrderRules::PLAN_YEAR_MAX]),
+            'planned_start_date.required_with' => __($form.'plan_pair_required'),
+            'planned_end_date.date_format' => __($form.'plan_date_invalid', ['min' => PurchaseOrderRules::PLAN_YEAR_MIN, 'max' => PurchaseOrderRules::PLAN_YEAR_MAX]),
+            'planned_end_date.after_or_equal' => __($form.'plan_date_invalid', ['min' => PurchaseOrderRules::PLAN_YEAR_MIN, 'max' => PurchaseOrderRules::PLAN_YEAR_MAX]),
+            'planned_end_date.before_or_equal' => __($form.'plan_date_invalid', ['min' => PurchaseOrderRules::PLAN_YEAR_MIN, 'max' => PurchaseOrderRules::PLAN_YEAR_MAX]),
+            'planned_end_date.required_with' => __($form.'plan_pair_required'),
             'problem_description.required' => __($form.'problem_required'),
             'problem_description.max' => __($form.'problem_too_long', ['max' => PurchaseOrderRules::PROBLEM_MAX]),
             'note.max' => __($form.'note_too_long', ['max' => PurchaseOrderRules::NOTE_MAX]),

@@ -175,7 +175,7 @@ class PurchaseOrderScreenTest extends TestCase
         $keys = array_keys($row);
         sort($keys);
 
-        $this->assertSame(['asset_count', 'id', 'mitra_name', 'number_year', 'po_number', 'po_type', 'status', 'total_value'], $keys);
+        $this->assertSame(['asset_count', 'id', 'mitra_name', 'number_year', 'po_number', 'po_type', 'status', 'subject', 'total_value'], $keys);
         $this->assertSame('insidental', $row['po_type']);
         $this->assertSame('1500000.00', $row['total_value']);
         $this->assertSame(1, $row['asset_count']);
@@ -268,7 +268,7 @@ class PurchaseOrderScreenTest extends TestCase
                 $keys = array_keys($props['purchase_order']);
                 sort($keys);
 
-                $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'total_value'], $keys);
+                $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $keys);
                 $this->assertTrue($props['purchase_order']['has_offer']);
                 $this->assertSame('2100001.50', $props['purchase_order']['total_value']);
                 $this->assertSame(['name' => $this->vendor->name], $props['purchase_order']['mitra']);
@@ -397,8 +397,12 @@ class PurchaseOrderScreenTest extends TestCase
             'scan.errors.not_found', 'scan.errors.room_code', 'scan.errors.unrecognized',
             // Dokumen PO (6.6b, E15): cetak, lembar, dialog Unggah dan Batalkan, tab Dokumen, info pembatalan.
             'print.title', 'print.breadcrumb', 'print.hint', 'print.pdf_hint', 'print.now', 'print.back',
-            'sheet.heading', 'sheet.type', 'sheet.status', 'sheet.revision', 'sheet.created_at', 'sheet.mitra',
-            'sheet.mitra_address', 'sheet.mitra_pic', 'sheet.problem', 'sheet.note', 'sheet.columns.asset_number', 'sheet.columns.name',
+            // Header lembar dan isian baru (6.6c).
+            'print.identity_missing', 'form.subject', 'form.subject_hint', 'form.plan', 'form.plan_start', 'form.plan_end', 'form.plan_hint',
+            'detail.subject', 'detail.plan', 'detail.plan_range', 'detail.empty_value',
+            'sheet.no', 'sheet.date', 'sheet.issued_by', 'sheet.subject', 'sheet.plan', 'sheet.plan_range', 'sheet.issuer', 'sheet.recipient',
+            'sheet.phone', 'sheet.pic', 'sheet.logo_alt',
+            'sheet.heading', 'sheet.revision', 'sheet.problem', 'sheet.note', 'sheet.columns.asset_number', 'sheet.columns.name',
             'sheet.columns.room', 'sheet.columns.note', 'sheet.columns.unit_price', 'sheet.columns.quantity', 'sheet.columns.total', 'sheet.total',
             'sheet.signatures_title', 'sheet.sign_sarpras', 'sheet.sign_romo',
             'detail.actions.trigger', 'detail.actions.print',
@@ -418,13 +422,17 @@ class PurchaseOrderScreenTest extends TestCase
         }
 
         // Kunci lama yang dihapus 6.6b tidak boleh tersisa (teks "tahap berikutnya" sudah basi).
-        foreach (['detail.documents.offer_stored', 'detail.documents.note'] as $removed) {
+        foreach (['detail.documents.offer_stored', 'detail.documents.note', 'sheet.type', 'sheet.status', 'sheet.created_at', 'sheet.mitra', 'sheet.mitra_address', 'sheet.mitra_pic'] as $removed) {
             $this->assertFalse(Lang::has("ui.purchase_order.{$removed}"), "kunci basi {$removed}");
         }
 
         // Pilih-banyak Rekomendasi (commit 5).
         foreach (['select_row', 'select_column', 'in_po_reason', 'max_selected', 'action_bar_label', 'select_hint', 'selected_count', 'create_po'] as $key) {
             $this->assertTrue(Lang::has("ui.maintenance_recommendation.{$key}"), "kunci maintenance_recommendation.{$key}");
+        }
+
+        foreach (['phone', 'phone_column'] as $key) {
+            $this->assertTrue(Lang::has("ui.master_data.partners.{$key}"), "kunci master_data.partners.{$key}");
         }
 
         $this->assertTrue(Lang::has('ui.condition_chip.in_active_purchase_order'));

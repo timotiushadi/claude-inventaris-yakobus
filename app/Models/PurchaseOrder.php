@@ -9,6 +9,7 @@ use App\Models\Builders\PurchaseOrderBuilder;
 use App\Models\Concerns\BelongsToTenant;
 use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
+use Carbon\CarbonImmutable;
 use Closure;
 use Database\Factories\PurchaseOrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -48,6 +49,9 @@ use Illuminate\Support\Carbon;
  * @property PurchaseOrderType $po_type beku sejak Draft disimpan
  * @property int $number_year tahun WIB saat Draft dibuat
  * @property int $number_sequence 1..9999
+ * @property string|null $subject Perihal lembar (maks 150; wajib di form dan penulis, nullable untuk PO lama; 6.6c, Q-2); beku sejak Terbit
+ * @property CarbonImmutable|null $planned_start_date Rencana Pengerjaan mulai (6.6c, Q-3); berpasangan dengan selesai; payload memakai `->toDateString()`
+ * @property CarbonImmutable|null $planned_end_date Rencana Pengerjaan selesai (>= mulai); beku sejak Terbit
  * @property string $mitra_id
  * @property PurchaseOrderStatus $status hanya berubah di `unlocking()` oleh PurchaseOrderLifecycle
  * @property string|null $problem_description wajib untuk Insidental
@@ -65,8 +69,8 @@ use Illuminate\Support\Carbon;
  * @property-read User $creator
  */
 #[Fillable([
-    'po_number', 'po_type', 'number_year', 'number_sequence', 'mitra_id', 'status', 'problem_description',
-    'note', 'offer_path', 'created_by', 'updated_by',
+    'po_number', 'po_type', 'number_year', 'number_sequence', 'subject', 'planned_start_date', 'planned_end_date',
+    'mitra_id', 'status', 'problem_description', 'note', 'offer_path', 'created_by', 'updated_by',
 ])]
 class PurchaseOrder extends Model
 {
@@ -244,6 +248,8 @@ class PurchaseOrder extends Model
             'number_year' => 'integer',
             'number_sequence' => 'integer',
             'revision' => 'integer',
+            'planned_start_date' => 'immutable_date',
+            'planned_end_date' => 'immutable_date',
         ];
     }
 

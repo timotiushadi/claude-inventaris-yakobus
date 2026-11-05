@@ -7,6 +7,7 @@ use App\Policies\PartnerPolicy;
 use App\Rules\NoExactDuplicateName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -21,12 +22,12 @@ class SavePartnerRequest extends FormRequest
     {
         $tidied = [];
 
-        foreach (['name', 'work_category', 'bank_account', 'contact_pic', 'address'] as $field) {
+        foreach (['name', 'work_category', 'bank_account', 'contact_pic', 'phone', 'address'] as $field) {
             if (is_string($this->input($field))) {
-                $tidied[$field] = trim((string) preg_replace('/\s+/u', ' ', $this->input($field)));
+                // `Str::trim` (bukan `trim()`): sama dengan TrimStrings, NBSP dan spasi lebar nol ikut terbuang.
+                $tidied[$field] = Str::trim((string) preg_replace('/\s+/u', ' ', $this->input($field)));
             }
         }
-
         $this->merge($tidied);
     }
 
@@ -46,6 +47,7 @@ class SavePartnerRequest extends FormRequest
             'work_category' => ['nullable', 'string', 'max:150', 'required_if:role,'.Partner::ROLE_VENDOR, 'required_if:role,'.Partner::ROLE_BOTH],
             'bank_account' => ['required', 'string', 'max:100'],
             'contact_pic' => ['required', 'string', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['required', 'string', 'max:500'],
             'is_active' => ['sometimes', 'boolean'],
         ];
