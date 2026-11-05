@@ -26,12 +26,4 @@ class PartnerFactory extends Factory
             'is_active' => true,
         ];
     }
-
-    /**
-     * Mitra bertelepon (6.6c): teks bebas, bukan format baku.
-     */
-    public function withPhone(string $phone = '0812-3456-7890'): static
-    {
-        return $this->state(fn (): array => ['phone' => $phone]);
-    }
 }

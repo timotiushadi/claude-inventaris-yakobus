@@ -89,6 +89,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    // Tiruan decode() V27 dibersihkan di sini supaya tidak bocor bila test gagal di tengah.
+    delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode;
     cleanup();
     document.getElementById('app')?.remove();
 });
@@ -366,23 +368,33 @@ describe('Header lembar PO (6.6c)', () => {
         );
 
         await waitFor(() => expect(window.print).toHaveBeenCalledTimes(1));
-        delete (HTMLImageElement.prototype as Partial<HTMLImageElement>).decode;
     });
 
-    it('panel peringatan identitas hanya di pratinjau saat alamat Penerbit kosong dan tidak ikut tercetak', () => {
-        const filled = renderPage();
+    it('panel peringatan identitas: tanpa panel bila alamat, telepon, dan logo terisi', () => {
+        renderPage();
+
         expect(
             screen.queryByText('purchase_order.print.identity_missing'),
         ).toBeNull();
-        filled.unmount();
-
-        renderPage(sheet({ issuer: { ...sheet().issuer, address: null } }));
-
-        const note = screen.getByText('purchase_order.print.identity_missing');
-        expect(note).toBeInTheDocument();
-        expect(note.closest('[data-po-print-root]')).toBeNull();
-        expect(
-            document.querySelector('[data-po-print-root]')?.textContent,
-        ).not.toContain('identity_missing');
     });
+
+    it.each([
+        ['alamat', { address: null }],
+        ['telepon', { phone: null }],
+        ['logo', { logo_url: null }],
+    ] as const)(
+        'panel peringatan muncul di pratinjau bila hanya %s kosong dan tidak ikut tercetak',
+        (_name, patch) => {
+            renderPage(sheet({ issuer: { ...sheet().issuer, ...patch } }));
+
+            const note = screen.getByText(
+                'purchase_order.print.identity_missing',
+            );
+            expect(note).toBeInTheDocument();
+            expect(note.closest('[data-po-print-root]')).toBeNull();
+            expect(
+                document.querySelector('[data-po-print-root]')?.textContent,
+            ).not.toContain('identity_missing');
+        },
+    );
 });

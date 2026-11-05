@@ -27,6 +27,9 @@ class PurchaseOrderLetterheadTest extends TestCase
 
     private string $originalPublicPath;
 
+    /** @var list<string> direktori `public/` sementara yang dibuang di tearDown */
+    private array $temporaryRoots = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -39,6 +42,10 @@ class PurchaseOrderLetterheadTest extends TestCase
     protected function tearDown(): void
     {
         app()->usePublicPath($this->originalPublicPath);
+
+        foreach ($this->temporaryRoots as $root) {
+            File::deleteDirectory($root);
+        }
         $this->tearDownPurchaseOrders();
 
         parent::tearDown();
@@ -71,6 +78,7 @@ class PurchaseOrderLetterheadTest extends TestCase
         }
 
         File::ensureDirectoryExists($root);
+        $this->temporaryRoots[] = $root;
         app()->usePublicPath($root);
 
         return $root;

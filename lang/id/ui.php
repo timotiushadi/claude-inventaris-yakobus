@@ -2751,7 +2751,7 @@ return [
             'title' => 'Cetak PO :number',
             'breadcrumb' => 'Cetak PO',
             'hint' => 'Cetak lembar PO, minta Sie Sarpras dan Romo menandatanganinya, lalu pindai dan unggah scan bertanda tangan di Detail PO.',
-            'identity_missing' => 'Identitas penerbit (alamat, telepon, logo) tenant ini belum diisi, jadi lembar tercetak tanpanya. Hubungi pemilik sistem untuk melengkapinya.',
+            'identity_missing' => 'Identitas penerbit tenant ini belum lengkap (alamat, telepon, atau logo masih kosong), jadi lembar tercetak tanpa bagian itu. Hubungi pemilik sistem untuk melengkapinya.',
             'pdf_hint' => 'Untuk menyimpan sebagai PDF, pilih "Simpan sebagai PDF" sebagai printer di jendela cetak peramban.',
             'now' => 'Cetak',
             'back' => 'Kembali ke Detail PO',

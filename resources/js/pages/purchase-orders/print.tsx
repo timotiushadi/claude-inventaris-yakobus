@@ -9,7 +9,7 @@ import { useTranslation } from '@/lib/translations';
  * SCR-G07 Cetak PO (`purchase-orders.print`, checkpoint 6.6b, Q1 = A): layar pratinjau di dalam kerangka aplikasi
  * (indikator tenant tetap terlihat, K-03) dengan tombol Cetak (`window.print`) dan petunjuk "Simpan sebagai PDF"
  * (tanpa dependensi PDF). Hanya HASIL CETAK yang tanpa kerangka: salinan lembar di portal luar `#app`
- * (`PoPrintPortal`). Panel peringatan "identitas penerbit belum diisi" (6.6c, DA-c6) hanya di pratinjau dan tidak
+ * (`PoPrintPortal`). Panel peringatan "identitas penerbit belum lengkap" (6.6c; keputusan pemilik: alamat, telepon, ATAU logo kosong) hanya di pratinjau dan tidak
  * ikut tercetak. Terbuka di semua status bagi pemegang `maintenance.view`; mencetak ulang tidak diblokir.
  */
 export default function PurchaseOrdersPrint({ id, sheet }: PoPrintProps) {
@@ -60,7 +60,9 @@ export default function PurchaseOrdersPrint({ id, sheet }: PoPrintProps) {
                     </p>
                 </div>
 
-                {sheet.issuer.address === null && (
+                {(sheet.issuer.address === null ||
+                    sheet.issuer.phone === null ||
+                    sheet.issuer.logo_url === null) && (
                     <p
                         role="note"
                         className="bg-surface text-foreground px-3 py-2.5 text-[13px]"

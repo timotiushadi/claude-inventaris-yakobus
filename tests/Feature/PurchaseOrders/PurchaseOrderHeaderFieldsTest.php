@@ -395,7 +395,10 @@ class PurchaseOrderHeaderFieldsTest extends TestCase
         $get = fn (string $route) => $this->actingAs($this->poUser())->withSession([TenantContext::SESSION_KEY => $this->tenant->id])->get(route($route, $order));
 
         $get('purchase-orders.show')->assertOk();
-        $get('purchase-orders.print')->assertOk();
+        $sheet = $get('purchase-orders.print')->assertOk()->viewData('page')['props']['sheet'];
+        $this->assertNull($sheet['subject']);
+        $this->assertNull($sheet['planned_start_date']);
+        $this->assertNull($sheet['planned_end_date']);
         $get('purchase-orders.edit')->assertOk();
 
         $issued = app(PurchaseOrderLifecycle::class)->issueWithUpload($order, UploadedFile::fake()->create('po-ttd.pdf', 20, 'application/pdf'), $order->revision, $this->poUser());
