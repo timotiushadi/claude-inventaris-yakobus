@@ -397,7 +397,7 @@ erDiagram
 > | `open_purchase_order_id` | `CHAR(36)` NULL, UNIQUE, **TANPA FK** | slot "satu sesi terbuka per PO" (G-202): berisi id PO selama sesi terbuka, NULL saat tertutup (pola `active_asset_id`; NULL boleh berulang) |
 > | `closed_at` | `TIMESTAMP` NULL | bisa tertinggal kosong untuk sesi yang lewat batas; status dibaca dari `WorkSessionTiming`/builder, bukan kolom ini (G-199) |
 > | `closed_reason` | VARCHAR NULL | `petugas` \| `otomatis` \| `po_dibatalkan` \| `dikirim` (Q2) |
-> | `closed_by` | FK `users` RESTRICT NULL | hanya untuk penutupan `petugas` |
+> | `closed_by` | FK `users` RESTRICT NULL | terisi untuk penutupan `petugas`; untuk `po_dibatalkan` kontrak `WorkSessionTerminator` menerima pelaku, apakah diisi atau kosong **diputuskan di rencana 6.7a**; `otomatis` dan `dikirim` tanpa pengguna |
 > | `created_at`, `updated_at` | `TIMESTAMP` | |
 >
 > `work_session_events`: tabel hanya-tambah (`AppendOnly`, BR-20, S-04) dengan `tenant_id`, `work_session_id` (FK RESTRICT), jenis peristiwa (dibuka, tautan diterbitkan ulang, masuk berhasil, ditutup), pelaku pengguna bila ada, `ip_hash` (HMAC-SHA256 kunci aplikasi; tanpa IP mentah) dan `created_at`; TANPA token dalam bentuk apa pun (DA-13-10). Kolom persis diputuskan di rencana 6.7a.
