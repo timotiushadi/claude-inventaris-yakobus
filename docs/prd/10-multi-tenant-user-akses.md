@@ -52,7 +52,8 @@ Wewenang diperiksa terhadap tenant **sasaran**, bukan tenant aktif. Admin Stasi 
 ### Batasan
 
 - Role tersedia: 7 role (lihat matriks di bawah). Penambahan role baru **di luar lingkup**.
-- Vendor tidak punya akun/role — akses via token per **sesi kerja** _(diubah 24 Okt 2026 oleh keputusan pemilik; semula "token per PO", menutup C39: satu PO bisa punya beberapa sesi kerja berurutan, BR-47)_ (lihat [07-mitra-po-pemeliharaan.md](07-mitra-po-pemeliharaan.md)).
+- Vendor tidak punya akun/role — akses via token per **sesi kerja** _(diubah 24 Okt 2026 oleh keputusan pemilik; semula "token per PO", menutup C39: satu PO bisa punya beberapa sesi kerja berurutan, BR-47)_ (lihat [07-mitra-po-pemeliharaan.md](07-mitra-po-pemeliharaan.md)). _(Diatur lengkap oleh [ADR-0013](../adr/0013-akses-vendor.md), 6 Nov 2026, checkpoint 6.7-dok: Vendor bukan subjek Gate/Policy dan tidak punya baris `users`; sumber konteks tenant Portal Vendor adalah tenant milik sesi kerja; token tampil sekali dan berlaku selama sesinya terbuka.)_
+- _(Catatan 6 Nov 2026, checkpoint 6.7-dok, DA-13-4, [ADR-0013](../adr/0013-akses-vendor.md) butir 6 dan 7; **catatan teks di luar tabel matriks, tabel TIDAK diubah**)_ Baris matriks "Buka sesi kerja vendor" (`vendor.work-session.open`) tetap satu-satunya kapabilitas sesi kerja; **Tutup Sesi** dan **Terbitkan Ulang Tautan** memakai kapabilitas yang sama DAN `maintenance.view` (pola G-225; SCR-G09 adalah tab Detail PO). Tanpa kapabilitas baru: seed tetap 58 permission / 183 `role_permissions`.
 - Kelola pengguna & role: wewenang **Admin**. Master Mitra: pembatasan tambahan BR-152 (Admin tenant SY saja).
 - Tabel data induk bersama (tanpa `tenant_id`) **hanya ditulis Admin**, dengan pembatasan tambahan per tabel bila ada (contoh: Master Mitra). Setiap penulisan mencatat pelaku, tenant asal, dan waktu, dan ketiganya tampil di riwayat tabel tersebut (BR-179 s/d BR-181). _(baru 16 Sep 2026)_
 
@@ -158,6 +159,8 @@ Catatan:
 | Mengisi data pemeliharaan & waktu       | Mengubah status aset secara langsung   |
 | Mengunggah foto sebelum & sesudah       | Melihat data aset/tenant lain          |
 | Mengusulkan perubahan status aset induk | Mengusulkan perubahan status Item Anak |
+
+_(Catatan 6 Nov 2026, checkpoint 6.7-dok: mekanisme akses, daftar data yang dilihat vendor (termasuk Ruangan aset, tanpa nama atau kode tenant, nilai, maupun pelaku internal), dan jejak pelaku vendor (`work_session_id`, bukan `users`) diatur [ADR-0013](../adr/0013-akses-vendor.md). Isi tabel di atas tidak berubah.)_
 
 ## Business Rules — Multi-Tenant (§3.12)
 

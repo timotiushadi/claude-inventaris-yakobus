@@ -77,6 +77,11 @@ Judul dan deskripsi layar auth diberikan sebagai **kunci**, bukan teks jadi, kar
   menampilkan teks Inggrisnya sendiri, bukan kosong.
 - **Nama kelas, method, variabel, dan pesan commit tetap bahasa Inggris.** ADR ini hanya
   mengatur teks yang dibaca pengguna.
+- **Perluasan 6 November 2026 ([ADR-0013](0013-akses-vendor.md) butir 13, G-201):** teks Portal
+  Vendor berada di berkas baru `lang/id/portal.php`. Halaman portal memakai middleware Inertia
+  sendiri yang hanya mengirim prop bersama `locale` dan `translations` berisi **grup `portal`**;
+  grup `ui` TIDAK dikirim ke portal, dan grup `portal` TIDAK dikirim ke aplikasi utama.
+  `useTranslation()` dipakai apa adanya. Keputusan inti ADR ini tidak berubah.
 - Layar auth selain SCR-A01 (lupa kata sandi, atur ulang kata sandi, konfirmasi kata
   sandi) **belum** diterjemahkan. Keduanya di luar cakupan checkpoint 2.5; dikerjakan saat
   checkpoint yang memilikinya tiba.

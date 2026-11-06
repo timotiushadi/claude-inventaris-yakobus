@@ -2,7 +2,7 @@
 
 - **Status**: Accepted
 - **Mengamandemen**: [ADR-0003](0003-laravel-native-tenant-rbac.md) — baris yang menolak Breeze/Jetstream/Fortify
-- **Terkait**: FR-21, ROADMAP §7 2.2 (Authentication), ROADMAP §17 12.1 (Security)
+- **Terkait**: FR-21, ROADMAP §7 2.2 (Authentication), ROADMAP §17 12.1 (Security), [ADR-0013](0013-akses-vendor.md) (Portal Vendor bukan fitur Fortify dan tidak memakai guard autentikasi; ADR ini tidak berubah)
 - **Sumber**: Keputusan eksplisit user (7 September 2026), atas analisis konflik B-Fortify
 
 ## Context

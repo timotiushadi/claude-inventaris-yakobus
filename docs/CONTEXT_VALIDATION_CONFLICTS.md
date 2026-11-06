@@ -12,6 +12,8 @@
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
+**Pembaruan 6 November 2026 (checkpoint 6.7-dok, issue #259, dokumen saja):** register sampai C50; **C48, C49, C50 dicatat dan langsung Closed** oleh keputusan pemilik 5-6 November 2026 ([ADR-0013](adr/0013-akses-vendor.md); C48 Kirim Hasil Sesi lawan BR-153/G-199, C49 pemicu Dalam Pengerjaan, C50 peran Mitra berubah lawan sesi berjalan). ADR-0013 (Accepted) menetralkan C46 **hanya untuk DD-38 dan BR-153** (idle-timeout MRD digantikan ADR yang Accepted); C46 tetap OPEN untuk soal prioritas dokumen lainnya (BR-150/G-197). Yang OPEN: C19, C21, C22, C23, C24, C25, C46, C47.
+
 **Pembaruan 5 November 2026 (checkpoint H.1, issue #255):** register sampai C47; **C47 dicatat OPEN** (kode layar SCR-A10 bentrok antara Catatan Perubahan dan Konfirmasi Kata Sandi, lihat §C47; tidak diputuskan).
 
 **Pembaruan 26 Oktober 2026 (checkpoint 6.3a, issue #220):** register sampai C46; **C46 dicatat OPEN** (urutan prioritas dokumen, lihat §C46; tidak diputuskan); **C45 dicatat dan langsung Closed** oleh keputusan pemilik 26 Oktober 2026 (K1 = A: catatan pemeliharaan menahan buang Jenis Pekerjaan; ROADMAP §20D, G-241). Yang OPEN: C19, C21, C22, C23, C24, C25, C46 (C23 kini juga menaungi kompromi K9: biaya dan pencatat catatan pemeliharaan hanya bagi `maintenance.view`, G-243) -- **kompromi itu DIBATALKAN 26 Oktober 2026 (checkpoint 6.3b, G-249, keputusan pemilik a = B): biaya dan pencatat catatan pemeliharaan kini terlihat semua pemegang `asset.view` (bunyi G-211); C23 tetap OPEN sebagai default G-211**.
@@ -70,7 +72,7 @@ Dokumen ini pada mulanya hanya melaporkan pertentangan antar dokumen, tanpa meng
 | C40 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Fase Portal Vendor: UI Blueprint §0.3 "dijawab sebelum Fase 7 membangun Portal Vendor" lawan ROADMAP §11 yang menaruh Portal Vendor (Sesi Kerja, Eksekusi, Usulan Status) di Fase 6. Diputuskan: Fase 6; teks Blueprint dikoreksi; sumber teks Portal Vendor = opsi A, tetap `lang/id/` lewat prop portal sendiri (G-201) |
 | C41 | Minor    | **Closed — keputusan pemilik 24 Oktober 2026** | Skema pembayaran PO lawan layar: skema `database-schema.md` §5.2 (`purchase_orders.payment_status`, `invoice_path`) tidak menampung "nominal, tanggal, riwayat pembayaran" yang diminta UI Blueprint SCR-G13. Diputuskan oleh G-196: tabel pembayaran hanya-tambah, `payment_status` dihitung; revisi skema boleh di checkpoint testing 6.12 (temuan untuk fase testing) |
 
-**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0); C42, C43 dicatat dan Closed 25 Oktober 2026 (keputusan pemilik, checkpoint 6.2a); C44 dicatat dan Closed 26 Oktober 2026 (checkpoint 6.2d); C45 dicatat dan Closed 26 Oktober 2026 (keputusan pemilik, checkpoint 6.3a); C46 dicatat OPEN 26 Oktober 2026 (checkpoint 6.3a, urutan prioritas dokumen).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
+**Seluruh C1–C17 Closed; C18 Closed sementara; C19 OPEN; C20 Closed; C21, C22, C23 OPEN (3 Oktober 2026, checkpoint 4.5a); C24, C25 OPEN (3 Oktober 2026, checkpoint 4.5b); C26 Closed (5 Oktober 2026, issue #140); C27 Closed (ditemukan 7 Oktober 2026, checkpoint 4.6; ditutup 8 Oktober 2026, checkpoint 4.7a); C28, C29 tercatat dengan tafsir pemilik; C30 dicatat 8 Oktober 2026 (checkpoint 4.8 Phase Gate Fase 4) dan Closed 12 Oktober 2026 (keputusan pemilik, ADR-0012); C31, C32, C34 dicatat dan Closed 12 Oktober 2026; C33 dan C35 dicatat 12 Oktober 2026 dan Closed 12 Oktober 2026 (keputusan pemilik, G-168); C36 Closed (12 Oktober 2026, keputusan pemilik "setuju default"); C37 dicatat dan Closed 13 Oktober 2026 (keputusan pemilik 12 Oktober 2026, rumus Tertahan Hibah); C38, C39, C40, C41 dicatat dan Closed 24 Oktober 2026 (keputusan pemilik 22-24 Oktober 2026, checkpoint 6.0); C42, C43 dicatat dan Closed 25 Oktober 2026 (keputusan pemilik, checkpoint 6.2a); C44 dicatat dan Closed 26 Oktober 2026 (checkpoint 6.2d); C45 dicatat dan Closed 26 Oktober 2026 (keputusan pemilik, checkpoint 6.3a); C46 dicatat OPEN 26 Oktober 2026 (checkpoint 6.3a, urutan prioritas dokumen); C47 dicatat OPEN 5 November 2026 (checkpoint H.1, kode layar SCR-A10); C48, C49, C50 dicatat dan Closed 6 November 2026 (keputusan pemilik 5-6 November 2026, checkpoint 6.7-dok, ADR-0013).** C3, C4, C5, C8 ditutup 28 Agustus 2026; C9 ditutup 6 September 2026.
 
 > **Catatan 10 September 2026.** Paragraf ini sebelumnya masih menulis "sisa pekerjaan hanya C9", bertentangan dengan baris C9 di tabel di atas yang sudah berstatus Closed sejak 6 September. Teks lama berasal dari keadaan 28 Agustus dan tidak ikut diperbarui; diperbaiki di sini.
 >
@@ -834,6 +836,8 @@ Dokumen tidak menjawab mana yang berlaku. **Diputuskan pemilik 12 Oktober 2026 (
 
 Akibat nyata: BR-150/DD-35 (kapitalisasi biaya pemeliharaan) di MRD v9.5 dan PRD-08 berbeda dengan G-197 (ditunda ke Fase 9); menurut `CLAUDE.md` MRD yang menang, menurut `INDEX.md` PRD dan keputusan di atas MRD, dan tidak satu pun menyebut tempat keputusan ROADMAP. **TIDAK diputuskan di sini.** Bahan keputusan pemilik: apakah keputusan pemilik di ROADMAP berdiri sendiri di atas semuanya, dan apakah satu urutan saja (rujukan tunggal) dipakai di kedua berkas. Dirujuk dari ROADMAP §6 "Utang dari 6.3a" butir (f).
 
+_(Catatan 6 November 2026, 6.7-dok: [ADR-0013](adr/0013-akses-vendor.md) berstatus Accepted dan secara eksplisit menggantikan DD-38 dan mekanisme idle-timeout BR-153 MRD v9.5, sehingga untuk DUA butir itu tidak ada lagi pertentangan prioritas (ADR menang menurut kedua urutan). C46 TETAP OPEN untuk soal prioritas dokumen secara umum, termasuk BR-150/G-197.)_
+
 ## C47 — Kode Layar SCR-A10: Catatan Perubahan Lawan Konfirmasi Kata Sandi
 
 **Tingkat:** Minor · **Ditemukan:** 5 November 2026, checkpoint H.1 (issue #255) · **Status:** **OPEN** (tidak diputuskan; menunggu pemilik)
@@ -844,6 +848,41 @@ Akibat nyata: BR-150/DD-35 (kapitalisasi biaya pemeliharaan) di MRD v9.5 dan PRD
 | `docs/design/UI_BLUEPRINT.md` §5, §7, §9, §10 | **SCR-A10 = Konfirmasi Kata Sandi** (`password_confirm`, ADR-0008), sudah dipakai di inventaris layar, matriks akses, state, dan keterlacakan FR-21 |
 
 Dua layar berbeda tidak boleh berbagi satu kode layar. H.1 TIDAK menambah baris layar baru di Blueprint dan TIDAK memutuskan kodenya; ADR-0014 butir 11 mencatat kode "belum ditetapkan". Bahan keputusan: pakai kode baru berikutnya yang bebas di Grup A (usul **SCR-A11**), ditetapkan bersama pemilik di H.3 sebelum layar digambar di FigCraft dan dibangun. Tidak memblokir H.1 (tidak ada layar yang dibangun).
+
+## C48 — Kirim Hasil Sesi (SCR-H06): Menutup Sesi atau Tidak (Lawan BR-153, G-199, BR-47)
+
+**Tingkat:** Minor · **Ditemukan:** 6 November 2026, perencanaan 6.7-dok (issue #259) · **Status:** **Closed -- keputusan pemilik 5-6 November 2026 (Q2 = B)**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/07-mitra-po-pemeliharaan.md` BR-153; ROADMAP G-199 butir 6; UI Blueprint SCR-H07 | Penyebab penutupan sesi hanya tiga: petugas, otomatis, PO dibatalkan; Kirim Hasil Sesi tidak disebut sebagai penutup |
+| PRD-07 FR-14 dan BR-47; UI Blueprint SCR-H06 | Vendor "kirim data" lalu aset yang belum selesai "dilanjutkan di sesi kerja berikutnya"; tidak jelas apakah Kirim menutup sesi yang sama |
+
+**Keputusan pemilik:** tombol Kirim Hasil Sesi **MENUTUP sesi** dengan penyebab baru `dikirim` (nilai keempat `closed_reason`); hasil kiriman beku, sesi tidak dapat dibuka ulang, sisa pekerjaan = sesi BARU ([ADR-0013](adr/0013-akses-vendor.md) butir 6). Mengamandemen G-199 butir 6 dan teks SCR-H07 (varian "sesi sudah dikirim"); BR-153 dan BR-47 diberi catatan di PRD-07, SCR-H06/H07/UF-08/UF-09 diamandemen di UI Blueprint.
+
+## C49 — Pemicu Terbit -> Dalam Pengerjaan (FR-13/UF-08 Lawan Baris 6.8 ROADMAP)
+
+**Tingkat:** Minor · **Ditemukan:** 6 November 2026, perencanaan 6.7-dok (issue #259) · **Status:** **Closed -- keputusan pemilik 5-6 November 2026 (Q1 = A)**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/07-mitra-po-pemeliharaan.md` FR-13; UI Blueprint UF-08 dan SCR-G06 | Dalam Pengerjaan = "vendor sudah memulai sesi kerja pertama" / "vendor memulai sesi pertama" |
+| `docs/ROADMAP.md` §20D baris 6.8 | "kirim -> crosscheck sistem -> Terbit -> Dalam Pengerjaan otomatis" (pemicu = Kirim) |
+
+Tiga pemicu yang mungkin: vendor masuk lewat tautan, vendor menekan Mulai pada aset pertama, atau vendor menekan Kirim.
+
+**Keputusan pemilik:** PO menjadi Dalam Pengerjaan saat vendor menekan **Mulai pada aset pertama**, bukan saat masuk dan bukan saat Kirim ([ADR-0013](adr/0013-akses-vendor.md) butir 19); sama dengan hari pertama pengerjaan (`first_work_at`). FR-13, SCR-G06, dan UF-08 diperjelas; baris 6.8 ROADMAP dikoreksi. Transisinya berjalan di inti `PurchaseOrderLifecycle` dengan varian aktor sistem (T-4, dikerjakan di 6.8).
+
+## C50 — Mitra Berubah Peran atau Nonaktif Selagi Sesi Kerja Berjalan (Lawan G-212 dan PRD-07 FR-11)
+
+**Tingkat:** Minor · **Ditemukan:** 6 November 2026, perencanaan 6.7-dok (issue #259) · **Status:** **Closed -- keputusan pemilik 5-6 November 2026 (Q9 = A)**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/07-mitra-po-pemeliharaan.md` FR-11 (±baris 22) | "Hanya Mitra berperan VENDOR yang memperoleh sesi kerja & token akses" (tanpa menyebut sesi yang sudah berjalan) |
+| ROADMAP G-212 | Buang Mitra ditahan lewat `UsageSource`; ganti peran tidak memengaruhi PO lama |
+
+**Keputusan pemilik:** Mitra yang tidak lagi berperan Vendor atau Keduanya, dinonaktifkan, atau dibuang **menolak sesi BARU**, tetapi **sesi yang sedang berjalan tetap** (tidak ditutup otomatis) ([ADR-0013](adr/0013-akses-vendor.md) butir 1). PRD-07 baris ±22 diberi klarifikasi.
 
 ---
 

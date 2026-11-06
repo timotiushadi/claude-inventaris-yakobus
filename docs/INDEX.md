@@ -81,7 +81,8 @@ Read:
 - `docs/adr/0010-bahasa-antarmuka-dan-lokalisasi.md`
 - `docs/adr/0011-pembacaan-invoice-gemini.md`
 - `docs/adr/0012-hibah-antar-tenant-dan-buku-dua-sisi.md` _(menegaskan ADR-0001; menggantikan satu butir Konsekuensinya soal hibah = update `tenant_id`)_
-- `docs/adr/0014-tur-panduan-dan-tur-uji.md` _(tur panduan driver.js dan tur uji, jalur H; tidak menggantikan ADR lain; nomor 0013 dipesan untuk Akses Vendor, 6.7-dok)_
+- `docs/adr/0013-akses-vendor.md` _(Accepted 6 November 2026, 6.7-dok: akses Portal Vendor lewat sesi kerja bertoken; MENAMBAH ADR-0001 dengan sumber konteks tenant kedua khusus Portal, memperluas ADR-0010 dengan grup teks `portal`; menggantikan DD-38 dan mekanisme idle BR-153 MRD v9.5)_
+- `docs/adr/0014-tur-panduan-dan-tur-uji.md` _(tur panduan driver.js dan tur uji, jalur H; tidak menggantikan ADR lain)_
 
 ---
 

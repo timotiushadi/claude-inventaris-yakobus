@@ -21,6 +21,8 @@ _(Catatan perubahan 5 Nov 2026, checkpoint 6.6c, G-294/G-296: kolom Telepon Mitr
 
 Hanya Mitra berperan **VENDOR** yang memperoleh sesi kerja & token akses. Supplier saja tidak memiliki akses sistem. **Tidak ada** mekanisme rating/penilaian. Kelola: **Admin tenant SY saja** (BR-152).
 
+_(Klarifikasi 6 Nov 2026, checkpoint 6.7-dok, keputusan pemilik Q9, [ADR-0013](../adr/0013-akses-vendor.md) butir 1; konsisten dengan G-212: ganti peran tidak memengaruhi PO lama. "Hanya Vendor" berlaku saat sesi BARU dibuka: Mitra yang kemudian tidak lagi berperan Vendor atau Keduanya, dinonaktifkan, atau dibuang menolak sesi baru, tetapi sesi yang sedang berjalan TIDAK ditutup oleh perubahan itu.)_
+
 ### Master Donatur
 
 | Field         | Ketentuan |
@@ -65,7 +67,7 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 | ---------------- | -------------------------------------------------------- |
 | Draft            | PO dibuat, belum dicetak/ditandatangani                  |
 | Terbit           | Scan PO ber-TTD sudah diunggah, PO sah dikirim ke vendor |
-| Dalam Pengerjaan | Vendor sudah memulai sesi kerja pertama                  |
+| Dalam Pengerjaan | Vendor sudah memulai pengerjaan pertama _(diperjelas 6 Nov 2026, [ADR-0013](../adr/0013-akses-vendor.md) butir 19: pemicunya vendor menekan **Mulai pada aset pertama**, bukan membuka tautan sesi dan bukan Kirim Hasil Sesi)_ |
 | Selesai          | Seluruh aset dalam PO dituntaskan & lolos crosscheck     |
 | Ditutup          | Draft Konfirmasi ber-TTD sudah diunggah, PO diarsipkan   |
 | Dibatalkan       | PO dibatalkan sebelum/selama pengerjaan                  |
@@ -83,12 +85,13 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 ## FR-14 — Sesi Kerja & Eksekusi Vendor
 
 - Inventaris buka sesi kerja (catat nomor SPK dari vendor) → sistem terbitkan token akses terbatas.
+- _(Klarifikasi 6 Nov 2026, checkpoint 6.7-dok, keputusan pemilik Q3-Q6, [ADR-0013](../adr/0013-akses-vendor.md) butir 4 sampai 11)_ Token melekat pada **sesi kerja**, bukan PO, dan **tampil SEKALI** kepada petugas pembuka sesi (tidak pernah disimpan sebagai teks). Tautan berbentuk `/portal/masuk#TOKEN`: token ada di fragmen sehingga tidak terkirim ke server, log, maupun Referer. Banyak perangkat vendor boleh memakai satu tautan. Bila tautan hilang, petugas menekan **Terbitkan Ulang Tautan** pada sesi yang sama (token lama mati seketika, umur sesi dan SPK tidak berubah). Token berlaku selama sesinya terbuka (tanpa tanggal kedaluwarsa tersendiri dan tanpa pencatatan aktivitas terakhir). Portal Vendor adalah antarmuka **terpisah** dari aplikasi utama dengan cookie sendiri yang berlaku 12 jam sejak terakhir dipakai (cookie kedaluwarsa tidak menutup sesi kerja).
 - Vendor buka PO. Tampilan berbentuk keranjang — aset ditambahkan via scan QR.
 - Vendor buka "Mulai Pengerjaan", scan QR aset, isi data, tekan mulai.
 - Sistem catat jam mulai & selesai **per aset**.
 - Vendor ambil foto **sebelum** dan **sesudah** (1 foto masing-masing per aset).
 - Aset tak dapat diperbaiki tetap diselesaikan, disertai catatan **URGENT**.
-- Vendor kirim data → sistem crosscheck → riwayat tersimpan.
+- Vendor kirim data → sistem crosscheck → riwayat tersimpan. _(Diamandemen 6 Nov 2026, checkpoint 6.7-dok, keputusan pemilik Q2, [ADR-0013](../adr/0013-akses-vendor.md) butir 6: tombol **Kirim Hasil Sesi** (SCR-H06) **menutup sesi** dengan penyebab `dikirim`; hasil kiriman beku dan sesi tidak dapat dibuka ulang. Sisa pekerjaan (BR-47) = **sesi baru** yang dibuka petugas, bukan melanjutkan sesi yang sudah dikirim. Ini melengkapi daftar penyebab penutupan di BR-153: petugas, otomatis, PO dibatalkan, dikirim.)_
 - Jumlah aset sesuai PO → terbit Draft Konfirmasi yang dapat dicetak. Penerbitannya tindakan Admin atau Inventaris; unggah Draft Konfirmasi ber-TTD juga Admin atau Inventaris. _(baru 16 Sep 2026)_
 - ~~Sesi kerja tanpa aktivitas **60 hari** berturut-turut ditutup otomatis dan tokennya dinonaktifkan.~~ _(digantikan 24 Okt 2026, G-199)_ Sesi kerja ditutup otomatis **60 hari setelah hari pertama pengerjaan** (jam mulai pertama yang tercatat di sesi itu) dan tokennya dinonaktifkan; aktivitas **tidak** memulai ulang hitungan. Sesi yang sudah dibuka tetapi belum ada pengerjaan: batas aman 60 hari sejak sesi dibuka. Layar pengelolaan sesi menampilkan umur sesi (dihitung dari hari pertama pengerjaan) dan peringatan menjelang batas pada **H-7**; Portal Vendor membedakan pesan "ditutup petugas" dari "ditutup otomatis". _(diubah 16 Sep 2026; aturan 60 hari diubah 24 Okt 2026 oleh keputusan pemilik, G-199)_
 
@@ -116,14 +119,14 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - **BR-37** — PO sah dikirim ke vendor **setelah** scan PO ber-TTD diunggah (status Terbit).
 - **BR-38** — Nomor PO **reset tiap awal tahun**, dibedakan Rutin(R) dan Insidental(I).
 - **BR-39/40** — Vendor **tidak** punya akun login. Akses hanya via token sesi kerja. Sesi kerja **hanya dapat dibuka Inventaris**.
-- **BR-41** — Satu SPK = satu sesi kerja. Dipakai beberapa hari berturut scope sama → tetap **satu** sesi kerja panjang. _(diamandemen 24 Okt 2026, **DEFAULT arsitek, belum dikonfirmasi pemilik**, G-213)_ Karena sesi ditutup otomatis 60 hari setelah hari pertama pengerjaan (BR-153), pekerjaan yang lebih panjang dilanjutkan di sesi berikutnya yang boleh memakai **nomor SPK yang sama** (token baru, sesi baru, baris pekerjaan yang belum selesai dilanjutkan, G-202; BR-47): bunyi baru "satu SPK = satu sesi kerja **pada satu waktu**". Apakah SPK baru diwajibkan untuk sesi lanjutan belum diputuskan.
-- **BR-153** _(baru v9.1; batas waktu diubah 16 Sep 2026; aturan diubah 24 Okt 2026 oleh keputusan pemilik, G-199)_ — Sesi kerja ditutup manual Inventaris. Jaring pengaman: ~~tidak ada aktivitas **60 hari** berturut~~ _(digantikan)_ → otomatis ditutup sistem **60 hari setelah hari pertama pengerjaan**, token dinonaktifkan; hitungan tidak mulai ulang oleh aktivitas. Sesi yang belum ada pengerjaan: batas aman 60 hari sejak sesi dibuka. "Sesi" di sini = sesi kerja vendor (`work_sessions`), bukan sesi login pengguna internal.
+- **BR-41** — Satu SPK = satu sesi kerja. Dipakai beberapa hari berturut scope sama → tetap **satu** sesi kerja panjang. _(diamandemen 24 Okt 2026, **DEFAULT arsitek, belum dikonfirmasi pemilik**, G-213)_ Karena sesi ditutup otomatis 60 hari setelah hari pertama pengerjaan (BR-153), pekerjaan yang lebih panjang dilanjutkan di sesi berikutnya yang boleh memakai **nomor SPK yang sama** (token baru, sesi baru, baris pekerjaan yang belum selesai dilanjutkan, G-202; BR-47): bunyi baru "satu SPK = satu sesi kerja **pada satu waktu**". Apakah SPK baru diwajibkan untuk sesi lanjutan belum diputuskan. _(**DIKONFIRMASI keputusan pemilik 6 Nov 2026, checkpoint 6.7-dok, Q8 = A, [ADR-0013](../adr/0013-akses-vendor.md) butir 6; menutup label "default arsitek" G-213 dan pertanyaan terbuka SPK baru:** sesi lanjutan boleh memakai nomor SPK yang sama; SPK baru tidak diwajibkan. Bunyi "satu SPK = satu sesi kerja pada satu waktu" berlaku; dijaga database lewat satu sesi terbuka per PO.)_
+- **BR-153** _(baru v9.1; batas waktu diubah 16 Sep 2026; aturan diubah 24 Okt 2026 oleh keputusan pemilik, G-199)_ — Sesi kerja ditutup manual Inventaris. Jaring pengaman: ~~tidak ada aktivitas **60 hari** berturut~~ _(digantikan)_ → otomatis ditutup sistem **60 hari setelah hari pertama pengerjaan**, token dinonaktifkan; hitungan tidak mulai ulang oleh aktivitas. Sesi yang belum ada pengerjaan: batas aman 60 hari sejak sesi dibuka. "Sesi" di sini = sesi kerja vendor (`work_sessions`), bukan sesi login pengguna internal. _(Diatur lengkap oleh [ADR-0013](../adr/0013-akses-vendor.md), 6 Nov 2026, checkpoint 6.7-dok; **menggantikan DD-38 dan mekanisme idle BR-153 MRD v9.5**: tanpa kolom `last_activity_at` (Q7) dan tanpa `token_expires_at` (Q6); batas 60 hari dihitung saat dibaca tanpa penjadwal, berbasis tanggal kalender WIB mulai pukul 00:00 WIB; penyebab penutupan: petugas, otomatis, PO dibatalkan, dikirim.)_
 - **BR-42** — SPK diterbitkan **VENDOR**, sistem hanya catat nomornya.
 - **BR-43** — Vendor hanya dapat **MENGUSULKAN** perubahan status aset, hanya aset sedang dikerjakan pada sesi tsb. Berubah setelah disetujui Inventaris.
 - **BR-44** — Aset yang tidak sedang dalam pemeliharaan dapat diubah statusnya **langsung** oleh petugas Paroki. _(ditegaskan 24 Okt 2026 oleh keputusan pemilik, G-193)_ Selama aset berada dalam **PO aktif** (definisi di FR-13), ubah status **manual** dilarang; edit data aset tetap boleh. Perubahan status lewat persetujuan usulan vendor (FR-15) dikecualikan dari larangan ini.
 - **BR-45** _(diubah 16 Sep 2026)_ — Usulan vendor ditolak **menerbitkan baris** Daftar Tindak Lanjut dan tetap di sana sampai ada tindakan nyata.
 - **BR-46** — Crosscheck: aset yang discan terdaftar di PO, seluruh aset PO ditangani, tiap aset punya data+foto sebelum/sesudah. **Tidak** validasi nominal.
-- **BR-47** — Vendor selesai sebagian → PO **tetap terbuka**, lanjut sesi kerja berikutnya.
+- **BR-47** — Vendor selesai sebagian → PO **tetap terbuka**, lanjut sesi kerja berikutnya. _(Diperjelas 6 Nov 2026, checkpoint 6.7-dok, Q2 dan Q8, [ADR-0013](../adr/0013-akses-vendor.md): "sesi kerja berikutnya" = sesi BARU yang dibuka petugas pada PO yang sama (Terbit atau Dalam Pengerjaan), boleh dengan nomor SPK yang sama; sesi yang sudah ditutup, termasuk karena Kirim Hasil Sesi, tidak dapat dibuka ulang.)_
 - **BR-48** — Draft Konfirmasi Penyelesaian: **3 penandatangan** — Vendor, petugas M&E yang mengerjakan (cukup tertulis nama), Sie Sarpras.
 - **BR-49** — Foto pemeliharaan (sebelum/sesudah) = lampiran riwayat, **tidak** mengganti foto utama aset.
 - **BR-50** — Jam mulai/selesai dicatat **per aset**, bukan per sesi kerja.
