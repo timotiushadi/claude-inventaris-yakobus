@@ -20,8 +20,8 @@ use Illuminate\Support\Carbon;
  * Jejak perubahan status Purchase Order, hanya-tambah (BR-20, S-04, K-6), checkpoint 6.5a. Satu baris per
  * perubahan: event pertama (null -> draft) ditulis {@see PurchaseOrderWriter}, selebihnya
  * {@see PurchaseOrderLifecycle}. Dilindungi {@see AppendOnly} (ubah/hapus ditolak, builder khusus menolak
- * massal); `saveQuietly`, `DB::table()`, dan `truncate` ditutup lewat review. `work_session_id` belum punya
- * kunci asing sampai tabel sesi kerja lahir di 6.7. `tenant_id` diisi dari konteks lalu DICOCOKKAN dengan
+ * massal); `saveQuietly`, `DB::table()`, dan `truncate` ditutup lewat review. `work_session_id` (pelaku vendor,
+ * ADR-0013 butir 15) punya kunci asing RESTRICT ke `work_sessions` sejak 6.7a. `tenant_id` diisi dari konteks lalu DICOCOKKAN dengan
  * tenant PO (tidak pernah mengadopsi, ADR-0001).
  *
  * @property string $id
@@ -31,10 +31,11 @@ use Illuminate\Support\Carbon;
  * @property PurchaseOrderStatus $to_status
  * @property string|null $note alasan batal (6.6)
  * @property string|null $actor_user_id
- * @property string|null $work_session_id tanpa kunci asing sampai 6.7
+ * @property string|null $work_session_id pelaku vendor (kunci asing sejak 6.7a); null untuk pelaku pengguna
  * @property Carbon $created_at
  * @property-read PurchaseOrder $purchaseOrder
  * @property-read User|null $actor
+ * @property-read WorkSession|null $workSession
  */
 #[Fillable(['purchase_order_id', 'from_status', 'to_status', 'note', 'actor_user_id', 'work_session_id'])]
 class PurchaseOrderStatusEvent extends Model
@@ -86,5 +87,15 @@ class PurchaseOrderStatusEvent extends Model
     public function actor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'actor_user_id');
+    }
+
+    /**
+     * Sesi Kerja Vendor pelaku event ini (ADR-0013 butir 15); null bila pelakunya pengguna.
+     *
+     * @return BelongsTo<WorkSession, $this>
+     */
+    public function workSession(): BelongsTo
+    {
+        return $this->belongsTo(WorkSession::class);
     }
 }

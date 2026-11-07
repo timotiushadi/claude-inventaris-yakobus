@@ -2916,6 +2916,18 @@ return [
         ],
     ],
 
+    // Sesi Kerja Vendor (ADR-0013, checkpoint 6.7a). Teks layar petugas (SCR-G09, 6.7c) akan ditambah di grup ini;
+    // `errors.*` = jawaban penolakan penulis (satu kunci per alasan `WorkSessionException`).
+    'work_session' => [
+        'errors' => [
+            'po_status_not_allowed' => 'Sesi kerja vendor hanya dapat dibuka atau tautannya diterbitkan ulang untuk PO yang berstatus Terbit atau Dalam Pengerjaan.',
+            'session_already_open' => 'PO ini sudah punya sesi kerja vendor yang masih terbuka. Tutup sesi itu lebih dulu bila ingin membuka sesi baru.',
+            'session_closed' => 'Sesi kerja vendor ini sudah ditutup.',
+            'mitra_unavailable' => 'Mitra pada PO ini tidak dapat menerima sesi kerja baru: bukan Vendor, nonaktif, atau sudah dibuang.',
+        ],
+        'retry' => 'Data sedang diubah pengguna lain. Silakan coba lagi.',
+    ],
+
     // Tombol Bantuan dan tur panduan (jalur H, ADR-0014). HANYA teks antarmuka statis; judul dan isi tur ada di
     // lang/id/tours/** dan dikirim lewat rute help.tours.show, bukan lewat grup ui (grup ini dikirim ke semua peran).
     'help' => [

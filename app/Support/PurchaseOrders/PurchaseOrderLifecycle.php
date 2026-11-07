@@ -328,7 +328,10 @@ class PurchaseOrderLifecycle
      * Pengait validasi bisnis di INTI, dipanggil sesudah semua kunci dipegang dan sebelum tulisan apa pun:
      *  - Terbit: setiap aset (urut kunci; penghalang PERTAMA yang dilaporkan, lengkap dengan nomor asetnya, DA-6) lolos
      *    {@see self::issueBlockingReason()}, lalu Mitra terkunci lolos {@see self::mitraBlockingReason()} (Q6);
-     *  - Dibatalkan: {@see WorkSessionTerminator::terminateForCancellation()} SATU kali (Q7).
+     *  - Dibatalkan: {@see WorkSessionTerminator::terminateForCancellation()} SATU kali (Q7), implementasi sungguhan
+     *    `WorkSessionManager` sejak 6.7a. Sesi Kerja dikunci PALING AKHIR (lewat kunci utama, sebagai anak PO), sesudah aset
+     *    -> PO -> baris PO; pengait ini sengaja berada SESUDAH kunci-kunci itu (ADR-0013 butir 18, G-288). Jangan
+     *    memindahkannya ke awal transaksi: M110 dan M111 memerah.
      * Subkelas yang menimpa pengait ini melepas penjaga; hanya boleh di test yang membuktikan lapis lain.
      *
      * @param  array<string, Asset>  $assets  aset terkunci eksklusif, kunci = id

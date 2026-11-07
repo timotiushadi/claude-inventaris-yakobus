@@ -50,6 +50,7 @@ use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderDocumentController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScanController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
+use App\Http\Controllers\PurchaseOrders\WorkSessionController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\Scan\ScanController;
@@ -515,6 +516,23 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.print')
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:print,purchaseOrder']);
+
+    // Sesi Kerja Vendor (checkpoint 6.7a, ADR-0013): Buka, Tutup, Terbitkan Ulang Tautan. Jawaban JSON (SCR-G09 lahir di 6.7c).
+    // Parameter `{purchaseOrder}` + `{workSession}` (BUKAN `grant`); dua rute bawah `scopeBindings()`: sesi milik PO lain 404.
+    Route::post('purchase-orders/{purchaseOrder}/work-sessions', [WorkSessionController::class, 'store'])
+        ->name('purchase-orders.work-sessions.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:openWorkSession,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/work-sessions/{workSession}/closure', [WorkSessionController::class, 'close'])
+        ->name('purchase-orders.work-sessions.closure.store')
+        ->whereUuid(['purchaseOrder', 'workSession'])
+        ->scopeBindings()
+        ->middleware(['tenant', 'can:closeWorkSession,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/work-sessions/{workSession}/link', [WorkSessionController::class, 'reissue'])
+        ->name('purchase-orders.work-sessions.link.store')
+        ->whereUuid(['purchaseOrder', 'workSession'])
+        ->scopeBindings()
+        ->middleware(['tenant', 'can:reissueWorkSessionLink,purchaseOrder']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok
