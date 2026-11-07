@@ -19,7 +19,7 @@ use Tests\TestCase;
  * Checkpoint 6.5a, S1 -- bentuk lima migrasi PO (`2026_10_28_01000{1..5}`): kolom dan indeks PERSIS, tidak ada kolom
  * pembayaran atau invoice (G-196; kolom berkas bertanda tangan lahir di 6.6a, `2026_10_28_010006`, dijaga
  * `PurchaseOrderSignedScanTest`), UNIQUE `active_asset_id` (G-195) menerima banyak NULL tetapi menolak
- * nilai ganda, dan kelima migrasi bisa digulung lalu dinaikkan bersih. Bukti naik-turun di MySQL (nama indeks, galat
+ * nilai ganda, dan seluruh migrasi PO (tujuh) dan sesi kerja (tiga, 6.7a) bisa digulung lalu dinaikkan bersih. Bukti naik-turun di MySQL (nama indeks, galat
  * 1553, FK) ada di grup `mysql` (M78); SQLite hanya membuktikan bentuk.
  */
 class PurchaseOrderSchemaTest extends TestCase
@@ -124,11 +124,15 @@ class PurchaseOrderSchemaTest extends TestCase
         DB::table('purchase_order_items')->insert($row($third->id));
     }
 
-    public function test_s1_the_five_migrations_roll_back_and_migrate_up_again_cleanly(): void
+    public function test_s1_the_po_and_work_session_migrations_roll_back_and_migrate_up_again_cleanly(): void
     {
-        // Terbaru lebih dulu. Dua migrasi kolom (010006 dan 2026_11_05_010001) ikut digulung: tanpa itu `migrate` ulang
+        // Terbaru lebih dulu. Tiga migrasi 6.7a (tabel sesi kerja) ikut digulung. Dua migrasi kolom (010006 dan 2026_11_05_010001) ikut digulung: tanpa itu `migrate` ulang
         // menganggapnya sudah berjalan sementara `purchase_orders` dibuat ulang tanpa kolomnya.
         $paths = [
+            // 6.7a: tabel sesi kerja bergantung pada `purchase_orders`; digulung PALING dulu (kunci asing dari status event).
+            'database/migrations/2026_11_07_010003_add_work_session_foreign_key_to_purchase_order_status_events_table.php',
+            'database/migrations/2026_11_07_010002_create_work_session_events_table.php',
+            'database/migrations/2026_11_07_010001_create_work_sessions_table.php',
             'database/migrations/2026_11_05_010001_add_subject_and_plan_to_purchase_orders_table.php',
             'database/migrations/2026_10_28_010006_add_signed_scan_path_to_purchase_orders_table.php',
             'database/migrations/2026_10_28_010005_add_active_purchase_order_id_to_assets_table.php',

@@ -22,9 +22,9 @@ use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
 use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
-use App\Support\PurchaseOrders\PendingWorkSessionTerminator;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
+use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -53,9 +53,10 @@ class AppServiceProvider extends ServiceProvider
         // lagi begitu `stock_opname_periods` lahir; test penjaga akan gagal.
         $this->app->bind(AssetTransactionConditions::class, ActivePurchaseOrderConditions::class);
 
-        // Penutup Sesi Kerja saat PO dibatalkan (G-200, Q7, 6.6a): modul Sesi Kerja (6.7) belum ada. Ganti binding ini
-        // begitu tabel `work_sessions` lahir; `WorkSessionTerminatorGuardTest` akan gagal.
-        $this->app->bind(WorkSessionTerminator::class, PendingWorkSessionTerminator::class);
+        // Penutup Sesi Kerja saat PO dibatalkan (G-200, G-288, Q7): WorkSessionManager, satu-satunya penulis sesi
+        // kerja (6.7a, ADR-0013 butir 18); menggantikan implementasi sementara 6.6a. `WorkSessionTerminatorGuardTest` (D17)
+        // menjaga binding ini.
+        $this->app->bind(WorkSessionTerminator::class, WorkSessionManager::class);
 
         // scoped, bukan singleton: tenant aktif milik satu request. Pada server
         // yang berumur panjang (Octane, queue worker) singleton akan membawa

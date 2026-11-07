@@ -356,6 +356,8 @@ return [
     ],
 
     'attributes' => [
+        'spk_number' => 'Nomor SPK',
+        'session_date' => 'Tanggal sesi',
         'code' => 'Kode',
         'default_tax_group' => 'Kelompok Pajak',
         'default_useful_life_years' => 'Umur ekonomis',

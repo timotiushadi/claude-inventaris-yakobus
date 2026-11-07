@@ -66,6 +66,7 @@ use Illuminate\Support\Carbon;
  * @property-read Partner $mitra
  * @property-read Collection<int, PurchaseOrderItem> $items
  * @property-read Collection<int, PurchaseOrderStatusEvent> $statusEvents
+ * @property-read Collection<int, WorkSession> $workSessions Sesi Kerja Vendor (ADR-0013, 6.7a); ditulis hanya WorkSessionManager
  * @property-read User $creator
  */
 #[Fillable([
@@ -281,6 +282,16 @@ class PurchaseOrder extends Model
     public function statusEvents(): HasMany
     {
         return $this->hasMany(PurchaseOrderStatusEvent::class)->latest('created_at')->latest('id');
+    }
+
+    /**
+     * Sesi Kerja Vendor milik PO ini (ADR-0013, 6.7a), semua keadaan. Hanya untuk dibaca; ditulis WorkSessionManager.
+     *
+     * @return HasMany<WorkSession, $this>
+     */
+    public function workSessions(): HasMany
+    {
+        return $this->hasMany(WorkSession::class)->latest('created_at')->latest('id');
     }
 
     /**

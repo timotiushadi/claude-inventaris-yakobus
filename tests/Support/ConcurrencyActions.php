@@ -17,6 +17,7 @@ use App\Models\MasterStatus;
 use App\Models\PurchaseOrder;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\WorkSession;
 use App\Rules\InternalBorrowerTenant;
 use App\Support\Assets\AssetFinalizer;
 use App\Support\Assets\AssetLoanRecorder;
@@ -36,6 +37,8 @@ use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
 use App\Support\Transfers\InterTenantTransferLedger;
+use App\Support\WorkSessions\WorkSessionManager;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -94,6 +97,10 @@ final class ConcurrencyActions
             'po_transition' => self::poTransition($params),
             'po_issue' => self::poIssue($params),
             'po_cancel' => self::poCancel($params),
+            'work_session_open' => self::workSessionOpen($params),
+            'work_session_close' => self::workSessionClose($params),
+            'work_session_reissue' => self::workSessionReissue($params),
+            'vendor_start_probe' => self::vendorStartProbe($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -505,6 +512,76 @@ final class ConcurrencyActions
         $cancelled = app(PurchaseOrderLifecycle::class)->cancel($order, (string) $params['reason'], (int) $params['expected_revision'], $by);
 
         return ['po_id' => $cancelled->id, 'status' => $cancelled->status->value, 'revision' => $cancelled->revision];
+    }
+
+    /**
+     * Seperti `WorkSessionController::store()` (checkpoint 6.7a): PO dimuat dulu (route binding, bisa basi), lalu
+     * `WorkSessionManager::open()` TANPA transaksi luar. Yang dikembalikan HANYA id sesi, TIDAK PERNAH token. Parameter: `po_id`,
+     * `user_id`, `spk_number`, opsional `session_date` dan `skip_lookup` (probe yang melewati pencarian sesi lama).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function workSessionOpen(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        // Penulis ASLI kecuali probe diminta (melewati pencarian sesi lama).
+        $manager = (bool) ($params['skip_lookup'] ?? false) ? app(WorkSessionManagerProbe::class) : app(WorkSessionManager::class);
+
+        if ($manager instanceof WorkSessionManagerProbe) {
+            $manager->skipOpenLookup = true;
+        }
+
+        $link = $manager->open($order, (string) ($params['spk_number'] ?? 'SPK/UJI'), $params['session_date'] ?? null, $by, CarbonImmutable::now('UTC'));
+
+        return ['session_id' => $link->session->id];
+    }
+
+    /**
+     * Seperti `WorkSessionController` (Tutup): sesi dimuat dulu (bisa basi), lalu `WorkSessionManager::close()`. Parameter:
+     * `session_id`, `user_id`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function workSessionClose(array $params): array
+    {
+        $session = WorkSession::query()->findOrFail($params['session_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $closed = app(WorkSessionManager::class)->close($session, $by, CarbonImmutable::now('UTC'));
+
+        return ['session_id' => $closed->id, 'closed_reason' => $closed->closed_reason?->value];
+    }
+
+    /**
+     * Seperti `WorkSessionController` (Terbitkan Ulang): hanya id sesi yang dikembalikan, TIDAK PERNAH token. Parameter:
+     * `session_id`, `user_id`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function workSessionReissue(array $params): array
+    {
+        $session = WorkSession::query()->findOrFail($params['session_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $link = app(WorkSessionManager::class)->reissueLink($session, $by, CarbonImmutable::now('UTC'));
+
+        return ['session_id' => $link->session->id];
+    }
+
+    /**
+     * Peniru urutan kunci "Mulai vendor" 6.8 ({@see VendorStartOrderProbe}); MENUNGGU 6.8: ganti dengan penulis vendor
+     * sungguhan. Parameter: `po_id`, `session_id`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function vendorStartProbe(array $params): array
+    {
+        (new VendorStartOrderProbe)->start((string) $params['po_id'], (string) $params['session_id']);
+
+        return ['session_id' => (string) $params['session_id']];
     }
 
     /**

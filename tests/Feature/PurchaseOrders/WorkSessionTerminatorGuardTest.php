@@ -3,93 +3,108 @@
 namespace Tests\Feature\PurchaseOrders;
 
 use App\Contracts\PurchaseOrders\WorkSessionTerminator;
+use App\Enums\PurchaseOrderStatus;
+use App\Enums\WorkSessionCloseReason;
+use App\Enums\WorkSessionEventType;
 use App\Models\PurchaseOrder;
 use App\Models\User;
-use App\Support\PurchaseOrders\PendingWorkSessionTerminator;
-use Illuminate\Database\Schema\Blueprint;
+use App\Models\WorkSession;
+use App\Models\WorkSessionEvent;
+use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
+use App\Support\WorkSessions\WorkSessionManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\AssertionFailedError;
+use Tests\Concerns\BuildsWorkSessions;
 use Tests\TestCase;
 
 /**
- * Checkpoint 6.6a, D17 (G-200, Q7) -- penjaga Sesi Kerja: implementasi sementara {@see PendingWorkSessionTerminator}
- * menjawab "modul belum ada" dan tidak menutup sesi apa pun. Begitu tabel `work_sessions` lahir (6.7) sementara binding
- * kontrak masih implementasi sementara itu, test ini GAGAL; sebaliknya, bila binding sudah diganti sementara tabelnya belum
- * ada, GAGAL juga (penjaga perlu disamakan). Pola `AssetTransactionConditionsGuardTest`. Batas: bergantung pada NAMA tabel
- * `work_sessions`; bila 6.7 memakai nama lain, ubah daftar di bawah.
+ * Checkpoint 6.6a D17, ditulis ulang di 6.7a (ADR-0013, G-200, G-288) -- penjaga Sesi Kerja: begitu tabel `work_sessions` ada,
+ * binding {@see WorkSessionTerminator} HARUS implementasi sungguhan yang menutup sesi saat PO dibatalkan. Bukan lagi
+ * "binding sementara <=> tabel belum ada":
+ *  - D17a: binding ke {@see WorkSessionManager}, kelas sementara lama sudah hilang, dan `AppServiceProvider` tidak menyebutnya;
+ *  - D17b (INTI): PO Terbit + sesi terbuka dibatalkan lewat pintu publik `PurchaseOrderLifecycle::cancel()` dari container TANPA
+ *    penggantian apa pun; barisnya diperiksa (alasan, pelaku, slot, `closed_at`, tepat satu event `closed`);
+ *  - D17c: penjaga memerah bila terminator diganti implementasi kosong (kontrol negatif: asersi D17b benar-benar membedakan).
  */
 class WorkSessionTerminatorGuardTest extends TestCase
 {
-    use RefreshDatabase;
+    use BuildsWorkSessions, RefreshDatabase;
 
-    private function assertGuardHolds(): void
+    protected function setUp(): void
     {
-        $implementation = app(WorkSessionTerminator::class);
-        $stillPending = $implementation instanceof PendingWorkSessionTerminator;
+        parent::setUp();
 
-        if (Schema::hasTable('work_sessions')) {
-            $this->assertFalse(
-                $stillPending,
-                'Tabel [work_sessions] sudah ada (6.7), tetapi WorkSessionTerminator masih PendingWorkSessionTerminator sehingga '
-                .'pembatalan PO diam-diam tidak menutup Sesi Kerja (G-200). Ganti implementasinya, ubah binding di AppServiceProvider, '
-                .'lalu perbarui test ini.'
-            );
+        $this->setUpPurchaseOrders();
+    }
 
-            return;
+    protected function tearDown(): void
+    {
+        $this->tearDownPurchaseOrders();
+
+        parent::tearDown();
+    }
+
+    public function test_d17a_the_terminator_is_the_work_session_manager_and_the_old_stub_is_gone(): void
+    {
+        $this->assertInstanceOf(WorkSessionManager::class, app(WorkSessionTerminator::class));
+        $this->assertFalse(class_exists('App\\Support\\PurchaseOrders\\PendingWorkSessionTerminator'), 'Kelas sementara 6.6a harus sudah dihapus.');
+
+        $provider = (string) file_get_contents(app_path('Providers/AppServiceProvider.php'));
+        $this->assertStringNotContainsString('PendingWorkSessionTerminator', $provider);
+        $this->assertStringContainsString('WorkSessionManager::class', $provider);
+    }
+
+    /**
+     * Batalkan PO Terbit ber-sesi lewat pintu publik dari container dan periksa barisnya. Gagal dengan pesan jelas bila
+     * sesi tidak ditutup sebagaimana mestinya.
+     */
+    private function assertCancellationClosesTheSession(): void
+    {
+        $order = $this->issuedPo();
+        $opener = $this->poUser('inventaris');
+        $canceller = $this->poUser('admin');
+        $session = $this->openSession($order, $opener)->session;
+        $this->assertSame($order->id, WorkSession::query()->findOrFail($session->id)->open_purchase_order_id, 'Prasyarat: sesi terbuka.');
+
+        app(PurchaseOrderLifecycle::class)->cancel($order, 'Dibatalkan oleh uji D17', $order->fresh()->revision, $canceller);
+
+        $this->assertSame(PurchaseOrderStatus::Dibatalkan, $order->fresh()->status);
+
+        $row = WorkSession::query()->findOrFail($session->id);
+
+        if ($row->closed_at === null) {
+            throw new AssertionFailedError('Pembatalan PO tidak menutup Sesi Kerja: terminator tidak melakukan penutupan (G-200).');
         }
 
-        $this->assertTrue(
-            $stillPending,
-            'Tabel [work_sessions] belum ada, tetapi WorkSessionTerminator sudah diganti dari PendingWorkSessionTerminator ('
-            .$implementation::class.'). Periksa apakah modulnya memakai nama tabel lain dan sesuaikan penjaga ini (G-200).'
-        );
+        $this->assertSame(WorkSessionCloseReason::PoDibatalkan, $row->closed_reason);
+        $this->assertSame($canceller->id, $row->closed_by, 'closed_by = pembatal PO (Q-1 = A).');
+        $this->assertNull($row->open_purchase_order_id, 'Slot dikosongkan.');
+        $closedEvents = WorkSessionEvent::query()->where('work_session_id', $session->id)->where('type', WorkSessionEventType::Closed)->get();
+        $this->assertCount(1, $closedEvents, 'Tepat satu event closed.');
+        $this->assertSame(WorkSessionCloseReason::PoDibatalkan, $closedEvents->first()->closed_reason);
+        $this->assertSame($canceller->id, $closedEvents->first()->actor_user_id);
     }
 
-    public function test_d17_the_pending_terminator_is_replaced_exactly_when_the_work_sessions_table_exists(): void
+    public function test_d17b_cancelling_a_po_closes_its_open_session_through_the_unreplaced_container_binding(): void
     {
-        $this->assertGuardHolds();
+        $this->assertCancellationClosesTheSession();
     }
 
-    private function guardFailure(): ?AssertionFailedError
-    {
-        try {
-            $this->assertGuardHolds();
-        } catch (AssertionFailedError $e) {
-            return $e;
-        }
-
-        return null;
-    }
-
-    public function test_d17_the_guard_goes_red_when_a_work_sessions_table_appears_while_the_pending_terminator_is_still_bound(): void
-    {
-        $this->assertFalse(Schema::hasTable('work_sessions'));
-        Schema::create('work_sessions', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-        });
-
-        try {
-            $failure = $this->guardFailure();
-        } finally {
-            Schema::drop('work_sessions');
-        }
-
-        $this->assertNotNull($failure, 'Penjaga seharusnya merah begitu tabel work_sessions ada sementara binding masih sementara.');
-        $this->assertStringContainsString('sudah ada (6.7)', $failure->getMessage());
-        $this->assertNull($this->guardFailure(), 'Setelah tabel dibuang penjaga kembali hijau.');
-    }
-
-    public function test_d17_the_guard_goes_red_when_the_terminator_is_replaced_before_the_table_exists(): void
+    public function test_d17c_the_guard_goes_red_when_the_terminator_is_replaced_by_a_no_op(): void
     {
         app()->bind(WorkSessionTerminator::class, fn () => new class implements WorkSessionTerminator
         {
             public function terminateForCancellation(PurchaseOrder $order, User $by): void {}
         });
 
-        $failure = $this->guardFailure();
+        try {
+            $this->assertCancellationClosesTheSession();
+            $this->fail('Penjaga seharusnya merah bila terminator tidak menutup sesi.');
+        } catch (AssertionFailedError $e) {
+            $this->assertStringContainsString('tidak menutup Sesi Kerja', $e->getMessage());
+        }
 
-        $this->assertNotNull($failure, 'Penjaga seharusnya merah bila binding diganti sebelum tabelnya ada.');
-        $this->assertStringContainsString('belum ada', $failure->getMessage());
+        // Kontrol positif: sesi memang tertinggal terbuka pada keadaan itu.
+        $this->assertSame(1, WorkSession::query()->whereNotNull('open_purchase_order_id')->count());
     }
 }

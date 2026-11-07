@@ -17,6 +17,8 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *  - {@see self::viewAny()} (Daftar PO, 6.5b) dan {@see self::view()}: `maintenance.view`;
  *  - {@see self::issue()} (unggah scan ber-TTD = Terbit, 6.6a): `po.upload-signed` DAN `maintenance.view` -- Admin,
  *    Inventaris; {@see self::cancel()}: `po.cancel` DAN `maintenance.view` -- Admin, Inventaris, Sie Sarpras;
+ *  - {@see self::openWorkSession()}, {@see self::closeWorkSession()}, {@see self::reissueWorkSessionLink()} (Sesi Kerja
+ *    Vendor, 6.7a, DA-13-4): `vendor.work-session.open` DAN `maintenance.view` (pola G-225) -- hanya Inventaris;
  *  - {@see self::print()} (cetak, 6.6b) dan {@see self::viewDocuments()} (unduh penawaran dan scan ber-TTD):
  *    `maintenance.view` (semua peran kecuali Auditor). `po.sign-physical` tidak dipakai sistem.
  *
@@ -65,5 +67,20 @@ class PurchaseOrderPolicy
     public function viewDocuments(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function openWorkSession(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'vendor.work-session.open') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function closeWorkSession(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'vendor.work-session.open') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function reissueWorkSessionLink(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'vendor.work-session.open') && $this->abilityResolver->has($user, 'maintenance.view');
     }
 }
