@@ -140,6 +140,11 @@ class WorkSessionTokenTest extends TestCase
     {
         $secret = str_repeat('Z', 47).'!';
 
+        // php.ini produksi (dan CI) memakai zend.exception_ignore_args=On: trace tanpa
+        // argumen sama sekali, sehingga asersi di bawah lulus palsu. Paksa argumen ikut
+        // dicatat supaya #[SensitiveParameter] benar-benar yang menyensornya.
+        $previous = ini_set('zend.exception_ignore_args', '0');
+
         try {
             WorkSessionToken::hashSecret($secret);
             $this->fail('Rahasia yang cacat harus ditolak.');
@@ -147,6 +152,10 @@ class WorkSessionTokenTest extends TestCase
             $this->assertStringNotContainsString($secret, $e->getTraceAsString());
             $this->assertStringNotContainsString($secret, $e->getMessage());
             $this->assertStringContainsString('SensitiveParameterValue', $e->getTraceAsString());
+        } finally {
+            if ($previous !== false) {
+                ini_set('zend.exception_ignore_args', $previous);
+            }
         }
     }
 }
