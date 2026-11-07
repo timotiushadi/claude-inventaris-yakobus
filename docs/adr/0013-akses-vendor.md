@@ -76,6 +76,10 @@ DA-13-1 sesi boleh dibuka bila PO Terbit atau Dalam Pengerjaan (BR-47 butuh sesi
 
 Keputusan pemilik 6 Nov 2026 (bukan default): topologi produksi hosting biasa tanpa proxy; EXIF/GPS foto vendor dibuang semua saat unggah; masa simpan event dan foto selamanya dan baris `sessions` portal dibersihkan otomatis sesudah habis; PO Selesai/Ditutup selagi sesi terbuka = sesi ditolak dengan halaman "token tidak berlaku" (tanpa `closed_reason` baru).
 
+## Catatan perubahan
+
+- **8 November 2026 (checkpoint 6.7a, issue #263, disetujui pemilik; ROADMAP G-314):** butir 18 menuntut bukti "dibuktikan merah dengan memindahkan kunci sesi sebelum kunci item/status". Mutasi itu terbukti TIDAK dapat merah: semua jalur yang menyentuh baris PO yang sama sudah terserialisasi di kunci aset, dan Batal tidak mengunci baris status. Bukti pengganti yang sah dan terbukti merah: memindahkan penutup sesi SEBELUM kunci aset (M110, M111; juga M109, M112). Aturan urutan kunci pada butir 18 TIDAK berubah; yang diganti hanya alat buktinya. Tulisan vendor 6.8 wajib diuji dengan penulis sungguhan (M111 saat ini memakai probe).
+
 ## Do not reopen
 
 Sama dengan ADR-0001: bila requirement lain tampak bertentangan, laporkan sebagai konflik, jangan memutuskan ulang sepihak.

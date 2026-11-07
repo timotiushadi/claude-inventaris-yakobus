@@ -571,12 +571,30 @@ erDiagram
         char36 id PK
         char36 tenant_id FK
         char36 purchase_order_id FK
-        varchar spk_number "diterbitkan VENDOR - BR-42"
-        varchar token_hash "COLLATE utf8mb4_bin - isu D-08"
-        timestamp token_expires_at "token berakhir bersama sesi - NFR-05"
-        timestamp last_activity_at "idle-timeout 30 hari - DD-38, BR-153"
+        varchar spk_number "diterbitkan VENDOR - BR-42; boleh sama antar sesi (Q8)"
+        date session_date "NULL; informasi saja - DA-13-9"
+        char64 token_hash "UNIQUE; COLLATE utf8mb4_bin hanya MySQL - D-08, ADR-0013"
+        timestamp token_issued_at "diperbarui saat Terbitkan Ulang"
+        char36 token_issued_by FK
         char36 opened_by FK "hanya Inventaris - BR-40"
-        timestamp closed_at "ditutup manual"
+        timestamp first_work_at "NULL; diisi SEKALI (6.8); dasar 60 hari - G-199"
+        char36 open_purchase_order_id "NULL UNIQUE TANPA FK; slot satu sesi terbuka per PO - G-202"
+        timestamp closed_at "NULL; bisa kosong walau lewat batas - dibaca lewat WorkSessionTiming"
+        varchar closed_reason "petugas / otomatis / po_dibatalkan / dikirim"
+        char36 closed_by FK "NULL; petugas atau pembatal PO (Q-1), kosong untuk otomatis/dikirim"
+        timestamp created_at "= waktu sesi dibuka"
+        timestamp updated_at
+    }
+
+    work_session_events {
+        char36 id PK
+        char36 tenant_id FK
+        char36 work_session_id FK
+        varchar type "opened / link_reissued / signed_in / closed"
+        varchar closed_reason "NULL; hanya event closed"
+        char36 actor_user_id FK "NULL"
+        char64 ip_hash "NULL; HMAC-SHA256 kunci aplikasi - DA-13-10"
+        timestamp created_at "hanya-tambah, tanpa updated_at"
     }
 
     vendor_status_proposals {
@@ -767,6 +785,7 @@ erDiagram
     tenants                  ||--o{ po_number_counters         : "memiliki deret nomor PO sendiri"
     purchase_orders          ||--o{ work_sessions              : "dikerjakan lewat"
     users                    ||--o{ work_sessions              : "dibuka Inventaris sebagai"
+    work_sessions            ||--o{ work_session_events        : "jejak (hanya-tambah)"
     work_sessions            ||--o{ asset_maintenances         : "menaungi record"
     work_sessions            ||--o{ vendor_status_proposals    : "menghasilkan usulan"
     assets                   ||--o{ vendor_status_proposals    : "diusulkan berubah status lewat"

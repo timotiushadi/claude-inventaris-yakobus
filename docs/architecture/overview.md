@@ -199,7 +199,8 @@ Ringkasan per area — nomor DD dipertahankan untuk traceability ke dokumen sumb
 | `asset_child_item_histories`               | Riwayat penuntasan Tipe A dan riwayat status Tipe B                                                       |
 | `location_characteristic_histories`        | Perubahan karakteristik ruangan: sebelum→sesudah                                                          |
 | `purchase_orders` / `purchase_order_items` | PO rutin & insidental + detail aset & nominal                                                             |
-| `work_sessions`                            | Sesi kerja vendor: SPK, PO terkait, token, waktu, pembuka sesi                                            |
+| `work_sessions`                            | Sesi kerja vendor: SPK, PO terkait, sidik token, waktu, pembuka sesi                                      |
+| `work_session_events`                      | Jejak sesi kerja vendor, hanya-tambah: dibuka, tautan diterbitkan ulang, masuk, ditutup (`ip_hash`, tanpa token) |
 | `vendor_status_proposals`                  | Usulan status dari vendor & persetujuannya                                                                |
 | `follow_up_items`                          | Daftar Tindak Lanjut (dari usulan vendor)                                                                 |
 | `asset_drafts`                             | Aset belum difinalkan — belum ada nomor/QR                                                                |
