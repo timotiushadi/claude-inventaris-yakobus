@@ -1,7 +1,7 @@
 # ADR-0001: Single Database, Isolasi Tenant via `tenant_id`
 
 - **Status**: Accepted
-- **Terkait**: AD-04, AD-05, AD-06, AD-07, AD-08 (MRD v9.5 — digantikan), BR-60, BR-175, BR-179, BR-180, BR-181, DD-50, K-01, K-02, FR-13, ADR-0012 (menggantikan satu butir Konsekuensi)
+- **Terkait**: AD-04, AD-05, AD-06, AD-07, AD-08 (MRD v9.5 — digantikan), BR-60, BR-175, BR-179, BR-180, BR-181, DD-50, K-01, K-02, FR-13, ADR-0012 (menggantikan satu butir Konsekuensi), [ADR-0013](0013-akses-vendor.md) (menambah sumber konteks tenant kedua khusus Portal Vendor)
 - **Sumber**: Keputusan eksplisit user (28 Agustus 2026), mengonfirmasi rekonstruksi dari `docs/design/DESIGN_HISTORY.md` §6 (sesi design-tool sebelumnya) — menggantikan berkas lama yang menempati nomor ADR-0001 (arsip di [ADR-0005](0005-central-db-write-gateway.md))
 
 ## Context
@@ -110,6 +110,20 @@ aset baru di tenant tujuan (nomor baru, tertaut lewat `origin_asset_number`), da
 aset asal tidak pernah berganti `tenant_id`. Keputusan inti ADR ini (satu database,
 isolasi lewat `tenant_id` dan query scope) **tidak berubah**; ADR-0012 menegaskannya.
 Butir lain ADR ini tidak berubah.
+
+## Klarifikasi (6.7-dok, 6 November 2026): penambahan ADR-0013
+
+[ADR-0013](0013-akses-vendor.md) (Accepted) **menambah**, bukan membuka ulang, satu hal pada
+ADR ini: bunyi "`active_tenant_id` sesi" di bagian Implikasi implementasi dibaca
+"`active_tenant_id` sesi pengguna, atau tenant milik sesi kerja vendor (khusus Portal Vendor)".
+Portal Vendor tidak punya sesi pengguna; setiap request portal memasang
+`TenantContext::set(tenant sesi kerja, remember: false)`, sehingga tenant itu tidak pernah
+ditulis ke session sebagai `active_tenant_id`. Portal **tidak pernah** memakai
+`TenantContext::runWithout()` maupun `withoutGlobalScope(TenantScope)`: kode tenant di dalam
+token hanya memilih tenant, lalu sesi kerja dicari DI DALAM `TenantScope`. Keputusan inti ADR
+ini (satu database, isolasi lewat `tenant_id` dan query scope, query bertenant tanpa konteks
+wajib throw) tidak berubah; kewajiban uji isolasinya bertambah satu jalur (Gate Fase 6, "vendor
+token isolation tervalidasi").
 
 ## Referensi
 

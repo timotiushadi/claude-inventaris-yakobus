@@ -1,7 +1,7 @@
 # ADR-0003: Laravel-Native Tenant-Aware RBAC (revisi 2)
 
 - **Status**: Accepted (revisi 2)
-- **Terkait**: [ADR-0001](0001-single-database-tenant-isolation.md), [ADR-0002](0002-one-role-per-tenant.md), BR-152, BR-167, UIB §7 (matriks akses ✓/L/—), SCR-M04
+- **Terkait**: [ADR-0001](0001-single-database-tenant-isolation.md), [ADR-0002](0002-one-role-per-tenant.md), BR-152, BR-167, UIB §7 (matriks akses ✓/L/—), SCR-M04, [ADR-0013](0013-akses-vendor.md) (Vendor bukan subjek Gate/Policy: akses Portal Vendor lewat sesi kerja bertoken dan middleware sesi kerja, bukan kapabilitas; ADR ini tidak berubah)
 - **Sumber**: Rekonstruksi dari `docs/design/DESIGN_HISTORY.md` §6, diratifikasi user (28 Agustus 2026)
 
 ## Context

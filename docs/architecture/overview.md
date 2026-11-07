@@ -165,7 +165,7 @@ Ringkasan per area — nomor DD dipertahankan untuk traceability ke dokumen sumb
 - `asset_maintenances` ≥75% nilai perolehan asli → baris penyesuaian di `asset_depreciations` (DD-35).
 - Visibilitas `donors` di-scope via query layer per riwayat donasi tenant (DD-36).
 - Permission layer batasi create/update/delete `mitra` ke Admin tenant SY (DD-37).
-- `work_sessions` dapat kolom `last_activity_at` untuk idle-timeout **60 hari** (DD-38; semula 30 hari, diubah 16 Sep 2026 mengikuti PRD-07).
+- ~~`work_sessions` dapat kolom `last_activity_at` untuk idle-timeout **60 hari** (DD-38; semula 30 hari, diubah 16 Sep 2026 mengikuti PRD-07).~~ _(Digantikan 6 Nov 2026, [ADR-0013](../adr/0013-akses-vendor.md): tanpa `last_activity_at` dan tanpa `token_expires_at`; sesi ditutup otomatis 60 hari sejak hari pertama pengerjaan, dihitung saat dibaca.)_
 - `asset_disposals` (pola Hibah) simpan penandatangan eksplisit tenant asal (DD-39).
 - `borrowers` dapat entry "internal tenant" format "Internal — Tenant [Kode]" — tanpa tabel baru, ditandai kolom `internal_tenant_id` (DD-40; diselaraskan 12 Oktober 2026, 5.5a/ADR-0012).
 - `master_categories.default_tax_group` diisi seed value saat seeding (bukan NULL); kolom opsional `tax_group_reviewed` (DD-41).

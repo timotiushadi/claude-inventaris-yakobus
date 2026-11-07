@@ -36,7 +36,7 @@ Pembatasan lama tetap berlaku: teks antarmuka bahasa Indonesia dari `lang/` (ADR
 - Setiap tur punya dua berkas yang harus selalu berpasangan; kerusakan merah di CI (`TourFilesGuardTest`: G1 skema, G2 kontrol positif validator, G3 sasaran `data-tour` literal dua arah, G4 kunci `capability`, G6 pasangan kunci). Di runtime katalog melewati berkas tur yang tidak berpasangan atau bentuknya salah, dan berkas yang GAGAL DIMUAT (galat sintaks atau melempar saat `require`) dilewati dan dilaporkan lewat `report()`, supaya satu berkas tur tidak menjadi 500 di setiap halaman bertenant (katalog dibaca di setiap request halaman). Kerusakan tetap merah di CI.
 - Mengubah/memindah/menghapus elemen bertanda `data-tour` tanpa memperbarui berkas tur merah di CI.
 - jsdom TIDAK membuktikan fokus Radix, `pointer-events`, tampilan nyata, atau keluaran pembaca layar; itu masuk daftar uji asap peramban pemilik.
-- Nomor ADR melompati 0013 karena 0013 dipesan untuk Akses Vendor (6.7-dok, G-198).
+- Nomor ADR melompati 0013 karena 0013 dipesan untuk Akses Vendor (6.7-dok, G-198); [ADR-0013](0013-akses-vendor.md) kini Accepted (6 November 2026). Portal Vendor tidak memakai middleware Inertia aplikasi, jadi prop `help` tidak pernah dikirim ke portal dan tombol Bantuan tidak dirender di sana (ADR-0013 butir 12).
 - Prop bersama bersyarat `help` menumpuk antar request hanya di app test yang sama (`Inertia::flushShared()`). Bila kelak memakai Octane atau worker berumur panjang, verifikasi ulang perilaku `Inertia::share` dan kunci bersyarat ini.
 - Keputusan 10 dan 11 adalah arah yang disetujui; kodenya dikerjakan di H.2 dan H.3 dan ADR ini tidak dibuka lagi untuk itu.
 
