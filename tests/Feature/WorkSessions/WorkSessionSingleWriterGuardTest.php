@@ -113,6 +113,37 @@ class WorkSessionSingleWriterGuardTest extends TestCase
         $this->assertNotSame([], $this->violations($code), 'Penulis resmi harus terdeteksi oleh pola yang sama (kontrol positif).');
     }
 
+    /**
+     * J1 (checkpoint 6.7b): penulis event `signed_in` hanya `WorkSessionManager::signIn()`. Tidak ada method `signIn` lain dan
+     * tidak ada penyebutan `WorkSessionEventType::SignedIn` di `app/` selain manager dan enum-nya sendiri.
+     */
+    public function test_j1_sign_in_is_defined_and_recorded_only_by_the_work_session_manager(): void
+    {
+        $definitions = [];
+        $recorders = [];
+
+        foreach (File::allFiles(app_path()) as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $name = str_replace('\\', '/', $file->getRelativePathname());
+            $code = $this->withoutComments((string) file_get_contents($file->getPathname()));
+
+            if (preg_match('/function\s+signIn\s*\(/i', $code) === 1) {
+                $definitions[] = $name;
+            }
+
+            if (preg_match('/WorkSessionEventType::SignedIn\b/', $code) === 1) {
+                $recorders[] = $name;
+            }
+        }
+
+        $this->assertSame([self::MANAGER], $definitions);
+        $this->assertSame([self::MANAGER], $recorders);
+        $this->assertSame(1, preg_match('/function\s+signIn\s*\(/i', 'public function signIn(WorkSession $s)'), 'Kontrol positif pola.');
+    }
+
     public function test_the_patterns_recognise_each_forbidden_form(): void
     {
         foreach ([

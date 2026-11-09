@@ -30,6 +30,7 @@ use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
 use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
+use App\Support\Portal\PortalTokenExchange;
 use App\Support\PurchaseOrders\PoNumberIssuer;
 use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
@@ -100,6 +101,7 @@ final class ConcurrencyActions
             'work_session_open' => self::workSessionOpen($params),
             'work_session_close' => self::workSessionClose($params),
             'work_session_reissue' => self::workSessionReissue($params),
+            'portal_sign_in' => self::portalSignIn($params),
             'vendor_start_probe' => self::vendorStartProbe($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
@@ -568,6 +570,21 @@ final class ConcurrencyActions
         $link = app(WorkSessionManager::class)->reissueLink($session, $by, CarbonImmutable::now('UTC'));
 
         return ['session_id' => $link->session->id];
+    }
+
+    /**
+     * Seperti `PortalSignInController::store()` (checkpoint 6.7b): penukaran token lewat `PortalTokenExchange` (transaksi
+     * pendek sendiri, kunci pertama = sesi lewat kunci utama). Parameter: `token`. Yang dikembalikan HANYA hasil
+     * (berhasil atau varian), TIDAK PERNAH token.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function portalSignIn(array $params): array
+    {
+        $result = app(PortalTokenExchange::class)->exchange((string) $params['token'], CarbonImmutable::now('UTC'));
+
+        return ['signed_in' => $result->isSignedIn(), 'variant' => $result->variant?->value];
     }
 
     /**

@@ -32,7 +32,7 @@ class WorkSessionLockPatternGuardTest extends TestCase
      */
     private function sources(): array
     {
-        $files = [...glob(app_path('Support/WorkSessions/*.php')), app_path('Support/PurchaseOrders/PurchaseOrderLifecycle.php')];
+        $files = [...glob(app_path('Support/WorkSessions/*.php')), ...glob(app_path('Support/Portal/*.php')), ...glob(app_path('Http/Middleware/Portal/*.php')), app_path('Support/PurchaseOrders/PurchaseOrderLifecycle.php')];
         $sources = [];
 
         foreach ($files as $file) {

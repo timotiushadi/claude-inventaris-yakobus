@@ -1,0 +1,4 @@
+/* Gaya Portal Vendor (checkpoint 6.7b, ADR-0013 butir 12). Memakai token Design Foundation yang
+   sama dengan aplikasi; tanpa mode gelap (DA-6.7b-9). Tidak ada gaya sisipan: CSP portal hanya
+   mengizinkan berkas yang disajikan dari asal sendiri. */
+@import './app.css';

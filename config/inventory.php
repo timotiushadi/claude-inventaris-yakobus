@@ -84,4 +84,26 @@ return [
         'extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Portal Vendor (checkpoint 6.7b, ADR-0013 butir 9-12, DA-13-5, DA-13-6)
+    |--------------------------------------------------------------------------
+    |
+    | Sesi portal memakai driver `cookie` sendiri (tanpa baris di tabel `sessions`) dan pengelola
+    | sesi tersendiri (`PortalSessionManager`), bukan `config('session')` aplikasi. `Secure`
+    | SELALU menyala di produksi apa pun isi env ini (DA-6.7b-2); di luar produksi mengikuti
+    | `PORTAL_SECURE_COOKIE` (bawaan mati agar tunnel HTTP lokal tetap bisa dipakai uji).
+    | Masa cookie 720 menit sejak terakhir dipakai (Q10). Batas laju: default arsitek DA-13-5
+    | (penukaran per IP; halaman per sesi portal); kunci limiter tidak pernah memuat token.
+    */
+    'portal' => [
+        'secure_cookie' => (bool) env('PORTAL_SECURE_COOKIE', false),
+        'lifetime_minutes' => 720,
+        'rate_limits' => [
+            'exchange_per_minute' => 10,
+            'exchange_per_hour' => 50,
+            'page_per_minute' => 120,
+        ],
+    ],
+
 ];
