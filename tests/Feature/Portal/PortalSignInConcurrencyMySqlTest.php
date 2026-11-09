@@ -231,6 +231,9 @@ class PortalSignInConcurrencyMySqlTest extends TestCase
     public function test_m_p4_the_automatic_close_is_committed_before_the_handler_and_nothing_wraps_the_request(): void
     {
         config(['app.debug' => false]);
+        // Job CI `concurrency (MySQL)` tidak membangun aset (tanpa public/build/manifest.json), sedangkan permintaan
+        // terakhir merender halaman H07. Yang diuji di sini urutan transaksi, bukan aset.
+        $this->withoutVite();
         $this->registerValidatedProbeRoutes();
 
         // Sesi sah: handler berjalan di luar transaksi.
