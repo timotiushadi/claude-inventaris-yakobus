@@ -38,6 +38,9 @@ return [
 
         'paths' => [
             resource_path('js/pages'),
+            // Halaman Portal Vendor (6.7b) sengaja di luar `js/pages`: glob bawaan plugin Inertia
+            // untuk aplikasi tidak boleh menyeretnya, dan sebaliknya (F7).
+            resource_path('js/portal/pages'),
         ],
 
         'extensions' => [

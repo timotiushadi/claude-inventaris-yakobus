@@ -21,6 +21,8 @@ use App\Support\Invoice\GeminiInvoiceReader;
 use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
+use App\Support\Portal\PortalConfig;
+use App\Support\Portal\PortalSessionManager;
 use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
@@ -62,6 +64,11 @@ class AppServiceProvider extends ServiceProvider
         // yang berumur panjang (Octane, queue worker) singleton akan membawa
         // tenant request sebelumnya ke request berikutnya.
         $this->app->scoped(TenantContext::class);
+
+        // Pengelola sesi Portal Vendor (6.7b, ADR-0013 butir 9): scoped dan, karena kernel HTTP tidak
+        // mengosongkan instans scoped antar permintaan, diatur ulang `PortalStartSession` di tiap
+        // permintaan (`beginRequest()`). Konfigurasinya milik portal sendiri, bukan `config('session')`.
+        $this->app->scoped(PortalSessionManager::class);
 
         // scoped: katalog tur memoisasi hasil baca berkas selama satu request (ADR-0014); test menggantinya
         // dengan katalog fixture lewat `app()->instance()`.
@@ -192,8 +199,28 @@ class AppServiceProvider extends ServiceProvider
         // menit, supaya kuota tier gratis tidak habis oleh satu orang.
         RateLimiter::for('invoice-read', fn (Request $request): Limit => Limit::perMinute((int) config('gemini.reads_per_minute', 6))->by((string) $request->user()?->id));
 
+        $this->configurePortalRateLimits();
         $this->configureDefaults();
         $this->configureAuthorization();
+    }
+
+    /**
+     * Batas laju Portal Vendor (6.7b, ADR-0013 butir 10, DA-13-5, DA-6.7b-13). Penukaran: dua batas BERKUNCI BERBEDA per IP
+     * klien sungguhan (`REMOTE_ADDR`; tanpa proxy tepercaya) -- kunci sama berarti satu penghitung dipakai bersama. IP di-HMAC
+     * supaya penyimpanan cache tidak memuat IP yang bisa ditebak; token TIDAK PERNAH masuk kunci. Halaman: per id sesi portal.
+     */
+    protected function configurePortalRateLimits(): void
+    {
+        RateLimiter::for('portal-exchange', function (Request $request): array {
+            $ip = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
+
+            return [
+                Limit::perMinute(PortalConfig::exchangePerMinute())->by('m|'.$ip),
+                Limit::perHour(PortalConfig::exchangePerHour())->by('h|'.$ip),
+            ];
+        });
+
+        RateLimiter::for('portal-page', fn (Request $request): Limit => Limit::perMinute(PortalConfig::pagePerMinute())->by('p|'.$request->session()->getId()));
     }
 
     /**

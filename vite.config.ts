@@ -10,7 +10,15 @@ import { defineConfig, lazyPlugins } from 'vite-plus';
 export default defineConfig({
     plugins: lazyPlugins(() => [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            // Tiga entri terakhir milik Portal Vendor (6.7b, ADR-0013 butir 12): bundel terpisah dari
+            // aplikasi internal; halaman masuk statis memakai `sign-in.ts` tanpa Inertia.
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.tsx',
+                'resources/css/portal.css',
+                'resources/js/portal/app.tsx',
+                'resources/js/portal/sign-in.ts',
+            ],
             refresh: true,
             // Archivo — huruf fondasi desain (FOUNDATION.md §2).
             // Bobot 400 teks, 600 kicker, 800 judul.

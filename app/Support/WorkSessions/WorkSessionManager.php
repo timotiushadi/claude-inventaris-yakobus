@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use LogicException;
+use SensitiveParameter;
 
 /**
  * SATU-SATUNYA penulis `work_sessions` dan `work_session_events` (ADR-0013 butir 18, G-198..G-202, checkpoint 6.7a), dan
@@ -245,6 +246,54 @@ class WorkSessionManager implements WorkSessionTerminator
             $this->closeLocked($locked, WorkSessionCloseReason::Otomatis, null, $now);
 
             return true;
+        }, 1);
+    }
+
+    /**
+     * Masuk ke Portal dengan token (checkpoint 6.7b, ADR-0013 butir 8, 9, 18): transaksi PENDEK SENDIRI yang mengunci HANYA sesi
+     * lewat kunci utama sebagai pernyataan pertama (urutan tutup/terbitkan ulang/tutup otomatis); status PO dibaca TANPA kunci
+     * (pola {@see self::reissueLink()}). Pemeriksaan ulang atas baris terkunci, berurutan: (1) sidik berbeda = `invalid`
+     * (token lama atas sesi tertutup TIDAK boleh bocor sebagai varian); (2) sudah tertutup = `closed`; (3) sudah
+     * lewat batas = ditulis `otomatis` lalu `closed`; (4) PO bukan Terbit/Dalam Pengerjaan = `invalid`; (5) event `signed_in`
+     * (pelaku kosong, `ip_hash` = IP VENDOR dari permintaan). TenantContext WAJIB sudah terpasang pemanggil (tenant sesi,
+     * `remember: false`). Dipanggil sebagai transaksi TERLUAR (syarat docblock).
+     */
+    public function signIn(WorkSession $session, #[SensitiveParameter] string $presentedHash, CarbonInterface $now): WorkSessionSignInResult
+    {
+        $sessionId = (string) $session->getKey();
+
+        return DB::transaction(function () use ($sessionId, $presentedHash, $now): WorkSessionSignInResult {
+            /** @var WorkSession|null $locked */
+            $locked = WorkSession::query()->lockForUpdate()->find($sessionId);
+
+            if ($locked === null || ! hash_equals($locked->token_hash, $presentedHash)) {
+                return WorkSessionSignInResult::invalid();
+            }
+
+            $anchor = WorkSessionTiming::evaluate($locked, $now)->anchor;
+
+            if ($locked->closed_at !== null) {
+                return $locked->closed_reason === null
+                    ? WorkSessionSignInResult::invalid()
+                    : WorkSessionSignInResult::closed($locked->closed_reason, $anchor);
+            }
+
+            if (WorkSessionTiming::evaluate($locked, $now)->state === WorkSessionState::Expired) {
+                $this->closeLocked($locked, WorkSessionCloseReason::Otomatis, null, $now);
+
+                return WorkSessionSignInResult::closed(WorkSessionCloseReason::Otomatis, $anchor);
+            }
+
+            // Status PO dibaca TANPA kunci: sesi sudah terkunci; membaca PO tidak menambah kunci apa pun.
+            $status = PurchaseOrder::query()->whereKey($locked->purchase_order_id)->value('status');
+
+            if (! in_array($status, [PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan], true)) {
+                return WorkSessionSignInResult::invalid();
+            }
+
+            $this->recordEvent($locked, WorkSessionEventType::SignedIn, null, null, CarbonImmutable::instance($now)->utc());
+
+            return WorkSessionSignInResult::signedIn();
         }, 1);
     }
 
