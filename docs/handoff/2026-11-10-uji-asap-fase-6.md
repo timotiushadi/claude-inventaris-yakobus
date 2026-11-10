@@ -1,0 +1,82 @@
+# Daftar Uji Asap Fase 6 (Maintenance, PO & Vendor): SATU kali di checkpoint 6.13
+
+**Keputusan pemilik 10 November 2026 (ROADMAP G-319):** uji asap peramban/ponsel Fase 6 TIDAK lagi dijalankan per checkpoint. Semuanya digabung menjadi SATU uji di checkpoint terakhir, **6.13 Phase Gate Fase 6**. Test otomatis (Pest SQLite, MySQL, vitest) dan CI tetap menjadi bukti per checkpoint; uji asap ini hanya untuk hal yang tidak terjangkau test: tata letak ponsel, sentuhan, cetak, unduhan, kamera, pratinjau WhatsApp, dan perilaku peramban sungguhan.
+
+**Status (10 November 2026): BELUM dijalankan.** Daftar ini hidup: setiap checkpoint Fase 6 yang punya layar atau perilaku peramban MENAMBAHKAN langkahnya ke bagian 3 di PR checkpoint itu (nomor `U{checkpoint}.n`), lalu menandai statusnya di ROADMAP sebagai "uji asap digabung ke 6.13 (G-319)". Checkpoint tidak menunggu pemilik untuk merge.
+
+**Hasil** dicatat di kolom "Hasil" (pemilik atau Claude, lalu dilaporkan ke sesi). Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 6"; temuan penghalang menunda tanda tangan Gate.
+
+---
+
+## 1. Yang SUDAH diuji (tidak diulang)
+
+Pemilik sudah menjalankan uji asap peramban dan melaporkan LULUS untuk: 6.3b (27 Oktober 2026), 6.4b (27 Oktober 2026), 6.5b, 6.6b, dan 6.6c (semuanya 5 November 2026). Perubahan sesudahnya pada layar-layar itu (bila ada) ditambahkan sebagai langkah baru di bagian 3, bukan mengulang seluruhnya.
+
+---
+
+## 2. Persiapan
+
+| No | Persiapan | Cara | Catatan |
+| --- | --- | --- | --- |
+| P1 | Database pengembangan dimigrasi dan di-seed | `php artisan migrate`, lalu (bila belum) `php artisan db:seed` | Jangan `migrate:fresh` pada database berisi data uji penting. |
+| P2 | Akun masuk | `php artisan db:seed --class=DevUserSeeder`; `admin@paroki.test` / `password` (atau `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`) | Berperan Admin di tiga tenant. Admin TIDAK memegang `vendor.work-session.open`; uji sisi petugas (SCR-G09) butuh akun berperan Inventaris di SY. |
+| P3 | Data PO uji | Mitra berperan Vendor aktif; PO berstatus Terbit (dan satu Dalam Pengerjaan) dengan beberapa baris aset; Perihal terisi | Dibuat lewat layar PO (Buat, Terbitkan). |
+| P4 | Perangkat | Desktop (lebar penuh) DAN ponsel Android (Chrome); bila ada iPhone Safari, termasuk yang lebih lama dari iOS 16.4 | Catat peramban dan perangkat. |
+| P5 | Aplikasi di ponsel | Tunnel cloudflared, lihat `docs/handoff/2026-10-19-uji-asap-fase-5.md` bagian 3 dan prasyarat di bagian 4 di bawah | Akun dev lemah dan tunnel publik: matikan tunnel sesudah uji. |
+
+---
+
+## 3. Daftar uji
+
+Kolom **D** = desktop, **HP** = ponsel. Isi: ✅ lulus, ❌ gagal (catat layar dan langkah), ➖ tidak diuji.
+
+### U6.7b. Portal Vendor: gerbang masuk (checkpoint 6.7b, ROADMAP G-316 sampai G-318)
+
+Cetak tautan dengan potongan tinker di bagian 4 (PO harus Terbit atau Dalam Pengerjaan).
+
+| No | Langkah | Hasil yang diharapkan | D | HP | Hasil |
+| --- | --- | --- | --- | --- | --- |
+| U6.7b.1 | Kirim tautan lewat WhatsApp ke Android (Chrome) dan, bila ada, iPhone (Safari). | Pratinjau WhatsApp tidak menampilkan token. Log server hanya mencatat `GET /portal/masuk` tanpa fragmen. Jumlah baris tabel `sessions` tidak berubah. | | | |
+| U6.7b.2 | Ketuk tautan (juga dari peramban bawaan WhatsApp). | SCR-H01 tampil (nama Mitra, nomor PO, tombol "Masuk ke Sesi" NONAKTIF beralasan). Bilah alamat `/portal` tanpa `#`. | | | |
+| U6.7b.3 | Tekan tombol Kembali peramban. | Token tidak muncul di alamat, dan tidak terjebak. | | | |
+| U6.7b.4 | Desktop, DevTools. | `history.state` dan `location.href` tanpa token. Tiga cookie `portal_session`, `portal_session_data`, `portal_xsrf` ber-`Path=/portal`. Console: nol pelanggaran CSP. Header respons lengkap (CSP, `Referrer-Policy: no-referrer`, `Cache-Control: no-store, private`). | | | |
+| U6.7b.5 | Petugas yang sedang login di peramban yang sama membuka tautan. | Halaman portal tanpa menu dan tanpa indikator tenant. Aplikasi tetap login sesudahnya. | | | |
+| U6.7b.6 | Terbitkan Ulang tautan (rute JSON atau tinker `reissueLink`), muat ulang halaman di ponsel. | "Tautan tidak berlaku". Muat ulang lagi: "Buka kembali tautan dari petugas". | | | |
+| U6.7b.7 | Tutup sesi, buka tautan lama. Lalu Batalkan PO pada sesi lain, buka tautannya. | "Sesi ditutup petugas". Lalu "PO dibatalkan". | | | |
+| U6.7b.8 | Sebelas percobaan token salah berturut-turut dari satu perangkat. | Halaman 429 (batas 10 per menit). | | | |
+| U6.7b.9 | iPhone di bawah iOS 16.4 (tanpa `Sec-Fetch-Site`), bila ada. | Catat apakah halaman 403 muncul (keputusan pemilik Q4(a): ditolak dengan saran memperbarui peramban). | | | |
+
+### U6.7c. Layar petugas Sesi Kerja (diisi checkpoint 6.7c)
+
+Langkah awal yang sudah diketahui dari lingkup 6.7c; checkpoint 6.7c MENGGANTI baris ini dengan langkah akhir sesuai layar yang jadi.
+
+| No | Langkah | Hasil yang diharapkan | D | HP | Hasil |
+| --- | --- | --- | --- | --- | --- |
+| U6.7c.1 | Petugas Inventaris: Detail PO > tab Sesi Kerja > Buka Sesi (isi SPK). | Dialog menampilkan tautan dan token SEKALI, tombol Salin Tautan bekerja; sesudah dialog ditutup token tidak tampil lagi di mana pun (muat ulang, tombol Kembali). | | | |
+| U6.7c.2 | Salin tautan ke ponsel dan buka. | Alur U6.7b.1 sampai U6.7b.3 dengan tautan buatan layar ini. | | | |
+| U6.7c.3 | Terbitkan Ulang, Tutup, dan Batalkan PO yang punya sesi terbuka. | Dialog Batalkan menyebut sesi kerja yang berjalan; tombol Buka Sesi nonaktif beralasan selama sesi terbuka; umur sesi dan peringatan H-7 sesuai. | | | |
+
+### U6.8 dan seterusnya (diisi checkpoint masing-masing)
+
+Checkpoint 6.8 (layar vendor H02 sampai H06, foto, Kirim), 6.9 (usulan status), 6.10 (Tindak Lanjut), dan 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini. Bagian vendor WAJIB diuji di ponsel sungguhan (kamera, unggah foto, HEIC iPhone, layar kecil).
+
+---
+
+## 4. Prasyarat tunnel dan potongan tinker (dari G-318)
+
+**Peringatan:** akun dev `admin@paroki.test` / `password` lemah dan tunnel cloudflared bersifat publik; matikan tunnel sesudah uji.
+
+Prasyarat (rujuk `docs/handoff/2026-11-07-fase-6-7a-kickoff.md` §5):
+1. `npm run build`.
+2. `public/hot` dipindah ke `public/hot.bak` dan Vite dev (`npm run dev`/`composer dev`) MATI.
+3. Pasang SEMENTARA `$middleware->trustProxies(at: '*');` di `bootstrap/app.php` (tanpanya `Location` 303 ber-http dan semua ponsel terbaca 127.0.0.1 sehingga berbagi limiter 10 per menit).
+4. Jalankan `cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate`.
+5. Sesudah uji: HAPUS baris `trustProxies` secara manual. **JANGAN** `git checkout -- bootstrap/app.php` bila ada perubahan lain yang belum di-commit. Jangan menjalankan suite test selagi baris itu terpasang (penjaga K4 merah). Kembalikan `public/hot.bak` dan hentikan cloudflared.
+
+Cetak tautan (sesuaikan `PO_ID` dan `HOST-TUNNEL`):
+
+```
+php artisan tinker --execute '$o = App\Models\PurchaseOrder::query()->withoutGlobalScopes()->findOrFail("PO_ID"); app(App\Support\Tenancy\TenantContext::class)->set($o->tenant_id, remember: false); $u = App\Models\User::query()->where("email","admin@paroki.test")->firstOrFail(); $l = app(App\Support\WorkSessions\WorkSessionManager::class)->open($o, "SPK/ASAP-001", null, $u, now()); echo "https://HOST-TUNNEL/portal/masuk#".$l->reveal(), PHP_EOL;'
+```
+
+Sejak 6.7c ada layar Buka Sesi; potongan ini hanya cadangan bila layar belum ada atau rusak.
