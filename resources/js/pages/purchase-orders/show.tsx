@@ -9,6 +9,7 @@ import type {
     PoDetailItem,
     PoDetailProps,
 } from '@/components/purchase-orders/types';
+import { PoWorkSessionsPanel } from '@/components/purchase-orders/work-sessions/po-work-sessions-panel';
 import { TabStrip } from '@/components/tab-strip';
 import {
     Table,
@@ -27,14 +28,15 @@ import { useTranslation } from '@/lib/translations';
 
 type Item = PoDetailItem;
 
-const PLACEHOLDER_TABS = ['work_sessions', 'status_proposals', 'payments'];
+const PLACEHOLDER_TABS = ['status_proposals', 'payments'];
 
 /**
  * SCR-G06 Detail PO (`purchase-orders.show`), checkpoint 6.5b dan 6.6b. Header (nomor, jenis, Mitra, status teks,
  * nilai) dengan aksi `PoHeaderActions` (Ubah Draft, Cetak, Unggah ber-TTD, Batalkan; satu cabang desktop/ponsel),
  * panel penegas netral tentang perpindahan status otomatis (DA-10), panel info pembatalan di atas tab bila PO
  * dibatalkan (DA-6b-2: alasan dan waktu, tanpa pelaku), lima tab (DA-2): Daftar Aset berisi, Dokumen memuat unduh
- * penawaran dan scan bertanda tangan (`PoDocumentsPanel`), tab lain placeholder. Semua nilai uang dari string server.
+ * penawaran dan scan bertanda tangan (`PoDocumentsPanel`), Sesi Kerja (6.7c, `PoWorkSessionsPanel`, tab hanya terkirim bagi
+ * pemegang kapabilitas sesi), tab lain placeholder. Semua nilai uang dari string server.
  */
 export default function PurchaseOrdersShow({
     purchase_order: order,
@@ -45,6 +47,9 @@ export default function PurchaseOrdersShow({
     issue_blocked_reason: issueBlockedReason,
     issue_limits: issueLimits,
     cancellation,
+    work_sessions: workSessions,
+    open_work_session: openWorkSession,
+    open_blocked_reason: openBlockedReason,
 }: PoDetailProps) {
     const t = useTranslation();
     const [tab, setTab] = useState(tabs[0] ?? 'assets');
@@ -162,6 +167,7 @@ export default function PurchaseOrdersShow({
                         updateDraftBlockedReason={editBlockedReason}
                         issueBlockedReason={issueBlockedReason}
                         issueLimits={issueLimits}
+                        openWorkSession={openWorkSession}
                     />
                 </div>
 
@@ -273,6 +279,14 @@ export default function PurchaseOrdersShow({
                         <PoDocumentsPanel
                             order={order}
                             canViewDocuments={can.view_documents}
+                        />
+                    )}
+
+                    {tab === 'work_sessions' && workSessions !== null && (
+                        <PoWorkSessionsPanel
+                            order={{ id: order.id, po_number: order.po_number }}
+                            sessions={workSessions}
+                            openBlockedReason={openBlockedReason}
                         />
                     )}
 

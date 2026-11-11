@@ -8,6 +8,8 @@ use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\WorkSessions\WorkSessionScreenPayload;
+use Carbon\CarbonInterface;
 
 /**
  * Payload Detail PO (SCR-G06), checkpoint 6.5b dan 6.6b: daftar putih literal. TANPA `offer_path` dan
@@ -24,25 +26,31 @@ use App\Support\Authorization\AbilityResolver;
  * mengizinkan Dibatalkan (peta dibaca dari {@see PurchaseOrderStatus::allowedNext()}, tidak ditulis ulang); `can.print`
  * dan `can.view_documents` = Policy. `issue_blocked_reason` ({@see PurchaseOrderIssueHint}) dan `issue_limits` HANYA
  * bagi yang `can.issue` (selain itu null, tanpa kueri). `cancellation` = alasan dan waktu batal TANPA pelaku (Q10).
+ *
+ * 6.7c: bagian Sesi Kerja (`can.manage_work_sessions`, tab `work_sessions`, `work_sessions`, `open_work_session`,
+ * `open_blocked_reason`) dibangun {@see WorkSessionScreenPayload}; wewenangnya dijelaskan di sana.
  */
 class PurchaseOrderDetailPayload
 {
     public function __construct(
         protected AbilityResolver $abilities,
         protected PurchaseOrderIssueHint $issueHint,
+        protected WorkSessionScreenPayload $workSessions,
     ) {}
 
     /**
-     * @return array<string, mixed> kunci: `purchase_order`, `items`, `tabs`, `can`, `update_draft_blocked_reason`, `issue_blocked_reason`, `issue_limits`, `cancellation`
+     * @param  CarbonInterface  $now  "sekarang" yang dibekukan SEKALI oleh controller (batas waktu sesi kerja)
+     * @return array<string, mixed> kunci: `purchase_order`, `items`, `tabs`, `can`, `update_draft_blocked_reason`, `issue_blocked_reason`, `issue_limits`, `cancellation`, `work_sessions`, `open_work_session`, `open_blocked_reason`
      */
-    public function for(User $user, PurchaseOrder $order): array
+    public function for(User $user, PurchaseOrder $order, CarbonInterface $now): array
     {
         $isDraft = $order->status === PurchaseOrderStatus::Draft;
         $entitled = $user->can('updateDraft', $order);
         $canIssue = $user->can('issue', $order) && $order->status->canTransitionTo(PurchaseOrderStatus::Terbit);
-        $canCancel = $user->can('cancel', $order) && $order->status->canTransitionTo(PurchaseOrderStatus::Dibatalkan);
+        $canCancel = $this->canCancel($user, $order);
         $issuedEvent = $this->eventTo($order, PurchaseOrderStatus::Terbit);
         $cancelledEvent = $this->eventTo($order, PurchaseOrderStatus::Dibatalkan);
+        $sessions = $this->workSessions->for($user, $order, $now, $canCancel);
         $items = $order->items
             ->sortBy(fn (PurchaseOrderItem $item): string => $item->asset->asset_number, SORT_STRING)
             ->map(fn (PurchaseOrderItem $item): array => [
@@ -80,9 +88,10 @@ class PurchaseOrderDetailPayload
             ],
             'items' => $items,
             // Lima tab (DA-2); Pembayaran hanya bagi `po.payment.view`. Isi tab selain Daftar Aset = placeholder.
+            // Tab Sesi Kerja hanya bagi pemegang kapabilitas sesi (6.7c, keputusan pemilik: Admin tidak).
             'tabs' => [
                 'assets',
-                'work_sessions',
+                ...($sessions['can_manage'] ? ['work_sessions'] : []),
                 'status_proposals',
                 'documents',
                 ...($this->abilities->has($user, 'po.payment.view') ? ['payments'] : []),
@@ -94,6 +103,7 @@ class PurchaseOrderDetailPayload
                 'cancel' => $canCancel,
                 'print' => $user->can('print', $order),
                 'view_documents' => $user->can('viewDocuments', $order),
+                'manage_work_sessions' => $sessions['can_manage'],
             ],
             'update_draft_blocked_reason' => $entitled && ! $isDraft ? __('ui.purchase_order.flash.not_draft') : null,
             // Petunjuk dan batas unggah hanya bagi yang dapat menerbitkan: selain itu tanpa kueri `asset_loans`/Buku.
@@ -106,7 +116,27 @@ class PurchaseOrderDetailPayload
                 'reason' => $cancelledEvent->note,
                 'cancelled_at' => $cancelledEvent->created_at->toIso8601String(),
             ],
+            'work_sessions' => $sessions['work_sessions'],
+            'open_work_session' => $sessions['open_work_session'],
+            'open_blocked_reason' => $sessions['open_blocked_reason'],
         ];
+    }
+
+    /**
+     * Tulis penutupan `otomatis` sesi kerja yang sudah lewat batas SEBELUM bacaan lain (6.7c, G-321): dipanggil controller
+     * dengan `$now` yang sama dengan {@see self::for()}. Wewenang dan penanganan kegagalan: {@see WorkSessionScreenPayload::closeExpired()}.
+     */
+    public function closeExpiredSessions(User $user, PurchaseOrder $order, CarbonInterface $now): void
+    {
+        $this->workSessions->closeExpired($user, $order, $now, $this->canCancel($user, $order));
+    }
+
+    /**
+     * `can.cancel`: Policy `cancel` DAN peta status mengizinkan Dibatalkan. SATU tempat aturan ini (payload dan penutupan otomatis).
+     */
+    protected function canCancel(User $user, PurchaseOrder $order): bool
+    {
+        return $user->can('cancel', $order) && $order->status->canTransitionTo(PurchaseOrderStatus::Dibatalkan);
     }
 
     /**

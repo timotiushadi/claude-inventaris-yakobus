@@ -116,6 +116,41 @@ export type PoDetailCan = {
     cancel: boolean;
     print: boolean;
     view_documents: boolean;
+    /** Pemegang kapabilitas sesi kerja vendor (Policy `openWorkSession`); Admin tidak (6.7c). */
+    manage_work_sessions: boolean;
+};
+
+/** Keadaan sesi kerja dari server (`WorkSessionTiming`); klien tidak menghitungnya. */
+export type WorkSessionState = 'open' | 'expiring' | 'expired' | 'closed';
+
+export type WorkSessionCloseReason =
+    | 'petugas'
+    | 'otomatis'
+    | 'po_dibatalkan'
+    | 'dikirim';
+
+/**
+ * Satu baris sesi kerja: persis daftar putih `WorkSessionPayload` (tanpa token, sidik token, tenant, id PO, dan id
+ * pengguna). `deadline_date` 'YYYY-MM-DD'; waktu lain ISO.
+ */
+export type WorkSessionRow = {
+    id: string;
+    spk_number: string;
+    session_date: string | null;
+    state: WorkSessionState;
+    deadline_date: string;
+    days_remaining: number | null;
+    opened_at: string;
+    first_work_at: string | null;
+    closed_at: string | null;
+    closed_reason: WorkSessionCloseReason | null;
+};
+
+/** Sesi yang sedang berjalan (terbuka atau menjelang batas) untuk kotak SCR-G15. */
+export type OpenWorkSession = {
+    spk_number: string;
+    state: WorkSessionState;
+    deadline_date: string;
 };
 
 /** Batas unggah scan ber-TTD dari konfigurasi server; hanya petunjuk, server menegakkan. */
@@ -136,4 +171,10 @@ export type PoDetailProps = {
     issue_blocked_reason: string | null;
     issue_limits: PoIssueLimits | null;
     cancellation: PoCancellation | null;
+    /** Daftar sesi (terbaru dulu); null bila bukan pemegang kapabilitas sesi. */
+    work_sessions: WorkSessionRow[] | null;
+    /** Sesi berjalan; dikirim bagi pemegang kapabilitas sesi ATAU pembatalan, selain itu null. */
+    open_work_session: OpenWorkSession | null;
+    /** Alasan Buka Sesi nonaktif (status PO atau sesi berjalan); null bila boleh atau bukan pemegang. */
+    open_blocked_reason: string | null;
 };

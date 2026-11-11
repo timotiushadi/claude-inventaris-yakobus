@@ -46,15 +46,24 @@ Cetak tautan dengan potongan tinker di bagian 4 (PO harus Terbit atau Dalam Peng
 | U6.7b.8 | Sebelas percobaan token salah berturut-turut dari satu perangkat. | Halaman 429 (batas 10 per menit). | | | |
 | U6.7b.9 | iPhone di bawah iOS 16.4 (tanpa `Sec-Fetch-Site`), bila ada. | Catat apakah halaman 403 muncul (keputusan pemilik Q4(a): ditolak dengan saran memperbarui peramban). | | | |
 
-### U6.7c. Layar petugas Sesi Kerja (diisi checkpoint 6.7c)
+### U6.7c. Layar petugas Sesi Kerja (checkpoint 6.7c, ROADMAP G-320 sampai G-324)
 
-Langkah awal yang sudah diketahui dari lingkup 6.7c; checkpoint 6.7c MENGGANTI baris ini dengan langkah akhir sesuai layar yang jadi.
+Langkah FINAL sesuai layar yang jadi (menggantikan rancangan awal). Prasyarat: PO Terbit milik tenant SY dengan Mitra Vendor aktif, dan DUA akun: berperan **Inventaris** di SY (pemegang kapabilitas sesi; Admin TIDAK memegangnya, jadi tab tidak muncul untuknya) dan **Admin** atau **Sie Sarpras** (pemegang pembatalan). Bagian ponsel memakai tunnel (bagian 4) agar Clipboard API (butuh HTTPS) bekerja; tanpa HTTPS tombol Salin Tautan harus jatuh ke cadangan pilih-teks (langkah .9).
 
 | No | Langkah | Hasil yang diharapkan | D | HP | Hasil |
 | --- | --- | --- | --- | --- | --- |
-| U6.7c.1 | Petugas Inventaris: Detail PO > tab Sesi Kerja > Buka Sesi (isi SPK). | Dialog menampilkan tautan dan token SEKALI, tombol Salin Tautan bekerja; sesudah dialog ditutup token tidak tampil lagi di mana pun (muat ulang, tombol Kembali). | | | |
-| U6.7c.2 | Salin tautan ke ponsel dan buka. | Alur U6.7b.1 sampai U6.7b.3 dengan tautan buatan layar ini. | | | |
-| U6.7c.3 | Terbitkan Ulang, Tutup, dan Batalkan PO yang punya sesi terbuka. | Dialog Batalkan menyebut sesi kerja yang berjalan; tombol Buka Sesi nonaktif beralasan selama sesi terbuka; umur sesi dan peringatan H-7 sesuai. | | | |
+| U6.7c.1 | Masuk sebagai Inventaris, Detail PO Terbit. Lalu masuk sebagai Admin dan Sie Sarpras pada PO yang sama. | Inventaris: tab "Sesi Kerja" ada (setelah Daftar Aset). Admin dan Sie Sarpras: tab TIDAK ada. | | | |
+| U6.7c.2 | Inventaris: tab Sesi Kerja > Buka Sesi, isi Nomor SPK (opsional tanggal rencana), kirim. | Dialog berganti ke hasil: tautan dan token, peringatan "hanya tampil sekali". Klik di luar dialog dan tombol Esc TIDAK menutupnya; tidak ada tombol silang. Hanya "Selesai" menutup, fokus kembali ke tombol Buka Sesi. | | | |
+| U6.7c.3 | Tekan Salin Tautan, tempel ke kolom catatan/WhatsApp. | Tautan tertempel utuh (berakhiran fragmen token), pesan "Tautan disalin". | | | |
+| U6.7c.4 | Setelah Selesai: muat ulang halaman, tekan Kembali peramban, buka Buka Sesi lagi. | Token dan tautan TIDAK tampil di mana pun; dialog baru berisi isian kosong. Daftar menampilkan sesi baru (SPK, "Terbuka", batas waktu dan sisa hari). | | | |
+| U6.7c.5 | Selama sesi terbuka, lihat tombol Buka Sesi. | Nonaktif beralasan (teks alasan terlihat di bawah tombol); mengkliknya tidak membuka dialog. | | | |
+| U6.7c.6 | Salin tautan ke ponsel dan buka (alur U6.7b.1 sampai U6.7b.3). | SCR-H01 tampil dengan nama Mitra dan nomor PO; alamat tanpa token. | | | |
+| U6.7c.7 | Terbitkan Ulang Tautan pada sesi itu; di ponsel muat ulang halaman H01. | Dialog menjelaskan tautan lama mati dan semua perangkat keluar; tautan baru tampil sekali. Ponsel: "Tautan tidak berlaku". Tautan baru berfungsi. | | | |
+| U6.7c.8 | Ubah umur sesi lewat tinker agar sisa 7 hari (dibuat 53 hari lalu), muat ulang Detail PO. | Panel amber "Sesi menjelang batas waktu" menyebut SPK, tanggal batas, dan sisa hari; baris berlabel "Menjelang batas". Ubah ke 61 hari lalu muat ulang: baris berlabel "Ditutup otomatis karena melewati batas waktu" dan Buka Sesi aktif lagi. | | | |
+| U6.7c.9 | Ponsel tanpa HTTPS atau peramban tanpa Clipboard API (mis. alamat LAN http): tekan Salin Tautan. | Teks tautan terpilih dan pesan cadangan "salin dengan Ctrl+C atau tahan lalu pilih Salin". | | | |
+| U6.7c.10 | Ponsel 390 px: tab Sesi Kerja, dialog Buka, hasil token, Tutup, Terbitkan Ulang. | Tidak ada gulir mendatar; tombol setinggi sentuh; dialog muat di layar dengan papan ketik terbuka; token dapat dipilih. | | | |
+| U6.7c.11 | Tutup Sesi pada sesi terbuka. | Dialog menyatakan penutupan akhir; sesudahnya baris "Ditutup oleh petugas" tanpa tombol aksi, fokus pindah ke judul tab. Tautan lama di ponsel: "Sesi ditutup petugas". Buka Sesi dengan SPK yang sama berhasil. | | | |
+| U6.7c.12 | Buka sesi baru, lalu sebagai Admin atau Sie Sarpras: Batalkan PO. | Dialog Batalkan menyebut "SPK ..." pada baris sesi kerja berjalan dan catatan bahwa sesi ikut ditutup. Setelah batal, Inventaris melihat baris "Ditutup karena PO dibatalkan"; ponsel: "PO dibatalkan". | | | |
 
 ### U6.8 dan seterusnya (diisi checkpoint masing-masing)
 

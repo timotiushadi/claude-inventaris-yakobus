@@ -12,6 +12,7 @@ use App\Support\PurchaseOrders\PurchaseOrderFormPayload;
 use App\Support\PurchaseOrders\PurchaseOrderListQuery;
 use App\Support\PurchaseOrders\PurchaseOrderPrintPayload;
 use App\Support\PurchaseOrders\PurchaseOrderRowPayload;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -84,6 +85,10 @@ class PurchaseOrderScreenController extends Controller
 
     public function show(Request $request, PurchaseOrder $purchaseOrder): Response
     {
+        // "Sekarang" dibekukan SEKALI: penutupan otomatis dan payload sesi kerja memakai instan yang sama (6.7c).
+        $now = CarbonImmutable::now('UTC');
+        $this->detail->closeExpiredSessions($request->user(), $purchaseOrder, $now);
+
         $purchaseOrder->load([
             'mitra',
             'items.asset.item',
@@ -92,7 +97,7 @@ class PurchaseOrderScreenController extends Controller
             'statusEvents' => fn ($query) => $query->whereIn('to_status', [PurchaseOrderStatus::Terbit->value, PurchaseOrderStatus::Dibatalkan->value]),
         ]);
 
-        return Inertia::render('purchase-orders/show', $this->detail->for($request->user(), $purchaseOrder));
+        return Inertia::render('purchase-orders/show', $this->detail->for($request->user(), $purchaseOrder, $now));
     }
 
     /**

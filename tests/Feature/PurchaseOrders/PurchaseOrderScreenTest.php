@@ -336,9 +336,9 @@ class PurchaseOrderScreenTest extends TestCase
         $withoutPayment = $this->userWithRole($this->tenant, $this->roleWith('tanpa_bayar', ['maintenance.view']));
 
         $this->actingAs($withPayment)->withSession($this->tenantSession())->get(route('purchase-orders.show', $order))
-            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'work_sessions', 'status_proposals', 'documents', 'payments'])->where('can.view_asset', true)->etc());
+            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'status_proposals', 'documents', 'payments'])->where('can.view_asset', true)->etc());
         $this->actingAs($withoutPayment)->withSession($this->tenantSession())->get(route('purchase-orders.show', $order))
-            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'work_sessions', 'status_proposals', 'documents'])->where('can.view_asset', false)->etc());
+            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'status_proposals', 'documents'])->where('can.view_asset', false)->etc());
     }
 
     /**
@@ -378,7 +378,7 @@ class PurchaseOrderScreenTest extends TestCase
             'list.empty.filtered_title', 'list.empty.filtered_body', 'list.range', 'list.page', 'list.previous', 'list.next', 'list.nav',
             'detail.breadcrumb', 'detail.back', 'detail.mitra', 'detail.value', 'detail.status', 'detail.type', 'detail.edit_draft', 'detail.tabs_label',
             'detail.tabs.assets', 'detail.tabs.work_sessions', 'detail.tabs.status_proposals', 'detail.tabs.documents', 'detail.tabs.payments',
-            'detail.placeholder.work_sessions', 'detail.placeholder.status_proposals', 'detail.placeholder.payments',
+            'detail.placeholder.status_proposals', 'detail.placeholder.payments',
             'detail.documents.offer_none', 'detail.status_note', 'detail.problem', 'detail.note',
             'detail.assets_caption', 'detail.assets_empty', 'detail.columns.asset', 'detail.columns.room', 'detail.columns.unit_price',
             'detail.columns.quantity', 'detail.columns.total', 'detail.columns.note',
@@ -410,7 +410,7 @@ class PurchaseOrderScreenTest extends TestCase
             'issue.file_hint', 'issue.preview_label', 'issue.uploading', 'issue.too_large', 'issue.error_title', 'issue.warning', 'issue.submit',
             'issue.submitting', 'issue.close',
             'cancel.trigger', 'cancel.title', 'cancel.warning', 'cancel.warning_draft', 'cancel.summary.number', 'cancel.summary.mitra', 'cancel.summary.status',
-            'cancel.summary.assets', 'cancel.summary.sessions', 'cancel.sessions_none', 'cancel.reason_label', 'cancel.reason_hint', 'cancel.counter',
+            'cancel.summary.assets', 'cancel.summary.sessions', 'cancel.sessions_none', 'cancel.sessions_running', 'cancel.sessions_close_note', 'cancel.reason_label', 'cancel.reason_hint', 'cancel.counter',
             'cancel.error_title', 'cancel.confirm', 'cancel.saving', 'cancel.back',
             'detail.documents.heading', 'detail.documents.offer_label', 'detail.documents.offer_download', 'detail.documents.signed_label',
             'detail.documents.signed_download', 'detail.documents.signed_none_draft', 'detail.documents.signed_none', 'detail.documents.issued_at',

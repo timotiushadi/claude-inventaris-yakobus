@@ -2,6 +2,8 @@
 
 **STATUS: BAHAN SERAH-TERIMA.** Bukan rencana checkpoint. Baca dulu `CLAUDE.md` (aturan kerja tetap berlaku), lalu berkas ini, lalu `docs/adr/0013-akses-vendor.md`. Status resmi selalu dibaca dari `docs/ROADMAP.md` §20D dan §24, bukan dari berkas ini.
 
+**Pembaruan 10 November 2026: checkpoint 6.7c SELESAI di branch `feat/275-sesi-kerja-layar-petugas` (issue #275; G-320 sampai G-324; hash PR diisi sesudah merge).** Bagian 3 di bawah adalah rencana awalnya; keputusan pemilik dan realisasinya ada di G-320 sampai G-324. Utang yang dibawa: frame FigCraft SCR-G09 dan dialog SUDAH digambar 11 November 2026 (semula tidak tersedia saat 6.7c; ROADMAP §6); uji asap di bagian U6.7c daftar gabungan. Berikutnya 6.8 (layar vendor H02 sampai H06).
+
 ## 1. Keadaan git (periksa dulu: `git fetch`, `git status`, `git log origin/main -5`)
 
 - 6.7b dimerge sebagai PR #268 (`45d5907`, issue #267): dua commit kode/dokumen ditambah satu perbaikan test MySQL (`f78e673`). Hash tercatat di ROADMAP §20D dan CLAUDE.md lewat PR #270 (`8619da9`, issue #269).
