@@ -52,6 +52,23 @@ use SensitiveParameter;
 class WorkSessionManager implements WorkSessionTerminator
 {
     /**
+     * Status PO yang mengizinkan sesi kerja vendor dibuka, tautannya diterbitkan ulang, dan vendor masuk (DA-13-1). SATU
+     * sumber aturan: dipakai {@see self::open()}, {@see self::reissueLink()}, {@see self::signIn()}, dan petunjuk layar
+     * petugas ({@see WorkSessionScreenPayload}, G-320); jangan menulis daftar kedua.
+     *
+     * @var list<PurchaseOrderStatus>
+     */
+    public const SESSION_PO_STATUSES = [PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan];
+
+    /**
+     * Apakah status PO ini mengizinkan sesi kerja (murni, tanpa query). Menerima nilai apa adanya (null / tak dikenal = tidak).
+     */
+    public static function statusAllowsSessions(mixed $status): bool
+    {
+        return in_array($status, self::SESSION_PO_STATUSES, true);
+    }
+
+    /**
      * Buka Sesi Kerja baru untuk PO (SCR-G09 > Buka Sesi, BR-39, BR-40): hanya PO Terbit/Dalam Pengerjaan (DA-13-1) dengan Mitra
      * Vendor/Keduanya aktif dan belum dibuang (Q9, hanya untuk sesi BARU). Satu sesi terbuka per PO (G-202): sesi lama yang masih
      * berlaku = `session_already_open`; sesi lama yang sudah lewat batas ditulis `otomatis` dulu di transaksi yang sama (DA-13-1);
@@ -86,7 +103,7 @@ class WorkSessionManager implements WorkSessionTerminator
                 /** @var PurchaseOrder $locked */
                 $locked = PurchaseOrder::query()->lockForUpdate()->findOrFail($orderId);
 
-                if (! in_array($locked->status, [PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan], true)) {
+                if (! self::statusAllowsSessions($locked->status)) {
                     throw WorkSessionException::poStatusNotAllowed($orderId, $locked->status->value);
                 }
 
@@ -203,7 +220,7 @@ class WorkSessionManager implements WorkSessionTerminator
             // Status PO dibaca TANPA kunci: sesi sudah terkunci; membaca PO tidak menambah kunci apa pun.
             $status = PurchaseOrder::query()->whereKey($locked->purchase_order_id)->value('status');
 
-            if (! in_array($status, [PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan], true)) {
+            if (! self::statusAllowsSessions($status)) {
                 throw WorkSessionException::poStatusNotAllowed((string) $locked->purchase_order_id, $status instanceof PurchaseOrderStatus ? $status->value : 'tidak diketahui');
             }
 
@@ -287,7 +304,7 @@ class WorkSessionManager implements WorkSessionTerminator
             // Status PO dibaca TANPA kunci: sesi sudah terkunci; membaca PO tidak menambah kunci apa pun.
             $status = PurchaseOrder::query()->whereKey($locked->purchase_order_id)->value('status');
 
-            if (! in_array($status, [PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan], true)) {
+            if (! self::statusAllowsSessions($status)) {
                 return WorkSessionSignInResult::invalid();
             }
 
