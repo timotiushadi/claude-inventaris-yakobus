@@ -285,7 +285,10 @@ class VendorWorkFinishTest extends TestCase
 
     public function test_the_presented_hash_never_appears_in_exception_traces_even_with_arguments_enabled(): void
     {
+        // CI memakai php.ini produksi: argumen diabaikan DAN panjang string argumen 0 ("..."); keduanya dipaksa ke nilai bawaan PHP
+        // supaya kontrol positif dan pemeriksaan awalan sidik tidak vakum.
         $previous = ini_set('zend.exception_ignore_args', '0');
+        $previousLength = ini_set('zend.exception_string_param_max_len', '15');
 
         try {
             ['session' => $session, 'assets' => $assets] = $this->vendorWorld(2);
@@ -321,6 +324,7 @@ class VendorWorkFinishTest extends TestCase
             $this->assertStringContainsString('lockTarget', $traces['finish']);
         } finally {
             ini_set('zend.exception_ignore_args', (string) $previous);
+            ini_set('zend.exception_string_param_max_len', (string) $previousLength);
         }
     }
 
