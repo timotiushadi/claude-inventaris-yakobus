@@ -86,6 +86,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Foto pekerjaan vendor (checkpoint 6.8a, ADR-0013 butir 14-19, Q-6.8-2, G-325, G-326)
+    |--------------------------------------------------------------------------
+    |
+    | Disk PRIVAT sendiri (`VendorPhotoFiles::disk()` menolak disk publik, DA-8); berkas dilayani controller portal, tidak pernah URL
+    | publik atau sementara. Foto SELALU di-encode ulang di server menjadi JPEG mutu 85 (EXIF/GPS hilang). `max_kb` adalah jaring
+    | pengaman sisi server (hosting: `upload_max_filesize` 4M, `post_max_size` 8M; klien mengecilkan ke JPEG 1600 px), `max_pixels`
+    | menjaga memori GD (hosting `memory_limit` 512M). Kuota per jenis (sebelum/sesudah) per baris kerja dan syarat Selesai:
+    | Q-6.8-2 (10 + 10, minimal 1 + 1). `vendor_work.note_max` = batas karakter catatan pekerjaan dan catatan URGENT (Q-6.8-6).
+    */
+    'vendor_photo_disk' => env('VENDOR_PHOTO_DISK', 'local'),
+
+    'vendor_photo' => [
+        'max_kb' => (int) env('VENDOR_PHOTO_MAX_KB', 4096),
+        'max_per_kind' => 10,
+        'min_per_kind_to_finish' => 1,
+        'max_pixels' => 16000000,
+    ],
+
+    'vendor_work' => [
+        'note_max' => 2000,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Portal Vendor (checkpoint 6.7b, ADR-0013 butir 9-12, DA-13-5, DA-13-6)
     |--------------------------------------------------------------------------
     |

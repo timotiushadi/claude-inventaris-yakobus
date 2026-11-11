@@ -14,7 +14,10 @@ use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
 use App\Models\User;
+use App\Models\WorkSession;
+use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantTransferLedger;
+use App\Support\VendorWork\VendorWorkRecorder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -331,7 +334,7 @@ class PurchaseOrderLifecycle
      *  - Dibatalkan: {@see WorkSessionTerminator::terminateForCancellation()} SATU kali (Q7), implementasi sungguhan
      *    `WorkSessionManager` sejak 6.7a. Sesi Kerja dikunci PALING AKHIR (lewat kunci utama, sebagai anak PO), sesudah aset
      *    -> PO -> baris PO; pengait ini sengaja berada SESUDAH kunci-kunci itu (ADR-0013 butir 18, G-288). Jangan
-     *    memindahkannya ke awal transaksi: M110 dan M111 memerah.
+     *    memindahkannya ke awal transaksi: M110 dan M116 memerah.
      * Subkelas yang menimpa pengait ini melepas penjaga; hanya boleh di test yang membuktikan lapis lain.
      *
      * @param  array<string, Asset>  $assets  aset terkunci eksklusif, kunci = id
@@ -491,12 +494,28 @@ class PurchaseOrderLifecycle
             }
         }
 
+        $this->persistTransition($order, $from, $to, $by, $note, $workSessionId, $signedPath);
+
+        return $order;
+    }
+
+    /**
+     * Langkah 9 (bagian akhir) yang dipakai bersama: status PO (+ `signed_scan_path` pada Terbit, di `save()` yang sama), revisi
+     * +1, `updated_by`, lalu SATU event transisi (invarian "satu transisi = +1 revisi + 1 event", dasar
+     * `PurchaseOrderPrintPayload::contentRevision()`). Dipakai {@see self::transitionLocked()} (pelaku pengguna) dan
+     * {@see self::markInProgressByWorkSession()} (pelaku Sesi Kerja vendor: `$by` null, `$workSessionId` terisi). PO WAJIB sudah
+     * terkunci pemanggil; method ini tidak mengunci apa pun.
+     *
+     * @param  User|null  $by  null hanya untuk transisi sistem oleh vendor: `updated_by` dan `actor_user_id` NULL
+     */
+    protected function persistTransition(PurchaseOrder $order, PurchaseOrderStatus $from, PurchaseOrderStatus $to, ?User $by, ?string $note, ?string $workSessionId, ?string $signedPath): void
+    {
         $columns = $signedPath === null ? ['status', 'revision', 'updated_by'] : ['status', 'revision', 'updated_by', 'signed_scan_path'];
 
         PurchaseOrder::unlocking($columns, function () use ($order, $to, $by, $signedPath): void {
             $order->status = $to;
             $order->revision = $order->revision + 1;
-            $order->updated_by = $by->id;
+            $order->updated_by = $by?->id;
 
             if ($signedPath !== null) {
                 $order->signed_scan_path = $signedPath;
@@ -510,11 +529,54 @@ class PurchaseOrderLifecycle
             'from_status' => $from,
             'to_status' => $to,
             'note' => $note,
-            'actor_user_id' => $by->id,
+            'actor_user_id' => $by?->id,
             'work_session_id' => $workSessionId,
         ]);
         $event->tenant_id = $order->tenant_id;
         $event->save();
+    }
+
+    /**
+     * Transisi sistem Terbit -> Dalam Pengerjaan atas Mulai pertama vendor (ADR-0013 butir 14-19, G-325, checkpoint 6.8a). SATU-
+     * SATUNYA pemanggilnya {@see VendorWorkRecorder} (penjaga K10). Tanpa pengguna dan tanpa revisi dari klien: pelakunya Sesi
+     * Kerja ($lockedSession), jadi `updated_by` NULL dan event ber-`actor_user_id` NULL + `work_session_id`.
+     *
+     * SYARAT PEMANGGIL (docblock, bukan penjaga, pola G-235): dipanggil di dalam transaksi pemanggil yang SUDAH mengunci SEMUA aset
+     * PO eksklusif (pernyataan pertama), PO, semua baris PO, baris kerja sasaran, dan `$lockedSession` PALING AKHIR lewat kunci
+     * utama (serta memeriksa ulang sesi). Di sini PO dikunci ulang lewat KUNCI UTAMA (tanpa efek bila sudah dipegang) dan statusnya
+     * dibaca dari baris terkunci itu: hanya Terbit yang boleh (selain itu `transition_not_allowed`, mis. PO yang sudah Dalam
+     * Pengerjaan, Draft, atau Selesai). Klaim aset/baris TIDAK disentuh (antar status aktif). TenantContext WAJIB tenant PO (selain
+     * itu `LogicException`). Tidak mengunci Mitra maupun status aset (tafsiran ADR-0013 butir 18: urutan = posisi, bukan kewajiban
+     * mengunci semuanya).
+     *
+     * @throws PurchaseOrderException `transition_not_allowed` (bukan Terbit) atau `notInTransaction`
+     * @throws LogicException konteks tenant bukan tenant PO, atau sesi bukan milik PO
+     */
+    public function markInProgressByWorkSession(PurchaseOrder $lockedOrder, WorkSession $lockedSession): PurchaseOrder
+    {
+        if (DB::transactionLevel() < 1) {
+            throw PurchaseOrderException::notInTransaction();
+        }
+
+        $orderId = (string) $lockedOrder->getKey();
+
+        if (app(TenantContext::class)->idOrNull() !== $lockedOrder->tenant_id || $lockedSession->purchase_order_id !== $orderId) {
+            throw new LogicException('Transisi oleh Sesi Kerja vendor hanya dalam konteks tenant PO dan oleh sesi milik PO itu.');
+        }
+
+        if ($lockedSession->closed_at !== null) {
+            throw new LogicException('Transisi oleh Sesi Kerja vendor tidak boleh atas nama sesi yang sudah tertutup.');
+        }
+
+        /** @var PurchaseOrder $order */
+        $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($orderId);
+        $from = $order->status;
+
+        if ($from !== PurchaseOrderStatus::Terbit) {
+            throw PurchaseOrderException::transitionNotAllowed($orderId, $from->value, PurchaseOrderStatus::DalamPengerjaan->value);
+        }
+
+        $this->persistTransition($order, $from, PurchaseOrderStatus::DalamPengerjaan, null, null, (string) $lockedSession->getKey(), null);
 
         return $order;
     }
