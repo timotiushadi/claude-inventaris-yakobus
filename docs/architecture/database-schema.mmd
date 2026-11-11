@@ -597,6 +597,34 @@ erDiagram
         timestamp created_at "hanya-tambah, tanpa updated_at"
     }
 
+    vendor_work_items {
+        char36 id PK
+        char36 tenant_id FK
+        char36 purchase_order_id FK
+        char36 purchase_order_item_id FK "UNIQUE vwi_item_unique; satu baris kerja per baris PO, lintas sesi"
+        char36 asset_id FK "salinan dari baris PO"
+        timestamp started_at "waktu server saat Mulai"
+        char36 started_work_session_id FK
+        timestamp finished_at "NULL; isi-sekali"
+        char36 finished_work_session_id FK "NULL; isi-sekali"
+        text work_note "NULL; opsional, maks 2000"
+        boolean is_unrepairable "tidak dapat diperbaiki (URGENT)"
+        text urgent_note "wajib bila is_unrepairable"
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    vendor_work_photos {
+        char36 id PK
+        char36 tenant_id FK
+        char36 vendor_work_item_id FK
+        char36 work_session_id FK "pengunggah"
+        varchar kind "before / after - maks 10 per jenis"
+        varchar path "disk privat; JPEG hasil encode ulang"
+        int byte_size
+        timestamp created_at "hanya-tambah, tanpa updated_at"
+    }
+
     vendor_status_proposals {
         char36 id PK
         char36 work_session_id FK
@@ -786,7 +814,10 @@ erDiagram
     purchase_orders          ||--o{ work_sessions              : "dikerjakan lewat"
     users                    ||--o{ work_sessions              : "dibuka Inventaris sebagai"
     work_sessions            ||--o{ work_session_events        : "jejak (hanya-tambah)"
-    work_sessions            ||--o{ asset_maintenances         : "menaungi record"
+    work_sessions            ||--o{ vendor_work_items          : "dimulai oleh"
+    work_sessions            ||--o{ vendor_work_photos         : "diunggah oleh"
+    purchase_order_items     ||--o| vendor_work_items          : "dikerjakan vendor"
+    vendor_work_items        ||--o{ vendor_work_photos         : "foto sebelum/sesudah"
     work_sessions            ||--o{ vendor_status_proposals    : "menghasilkan usulan"
     assets                   ||--o{ vendor_status_proposals    : "diusulkan berubah status lewat"
     master_statuses          ||--o{ vendor_status_proposals    : "menjadi status yang diusulkan"

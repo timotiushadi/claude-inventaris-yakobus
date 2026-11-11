@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 
@@ -44,6 +45,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read PurchaseOrder $purchaseOrder
  * @property-read Asset $asset
+ * @property-read VendorWorkItem|null $vendorWorkItem baris kerja vendor (6.8a); ditulis hanya VendorWorkRecorder
  */
 #[Fillable(['purchase_order_id', 'asset_id', 'unit_price', 'quantity', 'total_price', 'note'])]
 class PurchaseOrderItem extends Model
@@ -269,5 +271,15 @@ class PurchaseOrderItem extends Model
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
+    }
+
+    /**
+     * Baris kerja vendor atas baris PO ini (satu per baris PO, lintas sesi; checkpoint 6.8a).
+     *
+     * @return HasOne<VendorWorkItem, $this>
+     */
+    public function vendorWorkItem(): HasOne
+    {
+        return $this->hasOne(VendorWorkItem::class);
     }
 }

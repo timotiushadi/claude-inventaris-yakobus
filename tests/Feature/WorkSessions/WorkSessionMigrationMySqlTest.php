@@ -31,6 +31,9 @@ class WorkSessionMigrationMySqlTest extends TestCase
 
     /** Urutan GULUNG (terbaru lebih dulu). */
     private const MIGRATIONS = [
+        // 6.8a: tabel pekerjaan vendor merujuk `work_sessions` dan `purchase_orders` (RESTRICT); digulung PALING dulu (foto sebelum baris kerja).
+        'database/migrations/2026_11_11_010002_create_vendor_work_photos_table.php',
+        'database/migrations/2026_11_11_010001_create_vendor_work_items_table.php',
         'database/migrations/2026_11_07_010003_add_work_session_foreign_key_to_purchase_order_status_events_table.php',
         'database/migrations/2026_11_07_010002_create_work_session_events_table.php',
         'database/migrations/2026_11_07_010001_create_work_sessions_table.php',
@@ -118,7 +121,7 @@ class WorkSessionMigrationMySqlTest extends TestCase
 
             // Rollback ditolak selama jejak pelaku vendor ada (010003 down()); skema dan data tetap utuh.
             try {
-                Artisan::call('migrate:rollback', ['--path' => self::MIGRATIONS[0], '--force' => true]);
+                Artisan::call('migrate:rollback', ['--path' => self::MIGRATIONS[2], '--force' => true]);
                 $this->fail('Rollback dengan work_session_id terisi harus ditolak.');
             } catch (RuntimeException $e) {
                 $this->assertStringContainsString('Rollback ditolak', $e->getMessage());

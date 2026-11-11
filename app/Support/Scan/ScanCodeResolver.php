@@ -27,27 +27,30 @@ class ScanCodeResolver
     /** Path tetap QR Ruangan (rute `qr.rooms.show`, keputusan K-5). */
     private const ROOM_PATH_PATTERN = '#^/qr/ruangan/([^/]+)/?$#';
 
+    public const CLASS_ASSET_NUMBER = 'asset_number';
+
+    public const CLASS_ROOM = 'room';
+
+    public const CLASS_UNRECOGNIZED = 'unrecognized';
+
     public function resolve(string $code): ScanResult
     {
-        $code = $this->normalize($code);
-        $assetNumber = Str::upper($code);
+        $class = self::classify($code);
 
-        if (preg_match(self::ASSET_NUMBER_PATTERN, $assetNumber) === 1) {
-            $asset = Asset::query()->where('asset_number', $assetNumber)->first();
+        if ($class['kind'] === self::CLASS_ASSET_NUMBER) {
+            $asset = Asset::query()->where('asset_number', $class['value'])->first();
 
             return $asset === null
                 ? new ScanResult(ScanCodeKind::AssetNotFound)
                 : new ScanResult(ScanCodeKind::Asset, asset: $asset);
         }
 
-        $roomId = $this->roomIdFromUrl($code);
-
-        if ($roomId === null) {
+        if ($class['kind'] !== self::CLASS_ROOM) {
             return new ScanResult(ScanCodeKind::Unrecognized);
         }
 
         // find() ikut TenantScope dan menyingkirkan ruangan yang sudah dibuang.
-        $room = Location::query()->find($roomId);
+        $room = Location::query()->find($class['value']);
 
         return $room === null || ! $room->isRoom()
             ? new ScanResult(ScanCodeKind::RoomNotFound)
@@ -55,11 +58,34 @@ class ScanCodeResolver
     }
 
     /**
+     * Pengenal POLA murni (checkpoint 6.8a, ADR-0013 butir 3, m4): tanpa query dan tanpa tenant, normalisasi yang sama dengan
+     * {@see self::resolve()}. `asset_number` = teks yang cocok pola nomor aset (sudah huruf besar, untuk dicari pemanggil DI ANTARA
+     * barisnya sendiri, mis. baris PO sesi vendor), `room` = UUID Ruangan dari URL QR Ruangan, selain itu `unrecognized`.
+     *
+     * @return array{kind: string, value: string|null}
+     */
+    public static function classify(string $code): array
+    {
+        $code = self::normalizeCode($code);
+        $assetNumber = Str::upper($code);
+
+        if (preg_match(self::ASSET_NUMBER_PATTERN, $assetNumber) === 1) {
+            return ['kind' => self::CLASS_ASSET_NUMBER, 'value' => $assetNumber];
+        }
+
+        $roomId = self::roomIdFromCode($code);
+
+        return $roomId === null
+            ? ['kind' => self::CLASS_UNRECOGNIZED, 'value' => null]
+            : ['kind' => self::CLASS_ROOM, 'value' => $roomId];
+    }
+
+    /**
      * Buang spasi, NBSP, zero-width space, dan baris baru di ujung, dan
      * samakan tanda pisah unik (U+2010, U+2011, en dash, em dash, minus
      * U+2212) menjadi tanda hubung biasa.
      */
-    protected function normalize(string $code): string
+    private static function normalizeCode(string $code): string
     {
         $code = preg_replace('/^[\s\p{Z}\x{200B}\x{FEFF}]+|[\s\p{Z}\x{200B}\x{FEFF}]+$/u', '', $code) ?? $code;
 
@@ -69,7 +95,7 @@ class ScanCodeResolver
     /**
      * UUID Ruangan dari URL http(s) berpath `/qr/ruangan/{uuid}`, atau null.
      */
-    protected function roomIdFromUrl(string $code): ?string
+    private static function roomIdFromCode(string $code): ?string
     {
         $parts = parse_url($code);
 

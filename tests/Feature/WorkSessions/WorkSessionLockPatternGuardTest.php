@@ -9,8 +9,8 @@ use Tests\TestCase;
  * `where('open_purchase_order_id' ...)` yang bertemu `lockForUpdate()`/`sharedLock()` dalam satu pernyataan memasang
  * kunci rentang (gap lock) di indeks `ws_po_created_idx` / `ws_open_po_unique`, dan dua penulis untuk PO BERBEDA saling
  * menunggu atau deadlock. Penulis sesi wajib mencari id TANPA kunci lalu mengunci lewat kunci utama. Dipindai: seluruh
- * `app/Support/WorkSessions/*.php` dan `PurchaseOrderLifecycle.php` (yang memanggil penutup sesi). PENULIS VENDOR 6.8 yang berada di luar `app/Support/WorkSessions` WAJIB ditambahkan ke daftar berkas yang dipindai di `sources()`. Pola mencakup `where`/`whereIn`/`firstWhere`/larik, kolom ber-prefiks tabel, dan rantai relasi `workSessions()`. Batas: rantai yang dipecah ke
- * variabel antara tidak terjaring; kunci urutan (sesi paling akhir) dibuktikan M110/M111, bukan penjaga ini.
+ * `app/Support/WorkSessions/*.php` dan `PurchaseOrderLifecycle.php` (yang memanggil penutup sesi). Penulis vendor 6.8 (`app/Support/VendorWork`) ikut dipindai sejak 6.8a (K8); penulis vendor lain di luar direktori yang dipindai WAJIB ditambahkan ke `sources()`. Pola mencakup `where`/`whereIn`/`firstWhere`/larik, kolom ber-prefiks tabel, dan rantai relasi `workSessions()`. Batas: rantai yang dipecah ke
+ * variabel antara tidak terjaring; kunci urutan (sesi paling akhir) dibuktikan M110/M116, bukan penjaga ini.
  */
 class WorkSessionLockPatternGuardTest extends TestCase
 {
@@ -32,7 +32,7 @@ class WorkSessionLockPatternGuardTest extends TestCase
      */
     private function sources(): array
     {
-        $files = [...glob(app_path('Support/WorkSessions/*.php')), ...glob(app_path('Support/Portal/*.php')), ...glob(app_path('Http/Middleware/Portal/*.php')), app_path('Support/PurchaseOrders/PurchaseOrderLifecycle.php')];
+        $files = [...glob(app_path('Support/WorkSessions/*.php')), ...glob(app_path('Support/Portal/*.php')), ...glob(app_path('Support/VendorWork/*.php')), ...glob(app_path('Http/Middleware/Portal/*.php')), app_path('Support/PurchaseOrders/PurchaseOrderLifecycle.php')];
         $sources = [];
 
         foreach ($files as $file) {
@@ -77,6 +77,7 @@ class WorkSessionLockPatternGuardTest extends TestCase
         $sources = $this->sources();
         $this->assertArrayHasKey('WorkSessionManager.php', $sources, 'Pemindaian diam-diam kosong.');
         $this->assertArrayHasKey('PurchaseOrderLifecycle.php', $sources);
+        $this->assertArrayHasKey('VendorWorkRecorder.php', $sources, 'Penulis vendor ikut dipindai (K8).');
 
         $violations = array_keys(array_filter($sources, fn (string $code): bool => $this->violates($code)));
 

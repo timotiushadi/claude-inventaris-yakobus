@@ -7,6 +7,7 @@ use App\Enums\PurchaseOrderStatus;
 use App\Enums\WorkSessionCloseReason;
 use App\Enums\WorkSessionEventType;
 use App\Enums\WorkSessionState;
+use App\Exceptions\VendorWorkException;
 use App\Exceptions\WorkSessionException;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
@@ -16,6 +17,7 @@ use App\Models\WorkSession;
 use App\Models\WorkSessionEvent;
 use App\Support\Assets\FiscalCalendar;
 use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
+use App\Support\VendorWork\VendorWorkCrosscheck;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -312,6 +314,64 @@ class WorkSessionManager implements WorkSessionTerminator
 
             return WorkSessionSignInResult::signedIn();
         }, 1);
+    }
+
+    /**
+     * Kirim hasil pekerjaan (SCR-H06, checkpoint 6.8a, ADR-0013 butir 19, Q-6.8-4, Q-6.8-6): jalur penutupan `dikirim`
+     * (`closed_by` kosong, slot dikosongkan, event `closed`/`dikirim`). Transaksi mengunci HANYA sesi lewat kunci utama sebagai
+     * pernyataan pertama (urutan tutup/terbitkan ulang). Pemeriksaan ulang atas baris terkunci: sidik beda, sudah tertutup, atau status PO
+     * (dibaca TANPA kunci) bukan Terbit/Dalam Pengerjaan = `session_ended`; sudah lewat batas = ditulis `otomatis`, di-commit, LALU
+     * `session_ended` dilempar DI LUAR transaksi (Q-2). Sesudahnya baris kerja PO dibaca dengan bacaan biasa (snapshot dibentuk SESUDAH
+     * kunci sesi, pelajaran M66b): ada aset berjalan (sesi mana pun) = `work_in_progress`; sesi ini belum menyelesaikan satu aset pun =
+     * `nothing_to_submit`. Ringkasan silang berasal dari snapshot yang sama. Dipanggil sebagai transaksi TERLUAR (syarat docblock).
+     *
+     * @throws VendorWorkException `session_ended`, `work_in_progress`, `nothing_to_submit`
+     */
+    public function submit(WorkSession $session, #[SensitiveParameter] string $presentedHash, CarbonInterface $now): WorkSessionSubmitResult
+    {
+        $sessionId = (string) $session->getKey();
+        $orderId = (string) $session->purchase_order_id;
+
+        $result = DB::transaction(function () use ($sessionId, $orderId, $presentedHash, $now): WorkSessionSubmitResult|bool {
+            /** @var WorkSession|null $locked */
+            $locked = WorkSession::query()->lockForUpdate()->find($sessionId);
+
+            if ($locked === null || ! hash_equals($locked->token_hash, $presentedHash) || $locked->closed_at !== null) {
+                throw VendorWorkException::sessionEnded($orderId, $sessionId);
+            }
+
+            if (WorkSessionTiming::evaluate($locked, $now)->state === WorkSessionState::Expired) {
+                $this->closeLocked($locked, WorkSessionCloseReason::Otomatis, null, $now);
+
+                return true;
+            }
+
+            // Status PO dibaca TANPA kunci: sesi sudah terkunci; membaca PO tidak menambah kunci apa pun.
+            if (! self::statusAllowsSessions(PurchaseOrder::query()->whereKey($orderId)->value('status'))) {
+                throw VendorWorkException::sessionEnded($orderId, $sessionId);
+            }
+
+            $summary = VendorWorkCrosscheck::forOrder($orderId, $sessionId);
+
+            if ($summary['in_progress'] > 0) {
+                throw VendorWorkException::workInProgress($orderId, $sessionId);
+            }
+
+            if ($summary['finished_in_session'] === 0) {
+                throw VendorWorkException::nothingToSubmit($orderId, $sessionId);
+            }
+
+            $this->closeLocked($locked, WorkSessionCloseReason::Dikirim, null, $now);
+
+            return new WorkSessionSubmitResult($locked, $summary);
+        }, 1);
+
+        // Sesi habis ditulis `otomatis` dan di-commit; jawabannya tetap penolakan (DI LUAR transaksi).
+        if ($result === true) {
+            throw VendorWorkException::sessionEnded($orderId, $sessionId);
+        }
+
+        return $result;
     }
 
     /**

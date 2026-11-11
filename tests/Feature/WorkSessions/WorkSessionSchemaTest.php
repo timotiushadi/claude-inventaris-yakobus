@@ -118,6 +118,9 @@ class WorkSessionSchemaTest extends TestCase
     public function test_w1_the_three_migrations_roll_back_and_migrate_up_again_cleanly(): void
     {
         $paths = [
+            // 6.8a: tabel pekerjaan vendor merujuk `work_sessions` dan `purchase_orders` (RESTRICT); digulung PALING dulu (foto sebelum baris kerja).
+            'database/migrations/2026_11_11_010002_create_vendor_work_photos_table.php',
+            'database/migrations/2026_11_11_010001_create_vendor_work_items_table.php',
             'database/migrations/2026_11_07_010003_add_work_session_foreign_key_to_purchase_order_status_events_table.php',
             'database/migrations/2026_11_07_010002_create_work_session_events_table.php',
             'database/migrations/2026_11_07_010001_create_work_sessions_table.php',
