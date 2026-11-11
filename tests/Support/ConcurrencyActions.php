@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Enums\PurchaseOrderStatus;
 use App\Enums\PurchaseOrderType;
+use App\Enums\VendorWorkPhotoKind;
 use App\Http\Controllers\Assets\AssetImportController;
 use App\Models\Asset;
 use App\Models\AssetChildItem;
@@ -38,11 +39,13 @@ use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
 use App\Support\Transfers\InterTenantTransferLedger;
+use App\Support\VendorWork\VendorWorkRecorder;
 use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -102,7 +105,10 @@ final class ConcurrencyActions
             'work_session_close' => self::workSessionClose($params),
             'work_session_reissue' => self::workSessionReissue($params),
             'portal_sign_in' => self::portalSignIn($params),
-            'vendor_start_probe' => self::vendorStartProbe($params),
+            'vendor_work_start' => self::vendorWorkStart($params),
+            'vendor_work_photo' => self::vendorWorkPhoto($params),
+            'vendor_work_finish' => self::vendorWorkFinish($params),
+            'vendor_work_submit' => self::vendorWorkSubmit($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -588,17 +594,60 @@ final class ConcurrencyActions
     }
 
     /**
-     * Peniru urutan kunci "Mulai vendor" 6.8 ({@see VendorStartOrderProbe}); MENUNGGU 6.8: ganti dengan penulis vendor
-     * sungguhan. Parameter: `po_id`, `session_id`.
+     * Seperti pintu Portal 6.8b (tanpa pembungkus `ConcurrencyFailure`, supaya 1213/1205 tampak di hasil): `VendorWorkRecorder::start()`.
+     * Parameter: `session_id`, `hash` (sidik token yang dibawa cookie), `asset_number`. Yang dikembalikan hanya id baris kerja.
      *
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
      */
-    private static function vendorStartProbe(array $params): array
+    private static function vendorWorkStart(array $params): array
     {
-        (new VendorStartOrderProbe)->start((string) $params['po_id'], (string) $params['session_id']);
+        $item = app(VendorWorkRecorder::class)->start((string) $params['session_id'], (string) $params['hash'], (string) $params['asset_number'], CarbonImmutable::now('UTC'));
 
-        return ['session_id' => (string) $params['session_id']];
+        return ['item_id' => $item->id];
+    }
+
+    /**
+     * `VendorWorkRecorder::addPhoto()`. Parameter: `session_id`, `hash`, `asset_number`, `kind` (`before`|`after`), `file` (jalur
+     * JPEG di disk lokal yang dibaca proses anak; TIDAK dihapus oleh pintu).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function vendorWorkPhoto(array $params): array
+    {
+        $file = new UploadedFile((string) $params['file'], 'foto.jpg', 'image/jpeg', null, true);
+        $photo = app(VendorWorkRecorder::class)->addPhoto((string) $params['session_id'], (string) $params['hash'], (string) $params['asset_number'], VendorWorkPhotoKind::from((string) $params['kind']), $file, CarbonImmutable::now('UTC'));
+
+        return ['photo_id' => $photo->id];
+    }
+
+    /**
+     * `VendorWorkRecorder::finish()`. Parameter: `session_id`, `hash`, `asset_number`, `data` (isian Selesai).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function vendorWorkFinish(array $params): array
+    {
+        $item = app(VendorWorkRecorder::class)->finish((string) $params['session_id'], (string) $params['hash'], (string) $params['asset_number'], (array) ($params['data'] ?? []), CarbonImmutable::now('UTC'));
+
+        return ['item_id' => $item->id];
+    }
+
+    /**
+     * `WorkSessionManager::submit()` (Kirim): sesi dimuat dulu (bisa basi), lalu penulis mengunci barisnya. Parameter:
+     * `session_id`, `hash`. Yang dikembalikan hanya ringkasan silang.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function vendorWorkSubmit(array $params): array
+    {
+        $session = WorkSession::query()->findOrFail($params['session_id']);
+        $result = app(WorkSessionManager::class)->submit($session, (string) $params['hash'], CarbonImmutable::now('UTC'));
+
+        return ['crosscheck' => $result->crosscheck];
     }
 
     /**

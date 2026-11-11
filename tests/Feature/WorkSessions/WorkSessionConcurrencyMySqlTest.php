@@ -32,10 +32,10 @@ use Tests\TestCase;
  * satu per satu dan ditunggu sampai BENAR-BENAR tertahan (`INNODB_TRX`), lalu penahan commit. TOKEN TIDAK PERNAH dikembalikan
  * proses anak (hanya id sesi).
  *
- * BATAS JUJUR: antrean kunci InnoDB tidak dijamin FIFO antar proses; M109, M110, M111 mengandalkan urutan antrean yang dibuat
+ * BATAS JUJUR: antrean kunci InnoDB tidak dijamin FIFO antar proses; M109 dan M110 mengandalkan urutan antrean yang dibuat
  * deterministik lewat "mulai satu per satu lalu tunggu tertahan" dan dijalankan berulang (5x). Mutasi "kunci sesi sebelum kunci
  * item/status" kemungkinan TIDAK merah (semua jalur terserialisasi di kunci aset; Batal tidak mengunci status); mutasi yang sah
- * adalah "terminator/sesi sebelum kunci aset" (M110, M111).
+ * adalah "terminator/sesi sebelum kunci aset" (M110; untuk penulis vendor: M116).
  */
 #[Group('mysql')]
 class WorkSessionConcurrencyMySqlTest extends TestCase
@@ -147,14 +147,6 @@ class WorkSessionConcurrencyMySqlTest extends TestCase
         $revision = (int) DB::table('purchase_orders')->where('id', $order->id)->value('revision');
 
         return ['po_cancel', ['tenant_id' => $this->sy->id, 'po_id' => $order->id, 'user_id' => $this->admin->id, 'reason' => 'uji konkurensi', 'expected_revision' => $revision]];
-    }
-
-    /**
-     * @return array{0: string, 1: array<string, mixed>}
-     */
-    private function startJob(PurchaseOrder $order, WorkSession $session): array
-    {
-        return ['vendor_start_probe', ['tenant_id' => $this->sy->id, 'po_id' => $order->id, 'session_id' => $session->id]];
     }
 
     /**
@@ -317,37 +309,7 @@ class WorkSessionConcurrencyMySqlTest extends TestCase
         }
     }
 
-    /**
-     * M111: peniru "Mulai vendor" 6.8 (aset -> PO -> baris PO -> sesi -> periksa ulang -> `recordFirstWork`) lawan Batal, dua
-     * urutan. Probe dulu: `first_work_at` terisi lalu `po_dibatalkan`; Batal dulu: probe `session_closed` (tanpa
-     * `first_work_at`). Tanpa 1213. Mutasi: terminator sebelum kunci aset -> merah. MENUNGGU 6.8: ulangi dengan penulis vendor
-     * sungguhan.
-     */
-    public function test_m111_the_vendor_start_probe_against_cancel_in_both_queue_orders(): void
-    {
-        foreach ([['start', 'cancel'], ['cancel', 'start']] as $round => $queue) {
-            $order = $this->issuedOrder(2);
-            $session = $this->openSession($order);
-            $jobs = array_map(fn (string $kind): array => $kind === 'start' ? $this->startJob($order, $session) : $this->cancelJob($order), $queue);
-
-            $results = $this->raceBehindRowLock('purchase_orders', $order->id, $jobs);
-
-            $this->assertNoDeadlock($results);
-            $row = $this->sessionRow($session->id);
-            $this->assertSame('po_dibatalkan', $row->closed_reason, "Ronde {$round}");
-
-            if ($queue[0] === 'start') {
-                $this->assertSame([true, true], [$results[0]['ok'], $results[1]['ok']], json_encode($results));
-                $this->assertNotNull($row->first_work_at, 'Probe lebih dulu: pengerjaan pertama tercatat.');
-            } else {
-                $this->assertSame([true, false], [$results[0]['ok'], $results[1]['ok']], json_encode($results));
-                $this->assertSame(WorkSessionException::REASON_SESSION_CLOSED, $this->reasonOf($results[1]), json_encode($results));
-                $this->assertNull($row->first_work_at);
-            }
-
-            $this->assertSlotInvariant();
-        }
-    }
+    // M111 (peniru urutan kunci "Mulai vendor") DIGANTI M116 dengan penulis sungguhan: tests/Feature/VendorWork/VendorWorkConcurrencyMySqlTest.php (6.8a).
 
     /**
      * Statement SQL (dengan `for update`/`lock in share mode` bila ada) dalam transaksi TERAKHIR yang dimulai selama `$run`.

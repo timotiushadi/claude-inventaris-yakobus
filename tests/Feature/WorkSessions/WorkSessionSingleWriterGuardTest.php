@@ -20,6 +20,17 @@ class WorkSessionSingleWriterGuardTest extends TestCase
     /** Satu-satunya penulis, dikenali lewat jalur relatif LENGKAP (bukan basename). */
     private const MANAGER = 'Support/WorkSessions/WorkSessionManager.php';
 
+    /**
+     * Literal yang dibuang dari kode berkas tertentu SEBELUM pola dijalankan (6.8a): `PurchaseOrderLifecycle` menyebut tipe `WorkSession` sebagai
+     * parameter sesi terkunci (`markInProgressByWorkSession`) dan juga punya `$this->files->delete(` untuk berkas PO; `VendorWorkRecorder` punya
+     * `$this->photos->delete(` untuk berkas foto; keduanya bukan tulisan sesi.
+     * Hanya literal itu yang dikecualikan; `saveQuietly`, `update`, `insert`, `forceDelete`, `withoutEvents`, dll. tetap aktif untuk berkas itu.
+     */
+    private const ALLOWED_LITERALS = [
+        'Support/PurchaseOrders/PurchaseOrderLifecycle.php' => ['$this->files->delete('],
+        'Support/VendorWork/VendorWorkRecorder.php' => ['$this->photos->delete('],
+    ];
+
     private const MODEL_WRITES = [
         '/\bnew\s+WorkSession(?:Event)?\b/',
         '/\bWorkSession(?:Event)?::(?:create|forceCreate|insert|insertGetId|upsert|firstOrCreate|updateOrCreate)\s*\(/',
@@ -51,6 +62,11 @@ class WorkSessionSingleWriterGuardTest extends TestCase
         }
 
         return $out;
+    }
+
+    private function stripAllowed(string $name, string $code): string
+    {
+        return str_replace(self::ALLOWED_LITERALS[$name] ?? [], '', $code);
     }
 
     /**
@@ -94,7 +110,7 @@ class WorkSessionSingleWriterGuardTest extends TestCase
                 continue;
             }
 
-            $hits = $this->violations($this->withoutComments((string) file_get_contents($file->getPathname())));
+            $hits = $this->violations($this->stripAllowed($name, $this->withoutComments((string) file_get_contents($file->getPathname()))));
 
             if ($hits !== []) {
                 $violations[$name] = $hits;
@@ -104,6 +120,32 @@ class WorkSessionSingleWriterGuardTest extends TestCase
         $this->assertContains(self::MANAGER, $scanned, 'Pemindaian diam-diam melewatkan penulis sesi.');
         $this->assertContains('Models/WorkSession.php', $scanned);
         $this->assertSame([], $violations, 'Hanya WorkSessionManager yang boleh menulis work_sessions/work_session_events: '.json_encode($violations));
+    }
+
+    public function test_the_lifecycle_exemption_only_covers_the_file_delete_literal(): void
+    {
+        $lifecycle = 'Support/PurchaseOrders/PurchaseOrderLifecycle.php';
+
+        // Kontrol positif: kode Lifecycle sungguhan lolos HANYA karena literal berkas dibuang.
+        $real = $this->withoutComments((string) file_get_contents(app_path($lifecycle)));
+        $this->assertNotSame([], $this->violations($real), 'Tanpa pengecualian, Lifecycle terdeteksi (prasyarat kontrol).');
+        $this->assertSame([], $this->violations($this->stripAllowed($lifecycle, $real)));
+
+        // Penulisan sesi lain pada berkas Lifecycle TETAP tertangkap.
+        foreach (['$lockedSession->saveQuietly();', '$lockedSession->update([]);', '$s->forceDelete();', 'WorkSession::withoutEvents(fn () => 1);', '$session->deleteQuietly();', '$s->delete();'] as $snippet) {
+            $this->assertNotSame([], $this->violations($this->stripAllowed($lifecycle, 'function f(WorkSession $s) { '.$snippet.' }')), $snippet);
+        }
+
+        // Penulis vendor: hanya `$this->photos->delete(` yang dikecualikan; penghapusan/penulisan lain atas sesi tetap tertangkap.
+        $recorder = 'Support/VendorWork/VendorWorkRecorder.php';
+        $this->assertSame([], $this->violations($this->stripAllowed($recorder, 'function f(WorkSession $s) { $this->photos->delete($p); }')));
+
+        foreach (['$s->delete();', '$lockedSession->saveQuietly();', '$s->forceDelete();'] as $snippet) {
+            $this->assertNotSame([], $this->violations($this->stripAllowed($recorder, 'function f(WorkSession $s) { $this->photos->delete($p); '.$snippet.' }')), $snippet);
+        }
+
+        // Dan literal berkas hanya dikecualikan bila tidak berbarengan dengan penulisan sesi.
+        $this->assertSame([], $this->violations($this->stripAllowed($lifecycle, 'function f(WorkSession $s) { $this->files->delete($p); }')));
     }
 
     public function test_the_manager_itself_does_write_so_the_scan_is_not_vacuous(): void
