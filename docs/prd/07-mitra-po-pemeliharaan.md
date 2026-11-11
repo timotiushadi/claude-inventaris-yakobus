@@ -89,7 +89,7 @@ Dipakai pada pemindahan sementara — lihat [05-pemindahan-aset.md](05-pemindaha
 - Vendor buka PO. Tampilan berbentuk keranjang — aset ditambahkan via scan QR.
 - Vendor buka "Mulai Pengerjaan", scan QR aset, isi data, tekan mulai.
 - Sistem catat jam mulai & selesai **per aset**.
-- Vendor ambil foto **sebelum** dan **sesudah** (1 foto masing-masing per aset).
+- Vendor ambil foto **sebelum** dan **sesudah** (1 foto masing-masing per aset). _(Diamandemen 11 Nov 2026, checkpoint 6.8a, keputusan pemilik Q-6.8-2, ROADMAP G-325: bentrok "1 foto" lawan DA-13-14 ditutup. **Maksimal 10 foto sebelum + 10 foto sesudah** per baris kerja; **Selesai mensyaratkan minimal 1 + 1**; foto **tidak dapat dihapus atau diganti**; server meng-encode ulang semua foto menjadi JPEG tanpa metadata (EXIF/GPS hilang), HEIC ditolak dengan pesan jelas.)_
 - Aset tak dapat diperbaiki tetap diselesaikan, disertai catatan **URGENT**.
 - Vendor kirim data → sistem crosscheck → riwayat tersimpan. _(Diamandemen 6 Nov 2026, checkpoint 6.7-dok, keputusan pemilik Q2, [ADR-0013](../adr/0013-akses-vendor.md) butir 6: tombol **Kirim Hasil Sesi** (SCR-H06) **menutup sesi** dengan penyebab `dikirim`; hasil kiriman beku dan sesi tidak dapat dibuka ulang. Sisa pekerjaan (BR-47) = **sesi baru** yang dibuka petugas, bukan melanjutkan sesi yang sudah dikirim. Ini melengkapi daftar penyebab penutupan di BR-153: petugas, otomatis, PO dibatalkan, dikirim.)_
 - Jumlah aset sesuai PO → terbit Draft Konfirmasi yang dapat dicetak. Penerbitannya tindakan Admin atau Inventaris; unggah Draft Konfirmasi ber-TTD juga Admin atau Inventaris. _(baru 16 Sep 2026)_
