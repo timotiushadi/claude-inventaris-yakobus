@@ -10,6 +10,7 @@ import PurchaseOrdersShow from './show';
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    router: { reload: () => {} },
     // Tautan Inertia dibedakan dari <a> unduh lewat `data-inertia-link`.
     Link: ({
         href,
@@ -55,6 +56,7 @@ const none: PoDetailCan = {
     cancel: false,
     print: true,
     view_documents: true,
+    manage_work_sessions: false,
 };
 
 const order = (
@@ -113,6 +115,8 @@ type Extra = {
     /** Paksa `issue_limits` terisi walau `can.issue` false (komponen harus bersandar pada `can.issue`). */
     forceLimits?: boolean;
     cancellation?: PoDetailProps['cancellation'];
+    workSessions?: PoDetailProps['work_sessions'];
+    openBlockedReason?: string | null;
 };
 
 const renderShow = (extra: Extra = {}) => {
@@ -132,6 +136,9 @@ const renderShow = (extra: Extra = {}) => {
                     : null
             }
             cancellation={extra.cancellation ?? null}
+            work_sessions={extra.workSessions ?? null}
+            open_work_session={null}
+            open_blocked_reason={extra.openBlockedReason ?? null}
         />,
     );
 };
@@ -216,12 +223,40 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
 
         fireEvent.click(
             screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.status_proposals',
+            }),
+        );
+        expect(
+            screen.getByText(
+                'purchase_order.detail.placeholder.status_proposals',
+            ),
+        ).toBeInTheDocument();
+    });
+
+    it('tab Sesi Kerja memuat panel sungguhan (bukan placeholder) bagi pemegang kapabilitas (V12)', () => {
+        renderShow({
+            status: 'terbit',
+            tabs: ALL_TABS,
+            can: { manage_work_sessions: true },
+            workSessions: [],
+        });
+
+        fireEvent.click(
+            screen.getByRole('tab', {
                 name: 'purchase_order.detail.tabs.work_sessions',
             }),
         );
         expect(
-            screen.getByText('purchase_order.detail.placeholder.work_sessions'),
+            screen.getByRole('heading', { name: 'work_session.panel.title' }),
         ).toBeInTheDocument();
+        expect(
+            screen.getByText('work_session.panel.empty'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                'purchase_order.detail.placeholder.work_sessions',
+            ),
+        ).not.toBeInTheDocument();
     });
 
     it('panel penegas netral DA-10 tampil', () => {

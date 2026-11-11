@@ -13,6 +13,7 @@ import {
 import { PoCancelDialog } from '@/components/purchase-orders/po-cancel-dialog';
 import { PoIssueDialog } from '@/components/purchase-orders/po-issue-dialog';
 import type {
+    OpenWorkSession,
     PoDetailCan,
     PoDetailOrder,
     PoIssueLimits,
@@ -37,6 +38,8 @@ type Props = {
     /** Alasan Unggah nonaktif (penghalang Terbit, menyebut nomor aset); null bila boleh. */
     issueBlockedReason: string | null;
     issueLimits: PoIssueLimits | null;
+    /** Sesi kerja vendor yang berjalan (6.7c) untuk kotak dialog Batalkan; null bila tidak ada atau bukan pemegang. */
+    openWorkSession: OpenWorkSession | null;
 };
 
 type ActionState = {
@@ -354,6 +357,7 @@ function ActionDialogs({
     order,
     assetCount,
     issueLimits,
+    openWorkSession,
     state,
     issueOpen,
     setIssueOpen,
@@ -415,6 +419,7 @@ function ActionDialogs({
                         status: order.status,
                         mitra: order.mitra.name,
                         asset_count: assetCount,
+                        open_work_session: openWorkSession,
                     }}
                     restoreFocusTo={cancelFocusRef}
                 />

@@ -113,6 +113,7 @@ const base: PoDetailCan = {
     cancel: false,
     print: true,
     view_documents: true,
+    manage_work_sessions: false,
 };
 
 type Overrides = {
@@ -135,6 +136,7 @@ const element = (overrides: Overrides = {}) => {
             issueLimits={
                 can.issue ? { max_kb: 10240, extensions: ['pdf', 'jpg'] } : null
             }
+            openWorkSession={null}
         />
     );
 };

@@ -68,6 +68,7 @@ const orderOf = (revision = 3, status = 'terbit') => ({
     status,
     mitra: 'CV Teknik Jaya',
     asset_count: 2,
+    open_work_session: null,
 });
 
 const dialog = (
@@ -260,5 +261,50 @@ describe('PoCancelDialog (V16)', () => {
         );
 
         expect(counter).not.toHaveAttribute('aria-live');
+    });
+});
+
+describe('PoCancelDialog: sesi kerja berjalan (V11, 6.7c)', () => {
+    it('sesi berjalan: SPK sebagai teks dan catatan bahwa sesi ikut ditutup', () => {
+        const spk = '<img src=x onerror=alert(1)>';
+        const { container } = render(
+            <PoCancelDialog
+                open
+                onOpenChange={vi.fn()}
+                order={{
+                    ...orderOf(),
+                    open_work_session: {
+                        spk_number: spk,
+                        state: 'open',
+                        deadline_date: '2026-12-20',
+                    },
+                }}
+            />,
+        );
+
+        const dialogElement = screen.getByRole('dialog');
+
+        expect(dialogElement).toHaveTextContent(
+            `purchase_order.cancel.sessions_running ${JSON.stringify({ spk })}`,
+        );
+        expect(dialogElement).not.toHaveTextContent(
+            'purchase_order.cancel.sessions_none',
+        );
+        expect(
+            screen.getByText('purchase_order.cancel.sessions_close_note'),
+        ).toBeInTheDocument();
+        expect(document.querySelector('img')).toBeNull();
+        expect(container.querySelector('img')).toBeNull();
+    });
+
+    it('tanpa sesi berjalan: "—" dan tanpa catatan', () => {
+        render(dialog());
+
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            /purchase_order\.cancel\.summary\.sessions:\s*purchase_order\.cancel\.sessions_none/,
+        );
+        expect(
+            screen.queryByText('purchase_order.cancel.sessions_close_note'),
+        ).not.toBeInTheDocument();
     });
 });

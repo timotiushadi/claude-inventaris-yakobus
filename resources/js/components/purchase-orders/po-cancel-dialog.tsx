@@ -10,6 +10,7 @@ import {
     invalidClass,
 } from '@/components/assets/child-items/form-parts';
 import InputError from '@/components/input-error';
+import type { OpenWorkSession } from '@/components/purchase-orders/types';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -37,6 +38,8 @@ type Props = {
         mitra: string;
         /** Jumlah baris aset PO (`items.length`). */
         asset_count: number;
+        /** Sesi kerja vendor yang berjalan (6.7c, G-293 (e)); null bila tidak ada. Dibekukan bersama ringkasan. */
+        open_work_session: OpenWorkSession | null;
     };
     /** Pemicu yang menerima fokus saat dialog ditutup (Radix hanya mengembalikan fokus ke `DialogTrigger`). */
     restoreFocusTo?: RefObject<HTMLElement | null>;
@@ -47,7 +50,8 @@ const FIELD_KEYS = ['reason'];
 /**
  * Dialog Batalkan PO (SCR-G15, checkpoint 6.6b, Q5). Dirender hanya bagi pemegang `po.cancel` pada PO yang masih
  * dapat dibatalkan (Draft, Terbit, Dalam Pengerjaan). Ringkasan (nomor, Mitra, status, jumlah aset, sesi kerja
- * berjalan "—" karena modul sesi baru lahir di 6.7, T4) mendahului alasan wajib (maks 1000; penghitung dan
+ * berjalan: "SPK ..." dari `open_work_session` server plus catatan bahwa sesi ikut ditutup, atau "—" bila tidak ada;
+ * 6.7c, G-293 (e)) mendahului alasan wajib (maks 1000; penghitung dan
  * `maxLength`). Id, revisi, dan status DIBEKUKAN saat dialog dibuka; kirim persis {reason, expected_revision}.
  * Konflik Inertia tampak sukses bagi `useForm` (302 + toast), jadi dialog menutup HANYA bila status di props berubah
  * (T2); selain itu tetap terbuka dengan alasan utuh. Tidak bisa ditutup di tengah pengiriman.
@@ -160,7 +164,11 @@ function CancelForm({
         [t('purchase_order.cancel.summary.assets'), String(seen.asset_count)],
         [
             t('purchase_order.cancel.summary.sessions'),
-            t('purchase_order.cancel.sessions_none'),
+            seen.open_work_session === null
+                ? t('purchase_order.cancel.sessions_none')
+                : t('purchase_order.cancel.sessions_running', {
+                      spk: seen.open_work_session.spk_number,
+                  }),
         ],
     ];
 
@@ -195,6 +203,15 @@ function CancelForm({
                         </div>
                     ))}
                 </dl>
+
+                {seen.open_work_session !== null && (
+                    <p
+                        role="note"
+                        className="bg-surface text-foreground px-3 py-2.5 text-[13px]"
+                    >
+                        {t('purchase_order.cancel.sessions_close_note')}
+                    </p>
+                )}
 
                 <Field>
                     <Label htmlFor={id('reason')}>
