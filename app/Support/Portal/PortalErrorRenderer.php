@@ -23,24 +23,42 @@ class PortalErrorRenderer
     public const COMPONENT = 'portal/error';
 
     /**
-     * Respons galat portal untuk pengecualian ini, atau null bila penanganan bawaan yang berlaku
-     * (galat validasi, permintaan JSON, dan 500 saat `app.debug` menyala di lokal).
+     * Respons galat portal untuk pengecualian ini, atau null bila penanganan bawaan yang berlaku: `HttpResponseException` (pengecualian
+     * sadar yang membawa respons jadi; tidak ada kode portal yang melemparnya) dan 500 HTML saat `app.debug` menyala.
+     *
+     * Permintaan JSON ({@see PortalRequest::wantsJson()}) SELALU dijawab JSON `{reason}` sesuai tabel kontrak (tidak pernah
+     * null, tidak pernah pengalihan, tidak pernah teks `ui`). `ValidationException` (jaring pengaman, mis. dari pengecualian
+     * domain yang merender dirinya sendiri sebelum callback ini, M2) dijawab 422 `invalid` tanpa `errors` / halaman 400:
+     * tidak pernah `back()` dengan input lama, yang akan masuk ke cookie sesi portal.
      */
     public function render(Request $request, Throwable $e): ?Response
     {
         // HttpResponseException membawa respons jadi (mis. pengalihan); jangan ditimpa halaman galat.
-        if ($e instanceof ValidationException || $e instanceof HttpResponseException || $request->expectsJson()) {
+        if ($e instanceof HttpResponseException) {
             return null;
         }
 
+        $json = PortalRequest::wantsJson($request);
+
+        if ($e instanceof ValidationException) {
+            return $json ? PortalJsonError::response('invalid', status: 422) : $this->page($request, 400);
+        }
+
         if ($e instanceof HttpExceptionInterface) {
-            $response = $this->page($request, $e->getStatusCode());
+            $status = $e->getStatusCode();
+            $response = $json
+                ? PortalJsonError::response(PortalJsonError::reasonForStatus($status), status: $status)
+                : $this->page($request, $status);
 
             foreach ($e->getHeaders() as $name => $value) {
                 $response->headers->set($name, $value);
             }
 
             return $response;
+        }
+
+        if ($json) {
+            return PortalJsonError::response(PortalJsonError::SERVER_ERROR);
         }
 
         if (config('app.debug')) {

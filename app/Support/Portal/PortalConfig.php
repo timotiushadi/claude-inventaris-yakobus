@@ -93,4 +93,9 @@ final class PortalConfig
     {
         return (int) config('inventory.portal.rate_limits.page_per_minute', 120);
     }
+
+    public static function photoPerMinute(): int
+    {
+        return (int) config('inventory.portal.rate_limits.photo_per_minute', 300);
+    }
 }

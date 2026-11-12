@@ -2,6 +2,7 @@
 
 namespace App\Exceptions;
 
+use App\Support\Portal\PortalPaths;
 use DomainException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
@@ -170,6 +171,13 @@ class WorkSessionException extends DomainException
      */
     public function render(Request $request): ?Response
     {
+        // Jalur Portal Vendor (6.8b, MAJOR-1): pengecualian ini tidak pernah merender dirinya di portal (teks `ui`, pengalihan
+        // `back()` dengan input lama ke cookie sesi portal); `PortalErrorRenderer` menjawabnya 500 `server_error`. Penulis memakai
+        // `PortalWriteResponder`, yang memetakan alasan sesuai kontrak.
+        if (PortalPaths::matches($request)) {
+            return null;
+        }
+
         if ($this->reason === null) {
             return null;
         }
