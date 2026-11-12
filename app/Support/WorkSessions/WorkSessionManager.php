@@ -353,11 +353,13 @@ class WorkSessionManager implements WorkSessionTerminator
 
             $summary = VendorWorkCrosscheck::forOrder($orderId, $sessionId);
 
-            if ($summary['in_progress'] > 0) {
+            $blocking = self::submitBlockingReason($summary);
+
+            if ($blocking === VendorWorkException::REASON_WORK_IN_PROGRESS) {
                 throw VendorWorkException::workInProgress($orderId, $sessionId);
             }
 
-            if ($summary['finished_in_session'] === 0) {
+            if ($blocking === VendorWorkException::REASON_NOTHING_TO_SUBMIT) {
                 throw VendorWorkException::nothingToSubmit($orderId, $sessionId);
             }
 
@@ -372,6 +374,22 @@ class WorkSessionManager implements WorkSessionTerminator
         }
 
         return $result;
+    }
+
+    /**
+     * Alasan Kirim ditolak menurut ringkasan silang (FUNGSI MURNI, tanpa query; satu sumber dengan {@see self::submit()} dan
+     * petunjuk layar H06, M5): ada aset berjalan (sesi mana pun) = `work_in_progress`; sesi ini belum menyelesaikan satu aset pun =
+     * `nothing_to_submit`; selain itu null. Urutan pemeriksaan: berjalan lebih dulu.
+     *
+     * @param  array{in_progress: int, finished_in_session: int}|array<string, mixed>  $summary  ringkasan {@see VendorWorkCrosscheck}
+     */
+    public static function submitBlockingReason(array $summary): ?string
+    {
+        if ((int) $summary['in_progress'] > 0) {
+            return VendorWorkException::REASON_WORK_IN_PROGRESS;
+        }
+
+        return (int) $summary['finished_in_session'] === 0 ? VendorWorkException::REASON_NOTHING_TO_SUBMIT : null;
     }
 
     /**

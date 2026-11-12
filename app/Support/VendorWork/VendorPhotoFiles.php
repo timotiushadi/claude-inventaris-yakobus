@@ -4,12 +4,14 @@ namespace App\Support\VendorWork;
 
 use App\Enums\VendorWorkPhotoKind;
 use App\Exceptions\VendorWorkException;
+use App\Http\Middleware\Portal\PortalResponseHeaders;
 use App\Support\PurchaseOrders\PurchaseOrderFiles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use LogicException;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Berkas foto pekerjaan vendor (checkpoint 6.8a, ADR-0013 butir 14-19, Q-6.8-2, Q-6.8-3, G-325). Sepola
@@ -146,6 +148,21 @@ class VendorPhotoFiles
                 '#^vendor-work/'.preg_quote($tenantId, '#').'/'.preg_quote($orderId, '#').'/'.preg_quote($itemId, '#').'/[0-9a-f-]{36}-(before|after)\.jpg\z#',
                 $path,
             ) === 1;
+    }
+
+    /**
+     * SATU-SATUNYA penyaji berkas foto (6.8b): JPEG ditampilkan `inline` dengan CSP {@see PortalResponseHeaders::PHOTO_POLICY} (satu-satunya
+     * kebijakan yang dipertahankan middleware header portal), `nosniff`, dan tanpa cache. Pemanggil WAJIB sudah membuktikan kepemilikan
+     * ({@see self::belongsToItem()}) dan keberadaan berkas; tidak pernah `temporaryUrl` atau URL publik.
+     */
+    public function response(string $path): StreamedResponse
+    {
+        return Storage::disk(self::disk())->response($path, 'foto.jpg', [
+            'Content-Type' => 'image/jpeg',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+            'Content-Security-Policy' => PortalResponseHeaders::PHOTO_POLICY,
+        ], 'inline');
     }
 
     public function exists(string $path): bool

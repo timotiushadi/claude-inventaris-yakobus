@@ -100,4 +100,41 @@ return [
             'body' => 'Layanan sedang dalam perawatan. Coba lagi beberapa saat lagi.',
         ],
     ],
+
+    // Alasan penolakan tulisan portal (checkpoint 6.8b, kontrak galat JSON): klien memetakan `reason` dari server ke teks ini;
+    // teks server tidak pernah dipakai. Kuncinya dijaga paritas dengan daftar alasan server (B17).
+    'reason' => [
+        'not_in_po' => 'Aset ini tidak ada dalam pekerjaan sesi ini.',
+        'session_ended' => 'Sesi kerja sudah berakhir. Muat ulang halaman, lalu ikuti petunjuknya.',
+        'invalid' => 'Isian belum sah. Periksa isian yang ditandai.',
+        'concurrency_retry' => 'Sistem sedang sibuk. Coba lagi beberapa saat lagi.',
+        'not_acceptable' => 'Permintaan tidak dapat diproses. Muat ulang halaman lalu coba lagi.',
+        'server_error' => 'Terjadi kesalahan. Coba lagi beberapa saat lagi.',
+        'not_found' => 'Halaman tidak ditemukan.',
+        'method_not_allowed' => 'Permintaan tidak dikenali.',
+        'photo_too_large' => 'Ukuran foto terlalu besar. Kecilkan ukurannya lalu coba lagi.',
+        'csrf_mismatch' => 'Halaman sudah kedaluwarsa. Muat ulang halaman, lalu coba lagi.',
+        'rate_limited' => 'Terlalu banyak permintaan. Tunggu beberapa saat, lalu coba lagi.',
+        'unavailable' => 'Layanan sedang dalam perawatan. Coba lagi beberapa saat lagi.',
+        'already_started' => 'Pekerjaan pada aset ini sudah dimulai.',
+        'already_finished' => 'Pekerjaan pada aset ini sudah selesai dan tidak dapat diubah.',
+        'not_started' => 'Pekerjaan pada aset ini belum dimulai.',
+        'photos_incomplete' => 'Unggah minimal satu foto sebelum dan satu foto sesudah pengerjaan.',
+        'photo_limit' => 'Jumlah foto untuk jenis ini sudah mencapai batas.',
+        'work_in_progress' => 'Masih ada aset yang sedang dikerjakan. Selesaikan dulu sebelum mengirim hasil.',
+        'nothing_to_submit' => 'Belum ada aset yang diselesaikan pada sesi ini.',
+        'po_changed' => 'Data pekerjaan berubah. Muat ulang halaman, lalu coba lagi.',
+    ],
+
+    // Kode galat per isian (`errors.{isian}` pada alasan `invalid`).
+    'field_error' => [
+        'required' => 'Wajib diisi.',
+        'invalid' => 'Isian tidak sah.',
+        'invalid_type' => 'Jenis isian tidak sesuai.',
+        'too_long' => 'Terlalu panjang.',
+        'photo_too_large' => 'Ukuran foto terlalu besar.',
+        'photo_type' => 'Berkas bukan foto yang dapat dibaca. Pilih foto JPEG, PNG, atau WebP.',
+        'photo_heic' => 'Format foto HEIC tidak didukung. Ambil ulang foto atau ubah ke JPEG.',
+        'photo_pixels' => 'Dimensi foto terlalu besar.',
+    ],
 ];

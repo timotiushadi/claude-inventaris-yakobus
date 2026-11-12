@@ -136,13 +136,15 @@ class VendorWorkRecorder
 
             return DB::transaction(function () use ($sessionId, $presentedHash, $plan, $kind, $stored, $now): VendorWorkPhoto {
                 [, $item, $session] = $this->lockTarget($sessionId, $presentedHash, $plan, $now);
-                $item = $this->requireRunning($item, $plan['orderId'], $sessionId);
+                // Kuota dibaca SESUDAH baris kerja terkunci: tiga unggahan serentak antre di kunci itu (M121). Aturan penolakan SATU
+                // sumber ({@see self::uploadBlockingReason()}), dipakai juga oleh petunjuk layar H04.
+                $reason = self::uploadBlockingReason($item, $this->photoCount($item, $kind));
 
-                // Kuota dibaca SESUDAH baris kerja terkunci: tiga unggahan serentak antre di kunci itu (M121).
-                if (VendorWorkPhoto::query()->where('vendor_work_item_id', $item->id)->where('kind', $kind->value)->count() >= (int) config('inventory.vendor_photo.max_per_kind')) {
-                    throw VendorWorkException::photoLimit($plan['orderId'], $sessionId);
+                if ($reason !== null) {
+                    throw self::rejection($reason, $plan['orderId'], $sessionId);
                 }
 
+                /** @var VendorWorkItem $item */
                 $photo = new VendorWorkPhoto([
                     'vendor_work_item_id' => $item->id,
                     'work_session_id' => $session->id,
@@ -178,16 +180,15 @@ class VendorWorkRecorder
 
         return DB::transaction(function () use ($sessionId, $presentedHash, $plan, $values, $now): VendorWorkItem {
             [, $item, $session] = $this->lockTarget($sessionId, $presentedHash, $plan, $now);
-            $item = $this->requireRunning($item, $plan['orderId'], $sessionId);
-            $min = (int) config('inventory.vendor_photo.min_per_kind_to_finish');
+            // Syarat foto dibaca SESUDAH baris kerja terkunci (bacaan biasa; foto baru hanya masuk lewat kunci yang sama). Aturan
+            // penolakan SATU sumber ({@see self::finishBlockingReason()}).
+            $reason = self::finishBlockingReason($item, $this->photoCount($item, VendorWorkPhotoKind::Before), $this->photoCount($item, VendorWorkPhotoKind::After));
 
-            // Syarat foto dibaca SESUDAH baris kerja terkunci (bacaan biasa; foto baru hanya masuk lewat kunci yang sama).
-            foreach ([VendorWorkPhotoKind::Before, VendorWorkPhotoKind::After] as $kind) {
-                if (VendorWorkPhoto::query()->where('vendor_work_item_id', $item->id)->where('kind', $kind->value)->count() < $min) {
-                    throw VendorWorkException::photosIncomplete($plan['orderId'], $sessionId);
-                }
+            if ($reason !== null) {
+                throw self::rejection($reason, $plan['orderId'], $sessionId);
             }
 
+            /** @var VendorWorkItem $item */
             VendorWorkItem::unlocking(VendorWorkItem::GUARDED_COLUMNS, function () use ($item, $session, $values, $now): void {
                 $item->forceFill([
                     'finished_at' => CarbonImmutable::instance($now)->utc(),
@@ -300,10 +301,10 @@ class VendorWorkRecorder
             throw VendorWorkException::sessionEnded($orderId, $sessionId);
         }
 
-        if ($existing !== null) {
-            throw $existing->finished_at !== null
-                ? VendorWorkException::alreadyFinished($orderId, $sessionId)
-                : VendorWorkException::alreadyStarted($orderId, $sessionId);
+        $reason = self::startBlockingReason($existing);
+
+        if ($reason !== null) {
+            throw self::rejection($reason, $orderId, $sessionId);
         }
 
         // Langkah 7: tulis. Mulai pertama pada PO Terbit = transisi sistem; first_work_at sesi diisi sekali (idempoten).
@@ -394,19 +395,83 @@ class VendorWorkRecorder
     }
 
     /**
-     * Baris kerja harus ada dan belum selesai (foto dan Selesai hanya untuk aset yang sedang berjalan).
+     * Alasan Mulai ditolak menurut keadaan baris kerja (FUNGSI MURNI, tanpa query; satu sumber dengan penulis dan petunjuk layar
+     * H04, M5): baris ada dan selesai = `already_finished`, ada dan berjalan = `already_started`, tidak ada = null (boleh mulai).
      */
-    private function requireRunning(?VendorWorkItem $item, string $orderId, string $sessionId): VendorWorkItem
+    public static function startBlockingReason(?VendorWorkItem $item): ?string
     {
         if ($item === null) {
-            throw VendorWorkException::notStarted($orderId, $sessionId);
+            return null;
         }
 
-        if ($item->finished_at !== null) {
-            throw VendorWorkException::alreadyFinished($orderId, $sessionId);
+        return $item->finished_at !== null ? VendorWorkException::REASON_ALREADY_FINISHED : VendorWorkException::REASON_ALREADY_STARTED;
+    }
+
+    /**
+     * Alasan unggah foto ditolak (FUNGSI MURNI): belum dimulai, sudah selesai, atau kuota jenis ini penuh. `$countOfKind` = jumlah foto
+     * jenis itu pada baris kerja (0 bila baris tidak berjalan).
+     */
+    public static function uploadBlockingReason(?VendorWorkItem $item, int $countOfKind): ?string
+    {
+        $state = self::runningRejection($item);
+
+        if ($state !== null) {
+            return $state;
         }
 
-        return $item;
+        return $countOfKind >= (int) config('inventory.vendor_photo.max_per_kind') ? VendorWorkException::REASON_PHOTO_LIMIT : null;
+    }
+
+    /**
+     * Alasan Selesai ditolak (FUNGSI MURNI): belum dimulai, sudah selesai, atau foto sebelum/sesudah belum mencapai minimal.
+     */
+    public static function finishBlockingReason(?VendorWorkItem $item, int $before, int $after): ?string
+    {
+        $state = self::runningRejection($item);
+
+        if ($state !== null) {
+            return $state;
+        }
+
+        $min = (int) config('inventory.vendor_photo.min_per_kind_to_finish');
+
+        return $before < $min || $after < $min ? VendorWorkException::REASON_PHOTOS_INCOMPLETE : null;
+    }
+
+    private static function runningRejection(?VendorWorkItem $item): ?string
+    {
+        if ($item === null) {
+            return VendorWorkException::REASON_NOT_STARTED;
+        }
+
+        return $item->finished_at !== null ? VendorWorkException::REASON_ALREADY_FINISHED : null;
+    }
+
+    /**
+     * Pengecualian untuk alasan penolakan keadaan baris (urutan lempar penulis tidak berubah: sesi dulu, baru keadaan baris).
+     */
+    private static function rejection(string $reason, string $orderId, string $sessionId): VendorWorkException
+    {
+        return match ($reason) {
+            VendorWorkException::REASON_ALREADY_STARTED => VendorWorkException::alreadyStarted($orderId, $sessionId),
+            VendorWorkException::REASON_ALREADY_FINISHED => VendorWorkException::alreadyFinished($orderId, $sessionId),
+            VendorWorkException::REASON_NOT_STARTED => VendorWorkException::notStarted($orderId, $sessionId),
+            VendorWorkException::REASON_PHOTO_LIMIT => VendorWorkException::photoLimit($orderId, $sessionId),
+            default => VendorWorkException::photosIncomplete($orderId, $sessionId),
+        };
+    }
+
+    /**
+     * Jumlah foto sejenis pada baris kerja; 0 TANPA query bila baris tidak ada atau sudah selesai (penolakan keadaan lebih dulu,
+     * seperti sebelum M5).
+     */
+    private function photoCount(?VendorWorkItem $item, VendorWorkPhotoKind $kind): int
+    {
+        if ($item === null || $item->finished_at !== null) {
+            return 0;
+        }
+
+        return VendorWorkPhoto::query()->where('vendor_work_item_id', $item->id)->where('kind', $kind->value)->count();
     }
 
     /**
