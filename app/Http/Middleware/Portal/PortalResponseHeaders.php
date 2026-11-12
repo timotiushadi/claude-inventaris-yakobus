@@ -23,6 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PortalResponseHeaders
 {
+    /** CSP penyaji foto vendor (6.8b): berkas JPEG tidak boleh menjalankan apa pun; satu-satunya CSP yang dipertahankan middleware ini. */
+    public const PHOTO_POLICY = "sandbox; default-src 'none'";
+
     public function __construct(private readonly PortalErrorRenderer $errors) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -61,7 +64,12 @@ class PortalResponseHeaders
         $headers->set('X-Frame-Options', 'DENY');
         $headers->set('X-Content-Type-Options', 'nosniff');
         $headers->set('X-Robots-Tag', 'noindex');
-        $headers->set('Content-Security-Policy', $this->policy($nonce));
+
+        // Penyaji foto (6.8b, M3) memasang PERSIS {@see self::PHOTO_POLICY}: hanya nilai itu dipertahankan. CSP lain, termasuk
+        // yang berawalan `sandbox` tetapi longgar (`sandbox allow-scripts ...`), selalu ditimpa kebijakan halaman.
+        if ($headers->get('Content-Security-Policy') !== self::PHOTO_POLICY) {
+            $headers->set('Content-Security-Policy', $this->policy($nonce));
+        }
     }
 
     /**

@@ -221,6 +221,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('portal-page', fn (Request $request): Limit => Limit::perMinute(PortalConfig::pagePerMinute())->by('p|'.$request->session()->getId()));
+        // Penyaji foto (6.8b, Q3): penghitung SENDIRI per sesi portal (kunci berbeda dari halaman dan tulisan).
+        RateLimiter::for('portal-photo', fn (Request $request): Limit => Limit::perMinute(PortalConfig::photoPerMinute())->by('f|'.$request->session()->getId()));
     }
 
     /**

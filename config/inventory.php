@@ -127,6 +127,8 @@ return [
             'exchange_per_minute' => 10,
             'exchange_per_hour' => 50,
             'page_per_minute' => 120,
+            // Penyaji foto vendor (6.8b, Q3): satu H04 bisa memuat 20 foto, jadi batas sendiri per sesi portal.
+            'photo_per_minute' => 300,
         ],
     ],
 

@@ -1,8 +1,13 @@
 <?php
 
 use App\Http\Controllers\Portal\PortalEntryController;
+use App\Http\Controllers\Portal\PortalScanController;
 use App\Http\Controllers\Portal\PortalSessionEndedController;
 use App\Http\Controllers\Portal\PortalSignInController;
+use App\Http\Controllers\Portal\PortalSubmitController;
+use App\Http\Controllers\Portal\PortalWorkItemController;
+use App\Http\Controllers\Portal\PortalWorkListController;
+use App\Http\Controllers\Portal\PortalWorkPhotoController;
 use App\Http\Middleware\Portal\ValidatePortalSession;
 use App\Http\Middleware\Portal\VerifyPortalCsrfToken;
 use App\Http\Middleware\Portal\VerifyPortalOrigin;
@@ -42,4 +47,47 @@ Route::middleware('portal.session')->group(function (): void {
     Route::get('portal', [PortalEntryController::class, 'show'])
         ->middleware('throttle:portal-page')
         ->name('portal.entry');
+
+    // Pekerjaan vendor (6.8b, ADR-0013 butir 14-19). Semua di dalam `ValidatePortalSession`; batas laju halaman/tulis `portal-page`,
+    // penyaji foto `portal-photo`; rute tulis hanya melayani klien JSON (`portal.json`, 406 selain itu). Nomor aset adalah string
+    // rute (tanpa binding model implisit): digolongkan `ScanCodeResolver::classify()` oleh controller.
+    Route::get('portal/pekerjaan', [PortalWorkListController::class, 'show'])
+        ->middleware('throttle:portal-page')
+        ->name('portal.work.index');
+
+    Route::get('portal/pindai', [PortalScanController::class, 'show'])
+        ->middleware('throttle:portal-page')
+        ->name('portal.scan');
+    Route::post('portal/pindai', [PortalScanController::class, 'resolve'])
+        ->middleware(['throttle:portal-page', 'portal.json'])
+        ->name('portal.scan.resolve');
+
+    Route::get('portal/aset/{assetNumber}', [PortalWorkItemController::class, 'show'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->middleware('throttle:portal-page')
+        ->name('portal.work.show');
+    Route::post('portal/aset/{assetNumber}/mulai', [PortalWorkItemController::class, 'start'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->middleware(['throttle:portal-page', 'portal.json'])
+        ->name('portal.work.start');
+    Route::post('portal/aset/{assetNumber}/foto', [PortalWorkItemController::class, 'photo'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->middleware(['throttle:portal-page', 'portal.json'])
+        ->name('portal.work.photo');
+    Route::post('portal/aset/{assetNumber}/selesai', [PortalWorkItemController::class, 'finish'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->middleware(['throttle:portal-page', 'portal.json'])
+        ->name('portal.work.finish');
+    Route::get('portal/aset/{assetNumber}/foto/{photo}', [PortalWorkPhotoController::class, 'show'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->whereUuid('photo')
+        ->middleware('throttle:portal-photo')
+        ->name('portal.work.photo.show');
+
+    Route::get('portal/kirim', [PortalSubmitController::class, 'show'])
+        ->middleware('throttle:portal-page')
+        ->name('portal.submit.show');
+    Route::post('portal/kirim', [PortalSubmitController::class, 'store'])
+        ->middleware(['throttle:portal-page', 'portal.json'])
+        ->name('portal.submit');
 });

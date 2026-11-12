@@ -8,6 +8,7 @@ use App\Http\Middleware\Portal\HandlePortalInertiaRequests;
 use App\Http\Middleware\Portal\PortalEncryptCookies;
 use App\Http\Middleware\Portal\PortalResponseHeaders;
 use App\Http\Middleware\Portal\PortalStartSession;
+use App\Http\Middleware\Portal\RequirePortalJson;
 use App\Http\Middleware\Portal\ValidatePortalSession;
 use App\Http\Middleware\Portal\VerifyPortalCsrfToken;
 use App\Http\Middleware\RequireTenantContext;
@@ -87,6 +88,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // (pemilihan tenant, profil, halaman galat) tidak boleh ikut dipaksa.
         $middleware->alias([
             'tenant' => RequireTenantContext::class,
+            'portal.json' => RequirePortalJson::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

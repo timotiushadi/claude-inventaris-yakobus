@@ -85,10 +85,11 @@ class PortalSessionValidationTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('portal/entry', $page['component']);
-        $this->assertEqualsCanonicalizing(['locale', 'translations', 'mitra_name', 'po_number'], array_keys($page['props']));
+        $this->assertEqualsCanonicalizing(['locale', 'translations', 'mitra_name', 'po_number', 'can_enter'], array_keys($page['props']));
         $this->assertSame(Lang::get('portal'), $page['props']['translations']);
         $this->assertSame($this->vendor->name, $page['props']['mitra_name'], 'Mitra yang dibuang tetap tampil namanya.');
         $this->assertSame($w['order']->po_number, $page['props']['po_number']);
+        $this->assertTrue($page['props']['can_enter']);
         $this->assertSame(4, $count, 'tenant + sesi + PO + Mitra');
 
         $this->assertStringNotContainsString($w['session']->token_hash ?? 'x', $response->getContent());

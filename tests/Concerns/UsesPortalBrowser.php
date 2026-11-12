@@ -86,6 +86,80 @@ trait UsesPortalBrowser
     }
 
     /**
+     * Header klien JSON portal: `Accept: application/json` dan `X-Portal-Xsrf` berisi cookie `portal_xsrf` APA ADANYA
+     * (terenkripsi, seperti klien sungguhan membacanya dari `document.cookie`). Nilai null pada `$headers` MENGHILANGKAN header itu.
+     *
+     * @param  array<string, string|null>  $headers
+     * @return array<string, string|null>
+     */
+    protected function portalJsonHeaders(array $headers): array
+    {
+        $defaults = ['Accept' => 'application/json'];
+        $xsrf = $this->browserCookieValue('portal_xsrf');
+
+        if ($xsrf !== null) {
+            $defaults['X-Portal-Xsrf'] = $xsrf;
+        }
+
+        return array_replace($defaults, $headers);
+    }
+
+    /**
+     * Permintaan JSON ala klien portal (badan `application/json`; tanpa `Sec-Fetch-Site` kecuali diminta, supaya terbukti tidak
+     * dipakai sebagai pengganti token). Badan mentah dapat diberikan lewat `$rawBody` (mis. badan bukan objek).
+     *
+     * @param  array<string, mixed>|list<mixed>  $data
+     * @param  array<string, string|null>  $headers
+     * @param  array<string, mixed>  $server
+     */
+    protected function browseJson(string $method, string $uri, array $data = [], array $headers = [], array $server = [], ?string $rawBody = null): TestResponse
+    {
+        $path = (string) (parse_url($uri, PHP_URL_PATH) ?: '/');
+        $headers = array_filter($this->portalJsonHeaders($headers), fn (?string $value): bool => $value !== null);
+
+        $response = $this->call(
+            $method,
+            $uri,
+            [],
+            $this->cookiesFor($path),
+            [],
+            array_replace($this->transformHeadersToServerVars($headers), ['CONTENT_TYPE' => 'application/json'], $server),
+            $rawBody ?? json_encode($data, JSON_THROW_ON_ERROR),
+        );
+
+        $this->absorbCookies($response);
+
+        return $response;
+    }
+
+    /**
+     * Permintaan multipart ala klien portal (unggah foto): isian biasa di `$fields`, berkas di `$files`.
+     *
+     * @param  array<string, mixed>  $fields
+     * @param  array<string, mixed>  $files
+     * @param  array<string, string|null>  $headers
+     * @param  array<string, mixed>  $server
+     */
+    protected function browseUpload(string $uri, array $fields = [], array $files = [], array $headers = [], array $server = []): TestResponse
+    {
+        $path = (string) (parse_url($uri, PHP_URL_PATH) ?: '/');
+        $headers = array_filter($this->portalJsonHeaders($headers), fn (?string $value): bool => $value !== null);
+
+        $response = $this->call(
+            'POST',
+            $uri,
+            $fields,
+            $this->cookiesFor($path),
+            $files,
+            array_replace($this->transformHeadersToServerVars($headers), $server),
+        );
+
+        $this->absorbCookies($response);
+
+        return $response;
+    }
+
+    /**
      * Nilai mentah (terenkripsi) cookie di toples untuk jalur permintaan tertentu, atau null.
      */
     protected function browserCookieValue(string $name, string $path = '/portal'): ?string

@@ -4,6 +4,7 @@ namespace App\Support\WorkSessions;
 
 use App\Models\WorkSession;
 use LogicException;
+use SensitiveParameter;
 
 /**
  * Hasil membuka sesi atau menerbitkan ulang tautan (ADR-0013 butir 4, 7, 8): sesi tersimpan DAN token yang tampil SEKALI.
@@ -12,7 +13,7 @@ use LogicException;
  */
 final readonly class IssuedWorkSessionLink
 {
-    public function __construct(public WorkSession $session, private WorkSessionToken $token) {}
+    public function __construct(public WorkSession $session, #[SensitiveParameter] private WorkSessionToken $token) {}
 
     /**
      * Teks token lengkap `{KODE}.{rahasia}`: tampilkan sekali lalu buang.

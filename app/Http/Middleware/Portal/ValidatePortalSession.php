@@ -2,13 +2,15 @@
 
 namespace App\Http\Middleware\Portal;
 
-use App\Enums\PurchaseOrderStatus;
 use App\Enums\WorkSessionState;
+use App\Exceptions\VendorWorkException;
 use App\Models\PurchaseOrder;
 use App\Models\Tenant;
 use App\Models\WorkSession;
 use App\Support\Portal\PortalEndedVariant;
 use App\Support\Portal\PortalInertia;
+use App\Support\Portal\PortalJsonError;
+use App\Support\Portal\PortalRequest;
 use App\Support\Portal\PortalVisit;
 use App\Support\Tenancy\TenantContext;
 use App\Support\WorkSessions\WorkSessionManager;
@@ -33,8 +35,10 @@ use Throwable;
  *     menulis tidak membatalkan penolakan) lalu varian otomatis;
  *  7. PO bukan Terbit/Dalam Pengerjaan = `Invalid`.
  *
- * Penolakan 2-7: sesi portal di-invalidate (cookie lama diganti sesi kosong) dan SCR-H07 dirender langsung di URL yang sama
- * dengan status 403; handler tidak berjalan. Tidak ada transaksi yang membungkus middleware ini.
+ * Penolakan 1-7, permintaan HTML: untuk 2-7 sesi portal di-invalidate (cookie lama diganti sesi kosong) dan SCR-H07 dirender
+ * langsung di URL yang sama dengan status 403; handler tidak berjalan. Permintaan JSON ({@see PortalRequest::wantsJson()},
+ * 6.8b): 403 `{reason:'session_ended'}` tanpa menyentuh sesi portal. Status PO diperiksa lewat
+ * {@see WorkSessionManager::statusAllowsSessions()} (satu sumber). Tidak ada transaksi yang membungkus middleware ini.
  */
 class ValidatePortalSession
 {
@@ -54,6 +58,20 @@ class ValidatePortalSession
                 $request->attributes->set(PortalVisit::ATTRIBUTE, $outcome);
 
                 return $next($request);
+            }
+
+            // Cabang JSON (6.8b, M1): 403 `session_ended` TANPA invalidate/regenerate. Setiap permintaan tetap ditolak oleh basis
+            // data; GET berikutnya merender varian SCR-H07 yang tepat lalu menghapus sesi. Penutupan `otomatis` sudah ditulis
+            // `evaluateVisit()` untuk kedua cabang.
+            if (PortalRequest::wantsJson($request)) {
+                return PortalJsonError::response(VendorWorkException::REASON_SESSION_ENDED);
+            }
+
+            // Penyaji foto (DA-6.8b-10): dimuat sebagai gambar (`Accept: image/*`), bukan halaman. Sesi berakhir dijawab 404 polos yang SAMA
+            // dengan semua penolakan foto lain (tanpa halaman SCR-H07, tanpa 403) dan sesi portal TIDAK dihapus; GET halaman berikutnya
+            // yang merender varian SCR-H07 dan menghapusnya.
+            if ($request->routeIs('portal.work.photo.show')) {
+                abort(404);
             }
 
             if ($outcome !== PortalEndedVariant::Reopen) {
@@ -112,10 +130,10 @@ class ValidatePortalSession
 
         $order = PurchaseOrder::query()->find($workSession->purchase_order_id);
 
-        if ($order === null || ! in_array($order->status, [PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan], true)) {
+        if ($order === null || ! WorkSessionManager::statusAllowsSessions($order->status)) {
             return PortalEndedVariant::Invalid;
         }
 
-        return new PortalVisit($workSession, $order);
+        return new PortalVisit($workSession, $order, $hash, $now);
     }
 }
