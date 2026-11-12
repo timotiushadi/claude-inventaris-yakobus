@@ -1,6 +1,6 @@
 # Rencana checkpoint 6.8 (disetujui pemilik 11 November 2026)
 
-**STATUS:** rencana final, sudah disetujui pemilik. Status resmi tetap dibaca dari `docs/ROADMAP.md` §20D. Draf disusun `arsitek-opus` dari `main` 170031a. 6.8a: issue #279, branch `feat/279-vendor-work-core`.
+**STATUS:** rencana final, sudah disetujui pemilik. Status resmi tetap dibaca dari `docs/ROADMAP.md` §20D. Draf disusun `arsitek-opus` dari `main` 170031a. 6.8a: issue #279, branch `feat/279-vendor-work-core`; DIMERGE 12 November 2026 sebagai PR #280, fab28b8.
 
 ## 0. Keputusan pemilik (11 November 2026)
 
