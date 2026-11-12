@@ -10,6 +10,7 @@ use App\Http\Middleware\Portal\HandlePortalInertiaRequests;
 use App\Http\Middleware\Portal\PortalEncryptCookies;
 use App\Http\Middleware\Portal\PortalResponseHeaders;
 use App\Http\Middleware\Portal\PortalStartSession;
+use App\Http\Middleware\Portal\RequirePortalJson;
 use App\Http\Middleware\Portal\ValidatePortalSession;
 use App\Http\Middleware\Portal\VerifyPortalCsrfToken;
 use App\Http\Middleware\Portal\VerifyPortalOrigin;
@@ -74,6 +75,13 @@ class PortalRoutesTest extends TestCase
         /** @var Router $router */
         $router = app('router');
 
+        $session = [
+            PortalEncryptCookies::class,
+            PortalStartSession::class,
+            VerifyPortalCsrfToken::class,
+            ValidatePortalSession::class,
+            HandlePortalInertiaRequests::class,
+        ];
         $expected = [
             'GET portal/masuk' => [HandlePortalInertiaRequests::class],
             'GET portal/berakhir/{variant}' => [HandlePortalInertiaRequests::class],
@@ -84,14 +92,18 @@ class PortalRoutesTest extends TestCase
                 VerifyPortalOrigin::class,
                 ThrottleRequests::class.':portal-exchange',
             ],
-            'GET portal' => [
-                PortalEncryptCookies::class,
-                PortalStartSession::class,
-                VerifyPortalCsrfToken::class,
-                ValidatePortalSession::class,
-                HandlePortalInertiaRequests::class,
-                ThrottleRequests::class.':portal-page',
-            ],
+            'GET portal' => [...$session, ThrottleRequests::class.':portal-page'],
+            // 6.8b: pekerjaan vendor. Tulis = batas laju halaman lalu `portal.json`; penyaji foto = batas laju terpisah.
+            'GET portal/pekerjaan' => [...$session, ThrottleRequests::class.':portal-page'],
+            'GET portal/pindai' => [...$session, ThrottleRequests::class.':portal-page'],
+            'POST portal/pindai' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
+            'GET portal/aset/{assetNumber}' => [...$session, ThrottleRequests::class.':portal-page'],
+            'POST portal/aset/{assetNumber}/mulai' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
+            'POST portal/aset/{assetNumber}/foto' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
+            'POST portal/aset/{assetNumber}/selesai' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
+            'GET portal/aset/{assetNumber}/foto/{photo}' => [...$session, ThrottleRequests::class.':portal-photo'],
+            'GET portal/kirim' => [...$session, ThrottleRequests::class.':portal-page'],
+            'POST portal/kirim' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
         ];
 
         $portalRoutes = collect(Route::getRoutes()->getRoutes())

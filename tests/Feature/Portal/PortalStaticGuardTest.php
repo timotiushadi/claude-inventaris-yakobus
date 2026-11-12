@@ -2,7 +2,13 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Middleware\Portal\RequirePortalJson;
+use App\Http\Middleware\Portal\ValidatePortalSession;
 use App\Support\Portal\PortalEndedVariant;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Tests\TestCase;
@@ -45,6 +51,16 @@ class PortalStaticGuardTest extends TestCase
             'url()->previous' => '/url\s*\(\s*\)\s*->\s*previous/',
             'old(' => '/(?<![\w$>:])old\s*\(/',
             'validate(' => '/(?<![\w$>:])validate\s*\(|->validate\s*\(/',
+            // 6.8b (DA-6.8b-7): validasi manual PHP murni, tanpa mesin validasi framework; berkas disajikan lewat penyaji,
+            // tidak pernah URL; tidak ada antrean.
+            'FormRequest' => '/\bFormRequest\b/',
+            'ValidationException::' => '/\bValidationException::/',
+            'new ValidationException' => '/new\s+ValidationException\b/',
+            'Validator::' => '/\bValidator::/',
+            'dispatch(' => '/(?<![\w$>:])dispatch(?:Sync|Now)?\s*\(/',
+            'Bus::' => '/\bBus::/',
+            'temporaryUrl(' => '/temporaryUrl\s*\(/',
+            'Storage::url(' => '/\bStorage::url\s*\(/',
         ];
     }
 
@@ -140,6 +156,14 @@ return back();
 $p = url()->previous();
 $o = old('a');
 $request->validate([]);
+class A extends FormRequest {}
+throw ValidationException::withMessages([]);
+throw new ValidationException($v);
+Validator::make([], []);
+dispatch(new Job);
+Bus::dispatch(new Job);
+$disk->temporaryUrl('a', now());
+Storage::url('a');
 // auth() di komentar tidak dihitung
 PHP;
         $this->assertEqualsCanonicalizing(array_keys($this->forbiddenServerPatterns()), $this->serverHits($fixture), 'Kontrol positif: pemindai harus menemukan SETIAP pola terlarang di fixture.');
@@ -149,6 +173,7 @@ PHP;
             $this->filesUnder('app/Http/Middleware/Portal', '.php'),
             $this->filesUnder('app/Http/Controllers/Portal', '.php'),
             $this->filesUnder('app/Support/Portal', '.php'),
+            $this->filesUnder('app/Support/VendorWork', '.php'),
         );
         $this->assertNotEmpty($scanned);
 
@@ -348,6 +373,197 @@ PHP;
         foreach (['portal', 'ended', 'sign_in', 'entry'] as $group) {
             $this->assertArrayNotHasKey($group, $ui);
         }
+    }
+
+    /**
+     * Parameter fungsi bernama `*hash*` / `*token*` / `*secret*` yang tidak ber-`#[SensitiveParameter]`. Dibaca dari token PHP
+     * (bukan regex): tahan terhadap kurung bersarang (atribut berargumen, nilai bawaan `new X()`, larik bawaan).
+     *
+     * @return list<string>
+     */
+    private function unprotectedSecretParameters(string $source): array
+    {
+        $tokens = array_values(array_filter(
+            token_get_all($source),
+            fn ($token): bool => ! (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)),
+        ));
+        $hits = [];
+        $count = count($tokens);
+
+        for ($i = 0; $i < $count; $i++) {
+            if (! is_array($tokens[$i]) || ! in_array($tokens[$i][0], [T_FUNCTION, T_FN], true)) {
+                continue;
+            }
+
+            $j = $i + 1;
+
+            if (($tokens[$j] ?? null) === '&') {
+                $j++;
+            }
+
+            if (is_array($tokens[$j] ?? null) && $tokens[$j][0] === T_STRING) {
+                $j++;
+            }
+
+            if (($tokens[$j] ?? null) !== '(') {
+                continue;
+            }
+
+            $depth = 0;
+            $segment = [];
+            $segments = [];
+
+            for ($k = $j; $k < $count; $k++) {
+                $token = $tokens[$k];
+                $isOpen = $token === '(' || $token === '[' || (is_array($token) && $token[0] === T_ATTRIBUTE);
+                $isClose = $token === ')' || $token === ']';
+
+                if ($isOpen) {
+                    $depth++;
+
+                    if ($depth > 1 || $k > $j) {
+                        $segment[] = [$token, $depth];
+                    }
+
+                    continue;
+                }
+
+                if ($isClose) {
+                    $depth--;
+
+                    if ($depth === 0) {
+                        $segments[] = $segment;
+
+                        break;
+                    }
+
+                    $segment[] = [$token, $depth + 1];
+
+                    continue;
+                }
+
+                if ($token === ',' && $depth === 1) {
+                    $segments[] = $segment;
+                    $segment = [];
+
+                    continue;
+                }
+
+                $segment[] = [$token, $depth];
+            }
+
+            foreach ($segments as $parts) {
+                $protected = false;
+                $name = null;
+
+                foreach ($parts as [$token, $level]) {
+                    if (is_array($token) && in_array($token[0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true) && str_ends_with($token[1], 'SensitiveParameter')) {
+                        $protected = true;
+                    }
+
+                    if ($name === null && $level === 1 && is_array($token) && $token[0] === T_VARIABLE) {
+                        $name = ltrim($token[1], '$');
+                    }
+                }
+
+                if ($name !== null && ! $protected && preg_match('/hash|token|secret/i', $name) === 1) {
+                    $hits[] = $name;
+                }
+            }
+        }
+
+        return $hits;
+    }
+
+    /**
+     * K13. Setiap parameter bernama `*hash*`/`*token*`/`*secret*` di kode portal (semua direktori Portal di `app`),
+     * `app/Support/VendorWork`, dan `app/Support/WorkSessions` wajib `#[SensitiveParameter]`, supaya sidik/token tidak muncul di
+     * jejak pengecualian.
+     */
+    public function test_k13_secret_named_parameters_are_marked_sensitive(): void
+    {
+        $this->assertSame(['presentedHash'], $this->unprotectedSecretParameters('<?php function a(string $presentedHash, int $now) {}'), 'Kontrol positif.');
+        $this->assertSame(['tokenHash'], $this->unprotectedSecretParameters('<?php $f = fn (string $x, string $tokenHash) => 1;'));
+        $this->assertSame(['secret'], $this->unprotectedSecretParameters('<?php class A { public function __construct(public string $secret) {} }'));
+        $this->assertSame([], $this->unprotectedSecretParameters('<?php function a(#[SensitiveParameter] string $presentedHash, #[\SensitiveParameter] string $x_token) {}'));
+
+        // Kurung bersarang: atribut berargumen dan nilai bawaan yang memuat kurung/larik tidak boleh menyembunyikan temuan.
+        $this->assertSame(['token'], $this->unprotectedSecretParameters("<?php function a(#[Foo('x')] string \$token, int \$n = 1) {}"));
+        $this->assertSame(['tokenHash'], $this->unprotectedSecretParameters('<?php function a(X $c = new X(), array $o = [1, 2], string $tokenHash = "") {}'));
+        $this->assertSame([], $this->unprotectedSecretParameters("<?php function a(#[SensitiveParameter] #[Foo('x')] string \$token, X \$c = new X(1, 2)) {}"));
+        $this->assertSame([], $this->unprotectedSecretParameters('<?php function a(X $c = new X(), string $plain = "") { return $tokenHash; }'), 'Variabel di badan bukan parameter.');
+        $this->assertSame([], $this->unprotectedSecretParameters("<?php function a(#[SensitiveParameter, Foo('a', 'b')] string \$secret, array \$o = [1, 2]) {}"), 'Koma di dalam atribut bukan pemisah parameter.');
+
+        $scanned = array_filter(
+            $this->filesUnder('app', '.php'),
+            fn (string $source, string $path): bool => str_contains($path, '/Portal/')
+                || str_starts_with($path, 'app/Support/VendorWork/')
+                || str_starts_with($path, 'app/Support/WorkSessions/'),
+            ARRAY_FILTER_USE_BOTH,
+        );
+        $this->assertGreaterThan(15, count($scanned));
+
+        foreach ($scanned as $path => $source) {
+            $this->assertSame([], $this->unprotectedSecretParameters($source), "{$path} memuat parameter rahasia tanpa #[SensitiveParameter]");
+        }
+    }
+
+    /**
+     * Masalah struktural satu rute portal: tanpa validasi sesi, tanpa batas laju (`portal-page` / `portal-photo`), atau rute tulis
+     * tanpa `portal.json`.
+     *
+     * @return list<string>
+     */
+    private function portalRouteProblems(RoutingRoute $route): array
+    {
+        $stack = app('router')->gatherRouteMiddleware($route);
+        $problems = [];
+
+        if (! in_array(ValidatePortalSession::class, $stack, true)) {
+            $problems[] = 'tanpa validasi sesi';
+        }
+
+        if (! in_array(ThrottleRequests::class.':portal-page', $stack, true) && ! in_array(ThrottleRequests::class.':portal-photo', $stack, true)) {
+            $problems[] = 'tanpa batas laju';
+        }
+
+        if (in_array('POST', $route->methods(), true) && ! in_array(RequirePortalJson::class, $stack, true)) {
+            $problems[] = 'POST tanpa portal.json';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * K12. Setiap rute `portal/*` selain `portal/masuk` dan `portal/berakhir/*` berada di grup `portal.session` (validasi sesi),
+     * punya batas laju, dan setiap POST memakai `portal.json`. Kontrol positif: rute uji tanpa batas laju dan POST tanpa JSON tertangkap.
+     */
+    public function test_k12_every_session_route_has_validation_a_throttle_and_json_for_writes(): void
+    {
+        app(Kernel::class);
+        Route::middleware('portal.session')->group(function (): void {
+            Route::get('portal/_t/tanpa-batas', fn () => 'x');
+            Route::post('portal/_t/tanpa-json', fn () => 'x')->middleware('throttle:portal-page');
+        });
+
+        $routes = collect(Route::getRoutes()->getRoutes())->filter(fn (RoutingRoute $r): bool => str_starts_with($r->uri(), 'portal'));
+        $byUri = $routes->keyBy(fn (RoutingRoute $r): string => $r->methods()[0].' '.$r->uri());
+
+        $this->assertSame(['tanpa batas laju'], $this->portalRouteProblems($byUri['GET portal/_t/tanpa-batas']), 'Kontrol positif 1.');
+        $this->assertSame(['POST tanpa portal.json'], $this->portalRouteProblems($byUri['POST portal/_t/tanpa-json']), 'Kontrol positif 2.');
+
+        $checked = 0;
+
+        foreach ($routes as $route) {
+            if (in_array($route->uri(), ['portal/masuk', 'portal/berakhir/{variant}'], true) || str_contains($route->uri(), '_t/')) {
+                continue;
+            }
+
+            $checked++;
+            $this->assertSame([], $this->portalRouteProblems($route), $route->methods()[0].' '.$route->uri());
+        }
+
+        $this->assertSame(11, $checked);
     }
 
     /**
