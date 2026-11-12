@@ -65,6 +65,17 @@ Langkah FINAL sesuai layar yang jadi (menggantikan rancangan awal). Prasyarat: P
 | U6.7c.11 | Tutup Sesi pada sesi terbuka. | Dialog menyatakan penutupan akhir; sesudahnya baris "Ditutup oleh petugas" tanpa tombol aksi, fokus pindah ke judul tab. Tautan lama di ponsel: "Sesi ditutup petugas". Buka Sesi dengan SPK yang sama berhasil. | | | |
 | U6.7c.12 | Buka sesi baru, lalu sebagai Admin atau Sie Sarpras: Batalkan PO. | Dialog Batalkan menyebut "SPK ..." pada baris sesi kerja berjalan dan catatan bahwa sesi ikut ditutup. Setelah batal, Inventaris melihat baris "Ditutup karena PO dibatalkan"; ponsel: "PO dibatalkan". | | | |
 
+### U6.8b (server Portal Vendor; checkpoint 6.8b, issue #283)
+
+Bagian server saja (tanpa layar; layar H02-H04/H06 = 6.8c). Dijalankan di hosting/ponsel pada Gate 6.13. Tiap langkah memakai sesi kerja yang sudah dibuka dan tautan vendor yang sudah dibuka di peramban.
+
+| No | Langkah | Hasil yang diharapkan | Lulus? | Catatan | Bukti |
+| --- | --- | --- | --- | --- | --- |
+| U6.8b.1 | Unggah berkas 5 MB lalu 9 MB ke `POST /portal/aset/{nomor}/foto` lewat curl atau DevTools (isi `kind=before`, header `Accept: application/json` dan `X-Portal-Xsrf` dari cookie `portal_xsrf`). | 5 MB: 422 `{"reason":"invalid","errors":{"photo":["photo_too_large"]}}` (batas `VENDOR_PHOTO_MAX_KB` 4096). 9 MB: 413 `{"reason":"photo_too_large"}` dengan header keamanan portal (CSP, `nosniff`, `no-store`). Tidak ada berkas tertulis di disk privat. | | | |
+| U6.8b.2 | Buka foto yang sudah terunggah langsung di tab baru (`/portal/aset/{nomor}/foto/{id}`), lihat panel Network DevTools dan unduh gambar. | `Content-Type: image/jpeg`, `Content-Disposition: inline`, `Content-Security-Policy: sandbox; default-src 'none'`, `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`. Gambar yang diunduh tidak memuat EXIF/GPS (periksa dengan penampil EXIF). | | | |
+| U6.8b.3 | Buka halaman H04 aset yang punya 20 foto beberapa kali berturut-turut (muat ulang cepat). | Catat apakah muncul 429 (`rate_limited`); batas penyaji foto 300/menit per sesi portal (Q3). Halaman dan tulisan lain tetap bisa dipakai. | | | |
+| U6.8b.4 | Petugas menutup sesi (Detail PO, tab Sesi Kerja) saat tab vendor masih terbuka; vendor menekan tombol tulis (Mulai/Foto/Selesai/Kirim). | Jawaban 403 JSON `session_ended` (tanpa menghapus sesi portal). Muat ulang halaman: SCR-H07 "Sesi ditutup petugas", BUKAN "Buka kembali tautan". Muat ulang sekali lagi: "Buka kembali tautan dari petugas". | | | |
+
 ### U6.8 dan seterusnya (diisi checkpoint masing-masing)
 
 Checkpoint 6.8 (layar vendor H02 sampai H06, foto, Kirim), 6.9 (usulan status), 6.10 (Tindak Lanjut), dan 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini. Bagian vendor WAJIB diuji di ponsel sungguhan (kamera, unggah foto, HEIC iPhone, layar kecil).
