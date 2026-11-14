@@ -322,7 +322,7 @@ Tabel di ponsel menjadi **kartu vertikal**, tidak pernah tabel yang di-scroll me
 | ST-P4 | Detail                 | Header dimuat lebih dulu, tab menyusul. Aksi terhalang `mengunci_transaksi` ditampilkan nonaktif beserta alasan, tidak disembunyikan |
 | ST-P5 | Dokumen cetak & unggah | Tombol unggah terkunci selama dokumen belum dicetak; dokumen final tidak dapat diganti. Tidak ada layar tanda tangan (K-09)          |
 | ST-P6 | Proses massal          | Daftar baris yang akan dilewati ditampilkan **sebelum** proses dijalankan. Gagal berarti tidak ada perubahan separuh jalan           |
-| ST-P7 | Portal Vendor          | Tanpa navigasi aplikasi. Tiga error khusus wajib: token kedaluwarsa, sesi sudah ditutup, aset di luar PO                             |
+| ST-P7 | Portal Vendor          | Tanpa navigasi aplikasi. Tiga error khusus wajib: token kedaluwarsa, sesi sudah ditutup, aset di luar PO. _(Ditambah 12 November 2026, checkpoint 6.8c: pola layar kerja vendor SCR-H02/H03/H04/H06: kolom tunggal 360 px tanpa pinggiran/bayangan kartu di bawah `sm`; semua aksi minimal 44 x 44 px, nonaktif memakai `aria-disabled` + alasan terlihat; panel netral `bg-surface` untuk status dan galat (tanpa warna sukses, tanpa amber untuk URGENT); dialog konfirmasi memakai `<dialog>` bawaan, bukan Radix/toast (CSP portal); tanpa pratinjau `blob:`/`data:`; teks hanya dari grup `portal`.)_ |
 
 ### Linimasa append-only (bentuk wajib untuk S-04)
 
