@@ -26,7 +26,6 @@ return [
         'mitra_label' => 'Mitra',
         'po_label' => 'Nomor PO',
         'enter' => 'Masuk ke Sesi',
-        'enter_unavailable' => 'Pengerjaan belum dapat dimulai dari portal. Tombol ini aktif pada pembaruan berikutnya.',
     ],
 
     // SCR-H07: satu judul per varian; semua berstatus 403, tanpa tautan dan tanpa tombol.
@@ -119,8 +118,8 @@ return [
         'already_started' => 'Pekerjaan pada aset ini sudah dimulai.',
         'already_finished' => 'Pekerjaan pada aset ini sudah selesai dan tidak dapat diubah.',
         'not_started' => 'Pekerjaan pada aset ini belum dimulai.',
-        'photos_incomplete' => 'Unggah minimal satu foto sebelum dan satu foto sesudah pengerjaan.',
-        'photo_limit' => 'Jumlah foto untuk jenis ini sudah mencapai batas.',
+        'photos_incomplete' => 'Unggah minimal :count foto sebelum dan :count foto sesudah pengerjaan.',
+        'photo_limit' => 'Jumlah foto untuk jenis ini sudah mencapai batas :max foto.',
         'work_in_progress' => 'Masih ada aset yang sedang dikerjakan. Selesaikan dulu sebelum mengirim hasil.',
         'nothing_to_submit' => 'Belum ada aset yang diselesaikan pada sesi ini.',
         'po_changed' => 'Data pekerjaan berubah. Muat ulang halaman, lalu coba lagi.',
@@ -136,5 +135,120 @@ return [
         'photo_type' => 'Berkas bukan foto yang dapat dibaca. Pilih foto JPEG, PNG, atau WebP.',
         'photo_heic' => 'Format foto HEIC tidak didukung. Ambil ulang foto atau ubah ke JPEG.',
         'photo_pixels' => 'Dimensi foto terlalu besar.',
+    ],
+
+    // Teks layar pekerjaan vendor (checkpoint 6.8c, SCR-H02 sampai H06). Teks layar dan teks alasan hanya dari grup ini;
+    // teks dari server tidak pernah dipakai. Usulan Sonnet, disetujui di review.
+    'common' => [
+        'session_ended' => 'Sesi kerja sudah berakhir. Memuat ulang halaman…',
+        'back_to_list' => 'Kembali ke daftar aset',
+        'scan_another' => 'Pindai aset lain',
+        'retry' => 'Coba lagi',
+        'retry_in' => 'Coba lagi dalam :seconds detik.',
+        'cancel' => 'Batal',
+    ],
+
+    'client_error' => [
+        'network' => 'Tidak dapat terhubung. Periksa jaringan, lalu coba lagi.',
+        'unknown' => 'Permintaan tidak dapat diproses. Muat ulang halaman, lalu coba lagi.',
+    ],
+
+    'state' => [
+        'not_started' => 'Belum dimulai',
+        'in_progress' => 'Sedang dikerjakan',
+        'finished' => 'Selesai',
+    ],
+
+    // SCR-H02.
+    'work_list' => [
+        'po_label' => 'Nomor PO',
+        'progress' => ':finished dari :total aset selesai',
+        'start_scan' => 'Pindai aset',
+        'submit' => 'Kirim hasil',
+        'empty' => 'Pindai aset untuk mulai mengerjakan.',
+        'urgent' => 'URGENT',
+    ],
+
+    // SCR-H03.
+    'scan' => [
+        'heading' => 'Pindai aset',
+        'camera' => [
+            'requesting' => 'Meminta izin kamera…',
+            'scanning' => 'Arahkan kamera ke QR pada aset.',
+            'preview_label' => 'Tampilan kamera',
+            'permission_denied' => 'Izin kamera ditolak. Ketik nomor aset di bawah ini.',
+            'unavailable' => 'Kamera tidak dapat dipakai. Ketik nomor aset di bawah ini.',
+            'unsupported' => 'Perangkat ini belum dapat membaca QR dari kamera. Ketik nomor aset di bawah ini.',
+            'change_camera' => 'Ganti kamera',
+            'torch' => 'Senter',
+        ],
+        'manual_label' => 'Nomor aset',
+        'manual_submit' => 'Periksa nomor',
+        'manual_empty' => 'Ketik nomor aset terlebih dahulu.',
+        'checking' => 'Memeriksa…',
+        'not_in_po' => 'Aset ini tidak ada dalam pekerjaan sesi ini.',
+        'not_asset_code' => 'Kode ini bukan nomor aset.',
+        'already_in_progress' => 'Pekerjaan pada aset ini sudah dimulai.',
+        'already_finished' => 'Pekerjaan pada aset ini sudah selesai.',
+        'open' => 'Buka aset',
+    ],
+
+    // SCR-H04.
+    'work_item' => [
+        'start' => 'Mulai Pengerjaan',
+        'started_at' => 'Dimulai :time',
+        'finished_at' => 'Selesai :time',
+        'unrepairable_label' => 'Tidak dapat diperbaiki',
+        'work_note_label' => 'Catatan pengerjaan',
+        'urgent_note_label' => 'Catatan URGENT',
+        'finish' => 'Selesai',
+        'finish_confirm_title' => 'Selesaikan pekerjaan ini?',
+        'finish_confirm_body' => 'Setelah Selesai, catatan dan foto tidak dapat diubah lagi.',
+        'finish_confirm' => 'Ya, selesai',
+        'finished_frozen' => 'Pekerjaan ini sudah selesai dan tidak dapat diubah.',
+    ],
+
+    'photo' => [
+        'before_heading' => 'Foto sebelum',
+        'after_heading' => 'Foto sesudah',
+        'counter' => ':count dari :max',
+        'add' => 'Tambah foto',
+        'shrinking' => 'Mengecilkan foto…',
+        'uploading' => 'Mengunggah foto…',
+        'saved' => 'Foto tersimpan.',
+        'unavailable' => 'Foto tidak dapat ditampilkan.',
+        'open' => 'Buka foto :number',
+        'alt' => 'Foto :number',
+    ],
+
+    // SCR-H06.
+    'submit' => [
+        'heading' => 'Kirim hasil',
+        'summary' => [
+            'total' => 'Jumlah aset',
+            'finished' => 'Selesai',
+            'finished_in_session' => 'Selesai di sesi ini',
+            'in_progress' => 'Sedang dikerjakan',
+            'not_started' => 'Belum dimulai',
+        ],
+        'in_progress_heading' => 'Masih dikerjakan',
+        'not_started_note' => ':count aset belum dimulai.',
+        'submit' => 'Kirim hasil',
+        'confirm_title' => 'Kirim hasil pekerjaan?',
+        'confirm_body' => 'Sesi ini akan ditutup. Sisa pekerjaan dilanjutkan di sesi baru yang dibuka petugas.',
+        'confirm' => 'Ya, kirim',
+        'done_heading' => 'Hasil sudah dikirim',
+        'done_body' => 'Sesi ditutup. Terima kasih. Ringkasan hasil:',
+        'result' => [
+            'total' => 'Jumlah aset',
+            'finished' => 'Selesai',
+            'finished_in_session' => 'Selesai di sesi ini',
+            'not_started' => 'Belum dimulai',
+            'in_progress' => 'Masih dikerjakan',
+            'unrepairable' => 'Tidak dapat diperbaiki (URGENT)',
+            'incomplete' => 'Belum lengkap',
+            'matches' => 'Jumlah aset yang dikerjakan sesuai dengan PO.',
+            'not_matches' => 'Jumlah aset yang dikerjakan belum sesuai dengan PO.',
+        ],
     ],
 ];

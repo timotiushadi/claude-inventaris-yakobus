@@ -339,3 +339,10 @@ requested.
   an open inference). Flag rather than fill.
 - **Isolation is now testable, not structural.** Under ADR-001 the tenant scope
   is the only thing standing between tenants. Write those tests first.
+- **Portal Vendor work screens (6.8c, 12 Nov 2026).** SCR-H02/H03/H04/H06 follow
+  the foundation unchanged (Archivo, zero radius, four colour ramps, neutral
+  panels for status, no success colour) with one mechanism constraint: the
+  portal CSP allows no inline styles and no `blob:`/`data:` images, so the
+  screens use native `<dialog>`, no Radix portals, no toasts and no photo
+  preview before upload. Blueprint wording ("keranjang", "field data
+  pemeliharaan", H06 list) was amended, not the foundation.

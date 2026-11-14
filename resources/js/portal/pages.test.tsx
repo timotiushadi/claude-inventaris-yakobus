@@ -1,10 +1,23 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import PortalEntry from './pages/portal/entry';
 import PortalError from './pages/portal/error';
 import PortalSessionEnded from './pages/portal/session-ended';
 
 vi.mock('@inertiajs/react', () => ({
+    Link: ({
+        href,
+        children,
+        ...rest
+    }: {
+        href: string;
+        children?: ReactNode;
+    }) => (
+        <a href={href} {...rest}>
+            {children}
+        </a>
+    ),
     usePage: () => ({
         props: {
             translations: {
@@ -13,7 +26,6 @@ vi.mock('@inertiajs/react', () => ({
                     mitra_label: 'Mitra',
                     po_label: 'Nomor PO',
                     enter: 'Masuk ke Sesi',
-                    enter_unavailable: 'Belum tersedia',
                 },
                 ended: {
                     invalid: { title: 'Tautan tidak berlaku', body: 'b1' },
@@ -32,20 +44,39 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 describe('V7: halaman portal', () => {
-    it('nama Mitra berbahaya dirender sebagai teks; tombol aria-disabled dengan alasan terlihat', () => {
+    it('nama Mitra berbahaya dirender sebagai teks; Masuk ke Sesi menaut ke daftar pekerjaan, 44 px', () => {
         const hostile = '<img src=x onerror=alert(1)>';
 
         const { container } = render(
-            <PortalEntry mitra_name={hostile} po_number="SY/PO/R/0001/2026" />,
+            <PortalEntry
+                mitra_name={hostile}
+                po_number="SY/PO/R/0001/2026"
+                can_enter
+            />,
         );
 
         expect(container.querySelector('img')).toBeNull();
         expect(screen.getByText(hostile)).toBeInTheDocument();
 
-        const button = screen.getByRole('button', { name: 'Masuk ke Sesi' });
-        expect(button).toHaveAttribute('aria-disabled', 'true');
-        expect(button).toHaveAccessibleDescription('Belum tersedia');
-        expect(screen.getByText('Belum tersedia')).toBeVisible();
+        const link = screen.getByRole('link', { name: 'Masuk ke Sesi' });
+        expect(link).toHaveAttribute('href', '/portal/pekerjaan');
+        expect(link.className).toContain('min-h-11');
+        expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('C9: can_enter false: tombol tidak dirender dan tanpa teks alasan', () => {
+        const { container } = render(
+            <PortalEntry
+                mitra_name="Mitra A"
+                po_number="SY/PO/R/0001/2026"
+                can_enter={false}
+            />,
+        );
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.queryByRole('button')).toBeNull();
+        expect(container.textContent).not.toContain('Masuk ke Sesi');
+        expect(container.querySelectorAll('p')).toHaveLength(0);
     });
 
     it('halaman berakhir: satu judul per varian, tanpa tautan dan tanpa tombol', () => {

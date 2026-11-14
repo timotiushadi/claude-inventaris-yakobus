@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Exceptions\VendorWorkException;
 use App\Http\Middleware\Portal\RequirePortalJson;
 use App\Http\Middleware\Portal\ValidatePortalSession;
 use App\Support\Portal\PortalEndedVariant;
+use App\Support\Portal\PortalJsonError;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -233,9 +235,44 @@ PHP;
         $client = array_merge($this->filesUnder('resources/js/portal', '.ts'), $this->filesUnder('resources/js/portal', '.tsx'));
         $this->assertNotEmpty($client);
 
+        $scanned = 0;
+
         foreach ($client as $path => $source) {
+            // Berkas test memuat fixture pola terlarang untuk kontrol positif vitest (seperti H8); kode produksi tetap dipindai.
+            if (str_ends_with($path, '.test.ts') || str_ends_with($path, '.test.tsx')) {
+                continue;
+            }
+
+            $scanned++;
             $this->assertStringNotContainsString('dangerouslySetInnerHTML', $source, "{$path} memakai dangerouslySetInnerHTML");
         }
+
+        $this->assertGreaterThan(10, $scanned);
+    }
+
+    /**
+     * Klien memetakan SETIAP alasan dan kode galat isian server ke teks lewat cabang `t('reason.x')` / `t('field_error.x')`
+     * literal (H8 hanya memindai literal), dan setiap alasan konflik ada di STALE_REASONS (muat ulang tampilan).
+     */
+    public function test_h9_client_reason_tables_cover_every_server_reason(): void
+    {
+        $missing = fn (string $source, string $prefix, array $codes): array => array_values(array_filter(
+            $codes,
+            fn (string $code): bool => preg_match('/\bt\(\s*[\'"]'.preg_quote($prefix.'.'.$code, '/').'[\'"]/', $source) !== 1,
+        ));
+        $stale = fn (string $source): array => preg_match('/STALE_REASONS[^\[]*new Set\(\[(.*?)\]\)/s', $source, $block) === 1
+            ? (preg_match_all('/\'([a-z_]+)\'/', $block[1], $found) ? $found[1] : [])
+            : [];
+
+        $this->assertSame(['b'], $missing("t('reason.a')", 'reason', ['a', 'b']), 'Kontrol positif: cabang yang hilang terdeteksi.');
+        $this->assertSame(['x'], $stale("const STALE_REASONS = new Set(['x']);"), 'Kontrol positif: pembaca STALE_REASONS.');
+
+        $messages = (string) file_get_contents(resource_path('js/portal/portal-messages.ts'));
+        $this->assertSame([], $missing($messages, 'reason', PortalJsonError::reasons()));
+        $this->assertSame([], $missing($messages, 'field_error', PortalJsonError::fieldErrors()));
+
+        $actions = (string) file_get_contents(resource_path('js/portal/use-portal-action.ts'));
+        $this->assertEqualsCanonicalizing(VendorWorkException::CONFLICT_REASONS, $stale($actions));
     }
 
     /**
