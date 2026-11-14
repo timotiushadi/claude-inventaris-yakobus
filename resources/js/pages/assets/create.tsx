@@ -336,7 +336,9 @@ export default function AssetCreate({
 
         const room = Math.max(0, maxPhotos - photoCount);
         const picked = await Promise.all(
-            Array.from(files).slice(0, room).map(compressImage),
+            Array.from(files)
+                .slice(0, room)
+                .map((file) => compressImage(file)),
         );
         const added = picked.map((file) => ({
             file,

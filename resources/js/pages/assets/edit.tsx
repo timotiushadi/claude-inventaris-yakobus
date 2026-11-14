@@ -354,7 +354,9 @@ export default function AssetEdit({
 
         const room = Math.max(0, maxPhotos - photoCount);
         const picked = await Promise.all(
-            Array.from(files).slice(0, room).map(compressImage),
+            Array.from(files)
+                .slice(0, room)
+                .map((file) => compressImage(file)),
         );
         const next = [
             ...newPhotos,

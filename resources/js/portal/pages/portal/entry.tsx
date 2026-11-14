@@ -1,16 +1,20 @@
 import { useTranslation } from '@/lib/translations';
+import { LinkButton } from '../../portal-ui';
+import { portalUrls } from '../../portal-urls';
 
 /**
- * SCR-H01 (ADR-0013 butir 8, 14): nama Mitra, nomor PO, dan tombol "Masuk ke Sesi" yang NONAKTIF
- * beralasan (`aria-disabled`, alasan terlihat) sampai pengerjaan vendor dibangun (6.8). Semua teks
- * dari server dirender sebagai teks biasa, tidak pernah sebagai HTML.
+ * SCR-H01 (ADR-0013 butir 8, 14): nama Mitra, nomor PO, dan tautan "Masuk ke Sesi" ke daftar pekerjaan (H02)
+ * hanya bila `can_enter`; bila tidak, tombol tidak dirender dan tanpa teks alasan (DA-6.8c-7). Semua teks dari
+ * server dirender sebagai teks biasa, tidak pernah sebagai HTML.
  */
 export default function PortalEntry({
     mitra_name,
     po_number,
+    can_enter,
 }: {
     mitra_name: string;
     po_number: string;
+    can_enter: boolean;
 }) {
     const t = useTranslation();
 
@@ -33,17 +37,11 @@ export default function PortalEntry({
                     </dd>
                 </div>
             </dl>
-            <button
-                type="button"
-                aria-disabled="true"
-                aria-describedby="portal-enter-reason"
-                className="h-11 cursor-not-allowed bg-neutral-200 px-4 font-semibold text-neutral-600"
-            >
-                {t('entry.enter')}
-            </button>
-            <p id="portal-enter-reason" className="text-label text-neutral-700">
-                {t('entry.enter_unavailable')}
-            </p>
+            {can_enter && (
+                <LinkButton href={portalUrls.workList}>
+                    {t('entry.enter')}
+                </LinkButton>
+            )}
         </>
     );
 }
