@@ -46,7 +46,19 @@ class VendorWorkException extends DomainException
     /** Himpunan aset/baris PO berubah di bawah pemanggil sejak dibaca. */
     public const REASON_PO_CHANGED = 'po_changed';
 
-    /** Isian Selesai tidak sah (URGENT tanpa catatan, catatan terlalu panjang); badan galat memuat {@see self::$errors}. 422. */
+    /** Usulan status ditolak: pekerjaan aset ini selesai di Sesi Kerja lain (6.9a, Q3; aset berjalan boleh diusulkan dari sesi mana pun). */
+    public const REASON_NOT_WORKED_IN_SESSION = 'not_worked_in_session';
+
+    /** Usulan status ditolak: sudah ada usulan menunggu untuk aset ini (6.9a, Q4; slot UNIQUE `vsp_pending_asset_unique`). */
+    public const REASON_PROPOSAL_PENDING = 'proposal_pending';
+
+    /** Usulan status ditolak: baris kerja ini sudah punya `inventory.vendor_proposal.max_per_item` usulan (6.9a, Q4). */
+    public const REASON_PROPOSAL_LIMIT = 'proposal_limit';
+
+    /** Usulan status ditolak: status tujuan sama dengan status aset sekarang (aset berubah sejak H05 dimuat; 6.9a). */
+    public const REASON_STATUS_CHANGED = 'status_changed';
+
+    /** Isian tidak sah (Selesai: URGENT tanpa catatan, catatan terlalu panjang; Usulan: status tujuan, catatan); badan galat memuat {@see self::$errors}. 422. */
     public const REASON_INVALID = 'invalid';
 
     public const REASON_PHOTO_TYPE = 'photo_type';
@@ -67,6 +79,11 @@ class VendorWorkException extends DomainException
         self::REASON_WORK_IN_PROGRESS,
         self::REASON_NOTHING_TO_SUBMIT,
         self::REASON_PO_CHANGED,
+        // 6.9a (M-5): alasan usulan status vendor WAJIB masuk daftar ini, kalau tidak PortalWriteResponder menjawab 500.
+        self::REASON_NOT_WORKED_IN_SESSION,
+        self::REASON_PROPOSAL_PENDING,
+        self::REASON_PROPOSAL_LIMIT,
+        self::REASON_STATUS_CHANGED,
     ];
 
     /**
@@ -150,7 +167,7 @@ class VendorWorkException extends DomainException
      */
     public static function invalid(array $errors): self
     {
-        return new self('Isian Selesai tidak sah: '.implode(', ', array_keys($errors)).'.', self::REASON_INVALID, errors: $errors);
+        return new self('Isian tidak sah: '.implode(', ', array_keys($errors)).'.', self::REASON_INVALID, errors: $errors);
     }
 
     public static function photoType(): self
@@ -166,6 +183,26 @@ class VendorWorkException extends DomainException
     public static function photoPixels(): self
     {
         return new self('Dimensi foto melebihi batas piksel yang diizinkan (jaga memori GD).', self::REASON_PHOTO_PIXELS);
+    }
+
+    public static function notWorkedInSession(string $purchaseOrderId, string $workSessionId): self
+    {
+        return new self("Aset pada PO [{$purchaseOrderId}] selesai dikerjakan di Sesi Kerja lain; usulan status hanya dari sesi yang mengerjakannya (Q3).", self::REASON_NOT_WORKED_IN_SESSION, $purchaseOrderId, $workSessionId);
+    }
+
+    public static function proposalPending(string $purchaseOrderId, string $workSessionId): self
+    {
+        return new self("Aset pada PO [{$purchaseOrderId}] sudah punya usulan status yang menunggu keputusan (Q4).", self::REASON_PROPOSAL_PENDING, $purchaseOrderId, $workSessionId);
+    }
+
+    public static function proposalLimit(string $purchaseOrderId, string $workSessionId): self
+    {
+        return new self("Baris kerja pada PO [{$purchaseOrderId}] sudah mencapai batas usulan status (Q4).", self::REASON_PROPOSAL_LIMIT, $purchaseOrderId, $workSessionId);
+    }
+
+    public static function statusChanged(string $purchaseOrderId, string $workSessionId): self
+    {
+        return new self("Status aset pada PO [{$purchaseOrderId}] sudah sama dengan status yang diusulkan.", self::REASON_STATUS_CHANGED, $purchaseOrderId, $workSessionId);
     }
 
     public static function notInTransaction(string $method): self

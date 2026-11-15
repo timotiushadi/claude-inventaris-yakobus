@@ -123,6 +123,11 @@ return [
         'work_in_progress' => 'Masih ada aset yang sedang dikerjakan. Selesaikan dulu sebelum mengirim hasil.',
         'nothing_to_submit' => 'Belum ada aset yang diselesaikan pada sesi ini.',
         'po_changed' => 'Data pekerjaan berubah. Muat ulang halaman, lalu coba lagi.',
+        // Usulan perubahan status (checkpoint 6.9a, alasan penulis; layar H05 menyusul di 6.9c).
+        'not_worked_in_session' => 'Aset ini selesai dikerjakan di sesi lain, jadi usulan perubahan status tidak dapat dikirim dari sesi ini.',
+        'proposal_pending' => 'Sudah ada usulan perubahan status untuk aset ini yang menunggu keputusan.',
+        'proposal_limit' => 'Usulan perubahan status untuk aset ini sudah mencapai batas.',
+        'status_changed' => 'Status aset sudah berubah. Muat ulang halaman, lalu coba lagi.',
     ],
 
     // Kode galat per isian (`errors.{isian}` pada alasan `invalid`).

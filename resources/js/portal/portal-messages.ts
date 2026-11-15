@@ -66,6 +66,14 @@ export function useReasonText() {
                 return t('reason.nothing_to_submit');
             case 'po_changed':
                 return t('reason.po_changed');
+            case 'not_worked_in_session':
+                return t('reason.not_worked_in_session');
+            case 'proposal_pending':
+                return t('reason.proposal_pending');
+            case 'proposal_limit':
+                return t('reason.proposal_limit');
+            case 'status_changed':
+                return t('reason.status_changed');
             default:
                 return t('client_error.unknown');
         }

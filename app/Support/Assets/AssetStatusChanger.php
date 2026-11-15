@@ -11,6 +11,7 @@ use App\Models\MasterStatus;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
  * Satu-satunya penulis riwayat status aset dan `assets.master_status_id`
@@ -66,7 +67,9 @@ class AssetStatusChanger
      * {@see AssetTransactionConditions}). Dipakai `changeManually` pada baris TERKUNCI dan, tanpa kunci sebagai
      * petunjuk, oleh Detail Aset dan kartu scan (`change_status_blocked_reason`, `changeable_statuses = []`). Jangan
      * menulis ulang aturannya di controller. Hanya jalur manual yang memeriksa: `markGrantedInterTenant` (proses
-     * hibah) dan kelak sumber usulan vendor (6.9, G-193) memakai method lain.
+     * hibah) dan usulan vendor yang disetujui ({@see self::applyVendorProposal()}, 6.9a, G-193) memakai method lain.
+     * Perilaku fungsi ini TIDAK berubah oleh 6.9a: pengecualian usulan vendor hanya melompati pemeriksaan PO aktif di
+     * `change()` (bendera `guardActivePurchaseOrder`), bukan di sini.
      *
      * @param  MasterStatus|null  $current  status aset yang sudah dibaca pemanggil (baris terkunci); null = relasi `status`
      * @return string|null `AssetStatusException::REASON_OWNED_BY_PROCESS_SOURCE` | `REASON_IN_ACTIVE_PURCHASE_ORDER`
@@ -107,6 +110,38 @@ class AssetStatusChanger
     }
 
     /**
+     * Terapkan usulan status vendor yang disetujui petugas (checkpoint 6.9a, ADR-0013 butir 17, G-193). Satu-satunya pengecualian
+     * larangan "aset dalam PO aktif" (BR-137): status berubah walau aset berpenanda PO aktif, dan penanda `active_purchase_order_id`
+     * TIDAK disentuh. Aturan lain tetap: status tujuan aktif dan belum dibuang, BUKAN milik proses, berbeda dari status sekarang,
+     * dan status sekarang bukan milik proses. Sumber `VendorProposal`, `source_id` = id usulan, catatan = catatan keputusan petugas
+     * (`$by` = petugas, bukan vendor). Satu-satunya pemanggil: `VendorProposalDecider` (dijaga `VendorProposalSingleWriterGuardTest`),
+     * yang sudah mengunci aset lebih dulu; `change()` membuka savepoint di dalam transaksi pemanggil. WAJIB di dalam transaksi.
+     *
+     * @throws AssetStatusException
+     * @throws LogicException bila dipanggil di luar transaksi
+     */
+    public function applyVendorProposal(Asset $asset, MasterStatus $target, User $by, string $proposalId, string $note): AssetStatusHistory
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new LogicException('applyVendorProposal() hanya boleh berjalan di dalam transaksi pemanggil yang sudah mengunci aset (ADR-0013 butir 17).');
+        }
+
+        return $this->change(
+            $asset,
+            $target,
+            $by,
+            AssetStatusChangeSource::VendorProposal,
+            $proposalId,
+            $note,
+            guardProcessStatuses: true,
+            guardActivePurchaseOrder: false,
+        );
+    }
+
+    /**
+     * @param  bool  $guardProcessStatuses  periksa status milik proses (tujuan dan asal) dan, bila `$guardActivePurchaseOrder`, PO aktif
+     * @param  bool  $guardActivePurchaseOrder  hanya bermakna bersama `$guardProcessStatuses`; false HANYA untuk usulan vendor (G-193)
+     *
      * @throws AssetStatusException
      */
     protected function change(
@@ -117,8 +152,9 @@ class AssetStatusChanger
         ?string $sourceId,
         ?string $note,
         bool $guardProcessStatuses,
+        bool $guardActivePurchaseOrder = true,
     ): AssetStatusHistory {
-        $history = DB::transaction(function () use ($asset, $target, $by, $source, $sourceId, $note, $guardProcessStatuses): AssetStatusHistory {
+        $history = DB::transaction(function () use ($asset, $target, $by, $source, $sourceId, $note, $guardProcessStatuses, $guardActivePurchaseOrder): AssetStatusHistory {
             /** @var Asset $locked */
             $locked = Asset::query()->lockForUpdate()->findOrFail($asset->getKey());
 
@@ -138,14 +174,19 @@ class AssetStatusChanger
                     throw AssetStatusException::targetOwnedByProcess($next->name);
                 }
 
-                $blocking = $this->manualChangeBlockingReason($locked, $current);
+                if ($guardActivePurchaseOrder) {
+                    $blocking = $this->manualChangeBlockingReason($locked, $current);
 
-                if ($blocking === AssetStatusException::REASON_OWNED_BY_PROCESS_SOURCE) {
+                    if ($blocking === AssetStatusException::REASON_OWNED_BY_PROCESS_SOURCE) {
+                        throw AssetStatusException::sourceOwnedByProcess($current->name);
+                    }
+
+                    if ($blocking === AssetStatusException::REASON_IN_ACTIVE_PURCHASE_ORDER) {
+                        throw AssetStatusException::inActivePurchaseOrder($locked->id);
+                    }
+                } elseif ($current->isOwnedByProcess()) {
+                    // Usulan vendor (G-193): hanya PO aktif yang dikecualikan; aset yang dipegang proses resminya tetap tidak berubah.
                     throw AssetStatusException::sourceOwnedByProcess($current->name);
-                }
-
-                if ($blocking === AssetStatusException::REASON_IN_ACTIVE_PURCHASE_ORDER) {
-                    throw AssetStatusException::inActivePurchaseOrder($locked->id);
                 }
             }
 

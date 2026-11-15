@@ -7,11 +7,14 @@ use App\Enums\VendorWorkPhotoKind;
 use App\Enums\WorkSessionState;
 use App\Exceptions\VendorWorkException;
 use App\Models\Asset;
+use App\Models\MasterStatus;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use App\Models\VendorStatusProposal;
 use App\Models\VendorWorkItem;
 use App\Models\VendorWorkPhoto;
 use App\Models\WorkSession;
+use App\Support\Assets\ProposableStatuses;
 use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderRules;
 use App\Support\WorkSessions\WorkSessionManager;
@@ -21,6 +24,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use SensitiveParameter;
 use Throwable;
 
@@ -57,6 +61,14 @@ use Throwable;
  * syarat Selesai dibaca dengan bacaan biasa SESUDAH kunci baris kerja (penulis lain yang menyentuh baris kerja ini tertahan di kunci itu).
  * Berkas foto DIBUANG di dalam pintu bila transaksi menolak atau gagal (pola `PurchaseOrderLifecycle::issueWithUpload()`), jadi
  * `ConcurrencyFailure::attempt()` di pemanggil tidak meninggalkan berkas yatim. Selesai TIDAK mengisi `first_work_at` (DA-13-3).
+ *
+ * USUL STATUS ({@see self::propose()}, checkpoint 6.9a, DA-6.9-1): pintu keempat; satu-satunya pembuat `vendor_status_proposals`
+ * (pemutusnya `VendorProposalDecider`, dijaga `VendorProposalSingleWriterGuardTest`). Urutan kunci SAMA dengan foto dan Selesai
+ * ({@see self::lockTarget()}: aset -> PO -> baris PO -> baris kerja -> sesi PALING AKHIR, sesi diperiksa ulang); sesudah itu hanya
+ * bacaan biasa (usulan menunggu lewat slot, jumlah usulan baris kerja) dan satu INSERT. Tidak mengunci Mitra dan TIDAK mengunci
+ * baris status secara eksplisit, tetapi INSERT usulan memasang kunci BERSAMA pada baris induk lewat kunci asing (`master_statuses`,
+ * `tenants`, `users`, dst.); aturan "tabel anak ber-FK" tidak dilanggar karena aset sudah terkunci lebih dulu. Status aset TIDAK
+ * berubah. UNIQUE `vsp_pending_asset_unique` (lapis terakhir balapan dua usul) ditangkap DI LUAR transaksi sebagai `proposal_pending`.
  *
  * SYARAT PEMANGGIL: pintu publik dipanggil sebagai transaksi TERLUAR (hanya dari controller portal; syarat docblock, bukan
  * penjaga kode, pola G-235) dan jangan dari transaksi luar yang sudah membaca (snapshot REPEATABLE READ). TenantContext WAJIB
@@ -201,6 +213,178 @@ class VendorWorkRecorder
 
             return $item;
         }, 1);
+    }
+
+    /**
+     * Usulkan perubahan status atas satu aset induk (SCR-H05, BR-43, ADR-0013 butir 17): status aset TIDAK berubah, petugas
+     * Inventaris memutuskan. Hanya bila baris kerja aset ini sedang berjalan (sesi mana pun) atau selesai di sesi ini (Q3); satu
+     * usulan menunggu per aset dan paling banyak `inventory.vendor_proposal.max_per_item` usulan per baris kerja (Q4). Jam = `$now`.
+     *
+     * Kelayakan status tujuan ({@see ProposableStatuses}) diperiksa DI LUAR transaksi saja (bacaan biasa): status yang berubah
+     * sesudahnya (dinonaktifkan/dibuang Admin) ditolak pemutus saat Setujui (`status_unavailable`, DA-6.9-8), bukan di sini. Isian
+     * (`invalid`) dilempar SEBELUM sesi diperiksa (pola `addPhoto()`/`finish()`); middleware portal memeriksa sesi lebih dulu, jadi
+     * pemanggil sah tidak melihat urutan ini (sesi berakhir + isian salah = `session_ended`, dibuktikan test HTTP 6.9b).
+     *
+     * @param  array<string, mixed>  $data  hanya `status_id` (uuid, wajib) dan `note` (opsional)
+     *
+     * @throws VendorWorkException `invalid` (`status_id`, `note`), `not_in_po`, `session_ended`, `not_started`, `not_worked_in_session`, `proposal_pending`, `proposal_limit`, `status_changed`, `po_changed`
+     */
+    public function propose(string $sessionId, #[SensitiveParameter] string $presentedHash, string $assetNumber, array $data, CarbonInterface $now): VendorStatusProposal
+    {
+        // Langkah 1 (di luar transaksi, tanpa kunci): isian murni -> aset di antara baris PO sesi -> status tujuan (bacaan biasa).
+        $values = $this->normalizeProposal($data);
+        $plan = $this->plan($sessionId, $assetNumber);
+
+        if (! ProposableStatuses::isProposable(MasterStatus::query()->find($values['status_id']))) {
+            throw VendorWorkException::invalid(['status_id' => ['invalid']]);
+        }
+
+        try {
+            return DB::transaction(fn (): VendorStatusProposal => $this->proposeLocked($sessionId, $presentedHash, $plan, $values, $now), 1);
+        } catch (UniqueConstraintViolationException $e) {
+            // Lapis terakhir (Q4): UNIQUE `vsp_pending_asset_unique`. Ditangkap DI LUAR transaksi; pelanggaran UNIQUE lain dilempar.
+            if (self::isPendingUniqueViolation($e)) {
+                throw VendorWorkException::proposalPending($plan['orderId'], $sessionId);
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Apakah pelanggaran UNIQUE ini milik `vsp_pending_asset_unique` (satu usulan menunggu per aset)? Dikenali dari PESAN ASLI MySQL
+     * ("... for key 'vendor_status_proposals.vsp_pending_asset_unique'") dan SQLite ("UNIQUE constraint failed:
+     * vendor_status_proposals.pending_asset_id").
+     */
+    public static function isPendingUniqueViolation(UniqueConstraintViolationException $e): bool
+    {
+        return str_contains($e->getMessage(), 'vsp_pending_asset_unique') || str_contains($e->getMessage(), 'vendor_status_proposals.pending_asset_id');
+    }
+
+    /**
+     * Alasan usulan status ditolak (FUNGSI MURNI, tanpa query; satu sumber dengan penulis dan petunjuk layar H04): baris kerja belum ada
+     * = `not_started`; sudah selesai di sesi LAIN = `not_worked_in_session` (berjalan di sesi mana pun, atau selesai di sesi ini,
+     * boleh); sudah ada usulan menunggu = `proposal_pending`; jumlah usulan baris kerja mencapai batas = `proposal_limit`.
+     *
+     * @param  int  $countForItem  jumlah usulan (apa pun keputusannya) pada baris kerja ini
+     */
+    public static function proposeBlockingReason(?VendorWorkItem $item, string $sessionId, bool $hasPending, int $countForItem): ?string
+    {
+        if ($item === null) {
+            return VendorWorkException::REASON_NOT_STARTED;
+        }
+
+        if ($item->finished_at !== null && $item->finished_work_session_id !== $sessionId) {
+            return VendorWorkException::REASON_NOT_WORKED_IN_SESSION;
+        }
+
+        if ($hasPending) {
+            return VendorWorkException::REASON_PROPOSAL_PENDING;
+        }
+
+        return $countForItem >= (int) config('inventory.vendor_proposal.max_per_item') ? VendorWorkException::REASON_PROPOSAL_LIMIT : null;
+    }
+
+    /**
+     * Apakah ada usulan menunggu untuk aset ini? Bacaan biasa lewat slot UNIQUE (tanpa kunci rentang), HANYA dipanggil sesudah aset
+     * terkunci. `protected` supaya test dapat melewatinya dan membuktikan UNIQUE sebagai lapis terakhir dengan penulis sungguhan.
+     */
+    protected function hasPendingProposal(string $assetId): bool
+    {
+        return VendorStatusProposal::query()->where('pending_asset_id', $assetId)->exists();
+    }
+
+    /**
+     * Menulis usulan baru. `protected` supaya test dapat menyisipkan kegagalan sesudah semua kunci.
+     */
+    protected function persistNewProposal(VendorStatusProposal $proposal): void
+    {
+        $proposal->save();
+    }
+
+    /**
+     * Isi transaksi usul: kunci (aset pernyataan pertama), bacaan biasa sesudahnya, aturan murni, INSERT.
+     *
+     * @param  array{orderId: string, tenantId: string, assetId: string, itemId: string, workItemId: string|null}  $plan
+     * @param  array{status_id: string, note: string|null}  $values
+     */
+    private function proposeLocked(string $sessionId, #[SensitiveParameter] string $presentedHash, array $plan, array $values, CarbonInterface $now): VendorStatusProposal
+    {
+        // Status sekarang dari baris aset TERKUNCI yang dikembalikan lockTarget() (tanpa kunci ulang).
+        [, $item, $session, $asset] = $this->lockTarget($sessionId, $presentedHash, $plan, $now);
+
+        // Bacaan biasa SESUDAH semua kunci: penulis lain untuk aset ini tertahan di kunci aset.
+        $hasPending = $item !== null && $this->hasPendingProposal($plan['assetId']);
+        $count = $item === null ? 0 : VendorStatusProposal::query()->where('vendor_work_item_id', $item->id)->count();
+        $reason = self::proposeBlockingReason($item, $sessionId, $hasPending, $count);
+
+        if ($reason !== null) {
+            throw match ($reason) {
+                VendorWorkException::REASON_NOT_STARTED => VendorWorkException::notStarted($plan['orderId'], $sessionId),
+                VendorWorkException::REASON_NOT_WORKED_IN_SESSION => VendorWorkException::notWorkedInSession($plan['orderId'], $sessionId),
+                VendorWorkException::REASON_PROPOSAL_PENDING => VendorWorkException::proposalPending($plan['orderId'], $sessionId),
+                default => VendorWorkException::proposalLimit($plan['orderId'], $sessionId),
+            };
+        }
+
+        if ($asset->master_status_id === $values['status_id']) {
+            throw VendorWorkException::statusChanged($plan['orderId'], $sessionId);
+        }
+
+        /** @var VendorWorkItem $item */
+        $proposal = new VendorStatusProposal([
+            'purchase_order_id' => $plan['orderId'],
+            'purchase_order_item_id' => $plan['itemId'],
+            'vendor_work_item_id' => $item->id,
+            'asset_id' => $plan['assetId'],
+            'work_session_id' => $session->id,
+            'from_status_id' => $asset->master_status_id,
+            'proposed_status_id' => $values['status_id'],
+            'vendor_note' => $values['note'],
+        ]);
+        $this->persistNewProposal($proposal);
+
+        return $proposal;
+    }
+
+    /**
+     * Isian usul: pemeriksaan murni (tanpa query), SEBELUM transaksi. `status_id` wajib (uuid); `note` opsional, di-trim, kosong = NULL,
+     * disimpan apa adanya (tanpa escape; layar yang meloloskannya).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{status_id: string, note: string|null}
+     *
+     * @throws VendorWorkException `invalid`
+     */
+    private function normalizeProposal(array $data): array
+    {
+        $max = (int) config('inventory.vendor_proposal.note_max');
+        $errors = [];
+        $statusId = $data['status_id'] ?? null;
+
+        if ($statusId === null) {
+            $errors['status_id'][] = 'required';
+        } elseif (! is_string($statusId)) {
+            $errors['status_id'][] = 'invalid_type';
+        } elseif (! Str::isUuid($statusId)) {
+            $errors['status_id'][] = 'invalid';
+        }
+
+        if (isset($data['note']) && ! is_string($data['note'])) {
+            $errors['note'][] = 'invalid_type';
+        }
+
+        $note = $this->trimmedOrNull($data['note'] ?? null);
+
+        if ($note !== null && mb_strlen($note) > $max) {
+            $errors['note'][] = 'too_long';
+        }
+
+        if ($errors !== []) {
+            throw VendorWorkException::invalid($errors);
+        }
+
+        return ['status_id' => strtolower((string) $statusId), 'note' => $note];
     }
 
     /**
@@ -354,7 +538,7 @@ class VendorWorkRecorder
      * sesi (kepemilikan, tertutup, habis, token, status PO). WAJIB di dalam transaksi; aset adalah pernyataan pertamanya.
      *
      * @param  array{orderId: string, tenantId: string, assetId: string, itemId: string, workItemId: string|null}  $plan
-     * @return array{0: PurchaseOrder, 1: VendorWorkItem|null, 2: WorkSession}
+     * @return array{0: PurchaseOrder, 1: VendorWorkItem|null, 2: WorkSession, 3: Asset} indeks 3 = baris aset TERKUNCI (dipakai usul untuk status sekarang tanpa kunci ulang)
      */
     private function lockTarget(string $sessionId, #[SensitiveParameter] string $presentedHash, array $plan, CarbonInterface $now): array
     {
@@ -364,7 +548,9 @@ class VendorWorkRecorder
 
         $orderId = $plan['orderId'];
 
-        if (Asset::query()->lockForUpdate()->find($plan['assetId']) === null) {
+        $asset = Asset::query()->lockForUpdate()->find($plan['assetId']);
+
+        if ($asset === null) {
             throw VendorWorkException::purchaseOrderChanged($orderId, $sessionId);
         }
 
@@ -391,7 +577,7 @@ class VendorWorkRecorder
             throw VendorWorkException::sessionEnded($orderId, $sessionId);
         }
 
-        return [$order, $item, $session];
+        return [$order, $item, $session, $asset];
     }
 
     /**
