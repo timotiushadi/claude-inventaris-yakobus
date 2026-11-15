@@ -627,12 +627,20 @@ erDiagram
 
     vendor_status_proposals {
         char36 id PK
-        char36 work_session_id FK
+        char36 tenant_id FK
+        char36 purchase_order_id FK
+        char36 purchase_order_item_id FK
+        char36 vendor_work_item_id FK
         char36 asset_id FK "hanya aset induk - BR-71"
+        char36 work_session_id FK "sesi pengusul"
+        char36 from_status_id FK "status saat diusulkan"
         char36 proposed_status_id FK
+        text vendor_note "opsional"
         enum decision "menunggu / disetujui / ditolak"
+        char36 pending_asset_id "SLOT tanpa FK, UNIQUE, = asset_id selama menunggu"
         char36 decided_by FK "hanya Inventaris - BR-43"
         timestamp decided_at
+        text decision_note "wajib saat diputuskan"
     }
 
     follow_up_items {
