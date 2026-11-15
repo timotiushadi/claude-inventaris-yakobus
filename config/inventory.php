@@ -110,6 +110,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Usulan perubahan status oleh vendor (checkpoint 6.9a, ADR-0013 butir 14-19, DA-6.9-3, Q4)
+    |--------------------------------------------------------------------------
+    |
+    | `note_max` = batas karakter catatan vendor (opsional); `max_per_item` = jumlah usulan paling banyak per baris kerja
+    | (menunggu + diputuskan; usulan ulang sesudah ditolak boleh sampai batas ini). Catatan keputusan petugas dibatasi 1000
+    | di validasi pemutus (pola Ubah Status).
+    */
+    'vendor_proposal' => [
+        'note_max' => 2000,
+        'max_per_item' => 5,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Portal Vendor (checkpoint 6.7b, ADR-0013 butir 9-12, DA-13-5, DA-13-6)
     |--------------------------------------------------------------------------
     |

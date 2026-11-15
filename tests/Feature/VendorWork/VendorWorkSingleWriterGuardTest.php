@@ -27,7 +27,7 @@ class VendorWorkSingleWriterGuardTest extends TestCase
     private const LIFECYCLE = 'Support/PurchaseOrders/PurchaseOrderLifecycle.php';
 
     private const MODEL_WRITES = [
-        '/\bnew\s+VendorWork(?:Item|Photo)\b/',
+        '/\bnew\s+(?:\\\\?[A-Za-z_]\w*\\\\)*VendorWork(?:Item|Photo)\b/',
         '/\bVendorWork(?:Item|Photo)::(?:create|forceCreate|insert|insertGetId|upsert|firstOrCreate|updateOrCreate)\s*\(/',
         '/DB::table\(\s*[\'"]vendor_work_(?:items|photos)[\'"]/',
         '/\bVendorWorkItem::unlocking\s*\(/',
@@ -147,6 +147,8 @@ class VendorWorkSingleWriterGuardTest extends TestCase
         foreach ([
             'new VendorWorkItem([]);',
             'new VendorWorkPhoto([]);',
+            'new \App\Models\VendorWorkItem([]);',
+            'return new App\Models\VendorWorkPhoto();',
             'VendorWorkItem::create([]);',
             'VendorWorkPhoto::forceCreate([]);',
             'VendorWorkItem::insert([]);',

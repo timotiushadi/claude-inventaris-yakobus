@@ -18,6 +18,7 @@ use App\Models\MasterStatus;
 use App\Models\PurchaseOrder;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\VendorStatusProposal;
 use App\Models\WorkSession;
 use App\Rules\InternalBorrowerTenant;
 use App\Support\Assets\AssetFinalizer;
@@ -39,6 +40,7 @@ use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
 use App\Support\Transfers\InterTenantTransferLedger;
+use App\Support\VendorProposals\VendorProposalDecider;
 use App\Support\VendorWork\VendorWorkRecorder;
 use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
@@ -109,6 +111,8 @@ final class ConcurrencyActions
             'vendor_work_photo' => self::vendorWorkPhoto($params),
             'vendor_work_finish' => self::vendorWorkFinish($params),
             'vendor_work_submit' => self::vendorWorkSubmit($params),
+            'vendor_propose' => self::vendorPropose($params),
+            'vendor_proposal_decide' => self::vendorProposalDecide($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -648,6 +652,51 @@ final class ConcurrencyActions
         $result = app(WorkSessionManager::class)->submit($session, (string) $params['hash'], CarbonImmutable::now('UTC'));
 
         return ['crosscheck' => $result->crosscheck];
+    }
+
+    /**
+     * `VendorWorkRecorder::propose()` (checkpoint 6.9a). Parameter: `session_id`, `hash`, `asset_number`, `data` (`status_id`, `note`).
+     * Yang dikembalikan HANYA id usulan.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function vendorPropose(array $params): array
+    {
+        $proposal = app(VendorWorkRecorder::class)->propose((string) $params['session_id'], (string) $params['hash'], (string) $params['asset_number'], (array) ($params['data'] ?? []), CarbonImmutable::now('UTC'));
+
+        return ['proposal_id' => $proposal->id];
+    }
+
+    /**
+     * `VendorProposalDecider::approve()` / `reject()` seperti controller 6.9b: usulan dimuat dulu (route binding, bisa basi), pemutus
+     * mengunci barisnya. Parameter: `method` (`approve`|`reject`), `proposal_id`, `user_id`, `note`, opsional `lock_wait_timeout` (detik; menurunkan batas tunggu kunci sesi ini, pola M20) dan `attempt` (true = dibungkus
+     * {@see ConcurrencyFailure::attempt()} seperti jawaban "coba lagi" controller: kegagalan proses menjadi `process_failure`, bukan galat).
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function vendorProposalDecide(array $params): array
+    {
+        $proposal = VendorStatusProposal::query()->findOrFail($params['proposal_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+        $method = (string) $params['method'];
+
+        if (isset($params['lock_wait_timeout'])) {
+            DB::statement('SET SESSION innodb_lock_wait_timeout = '.(int) $params['lock_wait_timeout']);
+        }
+
+        $decide = fn () => app(VendorProposalDecider::class)->{$method}($proposal, $by, (string) $params['note']);
+
+        if ((bool) ($params['attempt'] ?? false)) {
+            $saved = ConcurrencyFailure::attempt('vendor-proposal.'.$method, ['proposal_id' => $proposal->id], $decide);
+
+            return ['proposal_id' => $proposal->id, 'process_failure' => ! $saved];
+        }
+
+        $decide();
+
+        return ['proposal_id' => $proposal->id, 'process_failure' => false];
     }
 
     /**

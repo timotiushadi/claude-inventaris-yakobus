@@ -16,6 +16,10 @@ const STALE_REASONS: ReadonlySet<string> = new Set([
     'photos_incomplete',
     'work_in_progress',
     'nothing_to_submit',
+    'not_worked_in_session',
+    'proposal_pending',
+    'proposal_limit',
+    'status_changed',
 ]);
 
 export type ActionFailure = Exclude<

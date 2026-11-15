@@ -11,6 +11,11 @@ use Tests\TestCase;
  * menunggu atau deadlock. Penulis sesi wajib mencari id TANPA kunci lalu mengunci lewat kunci utama. Dipindai: seluruh
  * `app/Support/WorkSessions/*.php` dan `PurchaseOrderLifecycle.php` (yang memanggil penutup sesi). Penulis vendor 6.8 (`app/Support/VendorWork`) ikut dipindai sejak 6.8a (K8); penulis vendor lain di luar direktori yang dipindai WAJIB ditambahkan ke `sources()`. Pola mencakup `where`/`whereIn`/`firstWhere`/larik, kolom ber-prefiks tabel, dan rantai relasi `workSessions()`. Batas: rantai yang dipecah ke
  * variabel antara tidak terjaring; kunci urutan (sesi paling akhir) dibuktikan M110/M116, bukan penjaga ini.
+ *
+ * Checkpoint 6.9a (K16): direktori pemutus usulan status vendor (`app/Support/VendorProposals`, pemutus = `VendorProposalDecider`) dipindai
+ * terpisah dengan kolom `asset_id` / `pending_asset_id` / `purchase_order_id` / `vendor_work_item_id` (pola sama: dilarang `where(kolom)` yang
+ * bertemu kunci dalam satu pernyataan; pemutus mengunci aset dan usulan lewat KUNCI UTAMA, `find`). Direktori itu baru ada saat pemutus ditulis
+ * (tahap 2 6.9a); sampai saat itu hanya pengenalan pola yang diuji, dan `VendorProposalSingleWriterGuardTest` (K14) menjaga namanya.
  */
 class WorkSessionLockPatternGuardTest extends TestCase
 {
@@ -26,6 +31,43 @@ class WorkSessionLockPatternGuardTest extends TestCase
         // Relasi `workSessions()` memasang where(purchase_order_id) sendiri: kunci pada rantai relasi = gap lock yang sama.
         '/workSessions\(\)[^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
     ];
+
+    /** Kolom usulan status vendor (K16, 6.9a): aset, slot usulan menunggu, PO, baris kerja; boleh ber-prefiks tabel. */
+    private const PROPOSAL_COLUMN = '(?:(?:assets|vendor_status_proposals|follow_up_items|purchase_order_items|vendor_work_items)\.)?(?:pending_asset_id|asset_id|purchase_order_id|vendor_work_item_id)';
+
+    /** Direktori pemutus usulan, relatif terhadap `app/`. */
+    public const PROPOSAL_DIRECTORY = 'Support/VendorProposals';
+
+    /**
+     * @return list<string>
+     */
+    private function proposalPatterns(): array
+    {
+        return [
+            '/'.self::WHERE.'[\'"]'.self::PROPOSAL_COLUMN.'[\'"][^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
+            '/(?:lockForUpdate|sharedLock)\s*\([^;]*?'.self::WHERE.'[\'"]'.self::PROPOSAL_COLUMN.'[\'"]/s',
+        ];
+    }
+
+    private function violatesProposalRules(string $code): bool
+    {
+        foreach ($this->proposalPatterns() as $pattern) {
+            if (preg_match($pattern, $code) === 1) {
+                return true;
+            }
+        }
+
+        return $this->rangeLockViolation($code);
+    }
+
+    /**
+     * `lockForUpdate`/`sharedLock` yang TIDAK langsung diikuti `find`/`findOrFail` (kunci lewat kolom = kunci rentang); aturan yang
+     * sama dengan `VendorWorkSingleWriterGuardTest` (K8), diterapkan ke direktori pemutus usulan.
+     */
+    private function rangeLockViolation(string $code): bool
+    {
+        return preg_match('/(?:lockForUpdate|sharedLock)\s*\(\s*\)(?!\s*->\s*(?:find|findOrFail)\s*\()/', $code) === 1;
+    }
 
     /**
      * @return array<string, string> nama berkas => kode tanpa komentar
@@ -113,5 +155,58 @@ class WorkSessionLockPatternGuardTest extends TestCase
         $this->assertFalse($this->violates($allowedRead));
         $this->assertFalse($this->violates($allowedLock));
         $this->assertFalse($this->violates($allowedRead."\n".$allowedLock), 'Pernyataan terpisah (;) tidak boleh tergabung.');
+    }
+
+    public function test_k16_no_vendor_proposal_decider_locks_a_row_through_an_asset_slot_order_or_work_item_column(): void
+    {
+        $violations = [];
+        $locking = 0;
+        $files = glob(app_path(self::PROPOSAL_DIRECTORY.'/*.php')) ?: [];
+
+        foreach ($files as $file) {
+            $code = $this->withoutComments((string) file_get_contents($file));
+            $locking += preg_match_all('/lockForUpdate|sharedLock/', $code);
+
+            if ($this->violatesProposalRules($code)) {
+                $violations[] = basename($file);
+            }
+        }
+
+        $this->assertContains('VendorProposalDecider.php', array_map('basename', $files), 'Pemindaian diam-diam kosong: pemutus harus ada di direktori yang dipindai.');
+        $this->assertGreaterThan(0, $locking, 'Pemindaian diam-diam kosong: pemutus harus mengunci.');
+        $this->assertSame([], $violations, 'Pemutus mengunci aset lalu usulan lewat kunci utama (find), bukan where(asset_id|pending_asset_id|purchase_order_id|vendor_work_item_id): '.implode(', ', $violations));
+    }
+
+    public function test_k16_the_proposal_patterns_recognise_the_forbidden_chains_and_accept_the_allowed_ones(): void
+    {
+        $forbidden = [
+            "VendorStatusProposal::query()\n    ->where('asset_id', \$id)\n    ->lockForUpdate()->first();",
+            "VendorStatusProposal::query()->lockForUpdate()->where('pending_asset_id', \$id)->get();",
+            "VendorStatusProposal::query()->where('pending_asset_id', \$id)->sharedLock()->first();",
+            'VendorStatusProposal::query()->whereIn("purchase_order_id", $ids)->lockForUpdate()->get();',
+            'VendorStatusProposal::query()->where(["vendor_work_item_id" => $id])->lockForUpdate()->get();',
+            'VendorStatusProposal::query()->where("vendor_status_proposals.asset_id", $id)->lockForUpdate()->get();',
+            'FollowUpItem::query()->where("follow_up_items.asset_id", $id)->sharedLock()->first();',
+            "Asset::query()->where('id', 1)->lockForUpdate()->first(); VendorStatusProposal::query()->where('asset_id', \$a)->lockForUpdate()->first();",
+        ];
+        $forbidden[] = 'VendorStatusProposal::query()->lockForUpdate()->get();';
+        $forbidden[] = 'Asset::query()->sharedLock()->first();';
+        $forbidden[] = 'VendorStatusProposal::query()->whereKey($id)->lockForUpdate()->first();';
+        $allowed = [
+            'VendorStatusProposal::query()->lockForUpdate()
+    ->findOrFail($id);',
+            "\$id = VendorStatusProposal::query()->where('pending_asset_id', \$assetId)->value('id');",
+            'VendorStatusProposal::query()->lockForUpdate()->find($id);',
+            'Asset::query()->lockForUpdate()->findOrFail($id);',
+            "\$x = VendorStatusProposal::query()->where('asset_id', 1)->first();\n\$y = VendorStatusProposal::query()->lockForUpdate()->find(\$id);",
+        ];
+
+        foreach ($forbidden as $code) {
+            $this->assertTrue($this->violatesProposalRules($code), $code);
+        }
+
+        foreach ($allowed as $code) {
+            $this->assertFalse($this->violatesProposalRules($code), $code);
+        }
     }
 }

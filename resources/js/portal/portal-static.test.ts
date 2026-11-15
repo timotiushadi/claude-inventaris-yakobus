@@ -428,6 +428,10 @@ export const serverReasons = [
     'work_in_progress',
     'nothing_to_submit',
     'po_changed',
+    'not_worked_in_session',
+    'proposal_pending',
+    'proposal_limit',
+    'status_changed',
 ];
 
 /** Salinan `PortalJsonError::fieldErrors()`. */
