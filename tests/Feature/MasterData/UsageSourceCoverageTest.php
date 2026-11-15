@@ -41,6 +41,10 @@ class UsageSourceCoverageTest extends TestCase
         // withTrashed() dan finalisasi draf memvalidasi ulang master aktif.
         'asset_status_histories.from_status_id' => 'Riwayat status tidak menahan buang (G-46).',
         'asset_status_histories.to_status_id' => 'Riwayat status tidak menahan buang (G-46).',
+        // Usulan status vendor tidak menahan buang Status (DA-6.9-8, 6.9a): Admin tetap boleh membuang status yang sedang diusulkan;
+        // Setujui lalu ditolak `status_unavailable` dan relasi usulan memakai withTrashed().
+        'vendor_status_proposals.from_status_id' => 'Usulan status vendor tidak menahan buang Status (DA-6.9-8).',
+        'vendor_status_proposals.proposed_status_id' => 'Usulan status vendor tidak menahan buang Status; Setujui ditolak status_unavailable (DA-6.9-8).',
         'asset_child_item_histories.from_status_id' => 'Riwayat Item Anak tidak menahan buang (G-46).',
         'asset_child_item_histories.to_status_id' => 'Riwayat Item Anak tidak menahan buang (G-46).',
         'asset_drafts.master_item_id' => 'Draf aset tidak menahan buang; finalisasi memvalidasi ulang (G-46).',

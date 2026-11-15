@@ -29,12 +29,18 @@ class WorkSessionMigrationMySqlTest extends TestCase
 {
     use BuildsConcurrencyWorld, RequiresMySqlTestDatabase;
 
+    /** Migrasi kunci asing `purchase_order_status_events.work_session_id` (010003); `down()`-nya menolak bila jejak pelaku vendor terisi. */
+    private const FK_MIGRATION = 'database/migrations/2026_11_07_010003_add_work_session_foreign_key_to_purchase_order_status_events_table.php';
+
     /** Urutan GULUNG (terbaru lebih dulu). */
     private const MIGRATIONS = [
+        // 6.9a: usulan status vendor merujuk baris kerja, sesi, PO, dan aset (RESTRICT); Tindak Lanjut merujuk usulan. Digulung PALING dulu.
+        'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
+        'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',
         // 6.8a: tabel pekerjaan vendor merujuk `work_sessions` dan `purchase_orders` (RESTRICT); digulung PALING dulu (foto sebelum baris kerja).
         'database/migrations/2026_11_11_010002_create_vendor_work_photos_table.php',
         'database/migrations/2026_11_11_010001_create_vendor_work_items_table.php',
-        'database/migrations/2026_11_07_010003_add_work_session_foreign_key_to_purchase_order_status_events_table.php',
+        self::FK_MIGRATION,
         'database/migrations/2026_11_07_010002_create_work_session_events_table.php',
         'database/migrations/2026_11_07_010001_create_work_sessions_table.php',
     ];
@@ -121,7 +127,7 @@ class WorkSessionMigrationMySqlTest extends TestCase
 
             // Rollback ditolak selama jejak pelaku vendor ada (010003 down()); skema dan data tetap utuh.
             try {
-                Artisan::call('migrate:rollback', ['--path' => self::MIGRATIONS[2], '--force' => true]);
+                Artisan::call('migrate:rollback', ['--path' => self::FK_MIGRATION, '--force' => true]);
                 $this->fail('Rollback dengan work_session_id terisi harus ditolak.');
             } catch (RuntimeException $e) {
                 $this->assertStringContainsString('Rollback ditolak', $e->getMessage());

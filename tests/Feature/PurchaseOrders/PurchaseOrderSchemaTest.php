@@ -129,6 +129,9 @@ class PurchaseOrderSchemaTest extends TestCase
         // Terbaru lebih dulu. Tiga migrasi 6.7a (tabel sesi kerja) ikut digulung. Dua migrasi kolom (010006 dan 2026_11_05_010001) ikut digulung: tanpa itu `migrate` ulang
         // menganggapnya sudah berjalan sementara `purchase_orders` dibuat ulang tanpa kolomnya.
         $paths = [
+            // 6.9a: usulan status vendor merujuk baris kerja, sesi, PO, dan aset (RESTRICT); Tindak Lanjut merujuk usulan. Digulung PALING dulu.
+            'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
+            'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',
             // 6.8a: tabel pekerjaan vendor merujuk `work_sessions` dan `purchase_orders` (RESTRICT); digulung PALING dulu (foto sebelum baris kerja).
             'database/migrations/2026_11_11_010002_create_vendor_work_photos_table.php',
             'database/migrations/2026_11_11_010001_create_vendor_work_items_table.php',

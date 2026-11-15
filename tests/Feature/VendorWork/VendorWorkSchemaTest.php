@@ -107,6 +107,9 @@ class VendorWorkSchemaTest extends TestCase
     public function test_a1_the_two_migrations_roll_back_and_migrate_up_again_cleanly(): void
     {
         $paths = [
+            // 6.9a: usulan status vendor merujuk `vendor_work_items` (RESTRICT); digulung PALING dulu (Tindak Lanjut sebelum usulan).
+            'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
+            'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',
             'database/migrations/2026_11_11_010002_create_vendor_work_photos_table.php',
             'database/migrations/2026_11_11_010001_create_vendor_work_items_table.php',
         ];

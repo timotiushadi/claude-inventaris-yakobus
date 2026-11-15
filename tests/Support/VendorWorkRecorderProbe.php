@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\VendorStatusProposal;
 use App\Models\VendorWorkItem;
 use App\Support\VendorWork\VendorWorkRecorder;
 use Throwable;
@@ -23,6 +24,12 @@ class VendorWorkRecorderProbe extends VendorWorkRecorder
     /** Dilempar saat INSERT baris kerja (sesudah transisi PO dan first_work_at ditulis). */
     public ?Throwable $failInsertWith = null;
 
+    /** 6.9a: lewati pencarian usulan menunggu, sehingga UNIQUE `vsp_pending_asset_unique` menjadi satu-satunya penjaga usul ganda. */
+    public bool $skipPendingLookup = false;
+
+    /** 6.9a: dilempar saat INSERT usulan, sesudah semua kunci (atomisitas dan UNIQUE selain `vsp_pending_asset_unique`). */
+    public ?Throwable $failProposalInsertWith = null;
+
     protected function orderIdOfSession(string $sessionId): string
     {
         return $this->forceOrderId ?? parent::orderIdOfSession($sessionId);
@@ -40,5 +47,19 @@ class VendorWorkRecorderProbe extends VendorWorkRecorder
         }
 
         parent::persistNewItem($item);
+    }
+
+    protected function hasPendingProposal(string $assetId): bool
+    {
+        return $this->skipPendingLookup ? false : parent::hasPendingProposal($assetId);
+    }
+
+    protected function persistNewProposal(VendorStatusProposal $proposal): void
+    {
+        if ($this->failProposalInsertWith !== null) {
+            throw $this->failProposalInsertWith;
+        }
+
+        parent::persistNewProposal($proposal);
     }
 }
