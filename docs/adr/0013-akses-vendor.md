@@ -79,6 +79,7 @@ Keputusan pemilik 6 Nov 2026 (bukan default): topologi produksi hosting biasa ta
 ## Catatan perubahan
 
 - **8 November 2026 (checkpoint 6.7a, issue #263, disetujui pemilik; ROADMAP G-314):** butir 18 menuntut bukti "dibuktikan merah dengan memindahkan kunci sesi sebelum kunci item/status". Mutasi itu terbukti TIDAK dapat merah: semua jalur yang menyentuh baris PO yang sama sudah terserialisasi di kunci aset, dan Batal tidak mengunci baris status. Bukti pengganti yang sah dan terbukti merah: memindahkan penutup sesi SEBELUM kunci aset (M110, M111; juga M109, M112). Aturan urutan kunci pada butir 18 TIDAK berubah; yang diganti hanya alat buktinya. Tulisan vendor 6.8 wajib diuji dengan penulis sungguhan (M111 saat ini memakai probe).
+- **16 November 2026 (checkpoint 6.9b-1, issue #291, disetujui pemilik; ROADMAP G-334):** jalur Batal PO kini JUGA mengunci usulan status vendor yang menunggu (bacaan biasa lalu kunci utama terurut) SESUDAH aset, PO, dan baris PO dan SEBELUM sesi kerja, untuk menolaknya otomatis; sesi tetap dikunci PALING AKHIR. Isi keputusan butir 18 tidak berubah: tidak ada kunci rentang, aset selalu lebih dulu dari usulan (sama dengan pemutus), dan tidak ada kontak baru dengan `master_statuses`.
 
 ## Do not reopen
 

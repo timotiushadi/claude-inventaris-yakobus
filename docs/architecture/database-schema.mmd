@@ -641,6 +641,7 @@ erDiagram
         char36 decided_by FK "hanya Inventaris - BR-43"
         timestamp decided_at
         text decision_note "wajib saat diputuskan"
+        varchar auto_rejection "NULL / po_dibatalkan / po_ditutup - penolakan otomatis saat PO berakhir (6.9b-1)"
     }
 
     follow_up_items {
