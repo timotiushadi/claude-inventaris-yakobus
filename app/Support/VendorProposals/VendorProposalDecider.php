@@ -2,17 +2,22 @@
 
 namespace App\Support\VendorProposals;
 
+use App\Contracts\PurchaseOrders\PendingProposalRejector;
+use App\Enums\VendorProposalAutoRejection;
 use App\Enums\VendorStatusProposalDecision;
 use App\Exceptions\AssetStatusException;
 use App\Exceptions\VendorProposalException;
 use App\Models\Asset;
 use App\Models\FollowUpItem;
 use App\Models\MasterStatus;
+use App\Models\PurchaseOrder;
 use App\Models\User;
 use App\Models\VendorStatusProposal;
 use App\Support\Assets\AssetStatusChanger;
+use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
  * SATU-SATUNYA pemutus `vendor_status_proposals` (Setujui/Tolak) dan satu-satunya pembuat `follow_up_items` (ADR-0013 butir 14-19,
@@ -30,7 +35,12 @@ use Illuminate\Support\Facades\DB;
  *     DILEMPAR ULANG supaya transaksi luar rollback);
  *  5. usulan diperbarui di dalam `VendorStatusProposal::unlocking()` (keputusan, pelaku, waktu, catatan, slot dikosongkan);
  *  6. INSERT `follow_up_items` berstatus `terbuka` (Setujui DAN Tolak masing-masing satu baris, FR-15).
- * Tolak = urutan yang sama tanpa langkah 4. Pemutus tidak mengunci Mitra, PO, sesi, maupun baris status (bacaan status biasa;
+ * Tolak = urutan yang sama tanpa langkah 4.
+ *
+ * PENOLAKAN OTOMATIS (6.9b-1, {@see self::rejectPendingForEndedOrder()}): dipanggil `PurchaseOrderLifecycle` di dalam transaksi Batal,
+ * SESUDAH semua aset PO, PO, dan baris PO terkunci dan SEBELUM sesi kerja. Aset TIDAK dikunci lagi di sana; usulan dicari dengan SATU
+ * bacaan biasa lalu dikunci lewat kunci utama terurut `SORT_STRING`, lalu langkah 5-6 yang sama (kolom `auto_rejection` terisi).
+ * Tanpa siklus lawan pemutus: keduanya mengunci aset sebelum usulan. Pemutus tidak mengunci Mitra, PO, sesi, maupun baris status (bacaan status biasa;
  * INSERT riwayat dan Tindak Lanjut memasang kunci BERSAMA lewat kunci asing pada `master_statuses`, `users`, `tenants`).
  * DILARANG `where('asset_id'|'pending_asset_id'|'purchase_order_id'|'vendor_work_item_id')->lockForUpdate()` (dijaga
  * `WorkSessionLockPatternGuardTest`, K16).
@@ -39,7 +49,7 @@ use Illuminate\Support\Facades\DB;
  * pola G-235) dan jangan dari transaksi luar yang sudah membaca (snapshot REPEATABLE READ). TenantContext WAJIB tenant petugas.
  * Kegagalan konkurensi (1213/1205), mis. Admin sedang mengedit `master_statuses`, diserahkan ke pemanggil lewat `ConcurrencyFailure`.
  */
-class VendorProposalDecider
+class VendorProposalDecider implements PendingProposalRejector
 {
     /** Batas karakter catatan keputusan petugas (DA-6.9-3; pola Ubah Status). */
     public const NOTE_MAX = 1000;
@@ -58,8 +68,9 @@ class VendorProposalDecider
     }
 
     /**
-     * Tolak usulan: status aset TIDAK berubah; usulan menjadi `ditolak`, satu Tindak Lanjut terbuka lahir. Selalu boleh sepanjang
-     * usulan masih menunggu (juga sesudah PO dibatalkan, m-6).
+     * Tolak usulan: status aset TIDAK berubah; usulan menjadi `ditolak`, satu Tindak Lanjut terbuka lahir. Boleh sepanjang usulan
+     * masih menunggu. Sejak 6.9b-1 usulan milik PO yang dibatalkan sudah DITOLAK OTOMATIS di transaksi Batal (menolak lagi =
+     * `already_decided`); hanya data lama (penanda PO lepas tanpa penolakan) yang sampai di sini sebagai `menunggu`.
      *
      * @throws VendorProposalException `note_required`, `note_too_long`, `already_decided`
      */
@@ -156,25 +167,96 @@ class VendorProposalDecider
                 $this->applyApproval($locked, $asset, $by, $note);
             }
 
-            // Langkah 5: keputusan, pelaku, waktu, catatan, dan slot dikosongkan dalam satu simpan.
-            VendorStatusProposal::unlocking(VendorStatusProposal::GUARDED_COLUMNS, function () use ($locked, $decision, $by, $note): void {
-                $locked->forceFill([
-                    'decision' => $decision,
-                    'pending_asset_id' => null,
-                    'decided_by' => $by->getKey(),
-                    'decided_at' => CarbonImmutable::now('UTC'),
-                    'decision_note' => $note,
-                ])->save();
-            });
-
-            // Langkah 6: Setujui DAN Tolak masing-masing menerbitkan satu Tindak Lanjut terbuka.
-            (new FollowUpItem([
-                'vendor_status_proposal_id' => $locked->getKey(),
-                'asset_id' => $assetId,
-            ]))->save();
+            // Langkah 5-6: keputusan + Tindak Lanjut (dipakai bersama jalur penolakan otomatis).
+            $this->writeDecision($locked, $decision, $by, $note, null);
 
             return $locked;
         }, 1);
+    }
+
+    /**
+     * Tolak SEMUA usulan menunggu milik PO yang berakhir (Batal; kelak Ditutup 6.11), kontrak {@see PendingProposalRejector}.
+     * Dipanggil `PurchaseOrderLifecycle::guardTransition()` di dalam transaksi Batal, sesudah aset PO eksklusif, PO, dan baris PO
+     * terkunci, sebelum sesi kerja. Tidak mengunci aset/PO/sesi/status. Usulan dicari dengan SATU bacaan biasa (tanpa kunci rentang:
+     * `where purchase_order_id ... lockForUpdate` memasang gap lock di `vsp_po_created_idx` dan menahan Usul PO lain, K16/M146),
+     * lalu tiap usulan dikunci lewat KUNCI UTAMA terurut `id` huruf kecil `SORT_STRING`; yang sudah final dilewati.
+     * Pelaku (`decided_by`) = pembatal dan catatan = alasan pembatalan (Q-B4); tiap usulan menerbitkan satu Tindak Lanjut (Q-B1).
+     *
+     * @param  array<string, Asset>  $lockedAssets  aset PO terkunci eksklusif oleh pemanggil, kunci = id huruf kecil
+     * @return int jumlah usulan yang ditolak
+     *
+     * @throws VendorProposalException `note_required`, `note_too_long`
+     * @throws LogicException di luar transaksi, konteks tenant bukan tenant PO, atau usulan menunjuk PO/aset yang tidak terkunci
+     */
+    public function rejectPendingForEndedOrder(PurchaseOrder $lockedOrder, array $lockedAssets, VendorProposalAutoRejection $why, User $by, string $note): int
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new LogicException('Penolakan otomatis usulan status hanya di dalam transaksi pemanggil (Batal PO).');
+        }
+
+        if (app(TenantContext::class)->idOrNull() !== $lockedOrder->tenant_id) {
+            throw new LogicException('Penolakan otomatis usulan status hanya dalam konteks tenant PO.');
+        }
+
+        // Catatan diperiksa PALING AWAL, juga bila tidak ada usulan (keputusan review 6.9b-1): Batal tanpa alasan gagal keras.
+        $note = self::normalizeNote($note);
+
+        // Bacaan biasa tanpa kunci: hanya untuk tahu usulan mana yang dikunci (id => id aset).
+        /** @var array<string, string> $pending */
+        $pending = VendorStatusProposal::query()
+            ->where('purchase_order_id', $lockedOrder->getKey())
+            ->where('decision', VendorStatusProposalDecision::Menunggu->value)
+            ->pluck('asset_id', 'id')
+            ->all();
+
+        if ($pending === []) {
+            return 0;
+        }
+
+        $ids = array_map('strval', array_keys($pending));
+        sort($ids, SORT_STRING);
+        $rejected = 0;
+
+        foreach ($ids as $proposalId) {
+            $locked = VendorStatusProposal::query()->lockForUpdate()->find($proposalId);
+
+            if ($locked === null || $locked->decision !== VendorStatusProposalDecision::Menunggu) {
+                continue;
+            }
+
+            if ($locked->purchase_order_id !== (string) $lockedOrder->getKey() || ! array_key_exists(strtolower($locked->asset_id), $lockedAssets)) {
+                throw new LogicException('Usulan menunjuk PO atau aset yang tidak terkunci pemanggil; mengunci usulan itu melanggar urutan kunci (ADR-0013 butir 18).');
+            }
+
+            $this->writeDecision($locked, VendorStatusProposalDecision::Ditolak, $by, $note, $why);
+            $rejected++;
+        }
+
+        return $rejected;
+    }
+
+    /**
+     * Langkah 5-6 yang dipakai bersama: keputusan, pelaku, waktu, catatan, slot dikosongkan, dan `auto_rejection` (null untuk
+     * keputusan petugas) dalam satu simpan, lalu SATU Tindak Lanjut terbuka. Usulan WAJIB sudah terkunci pemanggil.
+     */
+    private function writeDecision(VendorStatusProposal $locked, VendorStatusProposalDecision $decision, User $by, string $note, ?VendorProposalAutoRejection $auto): void
+    {
+        VendorStatusProposal::unlocking(VendorStatusProposal::GUARDED_COLUMNS, function () use ($locked, $decision, $by, $note, $auto): void {
+            $locked->forceFill([
+                'decision' => $decision,
+                'pending_asset_id' => null,
+                'decided_by' => $by->getKey(),
+                'decided_at' => CarbonImmutable::now('UTC'),
+                'decision_note' => $note,
+                'auto_rejection' => $auto,
+            ])->save();
+        });
+
+        // Setujui, Tolak, DAN penolakan otomatis masing-masing menerbitkan satu Tindak Lanjut terbuka (FR-15, Q-B1).
+        (new FollowUpItem([
+            'vendor_status_proposal_id' => $locked->getKey(),
+            'asset_id' => $locked->asset_id,
+        ]))->save();
     }
 
     /**
