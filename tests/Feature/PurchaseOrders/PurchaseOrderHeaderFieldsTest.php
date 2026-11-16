@@ -348,7 +348,7 @@ class PurchaseOrderHeaderFieldsTest extends TestCase
             $order = $this->makeActivePo([$asset], PurchaseOrderStatus::Terbit);
 
             if ($status === PurchaseOrderStatus::Dibatalkan) {
-                $order = $this->probe()->move($order, PurchaseOrderStatus::Dibatalkan, $user);
+                $order = $this->probe()->move($order, PurchaseOrderStatus::Dibatalkan, $user, note: 'batal');
             }
 
             $subject = $order->subject;

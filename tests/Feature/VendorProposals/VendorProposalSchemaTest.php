@@ -52,7 +52,7 @@ class VendorProposalSchemaTest extends TestCase
         $this->assertSame([
             'id', 'tenant_id', 'purchase_order_id', 'purchase_order_item_id', 'vendor_work_item_id', 'asset_id', 'work_session_id',
             'from_status_id', 'proposed_status_id', 'vendor_note', 'decision', 'pending_asset_id', 'decided_by', 'decided_at',
-            'decision_note', 'created_at', 'updated_at',
+            'decision_note', 'created_at', 'updated_at', 'auto_rejection',
         ], Schema::getColumnListing('vendor_status_proposals'));
 
         $indexes = $this->indexes('vendor_status_proposals');
@@ -122,6 +122,7 @@ class VendorProposalSchemaTest extends TestCase
     public function test_a1_the_two_migrations_roll_back_and_migrate_up_again_cleanly(): void
     {
         $paths = [
+            'database/migrations/2026_11_16_010001_add_auto_rejection_to_vendor_status_proposals.php',
             'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
             'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',
         ];

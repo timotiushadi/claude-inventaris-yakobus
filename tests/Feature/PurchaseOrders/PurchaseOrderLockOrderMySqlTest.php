@@ -486,7 +486,7 @@ class PurchaseOrderLockOrderMySqlTest extends TestCase
             [$a, $b, $c, $d] = $this->assets(4);
             $old = $this->draft([$a, $b, $c, $d]);
             $old = $this->probe()->move($old, PurchaseOrderStatus::Terbit, $this->admin);
-            $this->probe()->move($old, PurchaseOrderStatus::Dibatalkan, $this->admin);
+            $this->probe()->move($old, PurchaseOrderStatus::Dibatalkan, $this->admin, note: 'batal');
             $one = $this->draft([$a, $c]);
             $two = $this->draft([$b, $d]);
 

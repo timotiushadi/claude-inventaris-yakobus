@@ -306,7 +306,7 @@ class PurchaseOrderCallersTest extends TestCase
     {
         $asset = $this->freeAsset();
         $order = $this->makeActivePo([$asset]);
-        $this->probe()->move($order, PurchaseOrderStatus::Dibatalkan, $this->poUser());
+        $this->probe()->move($order, PurchaseOrderStatus::Dibatalkan, $this->poUser(), note: 'batal');
 
         $this->asAdmin()->postJson(route('assets.transfers.store', $asset->id), $this->moveBody($this->r2->id))->assertRedirect();
         $this->assertSame($this->r2->id, $this->locationOf($asset));
