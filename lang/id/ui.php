@@ -3003,6 +3003,15 @@ return [
         ],
     ],
 
+    // Usulan status vendor (6.9b-1): label penolakan OTOMATIS saat PO berakhir (dipakai payload tab Usulan Status, 6.9b-2).
+    // `po_ditutup` disiapkan untuk 6.11.
+    'status_proposal' => [
+        'auto_rejected' => [
+            'po_dibatalkan' => 'Ditolak otomatis: PO dibatalkan',
+            'po_ditutup' => 'Ditolak otomatis: PO ditutup',
+        ],
+    ],
+
     // Tombol Bantuan dan tur panduan (jalur H, ADR-0014). HANYA teks antarmuka statis; judul dan isi tur ada di
     // lang/id/tours/** dan dikirim lewat rute help.tours.show, bukan lewat grup ui (grup ini dikirim ke semua peran).
     'help' => [

@@ -707,6 +707,7 @@ class VendorWorkConcurrencyMySqlTest extends TestCase
     {
         $paths = [
             // 6.9a: usulan status vendor merujuk `vendor_work_items` (RESTRICT); digulung lebih dulu (Tindak Lanjut sebelum usulan).
+            'database/migrations/2026_11_16_010001_add_auto_rejection_to_vendor_status_proposals.php',
             'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
             'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',
             'database/migrations/2026_11_11_010002_create_vendor_work_photos_table.php',

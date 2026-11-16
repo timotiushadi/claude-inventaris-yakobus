@@ -3,6 +3,7 @@
 namespace Tests\Feature\VendorProposals;
 
 use App\Enums\AssetStatusChangeSource;
+use App\Enums\PurchaseOrderStatus;
 use App\Exceptions\AssetStatusException;
 use App\Exceptions\VendorProposalException;
 use App\Models\Asset;
@@ -23,6 +24,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Tests\Concerns\BuildsVendorWork;
+use Tests\Support\PurchaseOrderLifecycleUnguardedProbe as UnguardedProbe;
 use Tests\TestCase;
 
 /**
@@ -236,21 +238,49 @@ class VendorProposalDecideTest extends TestCase
         $this->assertNotNull($order);
     }
 
-    public function test_a9_after_the_order_is_cancelled_approve_is_refused_but_reject_still_works(): void
+    public function test_a25a_after_a_real_cancellation_the_pending_proposals_are_auto_rejected_and_approve_is_already_decided(): void
     {
         ['order' => $order, 'proposals' => [$one, $two]] = $this->pendingWorld(2);
-        app(PurchaseOrderLifecycle::class)->cancel(PurchaseOrder::query()->findOrFail($order->id), 'Dibatalkan untuk uji', (int) $this->orderRow($order)->revision, $this->poUser());
+        $canceller = $this->poUser();
+        app(PurchaseOrderLifecycle::class)->cancel(PurchaseOrder::query()->findOrFail($order->id), 'Dibatalkan untuk uji', (int) $this->orderRow($order)->revision, $canceller);
         $this->assertNull(DB::table('assets')->where('id', $one->asset_id)->value('active_purchase_order_id'), 'Prasyarat: penanda dilepas Batal PO.');
+
+        foreach ([$one, $two] as $proposal) {
+            $stored = DB::table('vendor_status_proposals')->where('id', $proposal->id)->first();
+            $this->assertSame('ditolak', $stored->decision);
+            $this->assertSame('po_dibatalkan', $stored->auto_rejection);
+            $this->assertSame($canceller->id, $stored->decided_by);
+        }
+
+        $before = $this->snapshot();
+
+        foreach (['approve', 'reject'] as $method) {
+            $e = $this->reasonOf(fn () => $this->decider()->{$method}($this->fresh($one), $this->officer, 'Terlambat'));
+            $this->assertSame(VendorProposalException::REASON_ALREADY_DECIDED, $e->reason, $method);
+        }
+
+        $this->assertSame($before, $this->snapshot());
+        $this->assertSame(2, DB::table('follow_up_items')->count(), 'Satu Tindak Lanjut per usulan yang ditolak otomatis.');
+    }
+
+    public function test_a25b_legacy_data_with_a_pending_proposal_on_a_cancelled_order_keeps_po_not_active_as_a_defence_and_manual_reject_works(): void
+    {
+        ['order' => $order, 'proposals' => [$one, $two]] = $this->pendingWorld(2);
+        // "Data lama": Batal yang melewati penolakan otomatis (probe menimpa seluruh pengait), usulan tetap menunggu.
+        app(UnguardedProbe::class)->move(PurchaseOrder::query()->findOrFail($order->id), PurchaseOrderStatus::Dibatalkan, $this->poUser(), null, 'Dibatalkan data lama');
+        $this->assertNull(DB::table('assets')->where('id', $one->asset_id)->value('active_purchase_order_id'), 'Prasyarat: penanda dilepas.');
+        $this->assertSame(2, DB::table('vendor_status_proposals')->where('decision', 'menunggu')->count(), 'Prasyarat: usulan tetap menunggu.');
         $before = $this->snapshot();
 
         $e = $this->reasonOf(fn () => $this->decider()->approve($this->fresh($one), $this->officer, 'Setuju'));
 
         $this->assertSame(VendorProposalException::REASON_PO_NOT_ACTIVE, $e->reason);
         $this->assertSame($before, $this->snapshot());
-        $this->assertSame('menunggu', DB::table('vendor_status_proposals')->where('id', $one->id)->value('decision'));
 
         $this->decider()->reject($this->fresh($two), $this->officer, 'Ditolak setelah PO batal');
-        $this->assertSame('ditolak', DB::table('vendor_status_proposals')->where('id', $two->id)->value('decision'));
+        $stored = DB::table('vendor_status_proposals')->where('id', $two->id)->first();
+        $this->assertSame('ditolak', $stored->decision);
+        $this->assertNull($stored->auto_rejection, 'Penolakan petugas bukan otomatis.');
         $this->assertSame(1, DB::table('follow_up_items')->count());
     }
 

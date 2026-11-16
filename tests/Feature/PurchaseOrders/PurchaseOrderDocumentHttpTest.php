@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\PurchaseOrders;
 
+use App\Contracts\PurchaseOrders\PendingProposalRejector;
 use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Enums\PurchaseOrderStatus;
 use App\Exceptions\PurchaseOrderException;
@@ -399,7 +400,7 @@ class PurchaseOrderDocumentHttpTest extends TestCase
         app()->instance(PurchaseOrderFiles::class, $files);
 
         // `issue()` gagal SESUDAH berkas disimpan (storeSigned sudah jalan di issueWithUpload).
-        $lifecycle = new class($files, app(WorkSessionTerminator::class)) extends PurchaseOrderLifecycle
+        $lifecycle = new class($files, app(WorkSessionTerminator::class), app(PendingProposalRejector::class)) extends PurchaseOrderLifecycle
         {
             public function issue(PurchaseOrder $order, string $signedPath, int $expectedRevision, User $by): PurchaseOrder
             {

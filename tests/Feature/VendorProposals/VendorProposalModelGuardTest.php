@@ -3,6 +3,7 @@
 namespace Tests\Feature\VendorProposals;
 
 use App\Enums\FollowUpStatus;
+use App\Enums\VendorProposalAutoRejection;
 use App\Enums\VendorStatusProposalDecision;
 use App\Exceptions\VendorProposalException;
 use App\Models\Asset;
@@ -170,6 +171,60 @@ class VendorProposalModelGuardTest extends TestCase
         // Kontrol positif: bentuk yang sama, benar, tersimpan.
         (new VendorStatusProposal($base))->save();
         $this->assertSame(1, DB::table('vendor_status_proposals')->count());
+    }
+
+    public function test_a23_auto_rejection_is_refused_at_creation_outside_unlocking_and_together_with_an_approval(): void
+    {
+        // (1) lahir dengan penanda otomatis: ditolak hook creating.
+        $base = $this->validAttributes();
+        $this->assertRejected(function () use ($base): void {
+            $new = new VendorStatusProposal($base);
+            $new->auto_rejection = VendorProposalAutoRejection::PoDibatalkan;
+            $new->save();
+        }, 'lahir berstatus menunggu');
+        $this->assertSame(0, DB::table('vendor_status_proposals')->count());
+
+        // (2) di luar unlocking: kolom terjaga.
+        $proposal = $this->proposal();
+        $this->assertRejected(function () use ($proposal): void {
+            $fresh = VendorStatusProposal::query()->findOrFail($proposal->id);
+            $fresh->auto_rejection = VendorProposalAutoRejection::PoDibatalkan;
+            $fresh->save();
+        }, 'auto_rejection');
+
+        // (3) bersama keputusan `disetujui` walau di dalam unlocking dan semua kolom lain sah.
+        $this->assertRejected(fn () => $this->decide($proposal, ['auto_rejection' => VendorProposalAutoRejection::PoDibatalkan]), 'hanya bersama keputusan ditolak');
+        $this->assertSame('menunggu', $this->proposalRow($proposal)->decision);
+        $this->assertNull($this->proposalRow($proposal)->auto_rejection);
+
+        // Kontrol positif: `ditolak` + penanda lolos dan tersimpan sebagai enum.
+        $this->decide($proposal, ['decision' => VendorStatusProposalDecision::Ditolak, 'auto_rejection' => VendorProposalAutoRejection::PoDibatalkan]);
+        $this->assertSame('po_dibatalkan', $this->proposalRow($proposal)->auto_rejection);
+        $this->assertSame(VendorProposalAutoRejection::PoDibatalkan, VendorStatusProposal::query()->findOrFail($proposal->id)->auto_rejection);
+    }
+
+    public function test_a23_auto_rejection_is_fill_once_and_unchanged_after_the_decision_is_final(): void
+    {
+        $proposal = $this->proposal();
+        $this->decide($proposal, ['decision' => VendorStatusProposalDecision::Ditolak, 'auto_rejection' => VendorProposalAutoRejection::PoDibatalkan]);
+
+        // Mengubah atau mengosongkan penanda sesudah final ditolak walau di dalam unlocking.
+        foreach ([VendorProposalAutoRejection::PoDitutup, null] as $value) {
+            $this->assertRejected(function () use ($proposal, $value): void {
+                $fresh = VendorStatusProposal::query()->findOrFail($proposal->id);
+
+                VendorStatusProposal::unlocking(['auto_rejection'], function () use ($fresh, $value): void {
+                    $fresh->forceFill(['auto_rejection' => $value])->save();
+                });
+            }, 'sudah diputuskan');
+        }
+
+        $this->assertSame('po_dibatalkan', $this->proposalRow($proposal)->auto_rejection);
+
+        // Keputusan petugas (bukan otomatis) lain menyimpan penanda NULL.
+        $manual = $this->proposal();
+        $this->decide($manual, ['decision' => VendorStatusProposalDecision::Ditolak]);
+        $this->assertNull($this->proposalRow($manual)->auto_rejection);
     }
 
     public function test_a10_only_one_pending_proposal_per_asset_but_a_decided_one_frees_the_slot(): void

@@ -2,9 +2,12 @@
 
 namespace App\Support\PurchaseOrders;
 
+use App\Contracts\PurchaseOrders\PendingProposalRejector;
 use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Enums\PurchaseOrderStatus;
+use App\Enums\VendorProposalAutoRejection;
 use App\Exceptions\PurchaseOrderException;
+use App\Exceptions\VendorProposalException;
 use App\Models\Asset;
 use App\Models\AssetLoan;
 use App\Models\InterTenantTransfer;
@@ -55,8 +58,9 @@ use Throwable;
  *     menghapus lalu menyisip ulang dengan id baru;
  *  7. (masuk aktif) baris status aset BERSAMA terurut (G-128: Admin yang mengedit status menunggu); baris DISIMPAN;
  *  8. {@see self::guardTransition()}: validasi bisnis Terbit (bacaan biasa `asset_loans`/`inter_tenant_transfers`
- *     SESUDAH kunci aset) atau penutupan Sesi Kerja (Batal; Sesi Kerja 6.7 wajib dikunci lewat kunci utama sebagai anak
- *     PO), sebelum tulisan apa pun;
+ *     SESUDAH kunci aset) atau, pada Batal, penolakan otomatis usulan status vendor yang menunggu (6.9b-1; usulan dikunci
+ *     lewat kunci utama terurut) lalu penutupan Sesi Kerja (dikunci PALING AKHIR lewat kunci utama sebagai anak PO), sebelum
+ *     tulisan apa pun;
  *  9. tulis `active_asset_id` baris; lalu penanda aset lewat `Asset::unlocking(['active_purchase_order_id'])` PER BARIS
  *     (DILARANG update massal); lalu status PO (+ `signed_scan_path` pada Terbit, di `save()` yang sama) dan revisi;
  *     lalu event.
@@ -71,6 +75,7 @@ class PurchaseOrderLifecycle
     public function __construct(
         protected PurchaseOrderFiles $files,
         protected WorkSessionTerminator $terminator,
+        protected PendingProposalRejector $proposals,
     ) {}
 
     /**
@@ -132,9 +137,11 @@ class PurchaseOrderLifecycle
      * {@see PurchaseOrderException::CANCEL_REASON_MAX} karakter (`mb_strlen`); disimpan sebagai `note` event (DA-1).
      * Terbit/Dalam Pengerjaan -> Dibatalkan melepas klaim aset. Batal ganda gagal `stale_revision`; status akhir
      * (Dibatalkan, Selesai, Ditutup) `transition_not_allowed`. Catatan: `trim()` tidak membuang spasi Unicode (NBSP);
-     * alasan yang hanya berisi NBSP lolos sebagai terisi (pola sama `InterTenantGrantException`, diterima).
+     * alasan yang hanya berisi NBSP lolos sebagai terisi (pola sama `InterTenantGrantException`, diterima). Sejak 6.9b-1 semua usulan
+     * status vendor yang masih menunggu milik PO ikut DITOLAK OTOMATIS di transaksi yang sama (alasan = catatan keputusan).
      *
      * @throws PurchaseOrderException
+     * @throws VendorProposalException hanya bila kelak `CANCEL_REASON_MAX` melebihi batas catatan keputusan (dijaga A26)
      */
     public function cancel(PurchaseOrder $order, string $reason, int $expectedRevision, User $by): PurchaseOrder
     {
@@ -331,18 +338,23 @@ class PurchaseOrderLifecycle
      * Pengait validasi bisnis di INTI, dipanggil sesudah semua kunci dipegang dan sebelum tulisan apa pun:
      *  - Terbit: setiap aset (urut kunci; penghalang PERTAMA yang dilaporkan, lengkap dengan nomor asetnya, DA-6) lolos
      *    {@see self::issueBlockingReason()}, lalu Mitra terkunci lolos {@see self::mitraBlockingReason()} (Q6);
-     *  - Dibatalkan: {@see WorkSessionTerminator::terminateForCancellation()} SATU kali (Q7), implementasi sungguhan
+     *  - Dibatalkan: DUA langkah berurutan. (1) {@see PendingProposalRejector::rejectPendingForEndedOrder()} (6.9b-1, lewat kontrak;
+     *    implementasinya dibinding di `AppServiceProvider`): semua usulan status vendor yang masih menunggu milik PO ditolak otomatis dengan alasan
+     *    pembatalan (`$note`) sebagai catatan dan `$by` sebagai pelaku; usulan dikunci lewat kunci utama terurut, SESUDAH aset -> PO
+     *    -> baris PO. (2) {@see WorkSessionTerminator::terminateForCancellation()} SATU kali (Q7), implementasi sungguhan
      *    `WorkSessionManager` sejak 6.7a. Sesi Kerja dikunci PALING AKHIR (lewat kunci utama, sebagai anak PO), sesudah aset
-     *    -> PO -> baris PO; pengait ini sengaja berada SESUDAH kunci-kunci itu (ADR-0013 butir 18, G-288). Jangan
-     *    memindahkannya ke awal transaksi: M110 dan M116 memerah.
-     * Subkelas yang menimpa pengait ini melepas penjaga; hanya boleh di test yang membuktikan lapis lain.
+     *    -> PO -> baris PO -> usulan; pengait ini sengaja berada SESUDAH kunci-kunci itu (ADR-0013 butir 18, G-288). Jangan
+     *    memindahkannya ke awal transaksi (M110 dan M116 memerah) dan jangan menukar urutan (1)-(2).
+     * Subkelas yang menimpa pengait ini melepas penjaga (termasuk penolakan otomatis usulan); hanya boleh di test yang
+     * membuktikan lapis lain.
      *
      * @param  array<string, Asset>  $assets  aset terkunci eksklusif, kunci = id
+     * @param  string|null  $note  alasan pembatalan (Dibatalkan); catatan keputusan penolakan otomatis
      * @param  array<string, MasterStatus>  $statuses  baris status terkunci bersama (hanya saat masuk himpunan aktif), kunci = id status
      *
      * @throws PurchaseOrderException
      */
-    protected function guardTransition(PurchaseOrder $order, PurchaseOrderStatus $to, array $assets, array $statuses, ?Partner $mitra, User $by): void
+    protected function guardTransition(PurchaseOrder $order, PurchaseOrderStatus $to, array $assets, array $statuses, ?Partner $mitra, User $by, ?string $note = null): void
     {
         if ($to === PurchaseOrderStatus::Terbit) {
             $facts = $this->openFacts(array_keys($assets));
@@ -361,6 +373,9 @@ class PurchaseOrderLifecycle
         }
 
         if ($to === PurchaseOrderStatus::Dibatalkan) {
+            // `null` (transisi tanpa alasan) diteruskan sebagai teks kosong supaya penolak MENOLAK keras (note_required); tidak ada jalan diam-diam.
+            // Urutan TETAP (6.9b-1, ADR-0013 butir 18): usulan menunggu ditolak otomatis dulu, Sesi Kerja dikunci PALING AKHIR.
+            $this->proposals->rejectPendingForEndedOrder($order, $assets, VendorProposalAutoRejection::PoDibatalkan, $by, $note ?? '');
             $this->terminator->terminateForCancellation($order, $by);
         }
     }
@@ -467,7 +482,7 @@ class PurchaseOrderLifecycle
         }
 
         // Langkah 8: validasi bisnis / penutupan Sesi Kerja, sebelum tulisan apa pun.
-        $this->guardTransition($order, $to, $assets, $statuses, $mitra, $by);
+        $this->guardTransition($order, $to, $assets, $statuses, $mitra, $by, $note);
 
         // Langkah 9: klaim, lalu penanda aset per baris, lalu status PO, lalu event.
         if ($entering || $leaving) {

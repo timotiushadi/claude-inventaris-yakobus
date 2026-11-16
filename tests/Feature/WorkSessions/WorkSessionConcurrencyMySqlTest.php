@@ -360,11 +360,32 @@ class WorkSessionConcurrencyMySqlTest extends TestCase
 
         $this->assertNotNull($lookup, implode("\n", $cancel));
 
-        foreach (array_slice($cancel, 0, $lookup) as $sql) {
-            if (str_starts_with($sql, 'select')) {
-                $this->assertTrue(str_contains($sql, 'for update') || str_contains($sql, 'lock in share mode'), "SELECT sebelum sesi tanpa kunci: {$sql}");
+        // 6.9b-1: SATU-SATUNYA bacaan tanpa kunci sebelum sesi adalah penemuan usulan menunggu milik PO (bacaan biasa disengaja, K16),
+        // dan ia datang SESUDAH kunci aset TERAKHIR (snapshot, M66b) serta sesudah baris PO dan baris item PO.
+        $discovery = [];
+        $lastAssetLock = null;
+
+        foreach (array_slice($cancel, 0, $lookup, true) as $index => $sql) {
+            if (! str_starts_with($sql, 'select')) {
+                continue;
+            }
+
+            if (str_contains($sql, 'from `vendor_status_proposals`') && str_contains($sql, '`purchase_order_id` = ?') && str_contains($sql, '`decision` = ?') && ! str_contains($sql, 'for update')) {
+                $discovery[] = $index;
+
+                continue;
+            }
+
+            $this->assertTrue(str_contains($sql, 'for update') || str_contains($sql, 'lock in share mode'), "SELECT sebelum sesi tanpa kunci: {$sql}");
+
+            if (str_contains($sql, 'from `assets`')) {
+                $lastAssetLock = $index;
             }
         }
+
+        $this->assertCount(1, $discovery, 'Tepat satu bacaan penemuan usulan sebelum sesi.');
+        $this->assertNotNull($lastAssetLock);
+        $this->assertGreaterThan($lastAssetLock, $discovery[0], 'Penemuan usulan sesudah kunci aset terakhir.');
 
         $this->assertStringContainsString('`open_purchase_order_id`', $cancel[$lookup]);
         $this->assertStringNotContainsString('for update', $cancel[$lookup]);
@@ -399,6 +420,8 @@ class WorkSessionConcurrencyMySqlTest extends TestCase
         $this->assertNotNull($lastItemLock);
         $this->assertGreaterThan($poLock, $lock, 'Sesi dikunci sesudah baris PO.');
         $this->assertGreaterThan($lastItemLock, $lock, 'Sesi dikunci sesudah baris item PO.');
+        $this->assertGreaterThan($lastItemLock, $discovery[0], 'Penemuan usulan sesudah baris item PO.');
+        $this->assertLessThan($lock, $discovery[0], 'Penemuan usulan sebelum kunci sesi.');
         $this->assertSame('po_dibatalkan', $this->sessionRow($session->id)->closed_reason);
 
         // Buka: pernyataan pertama transaksi = kunci PO.

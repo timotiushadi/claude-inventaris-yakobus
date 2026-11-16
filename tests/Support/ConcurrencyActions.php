@@ -521,6 +521,11 @@ final class ConcurrencyActions
     {
         $order = PurchaseOrder::query()->findOrFail($params['po_id']);
         $by = User::query()->findOrFail($params['user_id']);
+
+        if (isset($params['lock_wait_timeout'])) {
+            DB::statement('SET SESSION innodb_lock_wait_timeout = '.(int) $params['lock_wait_timeout']);
+        }
+
         $cancelled = app(PurchaseOrderLifecycle::class)->cancel($order, (string) $params['reason'], (int) $params['expected_revision'], $by);
 
         return ['po_id' => $cancelled->id, 'status' => $cancelled->status->value, 'revision' => $cancelled->revision];
@@ -663,6 +668,10 @@ final class ConcurrencyActions
      */
     private static function vendorPropose(array $params): array
     {
+        if (isset($params['lock_wait_timeout'])) {
+            DB::statement('SET SESSION innodb_lock_wait_timeout = '.(int) $params['lock_wait_timeout']);
+        }
+
         $proposal = app(VendorWorkRecorder::class)->propose((string) $params['session_id'], (string) $params['hash'], (string) $params['asset_number'], (array) ($params['data'] ?? []), CarbonImmutable::now('UTC'));
 
         return ['proposal_id' => $proposal->id];

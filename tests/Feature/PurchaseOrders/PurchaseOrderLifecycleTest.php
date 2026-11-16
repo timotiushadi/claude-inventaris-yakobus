@@ -102,7 +102,7 @@ class PurchaseOrderLifecycleTest extends TestCase
         $this->assertSame($next->id, $this->marker($a));
 
         $draftOnly = $this->makeDraft([$b]);
-        $this->probe()->move($draftOnly, PurchaseOrderStatus::Dibatalkan, $this->poUser());
+        $this->probe()->move($draftOnly, PurchaseOrderStatus::Dibatalkan, $this->poUser(), note: 'batal draft');
         $this->assertNull($this->marker($b));
         $this->assertPurchaseOrderInvariant();
     }
@@ -139,7 +139,7 @@ class PurchaseOrderLifecycleTest extends TestCase
 
     public function test_s13_a_terminal_order_cannot_move_again(): void
     {
-        $order = $this->probe()->move($this->makeDraft([$this->poAsset()]), PurchaseOrderStatus::Dibatalkan, $this->poUser());
+        $order = $this->probe()->move($this->makeDraft([$this->poAsset()]), PurchaseOrderStatus::Dibatalkan, $this->poUser(), note: 'batal');
 
         foreach (PurchaseOrderStatus::cases() as $to) {
             try {
