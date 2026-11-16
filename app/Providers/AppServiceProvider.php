@@ -7,6 +7,7 @@ use App\Contracts\Dashboard\DashboardDataProvider;
 use App\Contracts\Invoice\InvoiceReader;
 use App\Contracts\MasterData\AssetUsageProvider;
 use App\Contracts\MasterData\DonorVisibilityProvider;
+use App\Contracts\PurchaseOrders\PendingProposalRejector;
 use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Contracts\Task\TaskProvider;
 use App\Exceptions\AssetUsageDataSourceException;
@@ -26,6 +27,7 @@ use App\Support\Portal\PortalSessionManager;
 use App\Support\PurchaseOrders\ActivePurchaseOrderConditions;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
+use App\Support\VendorProposals\VendorProposalDecider;
 use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -59,6 +61,11 @@ class AppServiceProvider extends ServiceProvider
         // kerja (6.7a, ADR-0013 butir 18); menggantikan implementasi sementara 6.6a. `WorkSessionTerminatorGuardTest` (D17)
         // menjaga binding ini.
         $this->app->bind(WorkSessionTerminator::class, WorkSessionManager::class);
+
+        // Penolak otomatis usulan status vendor yang masih menunggu saat PO dibatalkan (6.9b-1, keputusan pemilik 15-16 November
+        // 2026, ADR-0013 butir 18): VendorProposalDecider, satu-satunya pemutus usulan. `PendingProposalRejectorGuardTest` (D18)
+        // menjaga binding ini.
+        $this->app->bind(PendingProposalRejector::class, VendorProposalDecider::class);
 
         // scoped, bukan singleton: tenant aktif milik satu request. Pada server
         // yang berumur panjang (Octane, queue worker) singleton akan membawa

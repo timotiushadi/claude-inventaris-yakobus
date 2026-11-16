@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\VendorProposalAutoRejection;
 use App\Enums\VendorStatusProposalDecision;
 use App\Exceptions\VendorProposalException;
 use App\Models\Builders\VendorStatusProposalBuilder;
@@ -49,6 +50,7 @@ use Illuminate\Database\Query\Builder;
  * @property string|null $decided_by
  * @property CarbonImmutable|null $decided_at
  * @property string|null $decision_note
+ * @property VendorProposalAutoRejection|null $auto_rejection penanda penolakan otomatis (6.9b-1); null = diputuskan petugas atau belum diputuskan
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read PurchaseOrder $purchaseOrder
@@ -91,7 +93,7 @@ class VendorStatusProposal extends Model
      *
      * @var list<string>
      */
-    public const GUARDED_COLUMNS = ['decision', 'pending_asset_id', 'decided_by', 'decided_at', 'decision_note'];
+    public const GUARDED_COLUMNS = ['decision', 'pending_asset_id', 'decided_by', 'decided_at', 'decision_note', 'auto_rejection'];
 
     /**
      * Kolom terjaga yang sedang dibuka oleh penulis resmi.
@@ -140,7 +142,8 @@ class VendorStatusProposal extends Model
             if ($proposal->decision !== VendorStatusProposalDecision::Menunggu
                 || $proposal->getAttribute('decided_by') !== null
                 || $proposal->getAttribute('decided_at') !== null
-                || $proposal->getAttribute('decision_note') !== null) {
+                || $proposal->getAttribute('decision_note') !== null
+                || $proposal->getAttribute('auto_rejection') !== null) {
                 throw VendorProposalException::notPending();
             }
 
@@ -186,6 +189,11 @@ class VendorStatusProposal extends Model
             if ($proposal->getAttribute('decided_by') === null || $proposal->getAttribute('decided_at') === null
                 || ! is_string($note) || trim($note) === '') {
                 throw VendorProposalException::invalidTransition('pelaku, waktu, dan catatan keputusan wajib bersama');
+            }
+
+            // Penanda otomatis (6.9b-1): terisi hanya bersama keputusan `ditolak`; sekali, karena sesudah final tak ada yang berubah.
+            if ($proposal->getAttribute('auto_rejection') !== null && $proposal->decision !== VendorStatusProposalDecision::Ditolak) {
+                throw VendorProposalException::invalidTransition('penanda penolakan otomatis hanya bersama keputusan ditolak');
             }
 
             // Invarian slot: menunggu <=> pending_asset_id = asset_id; sesudah diputuskan slot dikosongkan.
@@ -284,6 +292,7 @@ class VendorStatusProposal extends Model
     {
         return [
             'decision' => VendorStatusProposalDecision::class,
+            'auto_rejection' => VendorProposalAutoRejection::class,
             'decided_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
