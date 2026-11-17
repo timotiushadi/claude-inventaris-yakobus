@@ -104,6 +104,16 @@ Layar SCR-H01 sampai H04 dan H06 di ponsel sungguhan (kamera, unggah foto, HEIC 
 | U6.8.20 | Memicu 429: tekan "Periksa nomor" (atau Mulai/Foto) berulang cepat, atau muat ulang halaman cepat. CATATAN: muat ulang halaman sampai 429 menampilkan halaman galat HTML (bukan panel hitung mundur); panel hitung mundur HANYA muncul lewat aksi tulis atau pindai. | Pesan "Terlalu banyak permintaan" dengan hitung mundur detik; Coba lagi dan tombol aksi utama (Periksa nomor, Mulai, Selesai, Kirim) nonaktif beralasan sampai habis; sesudahnya berfungsi. | | | |
 | U6.8.21 | Android dan iOS: fokus pada catatan pengerjaan, catatan URGENT, dan isian nomor aset dengan papan ketik terbuka. | Isian tidak tertutup papan ketik (digulir ke tengah saat fokus); tombol di bawahnya tetap terjangkau. | | | |
 
+### U6.9b (usulan status vendor: server Portal dan petugas; checkpoint 6.9b-2, issue #293, ROADMAP G-336, G-337)
+
+Layar H05 dan tab Usulan Status belum ada (6.9c); langkah di bawah memakai `curl`/peramban dan devtools di jalur server: langkah 2 butuh id foto dari props halaman Detail PO (devtools), langkah 3 dan 4 sebelum 6.9c memakai `curl` dengan sesi dan CSRF atau membaca props Inertia, dan sesudah 6.9c dapat dikerjakan lewat layar. Uji asap digabung ke 6.13 (G-319).
+
+1. **POST usulan Portal (curl).** Sesudah masuk lewat tautan (cookie `portal_*` + nilai cookie `portal_xsrf` sebagai header `X-Portal-Xsrf`): `POST /portal/aset/{nomor}/usulan` dengan `Accept: application/json` dan badan `{"status_id":"<uuid status>","note":"..."}` pada aset yang sedang dikerjakan: 201 `{"result":"proposed"}`. Isian salah (`{}`) = 422 `{"reason":"invalid","errors":{"status_id":["required"]}}`; tanpa `Accept: application/json` = 406. Periksa header keamanan portal pada ketiganya (`Cache-Control: no-store, private`, `Referrer-Policy: no-referrer`, CSP bernonce) dan bahwa status aset di aplikasi TIDAK berubah.
+2. **Foto vendor sisi petugas.** Sebagai Inventaris buka `/purchase-orders/{po}/vendor-photos/{id foto}` di tab baru (id foto dari payload Detail PO): gambar tampil `inline`, header `Content-Security-Policy: sandbox; default-src 'none'` dan `Cache-Control: private, no-store`. Sebagai Admin: 403. Id foto PO lain: 404.
+3. **Dua tab petugas Setujui usulan yang sama.** Buka Detail PO di dua tab sebagai Inventaris; Setujui di tab pertama (303, toast sukses, status aset berubah, satu Tindak Lanjut); Setujui di tab kedua: toast info 'usulan sudah diputuskan', status tidak berubah dua kali.
+4. **Batal PO dengan usulan menunggu.** Catat `pending_proposal_count` Detail PO sebelum Batal; Batalkan PO; jumlah usulan yang berubah menjadi 'ditolak otomatis' (penanda `po_dibatalkan`, pelaku = pembatal, catatan = alasan batal) harus sama dengan angka itu, masing-masing satu Tindak Lanjut.
+5. **Petugas menutup sesi lalu vendor POST usulan.** Tutup sesi dari Detail PO; vendor `POST .../usulan` pada tab Portal yang masih terbuka: 403 `{"reason":"session_ended"}` (sesi portal tidak dihapus); muat ulang halaman portal: SCR-H07 'ditutup petugas'.
+
 ### U6.9 dan seterusnya (diisi checkpoint masing-masing)
 
 Checkpoint 6.9 (usulan status), 6.10 (Tindak Lanjut), dan 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini.

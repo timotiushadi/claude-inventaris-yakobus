@@ -600,7 +600,7 @@ PHP;
             $this->assertSame([], $this->portalRouteProblems($route), $route->methods()[0].' '.$route->uri());
         }
 
-        $this->assertSame(11, $checked);
+        $this->assertSame(13, $checked);
     }
 
     /**

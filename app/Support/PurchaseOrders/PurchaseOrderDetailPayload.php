@@ -8,6 +8,7 @@ use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\VendorProposals\StatusProposalScreenPayload;
 use App\Support\WorkSessions\WorkSessionScreenPayload;
 use Carbon\CarbonInterface;
 
@@ -29,6 +30,9 @@ use Carbon\CarbonInterface;
  *
  * 6.7c: bagian Sesi Kerja (`can.manage_work_sessions`, tab `work_sessions`, `work_sessions`, `open_work_session`,
  * `open_blocked_reason`) dibangun {@see WorkSessionScreenPayload}; wewenangnya dijelaskan di sana.
+ *
+ * 6.9b-2: bagian Usulan Status (tab `status_proposals` hanya bagi `viewStatusProposals`, `can.view_status_proposals`, `status_proposals`,
+ * `pending_proposal_count`) dibangun {@see StatusProposalScreenPayload}.
  */
 class PurchaseOrderDetailPayload
 {
@@ -36,6 +40,7 @@ class PurchaseOrderDetailPayload
         protected AbilityResolver $abilities,
         protected PurchaseOrderIssueHint $issueHint,
         protected WorkSessionScreenPayload $workSessions,
+        protected StatusProposalScreenPayload $statusProposals,
     ) {}
 
     /**
@@ -51,6 +56,7 @@ class PurchaseOrderDetailPayload
         $issuedEvent = $this->eventTo($order, PurchaseOrderStatus::Terbit);
         $cancelledEvent = $this->eventTo($order, PurchaseOrderStatus::Dibatalkan);
         $sessions = $this->workSessions->for($user, $order, $now, $canCancel);
+        $proposals = $this->statusProposals->for($user, $order, $canCancel);
         $items = $order->items
             ->sortBy(fn (PurchaseOrderItem $item): string => $item->asset->asset_number, SORT_STRING)
             ->map(fn (PurchaseOrderItem $item): array => [
@@ -92,7 +98,7 @@ class PurchaseOrderDetailPayload
             'tabs' => [
                 'assets',
                 ...($sessions['can_manage'] ? ['work_sessions'] : []),
-                'status_proposals',
+                ...($proposals['can_view'] ? ['status_proposals'] : []),
                 'documents',
                 ...($this->abilities->has($user, 'po.payment.view') ? ['payments'] : []),
             ],
@@ -104,6 +110,7 @@ class PurchaseOrderDetailPayload
                 'print' => $user->can('print', $order),
                 'view_documents' => $user->can('viewDocuments', $order),
                 'manage_work_sessions' => $sessions['can_manage'],
+                'view_status_proposals' => $proposals['can_view'],
             ],
             'update_draft_blocked_reason' => $entitled && ! $isDraft ? __('ui.purchase_order.flash.not_draft') : null,
             // Petunjuk dan batas unggah hanya bagi yang dapat menerbitkan: selain itu tanpa kueri `asset_loans`/Buku.
@@ -119,6 +126,8 @@ class PurchaseOrderDetailPayload
             'work_sessions' => $sessions['work_sessions'],
             'open_work_session' => $sessions['open_work_session'],
             'open_blocked_reason' => $sessions['open_blocked_reason'],
+            'status_proposals' => $proposals['status_proposals'],
+            'pending_proposal_count' => $proposals['pending_proposal_count'],
         ];
     }
 

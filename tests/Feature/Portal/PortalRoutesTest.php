@@ -101,6 +101,9 @@ class PortalRoutesTest extends TestCase
             'POST portal/aset/{assetNumber}/mulai' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
             'POST portal/aset/{assetNumber}/foto' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
             'POST portal/aset/{assetNumber}/selesai' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
+            // 6.9b-2: usulan status (H05).
+            'GET portal/aset/{assetNumber}/usulan' => [...$session, ThrottleRequests::class.':portal-page'],
+            'POST portal/aset/{assetNumber}/usulan' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
             'GET portal/aset/{assetNumber}/foto/{photo}' => [...$session, ThrottleRequests::class.':portal-photo'],
             'GET portal/kirim' => [...$session, ThrottleRequests::class.':portal-page'],
             'POST portal/kirim' => [...$session, ThrottleRequests::class.':portal-page', RequirePortalJson::class],
