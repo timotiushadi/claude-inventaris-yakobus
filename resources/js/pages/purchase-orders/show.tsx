@@ -9,6 +9,7 @@ import type {
     PoDetailItem,
     PoDetailProps,
 } from '@/components/purchase-orders/types';
+import { PoStatusProposalsPanel } from '@/components/purchase-orders/status-proposals/po-status-proposals-panel';
 import { PoWorkSessionsPanel } from '@/components/purchase-orders/work-sessions/po-work-sessions-panel';
 import { TabStrip } from '@/components/tab-strip';
 import {
@@ -28,7 +29,7 @@ import { useTranslation } from '@/lib/translations';
 
 type Item = PoDetailItem;
 
-const PLACEHOLDER_TABS = ['status_proposals', 'payments'];
+const PLACEHOLDER_TABS = ['payments'];
 
 /**
  * SCR-G06 Detail PO (`purchase-orders.show`), checkpoint 6.5b dan 6.6b. Header (nomor, jenis, Mitra, status teks,
@@ -36,7 +37,8 @@ const PLACEHOLDER_TABS = ['status_proposals', 'payments'];
  * panel penegas netral tentang perpindahan status otomatis (DA-10), panel info pembatalan di atas tab bila PO
  * dibatalkan (DA-6b-2: alasan dan waktu, tanpa pelaku), lima tab (DA-2): Daftar Aset berisi, Dokumen memuat unduh
  * penawaran dan scan bertanda tangan (`PoDocumentsPanel`), Sesi Kerja (6.7c, `PoWorkSessionsPanel`, tab hanya terkirim bagi
- * pemegang kapabilitas sesi), tab lain placeholder. Semua nilai uang dari string server.
+ * pemegang kapabilitas sesi), Usulan Status (6.9c, `PoStatusProposalsPanel`; label tab memuat `pending_proposal_count`
+ * dari server), Pembayaran placeholder. Semua nilai uang dari string server.
  */
 export default function PurchaseOrdersShow({
     purchase_order: order,
@@ -50,6 +52,8 @@ export default function PurchaseOrdersShow({
     work_sessions: workSessions,
     open_work_session: openWorkSession,
     open_blocked_reason: openBlockedReason,
+    status_proposals: statusProposals,
+    pending_proposal_count: pendingProposalCount,
 }: PoDetailProps) {
     const t = useTranslation();
     const [tab, setTab] = useState(tabs[0] ?? 'assets');
@@ -168,6 +172,7 @@ export default function PurchaseOrdersShow({
                         issueBlockedReason={issueBlockedReason}
                         issueLimits={issueLimits}
                         openWorkSession={openWorkSession}
+                        pendingProposalCount={pendingProposalCount}
                     />
                 </div>
 
@@ -257,7 +262,16 @@ export default function PurchaseOrdersShow({
                                     : 'text-foreground/70 min-h-11 shrink-0 px-3 py-2 text-[13px] whitespace-nowrap focus-visible:-outline-offset-2'
                             }
                         >
-                            {t(`purchase_order.detail.tabs.${value}`)}
+                            {value === 'status_proposals' &&
+                            pendingProposalCount !== null &&
+                            pendingProposalCount > 0
+                                ? t('purchase_order.detail.tab_with_count', {
+                                      label: t(
+                                          `purchase_order.detail.tabs.${value}`,
+                                      ),
+                                      count: pendingProposalCount,
+                                  })
+                                : t(`purchase_order.detail.tabs.${value}`)}
                         </button>
                     ))}
                 </TabStrip>
@@ -287,6 +301,15 @@ export default function PurchaseOrdersShow({
                             order={{ id: order.id, po_number: order.po_number }}
                             sessions={workSessions}
                             openBlockedReason={openBlockedReason}
+                        />
+                    )}
+
+                    {tab === 'status_proposals' && statusProposals !== null && (
+                        <PoStatusProposalsPanel
+                            order={{ id: order.id }}
+                            proposals={statusProposals}
+                            pendingCount={pendingProposalCount}
+                            canViewAsset={can.view_asset}
                         />
                     )}
 

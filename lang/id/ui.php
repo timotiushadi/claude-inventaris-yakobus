@@ -2694,6 +2694,8 @@ return [
             'type' => 'Jenis',
             'edit_draft' => 'Ubah Draft',
             'tabs_label' => 'Bagian Detail PO',
+            // Label tab bernomor (6.9c): `:count` hanya dari `pending_proposal_count` server.
+            'tab_with_count' => ':label (:count)',
             'tabs' => [
                 'assets' => 'Daftar Aset',
                 'work_sessions' => 'Sesi Kerja',
@@ -2702,7 +2704,6 @@ return [
                 'payments' => 'Pembayaran',
             ],
             'placeholder' => [
-                'status_proposals' => 'Belum ada usulan status. Bagian ini terisi setelah fitur Usulan Status Pekerjaan tersedia.',
                 'payments' => 'Belum ada catatan pembayaran. Bagian ini terisi setelah fitur Pembayaran tersedia.',
             ],
             // Tab Dokumen (6.6b): unduh lewat tautan biasa, bukan Link Inertia.
@@ -2822,6 +2823,8 @@ return [
             // Sesi berjalan (6.7c, G-293 (e)): `:spk` dirender sebagai teks oleh klien.
             'sessions_running' => 'SPK :spk',
             'sessions_close_note' => 'Sesi kerja vendor yang berjalan ikut ditutup bersama pembatalan; tautannya tidak berlaku lagi.',
+            // Usulan status vendor yang menunggu (6.9c): angka dari server, dibekukan saat dialog dibuka.
+            'proposals_note' => ':count usulan status vendor yang menunggu akan ditolak otomatis. Setiap penolakan menerbitkan baris Daftar Tindak Lanjut.',
             'reason_label' => 'Alasan pembatalan',
             'reason_hint' => 'Wajib diisi, maksimal 1000 karakter.',
             'counter' => ':count / :max',
@@ -3024,6 +3027,57 @@ return [
         'auto_rejected' => [
             'po_dibatalkan' => 'Ditolak otomatis: PO dibatalkan',
             'po_ditutup' => 'Ditolak otomatis: PO ditutup',
+        ],
+        // Tab Usulan Status di Detail PO (6.9c, SCR-G10). Usulan Sonnet, disetujui di review.
+        'decision' => [
+            'disetujui' => 'Disetujui',
+            'ditolak' => 'Ditolak',
+        ],
+        'panel' => [
+            'title' => 'Usulan Status Vendor',
+            'intro' => 'Status aset berubah hanya setelah usulan disetujui. Usulan yang disetujui maupun ditolak menerbitkan satu baris Daftar Tindak Lanjut.',
+            'pending_heading' => 'Menunggu keputusan (:count)',
+            'pending_heading_plain' => 'Menunggu keputusan',
+            'pending_empty' => 'Tidak ada usulan yang menunggu keputusan.',
+            'history_heading' => 'Riwayat usulan',
+        ],
+        'row' => [
+            'empty_value' => '—',
+            'becomes' => 'menjadi',
+            'at_proposal' => 'Saat diusulkan: :status',
+            'vendor_note' => 'Catatan vendor',
+            'work_note' => 'Catatan pengerjaan',
+            'unrepairable' => 'Tidak dapat diperbaiki',
+            'urgent_note' => 'Catatan URGENT: :note',
+            'photos_before' => 'Foto sebelum',
+            'photos_after' => 'Foto sesudah',
+            'photo_before' => 'Foto sebelum :n aset :asset',
+            'photo_after' => 'Foto sesudah :n aset :asset',
+            'session' => 'SPK :spk',
+            'proposed_at' => 'Diusulkan :time',
+            'actions_label' => 'Aksi usulan untuk aset :asset',
+            'decided_by' => 'Diputuskan oleh :name',
+            'decision_note' => 'Catatan keputusan: :note',
+            'canceller' => 'Pembatal PO: :name',
+            'cancel_reason' => 'Alasan pembatalan: :note',
+        ],
+        'actions' => [
+            'approve' => 'Setujui',
+            'reject' => 'Tolak',
+        ],
+        'dialog' => [
+            'approve_title' => 'Setujui usulan untuk :asset',
+            'reject_title' => 'Tolak usulan untuk :asset',
+            'approve_body' => 'Status aset :asset berubah dari :from menjadi :to. Catatan Anda ikut tercatat di Riwayat Status aset dan terlihat oleh semua pemegang akses lihat aset. Satu baris Daftar Tindak Lanjut akan dibuat.',
+            'reject_body' => 'Status aset :asset tidak berubah. Satu baris Daftar Tindak Lanjut akan dibuat.',
+            'note_label' => 'Catatan keputusan',
+            'note_hint' => 'Wajib diisi, maksimal 1000 karakter.',
+            'counter' => ':count / :max',
+            'error_title' => 'Keputusan belum tersimpan',
+            'confirm_approve' => 'Setujui Usulan',
+            'confirm_reject' => 'Tolak Usulan',
+            'saving' => 'Menyimpan…',
+            'back' => 'Kembali',
         ],
     ],
 

@@ -14,7 +14,7 @@ import {
 import { PortalPhotoField } from '../../portal-photo-field';
 import type { PortalPhoto } from '../../portal-photo-field';
 import { useStateLabel } from '../../portal-state';
-import { ActionButton, TextLink } from '../../portal-ui';
+import { ActionButton, LinkButton, TextLink } from '../../portal-ui';
 import { portalUrls } from '../../portal-urls';
 import { usePortalAction } from '../../use-portal-action';
 
@@ -35,8 +35,10 @@ type Props = {
         upload_before: boolean;
         upload_after: boolean;
         finish: boolean;
+        propose: boolean;
     };
     finish_blocked_reason: string | null;
+    propose_blocked_reason: string | null;
     photos: { before: PortalPhoto[]; after: PortalPhoto[] };
     limits: {
         max_per_kind: number;
@@ -60,9 +62,76 @@ function FieldError({ code, id }: { code: string | null; id: string }) {
 }
 
 /**
+ * Tautan ke SCR-H05 (checkpoint 6.9c, Q-D1 = A): tampil di ketiga keadaan, juga Selesai (tautan hanya pindah layar,
+ * bukan aksi tulis). Boleh-tidaknya dibaca dari `can.propose`; bila terhalang, tombol nonaktif beralasan (teks dari
+ * tabel literal klien, kode dari server).
+ */
+function ProposeLink({
+    assetNumber,
+    allowed,
+    blockedReason,
+}: {
+    assetNumber: string;
+    allowed: boolean;
+    blockedReason: string | null;
+}) {
+    const t = useTranslation();
+    const reasonText = useReasonText();
+    const reasonId = useId();
+
+    if (allowed) {
+        return (
+            <LinkButton
+                href={portalUrls.proposal(assetNumber)}
+                variant="secondary"
+            >
+                {t('work_item.propose')}
+            </LinkButton>
+        );
+    }
+
+    // Usulan menunggu: server menjawab `can.propose` false dengan alasan `proposal_pending`; vendor tetap perlu
+    // membuka usulannya (status dan catatan yang dikirim), jadi tautan "Lihat usulan" ke H05 ditampilkan
+    // di samping alasan (pilihan B pemilik, 6.9c; hanya pindah layar, H05 menampilkan usulan menunggu).
+    if (blockedReason === 'proposal_pending') {
+        return (
+            <>
+                <LinkButton
+                    href={portalUrls.proposal(assetNumber)}
+                    variant="secondary"
+                >
+                    {t('work_item.view_proposal')}
+                </LinkButton>
+                <p className="text-label text-neutral-700">
+                    {reasonText(blockedReason)}
+                </p>
+            </>
+        );
+    }
+
+    return (
+        <>
+            <ActionButton
+                variant="secondary"
+                inactive
+                reasonId={blockedReason !== null ? reasonId : undefined}
+            >
+                {t('work_item.propose')}
+            </ActionButton>
+            {blockedReason !== null && (
+                <p id={reasonId} className="text-label text-neutral-700">
+                    {reasonText(blockedReason)}
+                </p>
+            )}
+        </>
+    );
+}
+
+/**
  * SCR-H04 (checkpoint 6.8c, ADR-0013 butir 14-19): satu aset yang dikerjakan vendor. Semua keputusan tombol
  * (`can.*`, `finish_blocked_reason`) dibaca dari server; klien tidak menghitung batas foto, tenggat, atau 60
- * hari. Catatan vendor dirender sebagai TEKS (tidak pernah HTML). Baris selesai beku: tanpa tombol aksi.
+ * hari. Catatan vendor dirender sebagai TEKS (tidak pernah HTML). Baris selesai beku: tanpa tombol TULIS
+ * (tautan Usulkan hanya pindah layar, 6.9c).
  */
 export default function PortalWorkItem(props: Props) {
     const t = useTranslation();
@@ -184,6 +253,11 @@ export default function PortalWorkItem(props: Props) {
                     action={startAction}
                     cooldownId={startCooldownId}
                 />
+                <ProposeLink
+                    assetNumber={props.asset_number}
+                    allowed={can.propose}
+                    blockedReason={props.propose_blocked_reason}
+                />
                 {footer}
             </>
         );
@@ -238,6 +312,11 @@ export default function PortalWorkItem(props: Props) {
                 <p className="text-label text-neutral-700">
                     {t('work_item.finished_frozen')}
                 </p>
+                <ProposeLink
+                    assetNumber={props.asset_number}
+                    allowed={can.propose}
+                    blockedReason={props.propose_blocked_reason}
+                />
                 {footer}
             </>
         );
@@ -377,6 +456,12 @@ export default function PortalWorkItem(props: Props) {
             >
                 <p>{t('work_item.finish_confirm_body')}</p>
             </ConfirmDialog>
+
+            <ProposeLink
+                assetNumber={props.asset_number}
+                allowed={can.propose}
+                blockedReason={props.propose_blocked_reason}
+            />
 
             {footer}
         </>

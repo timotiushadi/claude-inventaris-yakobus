@@ -118,6 +118,8 @@ export type PoDetailCan = {
     view_documents: boolean;
     /** Pemegang kapabilitas sesi kerja vendor (Policy `openWorkSession`); Admin tidak (6.7c). */
     manage_work_sessions: boolean;
+    /** Pemegang tab Usulan Status (Policy `viewStatusProposals`, 6.9b-2). */
+    view_status_proposals: boolean;
 };
 
 /** Keadaan sesi kerja dari server (`WorkSessionTiming`); klien tidak menghitungnya. */
@@ -144,6 +146,46 @@ export type WorkSessionRow = {
     first_work_at: string | null;
     closed_at: string | null;
     closed_reason: WorkSessionCloseReason | null;
+};
+
+/** Badge status aset (sama dengan `AssetStatus` di `status-badge.tsx`). */
+export type ProposalStatus = {
+    name: string;
+    dihitung_aset_aktif: boolean;
+    wajib_diaudit: boolean;
+    mengunci_transaksi: boolean;
+};
+
+export type ProposalPhoto = { id: string; url: string };
+
+export type ProposalDecision = 'menunggu' | 'disetujui' | 'ditolak';
+
+/**
+ * Satu baris tab Usulan Status (6.9c): persis daftar putih `StatusProposalScreenPayload`. Urutan baris dari server
+ * (menunggu dulu); `approve_blocked_reason` adalah TEKS ui jadi dari server, bukan kode. Foto: `url` dari server apa adanya.
+ */
+export type StatusProposalRow = {
+    id: string;
+    asset: { id: string; asset_number: string; name: string };
+    status_at_proposal: ProposalStatus;
+    current_status: ProposalStatus;
+    proposed_status: ProposalStatus;
+    vendor_note: string | null;
+    work: {
+        work_note: string | null;
+        is_unrepairable: boolean;
+        urgent_note: string | null;
+    };
+    photos: { before: ProposalPhoto[]; after: ProposalPhoto[] };
+    session_label: string;
+    created_at: string;
+    decision: ProposalDecision;
+    auto_rejection: 'po_dibatalkan' | 'po_ditutup' | null;
+    decided_by_name: string | null;
+    decided_at: string | null;
+    decision_note: string | null;
+    approve_blocked_reason: string | null;
+    can: { approve: boolean; reject: boolean };
 };
 
 /** Sesi yang sedang berjalan (terbuka atau menjelang batas) untuk kotak SCR-G15. */
@@ -177,4 +219,8 @@ export type PoDetailProps = {
     open_work_session: OpenWorkSession | null;
     /** Alasan Buka Sesi nonaktif (status PO atau sesi berjalan); null bila boleh atau bukan pemegang. */
     open_blocked_reason: string | null;
+    /** Baris tab Usulan Status; null bila bukan pemegang `viewStatusProposals` (6.9c). Urutan dari server. */
+    status_proposals: StatusProposalRow[] | null;
+    /** Usulan menunggu: satu-satunya sumber angka (tab, dialog Batalkan); null bila bukan pemegang tab atau pembatal. */
+    pending_proposal_count: number | null;
 };

@@ -114,9 +114,27 @@ Layar H05 dan tab Usulan Status belum ada (6.9c); langkah di bawah memakai `curl
 4. **Batal PO dengan usulan menunggu.** Catat `pending_proposal_count` Detail PO sebelum Batal; Batalkan PO; jumlah usulan yang berubah menjadi 'ditolak otomatis' (penanda `po_dibatalkan`, pelaku = pembatal, catatan = alasan batal) harus sama dengan angka itu, masing-masing satu Tindak Lanjut.
 5. **Petugas menutup sesi lalu vendor POST usulan.** Tutup sesi dari Detail PO; vendor `POST .../usulan` pada tab Portal yang masih terbuka: 403 `{"reason":"session_ended"}` (sesi portal tidak dihapus); muat ulang halaman portal: SCR-H07 'ditutup petugas'.
 
-### U6.9 dan seterusnya (diisi checkpoint masing-masing)
+### U6.9 (layar usulan status vendor; checkpoint 6.9c, issue #295, ROADMAP G-338, G-339)
 
-Checkpoint 6.9 (usulan status), 6.10 (Tindak Lanjut), dan 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini.
+Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom ada di sini.
+
+1. **Ponsel, kirim usulan.** H04 aset yang sedang dikerjakan -> Usulkan perubahan status -> pilih status + catatan -> Kirim -> dialog konfirmasi -> Ya: panel 'Usulan terkirim' dan formulir hilang. Sesudah muat ulang H05 menampilkan 'usulan menunggu'. Sesudah itu H04 menampilkan tautan 'Lihat usulan' (MINOR-1 = B) dengan teks alasan 'sudah ada usulan menunggu'; tautan membuka H05 tampilan menunggu.
+2. **Fokus dan pengumuman sesudah sukses.** Amati ke mana fokus jatuh (`document.activeElement`) dan apakah pembaca layar mengumumkan 'Usulan terkirim'.
+3. **Keadaan tautan.** Aset belum dimulai: tombol nonaktif beralasan. Selesai di sesi ini: tautan ada. Selesai di sesi lain: tombol nonaktif (`not_worked_in_session`).
+4. **Tampilan ponsel.** H05 di 360 dan 390 px tanpa gulir mendatar (nomor aset panjang, nama status panjang); konsol bebas pelanggaran CSP; `<select>` bawaan berfungsi di iOS dan Android; Esc menutup dialog konfirmasi.
+5. **Petugas, tab.** Detail PO sebagai Inventaris: tab 'Usulan Status' dengan angka; status sekarang -> diusulkan + 'saat diusulkan'; foto dimuat malas (tab Network) dan dapat diperbesar; foto yang berkasnya hilang tampil sebagai gambar rusak (amati saja); catatan `<b>x</b>` tampil apa adanya.
+6. **Setujui.** Dengan catatan: toast, TAB TETAP Usulan Status, angka tab berkurang, fokus ke judul panel (bukan body). Detail Aset menampilkan status baru; Riwayat Status mencatat 'Usulan vendor disetujui' dengan catatan petugas; Ubah Status manual tetap terkunci selama PO aktif.
+7. **Tolak.** Status aset tidak berubah; satu Tindak Lanjut terbit (periksa lewat tinker).
+8. **Dua tab bersamaan.** Setujui usulan yang sama: tab kedua mendapat toast info dan dialognya tertutup. Kasus `status_unavailable`/`po_not_active` (data uji): dialog tetap terbuka dengan catatan utuh; Batal lalu Tolak dapat dilakukan.
+9. **Batalkan PO dengan 2 usulan menunggu.** Dialog menyebut 2. Sesudah Batal tab menampilkan 'Ditolak otomatis: PO dibatalkan' dan 'Pembatal PO' + alasan pembatalan; aset dapat diusulkan lagi di PO baru.
+10. **Peran.** Admin dan Sarpras: tab tidak ada; Admin melihat angka di dialog Batalkan.
+11. **F5.** Muat ulang sesudah Setujui kembali ke tab pertama (batas DA-6.9c-2, dicatat).
+12. **Fokus dialog.** Batal atau Esc pada dialog Setujui mengembalikan fokus ke tombol pemicu.
+13. **429 di H05.** Hitung mundur berjalan dan tombol Kirim nonaktif beralasan.
+
+### U6.10 dan seterusnya (diisi checkpoint masing-masing)
+
+Checkpoint 6.10 (Tindak Lanjut), dan 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini.
 
 ---
 

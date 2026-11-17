@@ -16,4 +16,6 @@ export const portalUrls = {
         `/portal/aset/${encodeURIComponent(assetNumber)}/foto`,
     finish: (assetNumber: string): string =>
         `/portal/aset/${encodeURIComponent(assetNumber)}/selesai`,
+    proposal: (assetNumber: string): string =>
+        `/portal/aset/${encodeURIComponent(assetNumber)}/usulan`,
 } as const;

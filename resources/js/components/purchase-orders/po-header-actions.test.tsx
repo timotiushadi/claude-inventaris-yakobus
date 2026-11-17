@@ -114,9 +114,11 @@ const base: PoDetailCan = {
     print: true,
     view_documents: true,
     manage_work_sessions: false,
+    view_status_proposals: false,
 };
 
 type Overrides = {
+    pendingProposalCount?: number | null;
     status?: string;
     can?: Partial<PoDetailCan>;
     editReason?: string | null;
@@ -137,6 +139,7 @@ const element = (overrides: Overrides = {}) => {
                 can.issue ? { max_kb: 10240, extensions: ['pdf', 'jpg'] } : null
             }
             openWorkSession={null}
+            pendingProposalCount={overrides.pendingProposalCount ?? null}
         />
     );
 };
@@ -482,5 +485,34 @@ describe('Dialog tetap terpasang selama terbuka (MAJOR-1)', () => {
 
         rerender(element(draftAdmin));
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});
+
+describe('Teruskan jumlah usulan menunggu ke dialog Batalkan di kedua cabang (SC2)', () => {
+    it('desktop: dialog Batalkan memuat pemberitahuan dari angka server', () => {
+        env.mobile = false;
+        render(element({ ...draftAdmin, pendingProposalCount: 3 }));
+
+        fireEvent.click(screen.getByRole('button', { name: CANCEL }));
+
+        expect(screen.getByRole('note')).toHaveTextContent(
+            'purchase_order.cancel.proposals_note {"count":3}',
+        );
+    });
+
+    it('ponsel: dialog Batalkan dari menu Aksi memuat pemberitahuan yang sama', async () => {
+        env.mobile = true;
+        render(element({ ...draftAdmin, pendingProposalCount: 3 }));
+        await openMenu();
+
+        fireEvent.keyDown(screen.getByRole('menuitem', { name: CANCEL }), {
+            key: 'Enter',
+        });
+
+        const dialog = await screen.findByRole('dialog');
+
+        expect(dialog).toHaveTextContent(
+            'purchase_order.cancel.proposals_note {"count":3}',
+        );
     });
 });
