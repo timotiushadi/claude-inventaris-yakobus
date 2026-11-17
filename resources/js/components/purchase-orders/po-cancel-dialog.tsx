@@ -40,6 +40,11 @@ type Props = {
         asset_count: number;
         /** Sesi kerja vendor yang berjalan (6.7c, G-293 (e)); null bila tidak ada. Dibekukan bersama ringkasan. */
         open_work_session: OpenWorkSession | null;
+        /**
+         * Usulan status vendor yang menunggu dan akan ditolak otomatis bila PO dibatalkan (6.9c, DA-6.9c-9): angka dari
+         * server, dibekukan bersama ringkasan; null bila bukan pemegang tab usulan atau pembatal.
+         */
+        pending_proposal_count: number | null;
     };
     /** Pemicu yang menerima fokus saat dialog ditutup (Radix hanya mengembalikan fokus ke `DialogTrigger`). */
     restoreFocusTo?: RefObject<HTMLElement | null>;
@@ -212,6 +217,18 @@ function CancelForm({
                         {t('purchase_order.cancel.sessions_close_note')}
                     </p>
                 )}
+
+                {seen.pending_proposal_count !== null &&
+                    seen.pending_proposal_count > 0 && (
+                        <p
+                            role="note"
+                            className="bg-surface text-foreground px-3 py-2.5 text-[13px]"
+                        >
+                            {t('purchase_order.cancel.proposals_note', {
+                                count: seen.pending_proposal_count,
+                            })}
+                        </p>
+                    )}
 
                 <Field>
                     <Label htmlFor={id('reason')}>

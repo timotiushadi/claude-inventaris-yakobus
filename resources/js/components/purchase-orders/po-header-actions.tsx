@@ -40,6 +40,8 @@ type Props = {
     issueLimits: PoIssueLimits | null;
     /** Sesi kerja vendor yang berjalan (6.7c) untuk kotak dialog Batalkan; null bila tidak ada atau bukan pemegang. */
     openWorkSession: OpenWorkSession | null;
+    /** Usulan status vendor menunggu (6.9c): angka server untuk pemberitahuan di dialog Batalkan; null bila tidak berlaku. */
+    pendingProposalCount: number | null;
 };
 
 type ActionState = {
@@ -358,6 +360,7 @@ function ActionDialogs({
     assetCount,
     issueLimits,
     openWorkSession,
+    pendingProposalCount,
     state,
     issueOpen,
     setIssueOpen,
@@ -420,6 +423,7 @@ function ActionDialogs({
                         mitra: order.mitra.name,
                         asset_count: assetCount,
                         open_work_session: openWorkSession,
+                        pending_proposal_count: pendingProposalCount,
                     }}
                     restoreFocusTo={cancelFocusRef}
                 />

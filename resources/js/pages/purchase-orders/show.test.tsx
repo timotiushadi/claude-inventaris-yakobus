@@ -6,6 +6,7 @@ import type {
     PoDetailProps,
 } from '@/components/purchase-orders/types';
 import { formatDateTimeWib } from '@/lib/format';
+import { proposalRow } from '@/tests/status-proposals';
 import PurchaseOrdersShow from './show';
 
 vi.mock('@inertiajs/react', () => ({
@@ -57,6 +58,7 @@ const none: PoDetailCan = {
     print: true,
     view_documents: true,
     manage_work_sessions: false,
+    view_status_proposals: false,
 };
 
 const order = (
@@ -117,6 +119,8 @@ type Extra = {
     cancellation?: PoDetailProps['cancellation'];
     workSessions?: PoDetailProps['work_sessions'];
     openBlockedReason?: string | null;
+    proposals?: PoDetailProps['status_proposals'];
+    pendingCount?: number | null;
 };
 
 const renderShow = (extra: Extra = {}) => {
@@ -139,6 +143,8 @@ const renderShow = (extra: Extra = {}) => {
             work_sessions={extra.workSessions ?? null}
             open_work_session={null}
             open_blocked_reason={extra.openBlockedReason ?? null}
+            status_proposals={extra.proposals ?? null}
+            pending_proposal_count={extra.pendingCount ?? null}
         />,
     );
 };
@@ -218,18 +224,107 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('tab lain menampilkan placeholder', () => {
-        renderShow({ tabs: ALL_TABS });
+    it('SH1: hanya tab Pembayaran yang masih placeholder; tab Usulan Status memuat panel sungguhan', () => {
+        renderShow({
+            tabs: ALL_TABS,
+            proposals: [proposalRow({ id: 'p1' })],
+            pendingCount: 1,
+        });
+
+        fireEvent.click(screen.getByRole('tab', { name: /tab_with_count/ }));
+        expect(
+            screen.getByRole('heading', {
+                name: 'status_proposal.panel.title',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(
+                'purchase_order.detail.placeholder.status_proposals',
+            ),
+        ).not.toBeInTheDocument();
 
         fireEvent.click(
             screen.getByRole('tab', {
-                name: 'purchase_order.detail.tabs.status_proposals',
+                name: 'purchase_order.detail.tabs.payments',
             }),
         );
         expect(
-            screen.getByText(
-                'purchase_order.detail.placeholder.status_proposals',
-            ),
+            screen.getByText('purchase_order.detail.placeholder.payments'),
+        ).toBeInTheDocument();
+    });
+
+    it('SH2: label tab Usulan Status memuat angka server bila > 0; 0 dan null memakai label polos', () => {
+        const { unmount } = renderShow({
+            tabs: ALL_TABS,
+            proposals: [],
+            pendingCount: 4,
+        });
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tab_with_count {"label":"purchase_order.detail.tabs.status_proposals","count":4}',
+            }),
+        ).toBeInTheDocument();
+        unmount();
+
+        for (const pendingCount of [0, null]) {
+            const view = renderShow({
+                tabs: ALL_TABS,
+                proposals: [],
+                pendingCount,
+            });
+            expect(
+                screen.getByRole('tab', {
+                    name: 'purchase_order.detail.tabs.status_proposals',
+                }),
+            ).toBeInTheDocument();
+            view.unmount();
+        }
+    });
+
+    it('SH3: tab Usulan Status tetap aktif saat props dirender ulang dengan data baru (tidak ada efek yang mereset tab)', () => {
+        const view = renderShow({
+            tabs: ALL_TABS,
+            proposals: [proposalRow({ id: 'p1' })],
+            pendingCount: 1,
+        });
+
+        fireEvent.click(screen.getByRole('tab', { name: /tab_with_count/ }));
+        expect(
+            screen.getByRole('heading', {
+                name: 'status_proposal.panel.title',
+            }),
+        ).toBeInTheDocument();
+
+        view.rerender(
+            <PurchaseOrdersShow
+                purchase_order={order('terbit')}
+                items={items}
+                tabs={ALL_TABS}
+                can={none}
+                update_draft_blocked_reason={null}
+                issue_blocked_reason={null}
+                issue_limits={null}
+                cancellation={null}
+                work_sessions={null}
+                open_work_session={null}
+                open_blocked_reason={null}
+                status_proposals={[
+                    proposalRow({ id: 'p1', decision: 'disetujui' }),
+                ]}
+                pending_proposal_count={0}
+            />,
+        );
+
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.status_proposals',
+                selected: true,
+            }),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByRole('heading', {
+                name: 'status_proposal.panel.title',
+            }),
         ).toBeInTheDocument();
     });
 

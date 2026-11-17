@@ -61,7 +61,11 @@ vi.mock('@/lib/translations', () => ({
 
 const calls = () => inertia.calls as PostCall[];
 
-const orderOf = (revision = 3, status = 'terbit') => ({
+const orderOf = (
+    revision = 3,
+    status = 'terbit',
+    pendingProposalCount: number | null = null,
+) => ({
     id: 'po1',
     po_number: 'SY/PO/R/0001/2026',
     revision,
@@ -69,19 +73,25 @@ const orderOf = (revision = 3, status = 'terbit') => ({
     mitra: 'CV Teknik Jaya',
     asset_count: 2,
     open_work_session: null,
+    pending_proposal_count: pendingProposalCount,
 });
 
 const dialog = (
     props: {
         revision?: number;
         status?: string;
+        pendingProposalCount?: number | null;
         onOpenChange?: (open: boolean) => void;
     } = {},
 ) => (
     <PoCancelDialog
         open
         onOpenChange={props.onOpenChange ?? vi.fn()}
-        order={orderOf(props.revision, props.status)}
+        order={orderOf(
+            props.revision,
+            props.status,
+            props.pendingProposalCount,
+        )}
     />
 );
 
@@ -306,5 +316,34 @@ describe('PoCancelDialog: sesi kerja berjalan (V11, 6.7c)', () => {
         expect(
             screen.queryByText('purchase_order.cancel.sessions_close_note'),
         ).not.toBeInTheDocument();
+    });
+});
+
+describe('Pemberitahuan usulan status menunggu (SC1)', () => {
+    const note = () => screen.queryByRole('note');
+
+    it('angka > 0 dari server tampil di role="note"; 0 dan null tidak dirender (tanpa teks "null")', () => {
+        const { unmount } = render(dialog({ pendingProposalCount: 3 }));
+        expect(note()).toHaveTextContent(
+            'purchase_order.cancel.proposals_note {"count":3}',
+        );
+        unmount();
+
+        for (const value of [0, null]) {
+            const view = render(dialog({ pendingProposalCount: value }));
+            expect(note()).toBeNull();
+            expect(document.body.textContent).not.toContain('proposals_note');
+            expect(document.body.textContent).not.toContain('null');
+            view.unmount();
+        }
+    });
+
+    it('angka dibekukan saat dialog dibuka: props baru (5) tidak mengubah 3', () => {
+        const view = render(dialog({ pendingProposalCount: 3 }));
+
+        view.rerender(dialog({ pendingProposalCount: 5 }));
+
+        expect(note()).toHaveTextContent('"count":3');
+        expect(note()).not.toHaveTextContent('"count":5');
     });
 });

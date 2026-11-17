@@ -244,6 +244,7 @@ export function ZoomablePhoto({
     imgClassName,
     alt = '',
     label,
+    loading,
 }: {
     photos: ZoomPhoto[];
     index?: number;
@@ -254,6 +255,11 @@ export function ZoomablePhoto({
     alt?: string;
     /** Nama tombol pemicu bila perlu menggantikan label bawaan (mis. memuat nama aset). */
     label?: string;
+    /**
+     * Pemuatan gambar kecil (6.9c): kosong = atribut tidak dipasang (perilaku lama). Dipakai daftar foto yang banyak
+     * (`lazy`). Gambar yang gagal dimuat tidak ditangani komponen ini: tombol pemicu tetap ada dengan gambar rusak.
+     */
+    loading?: 'lazy' | 'eager';
 }) {
     const t = useTranslation();
     const [open, setOpen] = useState(false);
@@ -299,6 +305,7 @@ export function ZoomablePhoto({
                     <img
                         src={photo.url}
                         alt={alt}
+                        loading={loading}
                         className={cn('block', imgClassName)}
                     />
                 </button>
