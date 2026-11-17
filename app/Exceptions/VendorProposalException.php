@@ -2,7 +2,15 @@
 
 namespace App\Exceptions;
 
+use App\Support\Portal\PortalPaths;
+use App\Support\VendorProposals\VendorProposalDecider;
 use DomainException;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Pengecualian usulan status vendor dan Tindak Lanjut (ADR-0013 butir 14-19, BR-43, BR-45, checkpoint 6.9a). Dua jenis:
@@ -151,5 +159,52 @@ class VendorProposalException extends DomainException
     public static function bulkWriteRejected(): self
     {
         return new self('Ubah/hapus massal usulan status vendor dan Tindak Lanjut ditolak; ubah lewat instans model di dalam unlocking().');
+    }
+
+    /**
+     * Penolakan yang ditangani dengan benar bukan galat (6.9b-2, pola {@see PurchaseOrderException}): satu baris INFO berisi `reason`
+     * saja (tanpa catatan petugas atau vendor), lalu `true`. Tanpa `reason` (penjaga model) `false` supaya tetap tercatat sebagai galat.
+     */
+    public function report(): bool
+    {
+        if ($this->reason === null) {
+            return false;
+        }
+
+        Log::info($this->getMessage(), ['reason' => $this->reason]);
+
+        return true;
+    }
+
+    /**
+     * Konflik (keadaan berubah di bawah petugas): JSON 409 `{message, reason}`; Inertia toast info lalu kembali. Catatan keputusan
+     * tidak sah: galat validasi 422 pada isian `note` (Inertia: 302 kembali + `errors.note`). Tanpa `reason` tidak dirender khusus.
+     */
+    public function render(Request $request): ?Response
+    {
+        // Jalur Portal Vendor (6.8b, MAJOR-1 opsi A): tidak pernah merender dirinya di portal; `PortalErrorRenderer` menjawab 500.
+        if (PortalPaths::matches($request)) {
+            return null;
+        }
+
+        if ($this->reason === null) {
+            return null;
+        }
+
+        if (in_array($this->reason, self::VALIDATION_REASONS, true)) {
+            return app(ExceptionHandler::class)->render($request, ValidationException::withMessages([
+                'note' => __('ui.status_proposal.errors.'.$this->reason, ['max' => VendorProposalDecider::NOTE_MAX]),
+            ]));
+        }
+
+        $message = __('ui.status_proposal.flash.'.$this->reason);
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json(['message' => $message, 'reason' => $this->reason], 409);
+        }
+
+        Inertia::flash('toast', ['type' => 'info', 'message' => $message]);
+
+        return back();
     }
 }

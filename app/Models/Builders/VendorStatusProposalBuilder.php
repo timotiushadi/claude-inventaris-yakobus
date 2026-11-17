@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Enums\VendorStatusProposalDecision;
 use App\Exceptions\VendorProposalException;
 use App\Models\VendorStatusProposal;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +21,33 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class VendorStatusProposalBuilder extends Builder
 {
+    /**
+     * Usulan MENUNGGU milik satu PO (K18, 6.9b-2): SATU sumber "usulan menunggu per PO" untuk penolak otomatis (6.9b-1) dan angka
+     * "N usulan menunggu" payload Detail PO. Bacaan biasa; DILARANG digabung dengan kunci (K16/K18, gap lock pada indeks PO).
+     */
+    public function pendingForOrder(string $orderId): static
+    {
+        return $this->where('purchase_order_id', $orderId)
+            ->where('decision', VendorStatusProposalDecision::Menunggu->value);
+    }
+
+    /**
+     * Semua usulan (apa pun keputusannya) milik satu baris kerja (K18): satu sumber hitungan batas usulan per baris kerja. Bacaan biasa.
+     */
+    public function forWorkItem(string $itemId): static
+    {
+        return $this->where('vendor_work_item_id', $itemId);
+    }
+
+    /**
+     * Usulan MENUNGGU satu aset lewat slot UNIQUE `pending_asset_id` (K18): satu sumber untuk `propose()` dan petunjuk H04/H05.
+     * Bacaan biasa; HANYA dipanggil sesudah aset terkunci (penulis) atau sebagai petunjuk (payload).
+     */
+    public function pendingForAsset(string $assetId): static
+    {
+        return $this->where('pending_asset_id', $assetId);
+    }
+
     /**
      * @param  array<string, mixed>  $values
      */

@@ -19,6 +19,8 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *    Inventaris; {@see self::cancel()}: `po.cancel` DAN `maintenance.view` -- Admin, Inventaris, Sie Sarpras;
  *  - {@see self::openWorkSession()}, {@see self::closeWorkSession()}, {@see self::reissueWorkSessionLink()} (Sesi Kerja
  *    Vendor, 6.7a, DA-13-4): `vendor.work-session.open` DAN `maintenance.view` (pola G-225) -- hanya Inventaris;
+ *  - {@see self::decideStatusProposal()} (Setujui/Tolak usulan status vendor) dan {@see self::viewStatusProposals()} (tab Usulan Status
+ *    dan foto vendor, 6.9b-2): `vendor.status-proposal.approve` DAN `maintenance.view` -- hanya Inventaris;
  *  - {@see self::print()} (cetak, 6.6b) dan {@see self::viewDocuments()} (unduh penawaran dan scan ber-TTD):
  *    `maintenance.view` (semua peran kecuali Auditor). `po.sign-physical` tidak dipakai sistem.
  *
@@ -82,5 +84,15 @@ class PurchaseOrderPolicy
     public function reissueWorkSessionLink(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'vendor.work-session.open') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function decideStatusProposal(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'vendor.status-proposal.approve') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function viewStatusProposals(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'vendor.status-proposal.approve') && $this->abilityResolver->has($user, 'maintenance.view');
     }
 }

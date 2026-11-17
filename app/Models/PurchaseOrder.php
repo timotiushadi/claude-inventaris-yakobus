@@ -295,6 +295,17 @@ class PurchaseOrder extends Model
     }
 
     /**
+     * Usulan status vendor milik PO ini (6.9b-2), semua keputusan. HANYA untuk dibaca: ditulis hanya `VendorWorkRecorder` (membuat)
+     * dan `VendorProposalDecider` (memutuskan); jangan mengunci lewat relasi ini (gap lock, K16).
+     *
+     * @return HasMany<VendorStatusProposal, $this>
+     */
+    public function statusProposals(): HasMany
+    {
+        return $this->hasMany(VendorStatusProposal::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function creator(): BelongsTo

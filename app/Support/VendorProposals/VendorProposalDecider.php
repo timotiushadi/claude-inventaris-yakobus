@@ -204,8 +204,7 @@ class VendorProposalDecider implements PendingProposalRejector
         // Bacaan biasa tanpa kunci: hanya untuk tahu usulan mana yang dikunci (id => id aset).
         /** @var array<string, string> $pending */
         $pending = VendorStatusProposal::query()
-            ->where('purchase_order_id', $lockedOrder->getKey())
-            ->where('decision', VendorStatusProposalDecision::Menunggu->value)
+            ->pendingForOrder((string) $lockedOrder->getKey())
             ->pluck('asset_id', 'id')
             ->all();
 

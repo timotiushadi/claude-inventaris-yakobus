@@ -291,7 +291,7 @@ class VendorWorkRecorder
      */
     protected function hasPendingProposal(string $assetId): bool
     {
-        return VendorStatusProposal::query()->where('pending_asset_id', $assetId)->exists();
+        return VendorStatusProposal::query()->pendingForAsset($assetId)->exists();
     }
 
     /**
@@ -315,7 +315,7 @@ class VendorWorkRecorder
 
         // Bacaan biasa SESUDAH semua kunci: penulis lain untuk aset ini tertahan di kunci aset.
         $hasPending = $item !== null && $this->hasPendingProposal($plan['assetId']);
-        $count = $item === null ? 0 : VendorStatusProposal::query()->where('vendor_work_item_id', $item->id)->count();
+        $count = $item === null ? 0 : VendorStatusProposal::query()->forWorkItem($item->id)->count();
         $reason = self::proposeBlockingReason($item, $sessionId, $hasPending, $count);
 
         if ($reason !== null) {
