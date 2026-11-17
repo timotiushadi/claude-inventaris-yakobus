@@ -4,6 +4,7 @@ namespace App\Support\Portal;
 
 use App\Enums\VendorWorkPhotoKind;
 use App\Enums\VendorWorkState;
+use App\Models\VendorStatusProposal;
 use App\Models\VendorWorkItem;
 use App\Models\VendorWorkPhoto;
 use App\Support\VendorWork\VendorWorkRecorder;
@@ -11,7 +12,7 @@ use App\Support\VendorWork\VendorWorkRecorder;
 /**
  * Payload SCR-H04 (satu aset yang dikerjakan vendor; checkpoint 6.8b, ADR-0013 butir 14-19): daftar putih berupa larik literal,
  * jumlah kueri tetap. Petunjuk tombol (`can.*`, `finish_blocked_reason`) dihitung oleh FUNGSI MURNI penulis
- * ({@see VendorWorkRecorder}, M5): satu sumber dengan aturan penolakan; hanya petunjuk, penentu tetap penulis atas baris terkunci.
+ * ({@see VendorWorkRecorder}, M5; sejak 6.9b-2 juga `can.propose` dan `propose_blocked_reason`): satu sumber dengan aturan penolakan; hanya petunjuk, penentu tetap penulis atas baris terkunci.
  * TANPA id PO/aset/baris/tenant, nama tenant, harga, catatan baris PO, `problem_description`, SPK, pelaku, sidik, dan jalur
  * berkas (foto hanya `{id, url}` dengan url relatif ke penyaji foto).
  */
@@ -37,6 +38,13 @@ final class PortalWorkItemPayload
         $before = $photos->where('kind', VendorWorkPhotoKind::Before)->values();
         $after = $photos->where('kind', VendorWorkPhotoKind::After)->values();
         $finishReason = VendorWorkRecorder::finishBlockingReason($item, $before->count(), $after->count());
+        // Petunjuk Usulkan Status (6.9b-2, M5): fungsi murni yang sama dengan penulis dan H05; slot lewat satu sumber scope (K18).
+        $proposeReason = VendorWorkRecorder::proposeBlockingReason(
+            $item,
+            $visit->session->id,
+            VendorStatusProposal::query()->pendingForAsset((string) $asset->id)->exists(),
+            $item === null ? 0 : VendorStatusProposal::query()->forWorkItem($item->id)->count(),
+        );
 
         $url = fn (VendorWorkPhoto $photo): array => [
             'id' => $photo->id,
@@ -60,8 +68,10 @@ final class PortalWorkItemPayload
                 'upload_before' => VendorWorkRecorder::uploadBlockingReason($item, $before->count()) === null,
                 'upload_after' => VendorWorkRecorder::uploadBlockingReason($item, $after->count()) === null,
                 'finish' => $finishReason === null,
+                'propose' => $proposeReason === null,
             ],
             'finish_blocked_reason' => $finishReason,
+            'propose_blocked_reason' => $proposeReason,
             'photos' => [
                 'before' => $before->map($url)->all(),
                 'after' => $after->map($url)->all(),

@@ -50,6 +50,8 @@ use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderDocumentController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScanController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
+use App\Http\Controllers\PurchaseOrders\StatusProposalController;
+use App\Http\Controllers\PurchaseOrders\StatusProposalPhotoController;
 use App\Http\Controllers\PurchaseOrders\WorkSessionController;
 use App\Http\Controllers\QrRoomController;
 use App\Http\Controllers\RoomController;
@@ -533,6 +535,24 @@ Route::middleware(['auth'])->group(function () {
         ->whereUuid(['purchaseOrder', 'workSession'])
         ->scopeBindings()
         ->middleware(['tenant', 'can:reissueWorkSessionLink,purchaseOrder']);
+
+    // Setujui / Tolak usulan status vendor (checkpoint 6.9b-2, ADR-0013 butir 14-19). Parameter `{purchaseOrder}` + `{statusProposal}`
+    // (BUKAN `grant`/`proposal`; `Route::bind('grant')` global); `scopeBindings()`: usulan milik PO lain 404. Binding mendahului `can`.
+    Route::post('purchase-orders/{purchaseOrder}/status-proposals/{statusProposal}/approve', [StatusProposalController::class, 'approve'])
+        ->name('purchase-orders.status-proposals.approve')
+        ->whereUuid(['purchaseOrder', 'statusProposal'])
+        ->scopeBindings()
+        ->middleware(['tenant', 'can:decideStatusProposal,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/status-proposals/{statusProposal}/reject', [StatusProposalController::class, 'reject'])
+        ->name('purchase-orders.status-proposals.reject')
+        ->whereUuid(['purchaseOrder', 'statusProposal'])
+        ->scopeBindings()
+        ->middleware(['tenant', 'can:decideStatusProposal,purchaseOrder']);
+    // Foto vendor untuk petugas (6.9b-2, C6): hanya foto baris kerja PO ini; `{photo}` string tanpa binding implisit; semua kegagalan 404.
+    Route::get('purchase-orders/{purchaseOrder}/vendor-photos/{photo}', [StatusProposalPhotoController::class, 'show'])
+        ->name('purchase-orders.vendor-photos.show')
+        ->whereUuid(['purchaseOrder', 'photo'])
+        ->middleware(['tenant', 'can:viewStatusProposals,purchaseOrder']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok

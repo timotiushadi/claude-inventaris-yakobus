@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Portal\PortalEntryController;
+use App\Http\Controllers\Portal\PortalProposalController;
 use App\Http\Controllers\Portal\PortalScanController;
 use App\Http\Controllers\Portal\PortalSessionEndedController;
 use App\Http\Controllers\Portal\PortalSignInController;
@@ -78,6 +79,15 @@ Route::middleware('portal.session')->group(function (): void {
         ->where('assetNumber', '[^/]{1,64}')
         ->middleware(['throttle:portal-page', 'portal.json'])
         ->name('portal.work.finish');
+    // Usulan perubahan status (6.9b-2, SCR-H05, BR-43): GET payload, POST usul (tulis hanya klien JSON).
+    Route::get('portal/aset/{assetNumber}/usulan', [PortalProposalController::class, 'show'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->middleware('throttle:portal-page')
+        ->name('portal.proposal.show');
+    Route::post('portal/aset/{assetNumber}/usulan', [PortalProposalController::class, 'store'])
+        ->where('assetNumber', '[^/]{1,64}')
+        ->middleware(['throttle:portal-page', 'portal.json'])
+        ->name('portal.proposal.store');
     Route::get('portal/aset/{assetNumber}/foto/{photo}', [PortalWorkPhotoController::class, 'show'])
         ->where('assetNumber', '[^/]{1,64}')
         ->whereUuid('photo')

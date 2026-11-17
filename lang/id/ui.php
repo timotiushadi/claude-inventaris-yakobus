@@ -3006,6 +3006,21 @@ return [
     // Usulan status vendor (6.9b-1): label penolakan OTOMATIS saat PO berakhir (dipakai payload tab Usulan Status, 6.9b-2).
     // `po_ditutup` disiapkan untuk 6.11.
     'status_proposal' => [
+        // Jawaban Setujui/Tolak usulan (6.9b-2): toast sukses, toast konflik (info), dan galat isian catatan keputusan.
+        'flash' => [
+            'approved' => 'Usulan disetujui. Status aset diperbarui dan Tindak Lanjut dibuat.',
+            'rejected' => 'Usulan ditolak. Status aset tidak berubah dan Tindak Lanjut dibuat.',
+            'already_decided' => 'Usulan ini sudah diputuskan. Muat ulang halaman untuk melihat keputusannya.',
+            'po_not_active' => 'Aset ini tidak lagi berada dalam PO usulan itu, jadi usulan tidak dapat disetujui. Anda masih dapat menolaknya.',
+            'same_status' => 'Status yang diusulkan sama dengan status aset saat ini, jadi usulan tidak dapat disetujui.',
+            'status_unavailable' => 'Status yang diusulkan sudah tidak tersedia, jadi usulan tidak dapat disetujui. Anda masih dapat menolaknya.',
+            'asset_locked' => 'Aset sedang berada dalam proses resminya, jadi statusnya tidak dapat diubah dari usulan ini. Anda masih dapat menolaknya.',
+            'concurrency_retry' => 'Keputusan belum tersimpan karena data sedang dipakai proses lain. Coba lagi.',
+        ],
+        'errors' => [
+            'note_required' => 'Catatan keputusan wajib diisi.',
+            'note_too_long' => 'Catatan keputusan paling banyak :max karakter.',
+        ],
         'auto_rejected' => [
             'po_dibatalkan' => 'Ditolak otomatis: PO dibatalkan',
             'po_ditutup' => 'Ditolak otomatis: PO ditutup',
