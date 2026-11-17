@@ -28,8 +28,8 @@ class PendingProposalQueryGuardTest extends TestCase
 
     /** Kunci dalam satu pernyataan dengan scope, dua arah. */
     private const SCOPE_LOCK = [
-        '/pending(?:ForOrder|ForAsset)\([^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
-        '/(?:lockForUpdate|sharedLock)\s*\([^;]*?pending(?:ForOrder|ForAsset)\(/s',
+        '/(?:pending(?:ForOrder|ForAsset|InTenant)|decidedAs)\([^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
+        '/(?:lockForUpdate|sharedLock)\s*\([^;]*?(?:pending(?:ForOrder|ForAsset|InTenant)|decidedAs)\(/s',
     ];
 
     /** `where` pada kolom baris kerja di tabel usulan: hanya lewat scope `forWorkItem()` (hitungan batas usulan per baris kerja). */
@@ -42,6 +42,9 @@ class PendingProposalQueryGuardTest extends TestCase
         'Support/VendorWork/VendorWorkRecorder.php' => ['pendingForAsset', 'forWorkItem'],
         'Support/Portal/PortalProposalPayload.php' => ['pendingForAsset', 'forWorkItem'],
         'Support/Portal/PortalWorkItemPayload.php' => ['pendingForAsset', 'forWorkItem'],
+        // 6.10a: filter asal Tindak Lanjut dan daftar baca-saja usulan menunggu (Q-E1 = B).
+        'Support/FollowUps/FollowUpListQuery.php' => ['decidedAs'],
+        'Support/VendorProposals/PendingProposalListQuery.php' => ['pendingInTenant'],
     ];
 
     private function withoutComments(string $code): string
@@ -145,7 +148,7 @@ class PendingProposalQueryGuardTest extends TestCase
         $sources = $this->appSources();
         $builder = $sources[self::BUILDER] ?? '';
 
-        foreach (['pendingForOrder', 'pendingForAsset'] as $scope) {
+        foreach (['pendingForOrder', 'pendingForAsset', 'pendingInTenant', 'decidedAs'] as $scope) {
             $body = $this->scopeBody($builder, $scope);
             $this->assertSame(0, preg_match('/lockForUpdate|sharedLock/', $body), "Badan {$scope} tidak boleh mengunci.");
             $this->assertStringContainsString('where(', $body, "Kontrol positif: badan {$scope} memang menyaring.");
@@ -192,6 +195,9 @@ class PendingProposalQueryGuardTest extends TestCase
 
         foreach ([
             '$order->statusProposals()->pendingForOrder($id)->lockForUpdate()->get();',
+            'VendorStatusProposal::query()->pendingInTenant()->lockForUpdate()->get();',
+            'VendorStatusProposal::query()->decidedAs($d)->sharedLock()->get();',
+            "VendorStatusProposal::query()\n    ->lockForUpdate()\n    ->pendingInTenant()\n    ->first();",
             'VendorStatusProposal::query()->pendingForOrder($id)->sharedLock()->get();',
             'VendorStatusProposal::query()->pendingForAsset($id)->lockForUpdate()->first();',
             "VendorStatusProposal::query()\n    ->lockForUpdate()\n    ->pendingForAsset(\$id)\n    ->first();",
@@ -211,9 +217,15 @@ class PendingProposalQueryGuardTest extends TestCase
             'VendorWorkPhoto::query()->where("vendor_work_item_id", $id)->count();',
             '$ids = X::query()->pendingForOrder($o)->pluck("id"); $p = VendorStatusProposal::query()->lockForUpdate()->find($id);',
             "FollowUpItem::query()->where('status', 'terbuka')->count();",
+            'VendorStatusProposal::query()->pendingInTenant()->get();',
+            'FollowUpItem::query()->whereIn("vendor_status_proposal_id", VendorStatusProposal::query()->decidedAs($d)->select("id"))->get();',
         ] as $code) {
             $this->assertSame([], $this->violations($code, false), $code);
         }
+
+        // Pembaca badan scope untuk scope 6.10a: fixture kontrol positif.
+        $this->assertStringContainsString('lockForUpdate', $this->scopeBody("class B {\n    public function pendingInTenant(): static\n    {\n        return \$this->lockForUpdate();\n    }\n}", 'pendingInTenant'));
+        $this->assertStringContainsString('sharedLock', $this->scopeBody("class B {\n    public function decidedAs(\$d): static\n    {\n        return \$this->sharedLock();\n    }\n}", 'decidedAs'));
 
         // Pembaca badan scope: fixture kontrol positif.
         $this->assertStringContainsString('lockForUpdate', $this->scopeBody("class B {\n    public function pendingForOrder(string \$o): static\n    {\n        return \$this->lockForUpdate();\n    }\n}", 'pendingForOrder'));
