@@ -24,6 +24,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Help\TourController;
 use App\Http\Controllers\LocationCharacteristicController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\Maintenance\FollowUpController;
 use App\Http\Controllers\Maintenance\MaintenanceRecommendationController;
 use App\Http\Controllers\MasterData\BorrowerController;
 use App\Http\Controllers\MasterData\CategoryController;
@@ -553,6 +554,13 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.vendor-photos.show')
         ->whereUuid(['purchaseOrder', 'photo'])
         ->middleware(['tenant', 'can:viewStatusProposals,purchaseOrder']);
+
+    // Tutup Tindak Lanjut (checkpoint 6.10a, BR-45, FR-15). Parameter `{followUpItem}` (BUKAN `grant`); tanpa `scopeBindings`; binding
+    // mendahului `can` (baris tenant lain 404). Rute daftar `follow-ups.index` lahir di 6.10b (dipatok `TasksController::CATEGORY_ROUTES`).
+    Route::post('maintenance/follow-ups/{followUpItem}/close', [FollowUpController::class, 'close'])
+        ->name('follow-ups.close')
+        ->whereUuid('followUpItem')
+        ->middleware(['tenant', 'can:close,followUpItem']);
 
     // SCR-F11 Buku Perpindahan Antar Tenant (checkpoint 5.5b, ADR-0012): layar baca, dibatasi
     // `movement.view`, DI LUAR prefix assets. Nama `transfer-ledger.index` dipatok

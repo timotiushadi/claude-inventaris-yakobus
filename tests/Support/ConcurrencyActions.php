@@ -12,6 +12,7 @@ use App\Models\AssetDraft;
 use App\Models\AssetLoan;
 use App\Models\AssetTransfer;
 use App\Models\Borrower;
+use App\Models\FollowUpItem;
 use App\Models\InterTenantTransfer;
 use App\Models\MasterCategory;
 use App\Models\MasterStatus;
@@ -30,6 +31,7 @@ use App\Support\Assets\AssetStatusChanger;
 use App\Support\Assets\ChildItems\ChildItemSettler;
 use App\Support\Assets\ChildItems\ChildItemStatusChanger;
 use App\Support\Concurrency\ConcurrencyFailure;
+use App\Support\FollowUps\FollowUpCloser;
 use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
 use App\Support\Portal\PortalTokenExchange;
@@ -113,6 +115,7 @@ final class ConcurrencyActions
             'vendor_work_submit' => self::vendorWorkSubmit($params),
             'vendor_propose' => self::vendorPropose($params),
             'vendor_proposal_decide' => self::vendorProposalDecide($params),
+            'follow_up_close' => self::followUpClose($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -706,6 +709,34 @@ final class ConcurrencyActions
         $decide();
 
         return ['proposal_id' => $proposal->id, 'process_failure' => false];
+    }
+
+    /**
+     * Tutup Tindak Lanjut seperti FollowUpController: baris dimuat dulu (route binding, bisa basi), baru FollowUpCloser mengunci barisnya.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function followUpClose(array $params): array
+    {
+        $item = FollowUpItem::query()->findOrFail($params['follow_up_id']);
+        $by = User::query()->findOrFail($params['user_id']);
+
+        if (isset($params['lock_wait_timeout'])) {
+            DB::statement('SET SESSION innodb_lock_wait_timeout = '.(int) $params['lock_wait_timeout']);
+        }
+
+        $close = fn () => app(FollowUpCloser::class)->close($item, $by, (string) $params['note']);
+
+        if ((bool) ($params['attempt'] ?? false)) {
+            $saved = ConcurrencyFailure::attempt('follow_up.close', ['follow_up_id' => $item->id], $close);
+
+            return ['follow_up_id' => $item->id, 'process_failure' => ! $saved];
+        }
+
+        $close();
+
+        return ['follow_up_id' => $item->id, 'process_failure' => false];
     }
 
     /**

@@ -9,7 +9,7 @@ use Tests\TestCase;
  * Checkpoint 6.9a (penjaga statis K14 dan K15; ADR-0013 butir 17-18, G-193):
  *  - K14: `vendor_status_proposals` DIBUAT hanya oleh `VendorWorkRecorder` (sisi vendor) dan DIPUTUSKAN hanya oleh
  *    `VendorProposalDecider` (sisi petugas, `app/Support/VendorProposals`); `follow_up_items` DIBUAT hanya oleh pemutus, dan
- *    kolom penutupannya belum punya penulis sampai `FollowUpCloser` (6.10 menambahkannya ke {@see self::FOLLOW_UP_CLOSERS}).
+ *    kolom penutupannya hanya ditulis `FollowUpCloser` ({@see self::FOLLOW_UP_CLOSERS}, 6.10a).
  *    Dipindai kode TANPA komentar: pembuatan model, `DB::table`, `unlocking`, relasi `followUp()->create`, dan pada berkas yang
  *    menyebut modelnya: ubah/hapus langsung, `saveQuietly`/`withoutEvents`. Pabrik di `database/factories` dan dunia uji di
  *    `tests/` memang di luar `app/`.
@@ -29,8 +29,8 @@ class VendorProposalSingleWriterGuardTest extends TestCase
 
     private const CHANGER = 'Support/Assets/AssetStatusChanger.php';
 
-    /** Penutup Tindak Lanjut; kosong sampai 6.10 (`FollowUpCloser`). */
-    private const FOLLOW_UP_CLOSERS = [];
+    /** Penutup Tindak Lanjut (6.10a, `FollowUpCloser`). */
+    private const FOLLOW_UP_CLOSERS = ['Support/FollowUps/FollowUpCloser.php'];
 
     private const PROPOSAL_CREATION = [
         '/\bnew\s+(?:\\\\?[A-Za-z_]\w*\\\\)*VendorStatusProposal\b/',
@@ -216,6 +216,19 @@ class VendorProposalSingleWriterGuardTest extends TestCase
         $this->assertNotSame([], $this->proposalViolations($sources[self::RECORDER], false, false), 'Kontrol positif: pencatat memang membuat usulan.');
         $this->assertNotSame([], $this->proposalViolations($sources[self::DECIDER], false, false), 'Kontrol positif: pemutus memang memutuskan usulan.');
         $this->assertNotSame([], $this->followUpViolations($sources[self::DECIDER], false, false), 'Kontrol positif: pemutus memang membuat Tindak Lanjut.');
+        $this->assertArrayHasKey(self::FOLLOW_UP_CLOSERS[0], $sources, 'Nama berkas penutup terkunci di penjaga ini.');
+        $this->assertSame(['close-follow-up'], $this->followUpViolations($sources[self::FOLLOW_UP_CLOSERS[0]], false, false), 'Kontrol positif: penutup memang menutup Tindak Lanjut dan tidak membuatnya.');
+        // K14 final (6.10a): berkas kueri, payload, umur, dan controller Tindak Lanjut/usulan menunggu HARUS ada, menyebut modelnya, dan
+        // bebas pola tulis (pola `mutate-follow-up` berlaku pada berkas yang menyebut `FollowUpItem`; jangan menamai method `create`).
+        foreach ([
+            'Support/FollowUps/FollowUpListQuery.php', 'Support/FollowUps/FollowUpRowPayload.php', 'Support/FollowUps/FollowUpAge.php',
+            'Http/Controllers/Maintenance/FollowUpController.php', 'Support/VendorProposals/PendingProposalListQuery.php',
+        ] as $reader) {
+            $this->assertArrayHasKey($reader, $sources, "Berkas pembaca {$reader} hilang (nama terkunci).");
+            $this->assertSame([], $this->followUpViolations($sources[$reader], false, false), "{$reader} tidak boleh menulis Tindak Lanjut.");
+            $this->assertSame([], $this->silentWriteViolations($sources[$reader]), "{$reader} tanpa jalan pintas diam-diam.");
+        }
+        $this->assertSame(1, preg_match('/\bFollowUpItem\b/', $sources['Support/FollowUps/FollowUpListQuery.php']), 'Kontrol positif: kueri daftar memang menyebut model.');
         $this->assertSame([], $violations, 'Hanya pencatat vendor yang membuat usulan, hanya pemutus yang memutuskan usulan dan membuat Tindak Lanjut: '.json_encode($violations));
     }
 

@@ -12,6 +12,8 @@
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
+**Pembaruan 17 November 2026 (checkpoint 6.10a, issue #299):** register sampai C51; **C51 (Admin lawan Daftar Tindak Lanjut / usulan di Tugas Saya dan dashboard) dicatat OPEN** dengan keputusan sementara Q-E3 = A (ROADMAP G-340).
+
 **Pembaruan 6 November 2026 (checkpoint 6.7-dok, issue #259, dokumen saja):** register sampai C50; **C48, C49, C50 dicatat dan langsung Closed** oleh keputusan pemilik 5-6 November 2026 ([ADR-0013](adr/0013-akses-vendor.md); C48 Kirim Hasil Sesi lawan BR-153/G-199, C49 pemicu Dalam Pengerjaan, C50 peran Mitra berubah lawan sesi berjalan). ADR-0013 (Accepted) menetralkan C46 **hanya untuk DD-38 dan BR-153** (idle-timeout MRD digantikan ADR yang Accepted); C46 tetap OPEN untuk soal prioritas dokumen lainnya (BR-150/G-197). Yang OPEN: C19, C21, C22, C23, C24, C25, C46, C47.
 
 **Pembaruan 5 November 2026 (checkpoint H.1, issue #255):** register sampai C47; **C47 dicatat OPEN** (kode layar SCR-A10 bentrok antara Catatan Perubahan dan Konfirmasi Kata Sandi, lihat §C47; tidak diputuskan).
@@ -883,6 +885,19 @@ Tiga pemicu yang mungkin: vendor masuk lewat tautan, vendor menekan Mulai pada a
 | ROADMAP G-212 | Buang Mitra ditahan lewat `UsageSource`; ganti peran tidak memengaruhi PO lama |
 
 **Keputusan pemilik:** Mitra yang tidak lagi berperan Vendor atau Keduanya, dinonaktifkan, atau dibuang **menolak sesi BARU**, tetapi **sesi yang sedang berjalan tetap** (tidak ditutup otomatis) ([ADR-0013](adr/0013-akses-vendor.md) butir 1). PRD-07 baris ±22 diberi klarifikasi.
+
+---
+
+## C51 — Admin Lawan Daftar Tindak Lanjut dan Usulan Status di Tugas Saya dan Dashboard (Lawan PRD-10 baris ±90 dan ±93, Blueprint baris ±908)
+
+**Tingkat:** Minor · **Ditemukan:** 17 November 2026, perencanaan 6.10 (issue #299) · **Status:** **OPEN -- keputusan sementara Q-E3 = A (pemilik, 17 November 2026); keputusan akhir Fase 10**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| `docs/prd/10-*.md` baris ±90 dan ±93, UI Blueprint baris ±908 | Daftar Tindak Lanjut dan keputusan usulan status vendor: hanya Inventaris; Admin "–" (Admin tidak memegang `maintenance.followup.manage`) |
+| `TaskComposer::ROLE_CATEGORIES` (keputusan 2.12) dan `DashboardComposer::level1()` | Memberi Admin kategori `follow_up` dan `vendor_proposal` (data fixture, G-209) |
+
+**Keputusan sementara (Q-E3 = A):** `href` baris `follow_up` di Tugas Saya = null bila pengguna tidak memegang `maintenance.followup.manage` (baris fixture tetap tampil, tanpa tautan mati; diterapkan di 6.10b). **Saran B untuk Fase 10** (saat dashboard memakai data asli): buang `follow_up` dari kategori Admin. Opsi C (beri Admin kapabilitas, seed 58 / 184) tidak disarankan. Dicatat di ROADMAP G-340.
 
 ---
 
