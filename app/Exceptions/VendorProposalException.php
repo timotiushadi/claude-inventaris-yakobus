@@ -148,7 +148,7 @@ class VendorProposalException extends DomainException
 
     public static function followUpInvalidClose(): self
     {
-        return new self('Penutupan Tindak Lanjut hanya terbuka -> ditutup, dengan pelaku dan waktu bersama.');
+        return new self('Penutupan Tindak Lanjut hanya terbuka -> ditutup, dengan pelaku, waktu, dan catatan penutupan bersama.');
     }
 
     public static function cannotDelete(): self

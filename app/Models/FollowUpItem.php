@@ -22,11 +22,12 @@ use Illuminate\Database\Query\Builder;
  * Baris Daftar Tindak Lanjut (BR-45, FR-15, UF-10), checkpoint 6.9a: Setujui DAN Tolak sebuah usulan status vendor masing-masing
  * menerbitkan SATU baris (UNIQUE `fui_proposal_unique`). Asal baris (disetujui/ditolak) DITURUNKAN dari `decision` usulan
  * (DA-6.9-6), tidak disalin. Pembuatnya satu: `VendorProposalDecider` (dijaga `VendorProposalSingleWriterGuardTest`); penutupnya
- * `FollowUpCloser` di 6.10 (kolom penutupan sudah ada tanpa penulis).
+ * `FollowUpCloser` (6.10a; isi-sekali, catatan penutupan wajib).
  *
  * Yang dijaga di event model: `creating` mensyaratkan usulan SUDAH diputuskan, aset dan tenant sama dengan usulan, status
  * `terbuka`, kolom penutupan kosong; kolom definisi tidak pernah berubah; kolom penutupan ({@see self::GUARDED_COLUMNS})
- * hanya berubah di dalam {@see self::unlocking()}, sekali, dari `terbuka` ke `ditutup` dengan pelaku dan waktu bersama; hapus
+ * hanya berubah di dalam {@see self::unlocking()}, sekali, dari `terbuka` ke `ditutup` dengan pelaku, waktu, dan catatan penutupan
+ * (tidak kosong setelah trim) bersama; hapus
  * ditolak; update/hapus massal ditolak {@see FollowUpItemBuilder}. `tenant_id` diisi dari konteks lalu DICOCOKKAN dengan tenant
  * usulan dan aset (tidak pernah mengadopsi, ADR-0001).
  *
@@ -67,7 +68,7 @@ class FollowUpItem extends Model
     public const IMMUTABLE_COLUMNS = ['tenant_id', 'vendor_status_proposal_id', 'asset_id', 'created_at'];
 
     /**
-     * Kolom penutupan: hanya berubah di dalam {@see self::unlocking()} (penulis resmi: penutup 6.10).
+     * Kolom penutupan: hanya berubah di dalam {@see self::unlocking()} (penulis resmi: `FollowUpCloser`).
      *
      * @var list<string>
      */
@@ -131,7 +132,9 @@ class FollowUpItem extends Model
             $wasOpen = ($original instanceof FollowUpStatus ? $original : FollowUpStatus::tryFrom((string) $original)) === FollowUpStatus::Terbuka;
 
             if (! $wasOpen || $item->status !== FollowUpStatus::Ditutup
-                || $item->getAttribute('closed_by') === null || $item->getAttribute('closed_at') === null) {
+                || $item->getAttribute('closed_by') === null || $item->getAttribute('closed_at') === null
+                || trim((string) $item->getAttribute('closed_note')) === '') {
+                // Catatan penutupan wajib (G-206, DA-6.10-3): model menolak `ditutup` tanpa catatan terisi.
                 throw VendorProposalException::followUpInvalidClose();
             }
         });
@@ -143,7 +146,7 @@ class FollowUpItem extends Model
     }
 
     /**
-     * Membuka kolom penutupan selama `$callback` berjalan. Hanya untuk penutup (6.10). Aman berlapis dan saat pengecualian.
+     * Membuka kolom penutupan selama `$callback` berjalan. Hanya untuk `FollowUpCloser`. Aman berlapis dan saat pengecualian.
      *
      * @template TReturn
      *

@@ -2,6 +2,7 @@
 
 namespace App\Models\Builders;
 
+use App\Enums\FollowUpStatus;
 use App\Exceptions\VendorProposalException;
 use App\Models\FollowUpItem;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +17,22 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class FollowUpItemBuilder extends Builder
 {
+    /**
+     * Tindak Lanjut TERBUKA (DA-6.10-19): satu-satunya sumber filter `status` terbuka. Bacaan biasa; DILARANG digabung dengan kunci.
+     */
+    public function open(): static
+    {
+        return $this->where('status', FollowUpStatus::Terbuka->value);
+    }
+
+    /**
+     * Tindak Lanjut DITUTUP (DA-6.10-19): satu-satunya sumber filter `status` ditutup. Bacaan biasa.
+     */
+    public function closed(): static
+    {
+        return $this->where('status', FollowUpStatus::Ditutup->value);
+    }
+
     /**
      * @param  array<string, mixed>  $values
      */

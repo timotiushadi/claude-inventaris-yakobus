@@ -49,6 +49,26 @@ class VendorStatusProposalBuilder extends Builder
     }
 
     /**
+     * Usulan dengan keputusan tertentu (K18, DA-6.10-19): satu sumber filter asal Tindak Lanjut (`disetujui`/`ditolak`). Bacaan biasa.
+     */
+    public function decidedAs(VendorStatusProposalDecision $decision): static
+    {
+        return $this->where('decision', $decision->value);
+    }
+
+    /**
+     * Usulan MENUNGGU di tenant aktif (TenantScope model), urutan `created_at` naik lalu `id` naik (Q-E1 = B, halaman 7.5 daftar
+     * baca-saja). Bacaan biasa tanpa kunci; DILARANG digabung dengan kunci (K18). Jangan menambah `orderBy` lain: urutan sudah tertanam.
+     */
+    public function pendingInTenant(): static
+    {
+        $this->where('decision', VendorStatusProposalDecision::Menunggu->value);
+        $this->orderBy('created_at')->orderBy('id');
+
+        return $this;
+    }
+
+    /**
      * @param  array<string, mixed>  $values
      */
     public function update(array $values): int
