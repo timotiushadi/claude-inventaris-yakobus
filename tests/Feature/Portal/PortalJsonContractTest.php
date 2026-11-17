@@ -4,6 +4,7 @@ namespace Tests\Feature\Portal;
 
 use App\Enums\PurchaseOrderStatus;
 use App\Exceptions\PurchaseOrderException;
+use App\Exceptions\VendorProposalException;
 use App\Exceptions\VendorWorkException;
 use App\Exceptions\WorkSessionException;
 use App\Http\Middleware\Portal\PortalResponseHeaders;
@@ -431,6 +432,47 @@ class PortalJsonContractTest extends TestCase
         $this->assertSame(500, $this->postWrite()->getStatusCode());
         $errors = array_filter($handler->getRecords(), fn ($r): bool => $r->level->name === 'Error');
         $this->assertNotEmpty($errors);
+
+        $this->assertSame($before, $this->portalSessionData(), 'Cookie sesi portal tidak boleh bertambah.');
+    }
+
+    /**
+     * S14p (6.9b-2, MAJOR-1 untuk pengecualian usulan): `VendorProposalException` (konflik, validasi, tanpa alasan) yang lolos dari
+     * responder tidak merender dirinya di portal: JSON = 500 `server_error` tanpa Location, HTML = halaman 500 portal; cookie sesi
+     * portal tidak bertambah dan teks `ui.status_proposal.*` tidak muncul.
+     */
+    public function test_s14p_proposal_exceptions_never_leak_as_ui_validation_or_redirects(): void
+    {
+        $this->enter();
+        $before = $this->portalSessionData();
+        $leaks = [
+            VendorProposalException::alreadyDecided('p-1'),
+            VendorProposalException::poNotActive('p-1'),
+            VendorProposalException::noteRequired(),
+            VendorProposalException::noteTooLong(1000),
+            VendorProposalException::tenantMismatch(),
+        ];
+
+        foreach ($leaks as $exception) {
+            $this->toThrow = $exception;
+            $label = $exception->reason ?? 'tanpa-alasan';
+
+            $json = $this->browseJson('POST', '/portal/_t/throw');
+            $this->assertSame(500, $json->getStatusCode(), $label);
+            $this->assertSame(['reason' => 'server_error'], $json->json(), $label);
+            $this->assertNull($json->headers->get('Location'), $label);
+
+            $html = $this->browseJson('POST', '/portal/_t/throw', [], ['Accept' => null]);
+            $this->assertSame(500, $html->getStatusCode(), $label);
+            $this->assertNull($html->headers->get('Location'), $label);
+            $this->assertSame('portal/error', $this->portalPage($html)['component'], $label);
+
+            foreach (['flash.already_decided', 'flash.po_not_active', 'errors.note_required'] as $key) {
+                $text = __('ui.status_proposal.'.$key);
+                $this->assertStringNotContainsString($text, (string) $json->getContent(), "{$label}: {$key}");
+                $this->assertStringNotContainsString($text, (string) $html->getContent(), "{$label}: {$key}");
+            }
+        }
 
         $this->assertSame($before, $this->portalSessionData(), 'Cookie sesi portal tidak boleh bertambah.');
     }

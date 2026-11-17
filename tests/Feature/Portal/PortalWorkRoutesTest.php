@@ -68,9 +68,9 @@ class PortalWorkRoutesTest extends TestCase
                 'items[].is_unrepairable', 'items[].model', 'items[].name', 'items[].room', 'items[].state', 'locale', 'po_number', 'subject',
             ]],
             'H04' => [$this->browseGet("/portal/aset/{$a}"), [
-                'asset_number', 'brand', 'can.finish', 'can.start', 'can.upload_after', 'can.upload_before', 'finish_blocked_reason', 'finished_at',
+                'asset_number', 'brand', 'can.finish', 'can.propose', 'can.start', 'can.upload_after', 'can.upload_before', 'finish_blocked_reason', 'finished_at',
                 'is_unrepairable', 'limits.max_kb', 'limits.max_per_kind', 'limits.min_per_kind_to_finish', 'locale', 'model', 'name',
-                'photos.after[].id', 'photos.after[].url', 'photos.before[].id', 'photos.before[].url', 'room', 'started_at', 'state',
+                'photos.after[].id', 'photos.after[].url', 'photos.before[].id', 'photos.before[].url', 'propose_blocked_reason', 'room', 'started_at', 'state',
                 'urgent_note', 'work_note',
             ]],
             'H06' => [$this->browseGet('/portal/kirim'), [
@@ -384,15 +384,17 @@ class PortalWorkRoutesTest extends TestCase
 
         $this->portalSignIn($w['token']);
         $fresh = $hint($n0);
-        $this->assertSame(['start' => true, 'upload_before' => false, 'upload_after' => false, 'finish' => false], $fresh['can']);
+        $this->assertSame(['start' => true, 'upload_before' => false, 'upload_after' => false, 'finish' => false, 'propose' => false], $fresh['can']);
         $this->assertSame('not_started', $fresh['finish_blocked_reason']);
+        $this->assertSame('not_started', $fresh['propose_blocked_reason']);
         $this->assertSame('nothing_to_submit', $this->portalProps($this->browseGet('/portal/kirim'))['blocked_reason']);
 
         $this->restoreTestTenant();
         $this->startAsset($w['session'], $n0);
         $this->portalSignIn($w['token']);
         $running = $hint($n0);
-        $this->assertSame(['start' => false, 'upload_before' => true, 'upload_after' => true, 'finish' => false], $running['can']);
+        $this->assertSame(['start' => false, 'upload_before' => true, 'upload_after' => true, 'finish' => false, 'propose' => true], $running['can']);
+        $this->assertNull($running['propose_blocked_reason']);
         $this->assertSame('photos_incomplete', $running['finish_blocked_reason']);
         $submit = $this->portalProps($this->browseGet('/portal/kirim'));
         $this->assertSame('work_in_progress', $submit['blocked_reason']);
@@ -426,7 +428,7 @@ class PortalWorkRoutesTest extends TestCase
         $this->finishAsset($w['session'], $n0, ['is_unrepairable' => false]);
         $this->portalSignIn($w['token']);
         $done = $hint($n0);
-        $this->assertSame(['start' => false, 'upload_before' => false, 'upload_after' => false, 'finish' => false], $done['can']);
+        $this->assertSame(['start' => false, 'upload_before' => false, 'upload_after' => false, 'finish' => false, 'propose' => true], $done['can']);
         $this->assertSame('already_finished', $done['finish_blocked_reason']);
         $this->assertNull($this->portalProps($this->browseGet('/portal/kirim'))['blocked_reason']);
         $this->assertTrue($this->portalProps($this->browseGet('/portal/kirim'))['can_submit']);

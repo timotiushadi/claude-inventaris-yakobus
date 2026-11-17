@@ -336,9 +336,9 @@ class PurchaseOrderScreenTest extends TestCase
         $withoutPayment = $this->userWithRole($this->tenant, $this->roleWith('tanpa_bayar', ['maintenance.view']));
 
         $this->actingAs($withPayment)->withSession($this->tenantSession())->get(route('purchase-orders.show', $order))
-            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'status_proposals', 'documents', 'payments'])->where('can.view_asset', true)->etc());
+            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'documents', 'payments'])->where('can.view_asset', true)->etc());
         $this->actingAs($withoutPayment)->withSession($this->tenantSession())->get(route('purchase-orders.show', $order))
-            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'status_proposals', 'documents'])->where('can.view_asset', false)->etc());
+            ->assertInertia(fn (Assert $page) => $page->where('tabs', ['assets', 'documents'])->where('can.view_asset', false)->etc());
     }
 
     /**

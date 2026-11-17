@@ -5,6 +5,8 @@ namespace Tests\Support;
 use App\Models\VendorStatusProposal;
 use App\Models\VendorWorkItem;
 use App\Support\VendorWork\VendorWorkRecorder;
+use Carbon\CarbonInterface;
+use Closure;
 use Throwable;
 
 /**
@@ -29,6 +31,19 @@ class VendorWorkRecorderProbe extends VendorWorkRecorder
 
     /** 6.9a: dilempar saat INSERT usulan, sesudah semua kunci (atomisitas dan UNIQUE selain `vsp_pending_asset_unique`). */
     public ?Throwable $failProposalInsertWith = null;
+
+    /** 6.9b-2: dipanggil saat INSERT usulan untuk MEMBUAT pengecualian di titik lempar (jejaknya lewat bingkai penulis, bukan bingkai test). */
+    public ?Closure $failProposalInsertUsing = null;
+
+    /** 6.9b-2: isian yang diterima `propose()` terakhir (bukti HTTP hanya meneruskan `status_id` dan `note`). */
+    public ?array $lastProposeData = null;
+
+    public function propose(string $sessionId, #[\SensitiveParameter] string $presentedHash, string $assetNumber, array $data, CarbonInterface $now): VendorStatusProposal
+    {
+        $this->lastProposeData = $data;
+
+        return parent::propose($sessionId, $presentedHash, $assetNumber, $data, $now);
+    }
 
     protected function orderIdOfSession(string $sessionId): string
     {
@@ -56,6 +71,10 @@ class VendorWorkRecorderProbe extends VendorWorkRecorder
 
     protected function persistNewProposal(VendorStatusProposal $proposal): void
     {
+        if ($this->failProposalInsertUsing !== null) {
+            throw ($this->failProposalInsertUsing)();
+        }
+
         if ($this->failProposalInsertWith !== null) {
             throw $this->failProposalInsertWith;
         }

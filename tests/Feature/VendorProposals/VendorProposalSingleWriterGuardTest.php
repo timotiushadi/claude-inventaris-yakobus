@@ -69,6 +69,8 @@ class VendorProposalSingleWriterGuardTest extends TestCase
     private const SILENT_WRITES_EVERYWHERE = [
         '/DB::table\(\s*[\'"](?:vendor_status_proposals|follow_up_items)[\'"]/',
         '/\b(?:VendorStatusProposal|FollowUpItem)::(?:query\(\)\s*->\s*)?(?:insert(?:OrIgnore|GetId|Using)?|upsert)\s*\(/',
+        // K14+ (6.9b-2): relasi `PurchaseOrder::statusProposals()` hanya untuk dibaca; menulis lewat relasi itu terlarang di SEMUA berkas.
+        '/\bstatusProposals\(\)\s*->\s*(?:create|forceCreate|createMany|createQuietly|save|saveMany|firstOrCreate|updateOrCreate|update|delete)\s*\(/',
     ];
 
     /** Berlaku bagi SEMUA berkas yang menyebut salah satu model (termasuk pencatat vendor dan pemutus). */
@@ -267,6 +269,17 @@ class VendorProposalSingleWriterGuardTest extends TestCase
             'FollowUpItem::query()->insertGetId([]);',
             'FollowUpItem::insertUsing([], $q);',
             'VendorStatusProposal::upsert([], []);',
+            // K14+: menulis lewat relasi statusProposals() (satu fixture per bentuk).
+            '$order->statusProposals()->create([]);',
+            '$order->statusProposals()->forceCreate([]);',
+            '$order->statusProposals()->createMany([]);',
+            '$order->statusProposals()->createQuietly([]);',
+            '$order->statusProposals()->save($p);',
+            '$order->statusProposals()->saveMany([]);',
+            '$order->statusProposals()->firstOrCreate([]);',
+            '$order->statusProposals()->updateOrCreate([]);',
+            '$order->statusProposals()->update([]);',
+            '$order->statusProposals()->delete();',
         ] as $code) {
             $this->assertNotSame([], $this->silentWriteViolations($code), $code);
         }
@@ -276,6 +289,8 @@ class VendorProposalSingleWriterGuardTest extends TestCase
             '$x->saveQuietly();',
             "DB::table('assets')->insert([]);",
             '$q = VendorStatusProposal::query()->where("a", 1)->exists();',
+            '$rows = $order->statusProposals()->with("asset")->get();',
+            '$n = $order->statusProposals()->count();',
         ] as $code) {
             $this->assertSame([], $this->silentWriteViolations($code), $code);
         }

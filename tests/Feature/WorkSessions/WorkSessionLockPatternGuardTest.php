@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\WorkSessions;
 
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /**
@@ -30,6 +31,8 @@ class WorkSessionLockPatternGuardTest extends TestCase
         '/(?:lockForUpdate|sharedLock)\s*\([^;]*?'.self::WHERE.'[\'"]'.self::COLUMN.'[\'"]/s',
         // Relasi `workSessions()` memasang where(purchase_order_id) sendiri: kunci pada rantai relasi = gap lock yang sama.
         '/workSessions\(\)[^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
+        // K16+ (6.9b-2): relasi `PurchaseOrder::statusProposals()` memasang where(purchase_order_id) sendiri: kunci pada rantai relasi = gap lock yang sama.
+        '/statusProposals\(\)[^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
     ];
 
     /** Kolom usulan status vendor (K16, 6.9a): aset, slot usulan menunggu, PO, baris kerja; boleh ber-prefiks tabel. */
@@ -46,6 +49,8 @@ class WorkSessionLockPatternGuardTest extends TestCase
         return [
             '/'.self::WHERE.'[\'"]'.self::PROPOSAL_COLUMN.'[\'"][^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
             '/(?:lockForUpdate|sharedLock)\s*\([^;]*?'.self::WHERE.'[\'"]'.self::PROPOSAL_COLUMN.'[\'"]/s',
+            // K16+ (6.9b-2): rantai relasi `statusProposals()`.
+            '/statusProposals\(\)[^;]*?(?:lockForUpdate|sharedLock)\s*\(/s',
         ];
     }
 
@@ -139,6 +144,15 @@ class WorkSessionLockPatternGuardTest extends TestCase
         $forbiddenFirst = 'WorkSession::query()->firstWhere("open_purchase_order_id", $id);';
         $forbiddenRelation = '$order->workSessions()->lockForUpdate()->get();';
         $forbiddenRelationShared = '$order->workSessions()->sharedLock()->first();';
+        $forbiddenProposalsRelation = '$order->statusProposals()->lockForUpdate()->get();';
+        $forbiddenProposalsRelationShared = '$order->statusProposals()->where("decision", "menunggu")->sharedLock()->get();';
+        $allowedProposalsRelation = '$n = $order->statusProposals()->count();';
+        $this->assertTrue($this->violates($forbiddenProposalsRelation));
+        $this->assertTrue($this->violates($forbiddenProposalsRelationShared));
+        $this->assertFalse($this->violates($allowedProposalsRelation));
+        $this->assertTrue($this->violatesProposalRules($forbiddenProposalsRelation));
+        $this->assertTrue($this->violatesProposalRules($forbiddenProposalsRelationShared));
+        $this->assertFalse($this->violatesProposalRules($allowedProposalsRelation));
 
         $this->assertTrue($this->violates($forbiddenA));
         $this->assertTrue($this->violates($forbiddenB));
@@ -175,6 +189,34 @@ class WorkSessionLockPatternGuardTest extends TestCase
         $this->assertContains('VendorProposalDecider.php', array_map('basename', $files), 'Pemindaian diam-diam kosong: pemutus harus ada di direktori yang dipindai.');
         $this->assertGreaterThan(0, $locking, 'Pemindaian diam-diam kosong: pemutus harus mengunci.');
         $this->assertSame([], $violations, 'Pemutus mengunci aset lalu usulan lewat kunci utama (find), bukan where(asset_id|pending_asset_id|purchase_order_id|vendor_work_item_id): '.implode(', ', $violations));
+    }
+
+    /**
+     * K16++ (6.9b-2, MINOR-1): relasi `statusProposals()` yang bertemu kunci dalam satu pernyataan dilarang di SELURUH `app/`,
+     * bukan hanya direktori yang dipindai di atas.
+     */
+    public function test_k16_no_file_in_app_locks_through_the_status_proposals_relation(): void
+    {
+        $pattern = '/statusProposals\(\)[^;]*?(?:lockForUpdate|sharedLock)\s*\(/s';
+        $violations = [];
+        $scanned = 0;
+
+        foreach (File::allFiles(app_path()) as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $scanned++;
+
+            if (preg_match($pattern, $this->withoutComments((string) file_get_contents($file->getPathname()))) === 1) {
+                $violations[] = str_replace(chr(92), '/', $file->getRelativePathname());
+            }
+        }
+
+        $this->assertGreaterThan(100, $scanned, 'Pemindaian diam-diam kosong.');
+        $this->assertSame([], $violations, 'Kunci lewat relasi statusProposals() memasang gap lock: '.implode(', ', $violations));
+        $this->assertSame(1, preg_match($pattern, '$o->statusProposals()->where("x", 1)->lockForUpdate()->get();'), 'Kontrol positif.');
+        $this->assertSame(0, preg_match($pattern, '$n = $o->statusProposals()->count(); $x->lockForUpdate();'), 'Pernyataan terpisah tidak tergabung.');
     }
 
     public function test_k16_the_proposal_patterns_recognise_the_forbidden_chains_and_accept_the_allowed_ones(): void
