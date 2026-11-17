@@ -356,7 +356,10 @@ class StatusProposalScreenPayloadTest extends TestCase
             }
 
             // Alamat permintaan ikut dalam halaman galat: uuid dinormalkan supaya yang dibandingkan hanya jawabannya.
-            $bodies[$label] = preg_replace('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/', 'UUID', (string) $response->getContent());
+            // Vite dalam satu proses hanya menulis tag `<link rel="preload">` pada render PERTAMA (keadaan singleton, bukan jawaban
+            // aplikasi); tanpa berkas `public/hot` (CI) permintaan pertama membawanya dan sisanya tidak, jadi tag itu dibuang.
+            $body = (string) preg_replace('/<link rel="preload"[^>]*>\s*/', '', (string) $response->getContent());
+            $bodies[$label] = preg_replace('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/', 'UUID', $body);
         }
 
         $this->assertCount(1, array_unique($bodies), 'Badan 404 harus identik (pengguna tenant yang sama).');
