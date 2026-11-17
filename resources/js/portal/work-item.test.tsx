@@ -8,6 +8,7 @@ import {
     stubFetch,
 } from '@/tests/portal';
 import PortalWorkItem from './pages/portal/work-item';
+import { portalUrls } from './portal-urls';
 
 vi.mock('@inertiajs/react', async () =>
     (await import('@/tests/portal')).inertiaMock(),
@@ -41,8 +42,10 @@ function props(overrides: Record<string, unknown> = {}) {
             upload_before: true,
             upload_after: true,
             finish: true,
+            propose: true,
         },
         finish_blocked_reason: null,
+        propose_blocked_reason: null,
         photos: { before: [], after: [] },
         limits: { max_per_kind: 10, min_per_kind_to_finish: 1, max_kb: 4096 },
         ...overrides,
@@ -654,7 +657,7 @@ describe('SCR-H04 sedang dikerjakan: Selesai', () => {
 });
 
 describe('SCR-H04 selesai', () => {
-    it('C3f: catatan vendor dirender sebagai teks (bukan HTML); baris beku tanpa tombol aksi', () => {
+    it('C3f: catatan vendor dirender sebagai teks (bukan HTML); baris beku tanpa tombol TULIS (Mulai, Selesai, Tambah foto)', () => {
         const hostile = '<img src=x onerror=alert(1)>';
         const { container } = render(
             <PortalWorkItem
@@ -669,7 +672,9 @@ describe('SCR-H04 selesai', () => {
                         upload_before: false,
                         upload_after: false,
                         finish: false,
+                        propose: false,
                     },
+                    propose_blocked_reason: 'not_worked_in_session',
                 })}
             />,
         );
@@ -678,12 +683,197 @@ describe('SCR-H04 selesai', () => {
         expect(container.querySelector('b')).toBeNull();
         expect(screen.getByText(hostile)).toBeInTheDocument();
         expect(screen.getByText('<b>segera</b>')).toBeInTheDocument();
-        expect(screen.queryAllByRole('button')).toHaveLength(0);
+        // Satu-satunya tombol adalah Usulkan yang nonaktif beralasan (Q-D1 = A); tanpa tombol tulis.
+        const buttons = screen.queryAllByRole('button');
+        expect(buttons.map((b) => b.textContent)).toEqual([
+            '«work_item.propose»',
+        ]);
+        expect(buttons[0]).toHaveAttribute('aria-disabled', 'true');
+        expect(
+            screen.queryByRole('button', { name: '«work_item.start»' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: '«work_item.finish»' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: '«photo.add»' }),
+        ).toBeNull();
         expect(fileInputs(container)).toHaveLength(0);
         expect(
             screen.getByText('«work_item.finished_frozen»'),
         ).toBeInTheDocument();
         expect(screen.getByText(hostile)).toHaveClass('whitespace-pre-wrap');
         expect(screen.getByText(/^SELESAI .*2026/)).toBeInTheDocument();
+    });
+});
+
+describe('SCR-H04 tautan Usulkan perubahan status (6.9c, Q-D1 = A)', () => {
+    it('PW1: sedang dikerjakan dan boleh: tautan ke H05 dengan nomor di-encode, 44 px', () => {
+        render(
+            <PortalWorkItem
+                {...props({
+                    asset_number: 'X#1',
+                    can: {
+                        start: false,
+                        upload_before: true,
+                        upload_after: true,
+                        finish: true,
+                        propose: true,
+                    },
+                })}
+            />,
+        );
+
+        const link = screen.getByRole('link', { name: '«work_item.propose»' });
+        expect(link).toHaveAttribute('href', '/portal/aset/X%231/usulan');
+        expect(link.className).toContain('min-h-11');
+    });
+
+    it('PW2: belum dimulai dan terhalang: tombol aria-disabled beralasan, tanpa tautan usulan', () => {
+        render(
+            <PortalWorkItem
+                {...props({
+                    state: 'not_started',
+                    started_at: null,
+                    can: {
+                        start: false,
+                        upload_before: false,
+                        upload_after: false,
+                        finish: false,
+                        propose: false,
+                    },
+                    propose_blocked_reason: 'not_started',
+                })}
+            />,
+        );
+
+        const button = screen.getByRole('button', {
+            name: '«work_item.propose»',
+        });
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        const reason = screen.getByText('«reason.not_started»');
+        expect(button.getAttribute('aria-describedby')).toBe(reason.id);
+        expect(
+            screen.queryByRole('link', { name: '«work_item.propose»' }),
+        ).toBeNull();
+    });
+
+    it('PW5: ada usulan menunggu (proposal_pending): tautan Lihat usulan ke H05 + alasan, tanpa tombol Usulkan nonaktif', () => {
+        render(
+            <PortalWorkItem
+                {...props({
+                    asset_number: 'X#1',
+                    can: {
+                        start: false,
+                        upload_before: true,
+                        upload_after: true,
+                        finish: true,
+                        propose: false,
+                    },
+                    propose_blocked_reason: 'proposal_pending',
+                })}
+            />,
+        );
+
+        const link = screen.getByRole('link', {
+            name: '«work_item.view_proposal»',
+        });
+        expect(link).toHaveAttribute('href', '/portal/aset/X%231/usulan');
+        expect(link.className).toContain('min-h-11');
+        expect(
+            screen.getByText('«reason.proposal_pending»'),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: '«work_item.propose»' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('link', { name: '«work_item.propose»' }),
+        ).toBeNull();
+    });
+
+    it('PW6: alasan terhalang lain (not_started, proposal_limit): tombol nonaktif, tanpa tautan Lihat usulan', () => {
+        for (const reason of ['not_started', 'proposal_limit']) {
+            const view = render(
+                <PortalWorkItem
+                    {...props({
+                        can: {
+                            start: false,
+                            upload_before: true,
+                            upload_after: true,
+                            finish: true,
+                            propose: false,
+                        },
+                        propose_blocked_reason: reason,
+                    })}
+                />,
+            );
+
+            expect(
+                screen.queryByRole('link', {
+                    name: '«work_item.view_proposal»',
+                }),
+            ).toBeNull();
+            expect(
+                screen.getByRole('button', { name: '«work_item.propose»' }),
+            ).toHaveAttribute('aria-disabled', 'true');
+            view.unmount();
+        }
+    });
+
+    it('PW3: selesai dan boleh: tautan ada; selesai dan terhalang (sesi lain): tombol nonaktif beralasan', () => {
+        const finished = {
+            state: 'finished',
+            finished_at: '2026-11-12T05:00:00+00:00',
+        };
+        const first = render(
+            <PortalWorkItem
+                {...props({
+                    ...finished,
+                    can: {
+                        start: false,
+                        upload_before: false,
+                        upload_after: false,
+                        finish: false,
+                        propose: true,
+                    },
+                })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('link', { name: '«work_item.propose»' }),
+        ).toHaveAttribute('href', `/portal/aset/${NUMBER}/usulan`);
+        first.unmount();
+
+        render(
+            <PortalWorkItem
+                {...props({
+                    ...finished,
+                    can: {
+                        start: false,
+                        upload_before: false,
+                        upload_after: false,
+                        finish: false,
+                        propose: false,
+                    },
+                    propose_blocked_reason: 'not_worked_in_session',
+                })}
+            />,
+        );
+
+        expect(
+            screen.getByRole('button', { name: '«work_item.propose»' }),
+        ).toHaveAttribute('aria-disabled', 'true');
+        expect(
+            screen.getByText('«reason.not_worked_in_session»'),
+        ).toBeInTheDocument();
+    });
+});
+
+describe('portalUrls.proposal', () => {
+    it('PW4: nomor aset di-encode seluruhnya (garis miring dan tanda pagar)', () => {
+        expect(portalUrls.proposal('A/B#1')).toBe(
+            '/portal/aset/A%2FB%231/usulan',
+        );
     });
 });

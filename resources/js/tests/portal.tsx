@@ -24,6 +24,9 @@ const templates: Record<string, string> = {
     'photo.open': 'BUKA :number',
     'photo.alt': 'FOTO :number',
     'submit.not_started_note': 'BELUMMULAI :count',
+    'proposal.note_counter': 'HITUNG :count/:max',
+    'proposal.confirm_body': 'USULKAN :status',
+    'proposal.pending_sent_at': 'DIKIRIM :time',
 };
 
 function collectKeys(): string[] {

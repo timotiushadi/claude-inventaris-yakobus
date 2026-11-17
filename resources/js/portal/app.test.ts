@@ -35,7 +35,8 @@ describe('V8: argumen createInertiaApp portal', () => {
         expect(options.http.xsrfCookieName).toBe('portal_xsrf');
         expect(options.http.xsrfHeaderName).toBe('X-Portal-Xsrf');
         expect(options.progress).toBe(false);
-    });
+        // Impor dingin memuat SEMUA halaman portal (glob eager): di suite penuh yang paralel bisa melewati 5 detik bawaan.
+    }, 30_000);
 
     it('V4: fragmen sudah dibuang SEBELUM createInertiaApp dipanggil', async () => {
         const seen: { href: string; state: unknown }[] = [];
