@@ -3081,6 +3081,19 @@ return [
         ],
     ],
 
+    // Daftar Tindak Lanjut (6.10a, SCR-G11): jawaban Tutup. Usulan Sonnet, disetujui di review. Teks layar daftar menyusul di 6.10b.
+    'follow_up' => [
+        'flash' => [
+            'closed' => 'Tindak Lanjut ditutup.',
+            'already_closed' => 'Tindak Lanjut ini sudah ditutup. Muat ulang halaman untuk melihat penutupnya.',
+            'concurrency_retry' => 'Tindak Lanjut belum tertutup karena data sedang dipakai proses lain. Coba lagi.',
+        ],
+        'errors' => [
+            'note_required' => 'Catatan penutupan wajib diisi.',
+            'note_too_long' => 'Catatan penutupan paling banyak :max karakter.',
+        ],
+    ],
+
     // Tombol Bantuan dan tur panduan (jalur H, ADR-0014). HANYA teks antarmuka statis; judul dan isi tur ada di
     // lang/id/tours/** dan dikirim lewat rute help.tours.show, bukan lewat grup ui (grup ini dikirim ke semua peran).
     'help' => [
