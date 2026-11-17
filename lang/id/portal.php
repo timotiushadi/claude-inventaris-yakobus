@@ -123,7 +123,7 @@ return [
         'work_in_progress' => 'Masih ada aset yang sedang dikerjakan. Selesaikan dulu sebelum mengirim hasil.',
         'nothing_to_submit' => 'Belum ada aset yang diselesaikan pada sesi ini.',
         'po_changed' => 'Data pekerjaan berubah. Muat ulang halaman, lalu coba lagi.',
-        // Usulan perubahan status (checkpoint 6.9a, alasan penulis; layar H05 menyusul di 6.9c).
+        // Usulan perubahan status (checkpoint 6.9a, alasan penulis; layar H05 di 6.9c).
         'not_worked_in_session' => 'Aset ini selesai dikerjakan di sesi lain, jadi usulan perubahan status tidak dapat dikirim dari sesi ini.',
         'proposal_pending' => 'Sudah ada usulan perubahan status untuk aset ini yang menunggu keputusan.',
         'proposal_limit' => 'Usulan perubahan status untuk aset ini sudah mencapai batas.',
@@ -211,6 +211,30 @@ return [
         'finish_confirm_body' => 'Setelah Selesai, catatan dan foto tidak dapat diubah lagi.',
         'finish_confirm' => 'Ya, selesai',
         'finished_frozen' => 'Pekerjaan ini sudah selesai dan tidak dapat diubah.',
+        'propose' => 'Usulkan perubahan status',
+        'view_proposal' => 'Lihat usulan',
+    ],
+
+    // SCR-H05 (checkpoint 6.9c): usulan perubahan status satu aset. Usulan Sonnet, disetujui di review.
+    'proposal' => [
+        'heading' => 'Usulkan perubahan status',
+        'status_label' => 'Status yang diusulkan',
+        'status_placeholder' => 'Pilih status',
+        'note_label' => 'Catatan untuk petugas',
+        'note_counter' => ':count / :max',
+        'notice' => 'Usulan perlu disetujui petugas Inventaris. Status aset tidak berubah sampai usulan disetujui.',
+        'select_first' => 'Pilih status terlebih dahulu.',
+        'submit' => 'Kirim Usulan',
+        'confirm_title' => 'Kirim usulan status?',
+        'confirm_body' => 'Usulkan status :status? Usulan tidak dapat ditarik kembali; petugas Inventaris akan memutuskannya.',
+        'confirm' => 'Ya, kirim usulan',
+        'sent' => 'Usulan terkirim, menunggu persetujuan petugas Inventaris.',
+        'pending_title' => 'Usulan menunggu keputusan petugas',
+        'pending_status_label' => 'Status yang diusulkan',
+        'pending_note_label' => 'Catatan Anda',
+        'pending_sent_at' => 'Dikirim :time',
+        'no_statuses' => 'Tidak ada status yang dapat diusulkan untuk aset ini.',
+        'back_to_item' => 'Kembali ke aset',
     ],
 
     'photo' => [
