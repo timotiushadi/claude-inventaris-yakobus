@@ -9,9 +9,20 @@ import { formatDateTimeWib } from '@/lib/format';
 import { proposalRow } from '@/tests/status-proposals';
 import PurchaseOrdersShow from './show';
 
+// Alamat halaman untuk `?tab=` (6.10b): `usePage().url`; test FT mengubahnya.
+const page = vi.hoisted(() => ({
+    url: '/purchase-orders/po1',
+    navigations: [] as string[],
+}));
+
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
-    router: { reload: () => {} },
+    usePage: () => ({ url: page.url, props: {} }),
+    router: {
+        reload: () => {},
+        get: (url: string) => page.navigations.push(url),
+        visit: (url: string) => page.navigations.push(url),
+    },
     // Tautan Inertia dibedakan dari <a> unduh lewat `data-inertia-link`.
     Link: ({
         href,
@@ -123,10 +134,10 @@ type Extra = {
     pendingCount?: number | null;
 };
 
-const renderShow = (extra: Extra = {}) => {
+const showElement = (extra: Extra = {}) => {
     const can = { ...none, ...extra.can };
 
-    return render(
+    return (
         <PurchaseOrdersShow
             purchase_order={order(extra.status, extra.order)}
             items={items}
@@ -145,9 +156,11 @@ const renderShow = (extra: Extra = {}) => {
             open_blocked_reason={extra.openBlockedReason ?? null}
             status_proposals={extra.proposals ?? null}
             pending_proposal_count={extra.pendingCount ?? null}
-        />,
+        />
     );
 };
+
+const renderShow = (extra: Extra = {}) => render(showElement(extra));
 
 const EDIT = 'purchase_order.detail.edit_draft';
 const PRINT = 'purchase_order.detail.actions.print';
@@ -615,5 +628,102 @@ describe('Perihal dan Rencana di header Detail PO (6.6c, V29)', () => {
         expect(
             screen.queryByText(/purchase_order.detail.plan_range/),
         ).not.toBeInTheDocument();
+    });
+});
+
+describe('Tab awal dari ?tab= (6.10b, FT3..FT5)', () => {
+    let replaceState = vi.spyOn(window.history, 'replaceState');
+
+    const withUrl = (url: string) => {
+        page.url = url;
+        page.navigations = [];
+        replaceState = vi.spyOn(window.history, 'replaceState');
+    };
+
+    afterEach(() => {
+        page.url = '/purchase-orders/po1';
+        page.navigations = [];
+        vi.restoreAllMocks();
+    });
+
+    it('FT3: ?tab=status_proposals di alamat membuka tab itu (aria-selected, panel berlabel tab itu)', () => {
+        withUrl('/purchase-orders/po1?tab=status_proposals');
+        renderShow({
+            tabs: ALL_TABS.slice(0, 4),
+            proposals: [proposalRow()],
+            can: { view_status_proposals: true },
+        });
+
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.status_proposals',
+            }),
+        ).toHaveAttribute('aria-selected', 'true');
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.assets',
+            }),
+        ).toHaveAttribute('aria-selected', 'false');
+        expect(screen.getByRole('tabpanel')).toHaveAttribute(
+            'aria-labelledby',
+            'po-tab-status_proposals',
+        );
+    });
+
+    it('FT3b: tab di alamat yang tidak ada di daftar server (tidak berhak) jatuh ke tab pertama', () => {
+        withUrl('/purchase-orders/po1?tab=payments');
+        renderShow({});
+
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.assets',
+            }),
+        ).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('FT4: mengklik tab lain tidak menyentuh alamat atau riwayat peramban', () => {
+        withUrl('/purchase-orders/po1?tab=status_proposals');
+        renderShow({ tabs: ALL_TABS.slice(0, 4), proposals: [proposalRow()] });
+
+        fireEvent.click(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.documents',
+            }),
+        );
+
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.documents',
+            }),
+        ).toHaveAttribute('aria-selected', 'true');
+        expect(page.navigations).toEqual([]);
+        expect(replaceState).not.toHaveBeenCalled();
+    });
+
+    it('FT5: render ulang dengan alamat berbeda pada pemasangan yang sama tidak mengubah tab', () => {
+        withUrl('/purchase-orders/po1?tab=status_proposals');
+        const view = renderShow({
+            tabs: ALL_TABS.slice(0, 4),
+            proposals: [proposalRow()],
+        });
+
+        page.url = '/purchase-orders/po1?tab=documents';
+        view.rerender(
+            showElement({
+                tabs: ALL_TABS.slice(0, 4),
+                proposals: [proposalRow()],
+            }),
+        );
+
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.status_proposals',
+            }),
+        ).toHaveAttribute('aria-selected', 'true');
+        expect(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.documents',
+            }),
+        ).toHaveAttribute('aria-selected', 'false');
     });
 });

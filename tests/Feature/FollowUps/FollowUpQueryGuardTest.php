@@ -28,6 +28,7 @@ class FollowUpQueryGuardTest extends TestCase
         'Support/VendorProposals/PendingProposalListQuery.php',
         'Support/VendorProposals/PendingProposalRowPayload.php',
         'Http/Controllers/Maintenance/FollowUpController.php',
+        'Http/Controllers/Maintenance/StatusProposalListController.php',
     ];
 
     private const READER_BANS = '/\b(?:lockForUpdate|sharedLock)\b|DB::transaction|DB::table\(|runWithout\(|withoutGlobalScope/';
