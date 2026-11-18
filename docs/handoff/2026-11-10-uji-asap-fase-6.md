@@ -132,9 +132,28 @@ Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom ada 
 12. **Fokus dialog.** Batal atau Esc pada dialog Setujui mengembalikan fokus ke tombol pemicu.
 13. **429 di H05.** Hitung mundur berjalan dan tombol Kirim nonaktif beralasan.
 
-### U6.10 dan seterusnya (diisi checkpoint masing-masing)
+### U6.10 (layar Daftar Tindak Lanjut dan Usulan Status Vendor; checkpoint 6.10b, issue #301, ROADMAP G-342)
 
-Checkpoint 6.10 (Tindak Lanjut), dan 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini.
+Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom ada di sini.
+
+1. **Menu.** Inventaris: grup Pemeliharaan memuat Usulan Status Vendor dan Daftar Tindak Lanjut (urutan: Rekomendasi, Purchase Order, Usulan Status Vendor, Daftar Tindak Lanjut). Admin dan Sarpras: tidak. Role lain tidak melihat keduanya dan mendapat 403 di `/maintenance/follow-ups` dan `/maintenance/status-proposals`.
+2. **Baris dari tiga jalur.** Setujui, Tolak, dan Batal PO (usulan menunggu) menghasilkan baris dengan asal yang benar (disetujui, ditolak, ditolak otomatis) dan label 'Usulan Vendor'.
+3. **Tutup.** Buka dialog (judul memuat nomor aset), isi catatan, Tutup: toast, baris hilang dari tampilan 'terbuka' dan muncul di 'ditutup' dengan nama penutup, waktu, dan catatan. Amati kerangka sekejap sesudah Tutup (daftar dimuat ulang) dan apakah isi dialog tampak kosong selama animasi menutup.
+4. **Dua tab bersamaan.** Tutup baris yang sama: tab kedua mendapat toast info dan dialog tertutup.
+5. **'Coba lagi'.** Bila terjadi deadlock (atau data uji), dialog bertahan dengan catatan utuh; galat validasi (catatan kosong dilewati lewat devtools) juga menahan dialog dengan `errors.note`.
+6. **Klik ganda.** Kirim tidak dapat diklik dua kali selama daftar dimuat ulang; bila prop lama bertahan, klik kedua hanya berbuah toast 'sudah ditutup'.
+7. **Fokus.** Sesudah dialog menutup, fokus ke tombol Tutup baris lain atau ke judul halaman; Esc dan Batal mengembalikan fokus ke tombol pemicu.
+8. **Halaman di luar jangkauan.** Tutup baris terakhir di halaman 2: rantai pengalihan berakhir di halaman 1 tanpa galat.
+9. **Filter.** Tanggal di sekitar tengah malam WIB; 'Reset'; `status=semua`; filter `asset` dengan `%` dan `_` dicari harfiah; URL memuat filter dan tetap saat pindah halaman.
+10. **Aksi baris.** Pindahkan membuka Detail Aset (pemilik menilai labelnya); Penghapusan dan Penggantian nonaktif dengan alasan terbaca pembaca layar; kolom Aksi pada lebar 1024-1280 px tidak terlalu ramai; kartu ponsel 360/390 px tanpa gulir mendatar.
+11. **Tautan PO.** 'Lihat usulan' membuka Detail PO dengan tab Usulan Status terpilih; berpindah tab tidak mengubah alamat; F5 sesudah berpindah tab kembali ke tab dari alamat.
+12. **Menu terbuka.** Grup Pemeliharaan tidak otomatis terbuka di `/maintenance/follow-ups` dan `/maintenance/status-proposals` (perilaku lama `menu-tree.tsx`, sama seperti `/purchase-orders`).
+13. **Tugas Saya.** Inventaris: baris Tindak Lanjut menaut ke daftar; Admin: baris ada tanpa tautan (C51).
+14. **Halaman 7.5.** Hanya usulan menunggu, tanpa tombol Setujui/Tolak dan tanpa catatan vendor; tautan 'Lihat usulan' ke tab Usulan Status.
+
+### U6.11 dan seterusnya (diisi checkpoint masing-masing)
+
+Checkpoint 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini.
 
 ---
 

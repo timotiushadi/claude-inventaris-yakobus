@@ -1,9 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
 import { PoDocumentsPanel } from '@/components/purchase-orders/po-documents-panel';
+import { initialTab } from '@/components/purchase-orders/initial-tab';
 import { PoHeaderActions } from '@/components/purchase-orders/po-header-actions';
 import type {
     PoDetailItem,
@@ -56,7 +57,9 @@ export default function PurchaseOrdersShow({
     pending_proposal_count: pendingProposalCount,
 }: PoDetailProps) {
     const t = useTranslation();
-    const [tab, setTab] = useState(tabs[0] ?? 'assets');
+    // `?tab=` hanya untuk MASUK (DA-6.10-15): dibaca sekali saat dipasang; mengklik tab tidak menyentuh alamat.
+    const { url } = usePage();
+    const [tab, setTab] = useState(() => initialTab(url, tabs));
     const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
     // Pola tab WAI-ARIA: panah kiri/kanan, Home, dan End memindahkan tab aktif.

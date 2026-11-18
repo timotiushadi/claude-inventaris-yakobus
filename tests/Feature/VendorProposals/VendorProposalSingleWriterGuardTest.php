@@ -223,6 +223,7 @@ class VendorProposalSingleWriterGuardTest extends TestCase
         foreach ([
             'Support/FollowUps/FollowUpListQuery.php', 'Support/FollowUps/FollowUpRowPayload.php', 'Support/FollowUps/FollowUpAge.php',
             'Http/Controllers/Maintenance/FollowUpController.php', 'Support/VendorProposals/PendingProposalListQuery.php',
+            'Http/Controllers/Maintenance/StatusProposalListController.php',
         ] as $reader) {
             $this->assertArrayHasKey($reader, $sources, "Berkas pembaca {$reader} hilang (nama terkunci).");
             $this->assertSame([], $this->followUpViolations($sources[$reader], false, false), "{$reader} tidak boleh menulis Tindak Lanjut.");

@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers;
 use App\Http\Controllers\TasksController;
 use App\Models\AssetDraft;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -172,5 +173,53 @@ class TasksControllerTest extends TestCase
 
         $after = collect($load())->first(fn (array $item): bool => $item['category'] === $target['category']);
         $this->assertSame('/uji-rute-fiktif', $after['href']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function followUpItem(User $user, Tenant $tenant): array
+    {
+        $items = $this->actingAs($user)
+            ->withSession([TenantContext::SESSION_KEY => $tenant->id])
+            ->get(route('tasks.index'))
+            ->viewData('page')['props']['task']['items'];
+
+        return collect($items)->firstWhere('category', 'follow_up') ?? $this->fail('Butir follow_up tidak ada.');
+    }
+
+    /**
+     * FB11 (6.10b, Q-E3 = A): tautan butir Tindak Lanjut hanya bagi yang lolos Policy `viewAny` daftar (`followup.manage` DAN
+     * `maintenance.view`). Pemegang penuh bertaut ke daftar sungguhan.
+     */
+    public function test_fb11_the_follow_up_item_links_to_the_list_for_a_holder_of_both_capabilities(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        $user = $this->userWithRole($tenant, $this->roleWith('inventaris', ['task.view', 'maintenance.followup.manage', 'maintenance.view']));
+
+        $item = $this->followUpItem($user, $tenant);
+
+        $this->assertSame('/maintenance/follow-ups', $item['href']);
+        $this->assertSame(route('follow-ups.index', absolute: false), $item['href']);
+    }
+
+    /**
+     * FB11: Admin tetap MELIHAT butir (isi fixture) tetapi tanpa tautan (Policy menolaknya), sementara butir draft tetap bertaut;
+     * pemegang `followup.manage` tanpa `maintenance.view` juga tanpa tautan (Policy memeriksa DUA kapabilitas, bukan satu).
+     */
+    public function test_fb11_the_follow_up_item_has_no_link_without_the_policy_while_the_item_itself_stays_visible(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'SY']);
+        AssetDraft::factory()->create(['tenant_id' => $tenant->id, 'created_at' => now()->subMonths(3)]);
+        $admin = $this->userWithRole($tenant, $this->roleWith('admin', ['task.view']));
+        $custom = $this->userWithRole($tenant, $this->roleWith('inventaris', ['task.view', 'maintenance.followup.manage']));
+
+        $adminItem = $this->followUpItem($admin, $tenant);
+        $this->assertSame('tl-sy-1', $adminItem['id']);
+        $this->assertNull($adminItem['href']);
+        $draft = collect($this->actingAs($admin)->withSession([TenantContext::SESSION_KEY => $tenant->id])->get(route('tasks.index'))->viewData('page')['props']['task']['items'])->firstWhere('category', 'asset_draft');
+        $this->assertSame(route('assets.drafts.index', absolute: false), $draft['href']);
+
+        $this->assertNull($this->followUpItem($custom, $tenant)['href']);
     }
 }

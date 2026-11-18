@@ -18,8 +18,8 @@ use Tests\TestCase;
 
 /**
  * Checkpoint 6.10a, F16 sampai F24 -- rute `POST maintenance/follow-ups/{followUpItem}/close` (nama `follow-ups.close`), Policy
- * sungguhan, penutup sungguhan, baris dibuat lewat pemutus. Hasil dibaca dari database. Rute daftar (`follow-ups.index`) belum ada
- * (6.10b), jadi pengalihan tanpa Referer jatuh ke `dashboard`.
+ * sungguhan, penutup sungguhan, baris dibuat lewat pemutus. Hasil dibaca dari database. Sejak 6.10b rute daftar (`follow-ups.index`)
+ * ada, jadi pengalihan tanpa Referer jatuh ke daftar itu (F22 dan FB9, bukan lagi `dashboard`).
  */
 class FollowUpCloseHttpTest extends TestCase
 {
@@ -188,7 +188,7 @@ class FollowUpCloseHttpTest extends TestCase
         $this->assertSame('Pertama', $this->followUpRow($item)->closed_note);
     }
 
-    public function test_f22_success_redirects_back_to_the_exact_referer_or_falls_back_to_the_dashboard(): void
+    public function test_f22_success_redirects_back_to_the_exact_referer_or_falls_back_to_the_follow_up_list(): void
     {
         ['item' => $withReferer] = $this->approvedFollowUp();
         ['item' => $withoutReferer] = $this->approvedFollowUp();
@@ -197,7 +197,7 @@ class FollowUpCloseHttpTest extends TestCase
 
         // Tanpa Referer lebih dulu: `from()` menyimpan URL sebelumnya di session dan menempel pada permintaan berikutnya.
         $this->as($this->officer())->post($this->url($withoutReferer), ['note' => 'Selesai'])
-            ->assertStatus(303)->assertRedirect(route('dashboard'))
+            ->assertStatus(303)->assertRedirect(route('follow-ups.index'))
             ->assertSessionHas('inertia.flash_data.toast.type', 'success');
 
         $this->as($this->officer())->from($referer)->post($this->url($withReferer), ['note' => 'Selesai'])
@@ -211,6 +211,27 @@ class FollowUpCloseHttpTest extends TestCase
         foreach ([$withReferer, $withoutReferer, $asJson] as $item) {
             $this->assertSame('ditutup', $this->followUpRow($item)->status);
         }
+    }
+
+    /**
+     * FB9 (6.10b): varian gagal konkurensi TANPA Referer: alamat cadangan juga daftar Tindak Lanjut (bukan `dashboard`).
+     */
+    public function test_fb9_a_concurrency_failure_without_a_referer_falls_back_to_the_follow_up_list(): void
+    {
+        ['item' => $item] = $this->approvedFollowUp();
+        $this->app->instance(FollowUpCloser::class, new class extends FollowUpCloser
+        {
+            public function close(FollowUpItem $item, User $by, string $note): FollowUpItem
+            {
+                throw new QueryException('mysql', 'update `follow_up_items` set `closed_note` = ? where `id` = ?', [$note, $item->getKey()], new PDOException('SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'));
+            }
+        });
+
+        $this->as($this->officer())->post($this->url($item), ['note' => 'Catatan'])
+            ->assertStatus(303)->assertRedirect(route('follow-ups.index'))
+            ->assertSessionHas('inertia.flash_data.toast.type', 'error');
+
+        $this->assertSame('terbuka', $this->followUpRow($item)->status);
     }
 
     public function test_f23_a_note_that_is_not_a_string_is_a_validation_answer_not_a_500(): void

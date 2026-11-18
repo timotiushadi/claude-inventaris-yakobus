@@ -26,6 +26,7 @@ use App\Http\Controllers\LocationCharacteristicController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\Maintenance\FollowUpController;
 use App\Http\Controllers\Maintenance\MaintenanceRecommendationController;
+use App\Http\Controllers\Maintenance\StatusProposalListController;
 use App\Http\Controllers\MasterData\BorrowerController;
 use App\Http\Controllers\MasterData\CategoryController;
 use App\Http\Controllers\MasterData\ConsumableKeywordController;
@@ -60,9 +61,11 @@ use App\Http\Controllers\Scan\ScanController;
 use App\Http\Controllers\TasksController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserRoleController;
+use App\Models\FollowUpItem;
 use App\Models\InterTenantTransfer;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
+use App\Models\VendorStatusProposal;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantReceiver;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -555,8 +558,17 @@ Route::middleware(['auth'])->group(function () {
         ->whereUuid(['purchaseOrder', 'photo'])
         ->middleware(['tenant', 'can:viewStatusProposals,purchaseOrder']);
 
+    // Daftar Tindak Lanjut (SCR-G11, checkpoint 6.10b, BR-45, FR-15): baca-saja, Policy `viewAny` (nama dipatok
+    // `TasksController::CATEGORY_ROUTES`). Daftar usulan menunggu lintas PO (IA 7.5): Policy `viewAny` usulan.
+    Route::get('maintenance/follow-ups', [FollowUpController::class, 'index'])
+        ->name('follow-ups.index')
+        ->middleware(['tenant', 'can:viewAny,'.FollowUpItem::class]);
+    Route::get('maintenance/status-proposals', [StatusProposalListController::class, 'index'])
+        ->name('status-proposals.index')
+        ->middleware(['tenant', 'can:viewAny,'.VendorStatusProposal::class]);
+
     // Tutup Tindak Lanjut (checkpoint 6.10a, BR-45, FR-15). Parameter `{followUpItem}` (BUKAN `grant`); tanpa `scopeBindings`; binding
-    // mendahului `can` (baris tenant lain 404). Rute daftar `follow-ups.index` lahir di 6.10b (dipatok `TasksController::CATEGORY_ROUTES`).
+    // mendahului `can` (baris tenant lain 404).
     Route::post('maintenance/follow-ups/{followUpItem}/close', [FollowUpController::class, 'close'])
         ->name('follow-ups.close')
         ->whereUuid('followUpItem')
