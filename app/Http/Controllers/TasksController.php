@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Contracts\Task\TaskProvider;
+use App\Models\FollowUpItem;
+use App\Models\User;
 use App\Support\Menu\MenuBuilder;
 use App\Support\Task\FixtureTaskProvider;
 use App\Support\Task\TaskComposer;
@@ -51,6 +53,16 @@ class TasksController extends Controller
         'po_signature' => 'purchase-orders.index',
     ];
 
+    /**
+     * Gerbang tautan per kategori (6.10b, Q-E3 = A, DA-6.10b-3): tautan hanya bagi yang lolos Policy layar tujuannya. Pemegang tanpa
+     * wewenang tetap melihat butirnya (isi fixture, C51) tetapi tanpa tautan, bukan tautan menuju 403.
+     *
+     * @var array<string, array{0: string, 1: class-string}>
+     */
+    private const CATEGORY_GATES = [
+        'follow_up' => ['viewAny', FollowUpItem::class],
+    ];
+
     public function __construct(
         protected TaskComposer $composer,
         protected TaskProvider $provider,
@@ -63,7 +75,7 @@ class TasksController extends Controller
 
         $items = array_map(fn (array $item): array => [
             ...$item,
-            'href' => $this->hrefForCategory($item['category']),
+            'href' => $this->hrefForCategory($item['category'], $request->user()),
         ], $result['items']);
 
         return Inertia::render('tasks', [
@@ -76,11 +88,15 @@ class TasksController extends Controller
         ]);
     }
 
-    private function hrefForCategory(string $category): ?string
+    private function hrefForCategory(string $category, User $user): ?string
     {
         $routeName = self::CATEGORY_ROUTES[$category] ?? null;
 
         if ($routeName === null || ! Route::has($routeName)) {
+            return null;
+        }
+
+        if (isset(self::CATEGORY_GATES[$category]) && ! $user->can(...self::CATEGORY_GATES[$category])) {
             return null;
         }
 

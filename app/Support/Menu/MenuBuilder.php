@@ -109,13 +109,17 @@ class MenuBuilder
 
     /**
      * Anak menu grup Pemeliharaan (checkpoint 6.4b, K-5): Rekomendasi Rutin (SCR-G01) dan, sejak 6.5b, Purchase Order
-     * (SCR-G03). Anak lain menyusul di fase sesudahnya.
+     * (SCR-G03), sejak 6.10b Usulan Status Vendor (IA 7.5) dan Daftar Tindak Lanjut (SCR-G11). Anak memakai SATU kapabilitas,
+     * sedangkan Policy layarnya dua (`... DAN maintenance.view`): sama di seed untuk ketujuh role; role buatan yang memegang kapabilitas
+     * anak tanpa `maintenance.view` melihat menu lalu 403 (batas jujur, DA-6.10-5).
      *
      * @var list<array{key: string, route: string, capability: string}>
      */
     private const MAINTENANCE_CHILDREN = [
         ['key' => 'recommendations', 'route' => 'maintenance.recommendations.index', 'capability' => 'maintenance.view'],
         ['key' => 'purchase_orders', 'route' => 'purchase-orders.index', 'capability' => 'maintenance.view'],
+        ['key' => 'status_proposals', 'route' => 'status-proposals.index', 'capability' => 'vendor.status-proposal.approve'],
+        ['key' => 'follow_ups', 'route' => 'follow-ups.index', 'capability' => 'maintenance.followup.manage'],
     ];
 
     public function __construct(
