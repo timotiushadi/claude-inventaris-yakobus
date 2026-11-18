@@ -897,7 +897,7 @@ Tiga pemicu yang mungkin: vendor masuk lewat tautan, vendor menekan Mulai pada a
 | `docs/prd/10-*.md` baris ±90 dan ±93, UI Blueprint baris ±908 | Daftar Tindak Lanjut dan keputusan usulan status vendor: hanya Inventaris; Admin "–" (Admin tidak memegang `maintenance.followup.manage`) |
 | `TaskComposer::ROLE_CATEGORIES` (keputusan 2.12) dan `DashboardComposer::level1()` | Memberi Admin kategori `follow_up` dan `vendor_proposal` (data fixture, G-209) |
 
-**Keputusan sementara (Q-E3 = A):** `href` baris `follow_up` di Tugas Saya = null bila pengguna tidak memegang `maintenance.followup.manage` (baris fixture tetap tampil, tanpa tautan mati; diterapkan di 6.10b). **Saran B untuk Fase 10** (saat dashboard memakai data asli): buang `follow_up` dari kategori Admin. Opsi C (beri Admin kapabilitas, seed 58 / 184) tidak disarankan. Dicatat di ROADMAP G-340.
+**Keputusan sementara (Q-E3 = A):** `href` baris `follow_up` di Tugas Saya = null bila pengguna tidak memegang `maintenance.followup.manage` (baris fixture tetap tampil, tanpa tautan mati; **DITERAPKAN di 6.10b** lewat `TasksController::CATEGORY_GATES` dengan Policy `viewAny`, G-342; status tetap OPEN). **Saran B untuk Fase 10** (saat dashboard memakai data asli): buang `follow_up` dari kategori Admin. Opsi C (beri Admin kapabilitas, seed 58 / 184) tidak disarankan. Dicatat di ROADMAP G-340.
 
 ---
 
