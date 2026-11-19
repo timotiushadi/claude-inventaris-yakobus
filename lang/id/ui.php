@@ -2914,12 +2914,21 @@ return [
             'updated' => 'Draft PO diperbarui.',
             'issued' => 'PO diterbitkan. Berkas bertanda tangan tersimpan.',
             'cancelled' => 'PO dibatalkan.',
+            'completed' => 'PO dinyatakan Selesai.',
+            'confirmation_issued' => 'Draft Konfirmasi diterbitkan.',
+            'closed' => 'PO ditutup. Scan Draft Konfirmasi bertanda tangan tersimpan.',
             'concurrency_retry' => 'Perubahan PO belum tersimpan karena bentrok dengan proses lain. Coba lagi.',
             'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
             'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',
             'stale_revision' => 'PO ini sudah diubah orang lain. Muat ulang halaman lalu coba lagi.',
             'not_draft' => 'PO ini bukan lagi Draft, jadi isinya tidak dapat diubah.',
             'transition_not_allowed' => 'Status PO ini tidak dapat diubah ke status yang diminta. Muat ulang halaman untuk melihat status terbaru.',
+            'confirmation_not_allowed' => 'Draft Konfirmasi hanya dapat diterbitkan untuk PO yang berstatus Selesai. Muat ulang halaman untuk melihat status terbaru.',
+            'confirmation_already_issued' => 'Draft Konfirmasi PO ini sudah diterbitkan. Muat ulang halaman untuk melihat keadaan terbaru.',
+        ],
+        // Catatan keputusan SISTEM untuk usulan status vendor yang ditolak otomatis saat PO Ditutup (6.11a, default arsitek 1).
+        'closing' => [
+            'auto_reject_note' => 'PO :po ditutup: Draft Konfirmasi bertanda tangan diunggah.',
         ],
     ],
 

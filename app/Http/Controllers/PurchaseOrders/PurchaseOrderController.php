@@ -4,6 +4,9 @@ namespace App\Http\Controllers\PurchaseOrders;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PurchaseOrders\CancelPurchaseOrderRequest;
+use App\Http\Requests\PurchaseOrders\CloseWithConfirmationRequest;
+use App\Http\Requests\PurchaseOrders\CompletePurchaseOrderRequest;
+use App\Http\Requests\PurchaseOrders\IssueConfirmationRequest;
 use App\Http\Requests\PurchaseOrders\IssuePurchaseOrderRequest;
 use App\Http\Requests\PurchaseOrders\StorePurchaseOrderDraftRequest;
 use App\Http\Requests\PurchaseOrders\UpdatePurchaseOrderDraftRequest;
@@ -123,6 +126,81 @@ class PurchaseOrderController extends Controller
         );
 
         return $this->finish($request, $written, $order, 'cancelled');
+    }
+
+    /**
+     * Nyatakan PO Selesai oleh petugas (tombol cadangan, 6.11a). Penolakan bisnis (sesi terbuka, crosscheck) dijawab pada kunci
+     * galat `completion`; konflik (revisi basi, status berubah) merender dirinya sendiri (302 + toast info / JSON 409).
+     */
+    public function complete(CompletePurchaseOrderRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderLifecycle $lifecycle): RedirectResponse|JsonResponse
+    {
+        $order = null;
+
+        $written = ConcurrencyFailure::attempt(
+            'purchase_order.complete',
+            ['purchase_order_id' => $purchaseOrder->id, 'user_id' => $request->user()->id],
+            function () use ($request, $purchaseOrder, $lifecycle, &$order): void {
+                $order = $lifecycle->complete($purchaseOrder, $request->integer('expected_revision'), $request->user());
+            },
+        );
+
+        return $this->finishBack($request, $written, $order, 'completed');
+    }
+
+    /**
+     * Terbitkan Draft Konfirmasi (nama petugas M&E diketik, 6.11a). Bukan transisi: revisi tetap.
+     */
+    public function issueConfirmation(IssueConfirmationRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderLifecycle $lifecycle): RedirectResponse|JsonResponse
+    {
+        $order = null;
+
+        $written = ConcurrencyFailure::attempt(
+            'purchase_order.confirmation',
+            ['purchase_order_id' => $purchaseOrder->id, 'user_id' => $request->user()->id],
+            function () use ($request, $purchaseOrder, $lifecycle, &$order): void {
+                $order = $lifecycle->issueConfirmation($purchaseOrder, $request->integer('expected_revision'), $request->user(), $request->string('me_name')->toString());
+            },
+        );
+
+        return $this->finishBack($request, $written, $order, 'confirmation_issued');
+    }
+
+    /**
+     * Tutup PO dengan scan Draft Konfirmasi ber-TTD (6.11a, Q-G3 = A). Berkas yang diunggah dibuang di dalam
+     * {@see PurchaseOrderLifecycle::closeWithUpload()} pada setiap penolakan, termasuk korban konkurensi. Draft Konfirmasi
+     * yang belum terbit dijawab pada kunci galat `closing`, berkas tidak sah pada `confirmation_scan`.
+     */
+    public function closeWithConfirmation(CloseWithConfirmationRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderLifecycle $lifecycle): RedirectResponse|JsonResponse
+    {
+        $order = null;
+
+        $written = ConcurrencyFailure::attempt(
+            'purchase_order.close',
+            ['purchase_order_id' => $purchaseOrder->id, 'user_id' => $request->user()->id],
+            function () use ($request, $purchaseOrder, $lifecycle, &$order): void {
+                $order = $lifecycle->closeWithUpload($purchaseOrder, $request->file('confirmation_scan'), $request->integer('expected_revision'), $request->user());
+            },
+        );
+
+        return $this->finishBack($request, $written, $order, 'closed');
+    }
+
+    /**
+     * Jawaban sukses pintu Selesai/Konfirmasi/Tutup: 303 `back()` + toast (cadangan Detail PO, 6.11a C6), atau JSON 200.
+     */
+    protected function finishBack(Request $request, bool $written, ?PurchaseOrder $order, string $flashKey): RedirectResponse|JsonResponse
+    {
+        if (! $written || $order === null) {
+            return $this->concurrencyRetry($request);
+        }
+
+        if ($this->wantsJson($request)) {
+            return response()->json($this->summary($order), 200);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.purchase_order.flash.'.$flashKey)]);
+
+        return back(303, fallback: route('purchase-orders.show', $order));
     }
 
     protected function finish(Request $request, bool $written, ?PurchaseOrder $order, string $flashKey): RedirectResponse|JsonResponse
