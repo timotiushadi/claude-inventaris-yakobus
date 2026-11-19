@@ -151,9 +151,19 @@ Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom ada 
 13. **Tugas Saya.** Inventaris: baris Tindak Lanjut menaut ke daftar; Admin: baris ada tanpa tautan (C51).
 14. **Halaman 7.5.** Hanya usulan menunggu, tanpa tombol Setujui/Tolak dan tanpa catatan vendor; tautan 'Lihat usulan' ke tab Usulan Status.
 
-### U6.11 dan seterusnya (diisi checkpoint masing-masing)
+### U6.11a (Selesai, Draft Konfirmasi, Ditutup: server; checkpoint 6.11a, issue #305, ROADMAP G-343, G-344)
 
-Checkpoint 6.11 (Crosscheck, Draft Konfirmasi, Pembayaran) menambahkan bagian `U6.n` di sini.
+Layar belum ada (PR layar 6.11b/6.11d): jalankan lewat tinker atau curl dengan sesi petugas (pola bagian 4).
+
+1. **Kirim memicu Selesai.** PO Terbit dengan satu atau dua aset, buka sesi, kerjakan SEMUA aset di ponsel (mulai, foto sebelum dan sesudah, Selesai), tekan Kirim Hasil Sesi. Detail PO (atau `purchase_orders.status`) harus `selesai`; jawaban Kirim di ponsel tidak berubah. Ulangi dengan satu aset yang belum dikerjakan: PO tetap Dalam Pengerjaan.
+2. **Aset tetap terkunci sampai Ditutup.** Pada PO Selesai, ubah status aset manual atau pindahkan aset harus ditolak ("dalam PO aktif"); sesudah langkah 4 harus boleh lagi.
+3. **Terbitkan Draft Konfirmasi.** `POST purchase-orders/{id}/confirmation` (Admin atau Inventaris) dengan `me_name` dan `expected_revision`: 200/303; kedua kali = konflik; nama kosong = galat isian `me_name`.
+4. **Tutup PO.** `POST purchase-orders/{id}/confirmation/scan` multipart (`confirmation_scan` PDF/JPG/PNG): status `ditutup`, aset bebas, usulan status vendor yang menunggu menjadi ditolak otomatis dengan catatan sistem; unduh scan lewat `GET purchase-orders/{id}/confirmation/file`.
+5. **Cadangan.** Tombol/rute `completion` pada PO yang crosscheck-nya belum lolos = galat `completion`.
+
+### U6.11 (layar) dan seterusnya (diisi checkpoint masing-masing)
+
+PR layar 6.11b/6.11d dan Pembayaran 6.11c menambahkan bagian `U6.n` di sini.
 
 ---
 

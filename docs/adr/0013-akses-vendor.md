@@ -83,6 +83,8 @@ Keputusan pemilik 6 Nov 2026 (bukan default): topologi produksi hosting biasa ta
 
 - **17 November 2026 (checkpoint 6.9b-2, issue #293, disetujui pemilik; ROADMAP G-336, Q-C2 = A):** butir 14 (daftar putih data yang dilihat vendor) dilengkapi untuk SCR-H05: halaman memuat id dan nama status yang DAPAT diusulkan untuk aset itu (`ProposableStatuses`: aktif, belum dibuang, bukan milik proses, bukan status sekarang) dan usulan MENUNGGU milik PO kunjungan (nama status usulan, catatan vendor, waktu), TANPA status sekarang, keputusan, pelaku, catatan keputusan, penanda penolakan otomatis, atau usulan PO lain (slot PO lain hanya menghasilkan alasan `proposal_pending`). Konsekuensi yang DITERIMA pemilik: status aset sekarang dapat ditebak dari status yang tidak muncul di daftar. Isi keputusan butir 14 tidak berubah.
 
+- **18 November 2026 (checkpoint 6.11a, issue #305, disetujui pemilik; ROADMAP G-343, Q-G1 = A):** butir 19 dilengkapi: Kirim Hasil Sesi yang lolos crosscheck (semua baris PO selesai, setiap baris berfoto sebelum dan sesudah) memicu transisi sistem Dalam Pengerjaan -> Selesai sebagai transaksi KEDUA, terpisah dari Kirim (`PurchaseOrderCompletion`, SESUDAH Kirim ter-commit; kegagalannya ditelan dan dilaporkan, Kirim tidak pernah 500; badan respons Kirim tidak berubah). Tombol cadangan petugas "Nyatakan Selesai" menutup kasus aset terakhir yang diselesaikan di sesi yang lalu ditutup petugas. Isi keputusan butir 19 yang lama (pemicu Terbit -> Dalam Pengerjaan, varian aktor sistem tanpa `User`) TIDAK berubah; Selesai/Ditutup tetap tidak menutup sesi (butir 9, token ditolak H07).
+
 ## Do not reopen
 
 Sama dengan ADR-0001: bila requirement lain tampak bertentangan, laporkan sebagai konflik, jangan memutuskan ulang sepihak.
