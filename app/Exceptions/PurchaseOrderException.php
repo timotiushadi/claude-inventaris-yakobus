@@ -72,6 +72,33 @@ class PurchaseOrderException extends DomainException
     /** Panjang maksimum alasan batal (karakter, `mb_strlen` sesudah `trim`; pola InterTenantGrantException). */
     public const CANCEL_REASON_MAX = 1000;
 
+    /** Selesai ditolak: kerja vendor belum cocok dengan isi PO atau ada aset yang kekurangan foto (BR-46, 6.11a). */
+    public const REASON_CROSSCHECK_NOT_PASSED = 'crosscheck_not_passed';
+
+    /** Selesai ditolak: PO masih punya Sesi Kerja Vendor yang terbuka (DA-6.11-1, 6.11a). */
+    public const REASON_OPEN_SESSION = 'open_session';
+
+    /** Terbitkan Draft Konfirmasi ditolak: PO bukan Selesai (6.11a). */
+    public const REASON_CONFIRMATION_NOT_ALLOWED = 'confirmation_not_allowed';
+
+    /** Draft Konfirmasi sudah pernah diterbitkan; tidak dapat diterbitkan lagi (isi-sekali, 6.11a). */
+    public const REASON_CONFIRMATION_ALREADY_ISSUED = 'confirmation_already_issued';
+
+    /** Tutup PO ditolak: Draft Konfirmasi belum diterbitkan (6.11a). */
+    public const REASON_CONFIRMATION_NOT_ISSUED = 'confirmation_not_issued';
+
+    /** Berkas Draft Konfirmasi bertanda tangan tidak ada atau jalurnya bukan milik PO ini (6.11a). */
+    public const REASON_CONFIRMATION_SCAN_INVALID = 'confirmation_scan_invalid';
+
+    /** Nama petugas M&E kosong (Q-G2 = A, 6.11a). */
+    public const REASON_ME_NAME_REQUIRED = 'me_name_required';
+
+    /** Nama petugas M&E lebih dari {@see self::ME_NAME_MAX} karakter (Q-G2 = A, 6.11a). */
+    public const REASON_ME_NAME_TOO_LONG = 'me_name_too_long';
+
+    /** Panjang maksimum nama petugas M&E (karakter, `mb_strlen` sesudah `trim`; kolom `confirmation_me_name` VARCHAR(100)). */
+    public const ME_NAME_MAX = 100;
+
     /** Isian yang seharusnya sudah ditolak FormRequest (jumlah baris, duplikat, harga, jumlah, jenis). */
     public const REASON_INVALID_INPUT = 'invalid_input';
 
@@ -84,6 +111,8 @@ class PurchaseOrderException extends DomainException
         self::REASON_STALE_REVISION,
         self::REASON_NOT_DRAFT,
         self::REASON_TRANSITION_NOT_ALLOWED,
+        self::REASON_CONFIRMATION_NOT_ALLOWED,
+        self::REASON_CONFIRMATION_ALREADY_ISSUED,
     ];
 
     /**
@@ -174,6 +203,46 @@ class PurchaseOrderException extends DomainException
         return new self("Alasan batal PO [{$purchaseOrderId}] melebihi ".self::CANCEL_REASON_MAX.' karakter (Q5).', self::REASON_CANCEL_REASON_TOO_LONG, $purchaseOrderId);
     }
 
+    public static function crosscheckNotPassed(string $purchaseOrderId): self
+    {
+        return new self("PO [{$purchaseOrderId}] belum boleh Selesai: kerja vendor belum cocok dengan isi PO atau ada aset yang kekurangan foto (BR-46).", self::REASON_CROSSCHECK_NOT_PASSED, $purchaseOrderId);
+    }
+
+    public static function openSession(string $purchaseOrderId): self
+    {
+        return new self("PO [{$purchaseOrderId}] belum boleh Selesai: masih ada Sesi Kerja Vendor yang terbuka (DA-6.11-1).", self::REASON_OPEN_SESSION, $purchaseOrderId);
+    }
+
+    public static function confirmationNotAllowed(string $purchaseOrderId): self
+    {
+        return new self("Draft Konfirmasi PO [{$purchaseOrderId}] hanya dapat diterbitkan saat PO berstatus Selesai.", self::REASON_CONFIRMATION_NOT_ALLOWED, $purchaseOrderId);
+    }
+
+    public static function confirmationAlreadyIssued(string $purchaseOrderId): self
+    {
+        return new self("Draft Konfirmasi PO [{$purchaseOrderId}] sudah diterbitkan; penerbitan hanya sekali (6.11a).", self::REASON_CONFIRMATION_ALREADY_ISSUED, $purchaseOrderId);
+    }
+
+    public static function confirmationNotIssued(string $purchaseOrderId): self
+    {
+        return new self("PO [{$purchaseOrderId}] belum boleh Ditutup: Draft Konfirmasi belum diterbitkan.", self::REASON_CONFIRMATION_NOT_ISSUED, $purchaseOrderId);
+    }
+
+    public static function confirmationScanInvalid(string $purchaseOrderId): self
+    {
+        return new self("Berkas Draft Konfirmasi PO [{$purchaseOrderId}] tidak ada atau jalurnya bukan milik PO ini.", self::REASON_CONFIRMATION_SCAN_INVALID, $purchaseOrderId);
+    }
+
+    public static function meNameRequired(string $purchaseOrderId): self
+    {
+        return new self("Nama petugas M&E untuk Draft Konfirmasi PO [{$purchaseOrderId}] wajib diisi.", self::REASON_ME_NAME_REQUIRED, $purchaseOrderId);
+    }
+
+    public static function meNameTooLong(string $purchaseOrderId): self
+    {
+        return new self("Nama petugas M&E untuk Draft Konfirmasi PO [{$purchaseOrderId}] melebihi ".self::ME_NAME_MAX.' karakter.', self::REASON_ME_NAME_TOO_LONG, $purchaseOrderId);
+    }
+
     public static function invalidInput(string $why): self
     {
         return new self("Isian PO tidak sah: {$why}.", self::REASON_INVALID_INPUT);
@@ -197,6 +266,11 @@ class PurchaseOrderException extends DomainException
     public static function signedScanAlreadySet(string $purchaseOrderId): self
     {
         return new self("PO [{$purchaseOrderId}] sudah punya berkas bertanda tangan; berkas tidak dapat diganti (ST-P5). Koreksi = Batalkan PO lalu buat Draft baru.");
+    }
+
+    public static function confirmationColumnAlreadySet(string $purchaseOrderId, string $column): self
+    {
+        return new self("PO [{$purchaseOrderId}] sudah punya nilai pada kolom Draft Konfirmasi [{$column}]; kolom ini diisi sekali dan tidak dapat diganti (Q-G3).");
     }
 
     public static function definitionImmutable(string $column): self
@@ -318,6 +392,10 @@ class PurchaseOrderException extends DomainException
             self::REASON_ASSET_UNAVAILABLE, self::REASON_ASSET_LOCKED, self::REASON_ASSET_IN_ACTIVE_PO, self::REASON_ASSET_ON_LOAN, self::REASON_ASSET_GRANT_OPEN, self::REASON_INVALID_INPUT => 'items',
             self::REASON_CANCEL_REASON_REQUIRED, self::REASON_CANCEL_REASON_TOO_LONG => 'reason',
             self::REASON_SIGNED_SCAN_INVALID => 'signed_scan',
+            self::REASON_CROSSCHECK_NOT_PASSED, self::REASON_OPEN_SESSION => 'completion',
+            self::REASON_ME_NAME_REQUIRED, self::REASON_ME_NAME_TOO_LONG => 'me_name',
+            self::REASON_CONFIRMATION_SCAN_INVALID => 'confirmation_scan',
+            self::REASON_CONFIRMATION_NOT_ISSUED => 'closing',
             default => 'purchase_order',
         };
     }

@@ -58,6 +58,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $note
  * @property string|null $offer_path berkas penawaran final di disk privat (Insidental, K-5 a)
  * @property string|null $signed_scan_path scan PO bertanda tangan (6.6a, DA-2); diisi SEKALI saat Terbit oleh PurchaseOrderLifecycle, tidak pernah diganti (Q4)
+ * @property CarbonImmutable|null $confirmation_issued_at waktu Draft Konfirmasi diterbitkan (6.11a, Q-G2 = A); isi-sekali oleh PurchaseOrderLifecycle::issueConfirmation(); hanya PO Selesai
+ * @property string|null $confirmation_issued_by pengguna penerbit Draft Konfirmasi (kunci asing `po_confirmation_issued_by_foreign`); isi-sekali
+ * @property string|null $confirmation_me_name nama petugas M&E yang diketik penerbit (wajib, maks 100); isi-sekali
+ * @property string|null $confirmation_scan_path scan Draft Konfirmasi bertanda tangan (6.11a, Q-G3 = A); diisi SEKALI saat Ditutup, tidak pernah diganti
  * @property int $revision naik pada setiap penulisan Draft dan setiap transisi (dasar `expected_revision`)
  * @property string $created_by
  * @property string|null $updated_by
@@ -88,11 +92,19 @@ class PurchaseOrder extends Model
     public const IMMUTABLE_COLUMNS = ['tenant_id', 'po_type', 'po_number', 'number_year', 'number_sequence'];
 
     /**
+     * Kolom Draft Konfirmasi (6.11a, FR-14): ISI-SEKALI seperti `signed_scan_path`, ditulis hanya oleh
+     * {@see PurchaseOrderLifecycle} di dalam {@see self::unlocking()}; nilai yang sudah terisi tidak pernah berubah lagi.
+     *
+     * @var list<string>
+     */
+    public const CONFIRMATION_COLUMNS = ['confirmation_issued_at', 'confirmation_issued_by', 'confirmation_me_name', 'confirmation_scan_path'];
+
+    /**
      * Kolom terjaga: hanya berubah di dalam {@see self::unlocking()}.
      *
      * @var list<string>
      */
-    public const GUARDED_COLUMNS = ['status', 'revision', 'signed_scan_path'];
+    public const GUARDED_COLUMNS = ['status', 'revision', 'signed_scan_path', ...self::CONFIRMATION_COLUMNS];
 
     /**
      * Kolom yang boleh dibuka {@see self::unlocking()}: kolom terjaga, plus `updated_by` yang ikut
@@ -100,7 +112,7 @@ class PurchaseOrder extends Model
      *
      * @var list<string>
      */
-    public const UNLOCKABLE_COLUMNS = ['status', 'revision', 'signed_scan_path', 'updated_by'];
+    public const UNLOCKABLE_COLUMNS = ['status', 'revision', 'signed_scan_path', ...self::CONFIRMATION_COLUMNS, 'updated_by'];
 
     /**
      * Kolom terjaga yang sedang dibuka oleh penulis resmi.
@@ -129,8 +141,10 @@ class PurchaseOrder extends Model
                 throw PurchaseOrderException::guardedColumn('status');
             }
 
-            if ($order->getAttribute('signed_scan_path') !== null && ! self::isUnlocked('signed_scan_path')) {
-                throw PurchaseOrderException::guardedColumn('signed_scan_path');
+            foreach (['signed_scan_path', ...self::CONFIRMATION_COLUMNS] as $column) {
+                if ($order->getAttribute($column) !== null && ! self::isUnlocked($column)) {
+                    throw PurchaseOrderException::guardedColumn($column);
+                }
             }
         });
 
@@ -152,6 +166,13 @@ class PurchaseOrder extends Model
             // Berkas ber-TTD diisi SEKALI (ST-P5, Q4): nilai asli yang sudah terisi tidak berubah, juga di dalam unlocking().
             if (in_array('signed_scan_path', $changed, true) && $order->getRawOriginal('signed_scan_path') !== null) {
                 throw PurchaseOrderException::signedScanAlreadySet((string) $order->getKey());
+            }
+
+            // Kolom Draft Konfirmasi juga isi-sekali (6.11a, Q-G3 = A): nilai asli yang sudah terisi tidak berubah, juga di dalam unlocking().
+            foreach (self::CONFIRMATION_COLUMNS as $column) {
+                if (in_array($column, $changed, true) && $order->getRawOriginal($column) !== null) {
+                    throw PurchaseOrderException::confirmationColumnAlreadySet((string) $order->getKey(), $column);
+                }
             }
 
             // "Terbit membeku" (G-195): sesudah Draft, hanya penulis resmi yang membuka kolomnya.
@@ -251,6 +272,7 @@ class PurchaseOrder extends Model
             'revision' => 'integer',
             'planned_start_date' => 'immutable_date',
             'planned_end_date' => 'immutable_date',
+            'confirmation_issued_at' => 'immutable_datetime',
         ];
     }
 
@@ -303,6 +325,14 @@ class PurchaseOrder extends Model
     public function statusProposals(): HasMany
     {
         return $this->hasMany(VendorStatusProposal::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function confirmationIssuer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmation_issued_by');
     }
 
     /**
