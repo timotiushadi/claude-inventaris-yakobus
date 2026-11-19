@@ -33,6 +33,11 @@ use Carbon\CarbonInterface;
  *
  * 6.9b-2: bagian Usulan Status (tab `status_proposals` hanya bagi `viewStatusProposals`, `can.view_status_proposals`, `status_proposals`,
  * `pending_proposal_count`) dibangun {@see StatusProposalScreenPayload}.
+ *
+ * 6.11b: tab `crosscheck` + `crosscheck` + `complete_blocked_reason` dibangun {@see CrosscheckScreenPayload} (hanya bagi `viewCrosscheck`);
+ * `can.complete` / `can.issue_confirmation` / `can.upload_confirmation` = Policy DAN keadaan (status Dalam Pengerjaan; Selesai belum
+ * terbit; Selesai sudah terbit). `confirmation` = `{issued_at, me_name, has_scan}` TANPA jalur berkas (null sebelum
+ * terbit); `confirmation_limits` batas unggah scan Konfirmasi hanya bagi `can.upload_confirmation`.
  */
 class PurchaseOrderDetailPayload
 {
@@ -41,6 +46,7 @@ class PurchaseOrderDetailPayload
         protected PurchaseOrderIssueHint $issueHint,
         protected WorkSessionScreenPayload $workSessions,
         protected StatusProposalScreenPayload $statusProposals,
+        protected CrosscheckScreenPayload $crosscheck,
     ) {}
 
     /**
@@ -56,7 +62,13 @@ class PurchaseOrderDetailPayload
         $issuedEvent = $this->eventTo($order, PurchaseOrderStatus::Terbit);
         $cancelledEvent = $this->eventTo($order, PurchaseOrderStatus::Dibatalkan);
         $sessions = $this->workSessions->for($user, $order, $now, $canCancel);
-        $proposals = $this->statusProposals->for($user, $order, $canCancel);
+        $crosscheck = $this->crosscheck->for($user, $order, $now);
+        $confirmationIssued = $order->confirmation_issued_at !== null;
+        $canComplete = $user->can('complete', $order) && $order->status->canTransitionTo(PurchaseOrderStatus::Selesai);
+        $canIssueConfirmation = $user->can('issueConfirmation', $order) && $order->status === PurchaseOrderStatus::Selesai && ! $confirmationIssued;
+        $canUploadConfirmation = $user->can('uploadConfirmation', $order) && $order->status === PurchaseOrderStatus::Selesai && $confirmationIssued;
+        // Angka usulan menunggu juga bagi yang dapat Tutup PO (dialog Unggah Konfirmasi memberi tahu penolakan otomatis, 6.11b).
+        $proposals = $this->statusProposals->for($user, $order, $canCancel || $canUploadConfirmation);
         $items = $order->items
             ->sortBy(fn (PurchaseOrderItem $item): string => $item->asset->asset_number, SORT_STRING)
             ->map(fn (PurchaseOrderItem $item): array => [
@@ -88,6 +100,7 @@ class PurchaseOrderDetailPayload
                 'note' => $order->note,
                 'has_offer' => $order->offer_path !== null,
                 'has_signed_scan' => $order->signed_scan_path !== null,
+                'has_confirmation_scan' => $order->confirmation_scan_path !== null,
                 'issued_at' => $issuedEvent?->created_at->toIso8601String(),
                 'total_value' => PurchaseOrderRules::sumTotals($order->items->pluck('total_price')->all()),
                 'created_at' => $order->created_at?->toIso8601String(),
@@ -99,6 +112,7 @@ class PurchaseOrderDetailPayload
                 'assets',
                 ...($sessions['can_manage'] ? ['work_sessions'] : []),
                 ...($proposals['can_view'] ? ['status_proposals'] : []),
+                ...($crosscheck['can_view'] ? ['crosscheck'] : []),
                 'documents',
                 ...($this->abilities->has($user, 'po.payment.view') ? ['payments'] : []),
             ],
@@ -111,6 +125,11 @@ class PurchaseOrderDetailPayload
                 'view_documents' => $user->can('viewDocuments', $order),
                 'manage_work_sessions' => $sessions['can_manage'],
                 'view_status_proposals' => $proposals['can_view'],
+                'view_crosscheck' => $crosscheck['can_view'],
+                'complete' => $canComplete,
+                'issue_confirmation' => $canIssueConfirmation,
+                'upload_confirmation' => $canUploadConfirmation,
+                'print_confirmation' => $user->can('print', $order) && $confirmationIssued,
             ],
             'update_draft_blocked_reason' => $entitled && ! $isDraft ? __('ui.purchase_order.flash.not_draft') : null,
             // Petunjuk dan batas unggah hanya bagi yang dapat menerbitkan: selain itu tanpa kueri `asset_loans`/Buku.
@@ -128,6 +147,17 @@ class PurchaseOrderDetailPayload
             'open_blocked_reason' => $sessions['open_blocked_reason'],
             'status_proposals' => $proposals['status_proposals'],
             'pending_proposal_count' => $proposals['pending_proposal_count'],
+            'crosscheck' => $crosscheck['crosscheck'],
+            'complete_blocked_reason' => $crosscheck['complete_blocked_reason'],
+            'confirmation' => $confirmationIssued ? [
+                'issued_at' => $order->confirmation_issued_at->toIso8601String(),
+                'me_name' => $order->confirmation_me_name,
+                'has_scan' => $order->confirmation_scan_path !== null,
+            ] : null,
+            'confirmation_limits' => $canUploadConfirmation ? [
+                'max_kb' => (int) config('inventory.purchase_order_signed.max_kb'),
+                'extensions' => array_values((array) config('inventory.purchase_order_signed.extensions')),
+            ] : null,
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Enums\PurchaseOrderType;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseOrder;
 use App\Policies\PurchaseOrderPolicy;
+use App\Support\PurchaseOrders\ConfirmationPrintPayload;
 use App\Support\PurchaseOrders\PurchaseOrderDetailPayload;
 use App\Support\PurchaseOrders\PurchaseOrderFormPayload;
 use App\Support\PurchaseOrders\PurchaseOrderListQuery;
@@ -38,6 +39,7 @@ class PurchaseOrderScreenController extends Controller
         protected PurchaseOrderDetailPayload $detail,
         protected PurchaseOrderFormPayload $form,
         protected PurchaseOrderPrintPayload $printPayload,
+        protected ConfirmationPrintPayload $confirmationPrint,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -109,6 +111,19 @@ class PurchaseOrderScreenController extends Controller
         $purchaseOrder->load(['mitra', 'items.asset.item', 'items.asset.location']);
 
         return Inertia::render('purchase-orders/print', $this->printPayload->for($purchaseOrder));
+    }
+
+    /**
+     * SCR-G12 Cetak Draft Konfirmasi (6.11b): HANYA bila Draft Konfirmasi sudah terbit, selain itu 404 (belum ada yang dicetak).
+     * Wewenang di rute: `can:print` (`maintenance.view`, UI Blueprint SCR-G12). Isinya daftar putih {@see ConfirmationPrintPayload}.
+     */
+    public function confirmationPrint(PurchaseOrder $purchaseOrder): Response
+    {
+        abort_unless($purchaseOrder->confirmation_issued_at !== null, 404);
+
+        $purchaseOrder->load(['mitra', 'items.asset.item', 'items.asset.location']);
+
+        return Inertia::render('purchase-orders/confirmation-print', $this->confirmationPrint->for($purchaseOrder));
     }
 
     /**

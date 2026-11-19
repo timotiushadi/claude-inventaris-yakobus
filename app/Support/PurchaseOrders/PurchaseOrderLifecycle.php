@@ -653,6 +653,15 @@ class PurchaseOrderLifecycle
     }
 
     /**
+     * Apakah PO punya Sesi Kerja Vendor yang TERBUKA menurut {@see WorkSessionBuilder::open()} (sesi yang lewat batas tidak dihitung).
+     * SATU sumber bagi penjaga Selesai (inti, atas PO terkunci) dan layar Crosscheck (6.11b, petunjuk tanpa kunci). Bacaan biasa.
+     */
+    public static function hasOpenSession(string $orderId, CarbonInterface $now): bool
+    {
+        return WorkSession::query()->open($now)->where('purchase_order_id', $orderId)->exists();
+    }
+
+    /**
      * Penjaga Selesai (6.11a, C1) atas PO terkunci: (3) bila pelaku sistem, Sesi Kerja yang disebut harus milik PO dan tertutup
      * `dikirim` (selain itu `LogicException`, jalur kode yang salah); (1) tidak boleh ada Sesi Kerja terbuka menurut
      * {@see WorkSessionBuilder::open()} (bacaan biasa SESUDAH kunci PO; Buka Sesi mengunci PO eksklusif
@@ -672,7 +681,7 @@ class PurchaseOrderLifecycle
             }
         }
 
-        $hasOpenSession = WorkSession::query()->open(CarbonImmutable::now('UTC'))->where('purchase_order_id', $orderId)->exists();
+        $hasOpenSession = self::hasOpenSession($orderId, CarbonImmutable::now('UTC'));
         $reason = self::completionBlockingReason(VendorWorkCrosscheck::forOrder($orderId, null), $hasOpenSession);
 
         if ($reason === PurchaseOrderException::REASON_OPEN_SESSION) {

@@ -25,6 +25,8 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *    `maintenance.confirmation.issue` DAN `maintenance.view`; {@see self::uploadConfirmation()} (unggah scan Draft Konfirmasi ber-TTD = Tutup PO):
  *    `maintenance.confirmation.upload` DAN `maintenance.view` -- Admin dan Inventaris (PRD-07 tabel perubahan 6). Unduh scan Konfirmasi
  *    memakai {@see self::viewDocuments()};
+ *  - {@see self::viewCrosscheck()} (tab Crosscheck, 6.11b): `vendor.crosscheck.view` DAN `maintenance.view` -- Admin, Inventaris, Sie Sarpras.
+ *    Halaman cetak Draft Konfirmasi (6.11b) memakai {@see self::print()} (Blueprint SCR-G12: lihat bagi semua peran selain Auditor);
  *  - {@see self::print()} (cetak, 6.6b) dan {@see self::viewDocuments()} (unduh penawaran dan scan ber-TTD):
  *    `maintenance.view` (semua peran kecuali Auditor). `po.sign-physical` tidak dipakai sistem.
  *
@@ -78,6 +80,11 @@ class PurchaseOrderPolicy
     public function uploadConfirmation(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'maintenance.confirmation.upload') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function viewCrosscheck(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'vendor.crosscheck.view') && $this->abilityResolver->has($user, 'maintenance.view');
     }
 
     public function print(User $user, PurchaseOrder $order): bool
