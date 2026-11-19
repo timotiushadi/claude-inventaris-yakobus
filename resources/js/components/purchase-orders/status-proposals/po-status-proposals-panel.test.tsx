@@ -200,6 +200,33 @@ describe('Tab Usulan Status: isi baris (SP2, SP3, SP4)', () => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
+    it('SP4b (6.11b): usulan ditolak otomatis saat PO ditutup memakai "Penutup PO" dan "Catatan", bukan label pembatalan', () => {
+        renderPanel([
+            proposalRow({
+                id: 'p3',
+                decision: 'ditolak',
+                auto_rejection: 'po_ditutup',
+                decided_by_name: 'Sari',
+                decided_at: '2026-11-19T02:00:00+00:00',
+                decision_note: 'PO ditutup uji',
+            }),
+        ]);
+
+        expect(
+            screen.getByText('status_proposal.auto_rejected.po_ditutup'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText('status_proposal.row.closer {"name":"Sari"}'),
+        ).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'status_proposal.row.closing_note {"note":"PO ditutup uji"}',
+            ),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByText(/row\.canceller|row\.cancel_reason/),
+        ).toBeNull();
+    });
     it('SP4: final manual dan otomatis memakai label masing-masing, tanpa tombol; pembatal PO bukan "diputuskan oleh"', () => {
         renderPanel([
             proposalRow({

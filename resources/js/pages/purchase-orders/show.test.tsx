@@ -70,6 +70,11 @@ const none: PoDetailCan = {
     view_documents: true,
     manage_work_sessions: false,
     view_status_proposals: false,
+    view_crosscheck: false,
+    complete: false,
+    issue_confirmation: false,
+    upload_confirmation: false,
+    print_confirmation: false,
 };
 
 const order = (
@@ -89,6 +94,7 @@ const order = (
     note: null,
     has_offer: false,
     has_signed_scan: false,
+    has_confirmation_scan: false,
     issued_at: null,
     total_value: '4500001.51',
     created_at: '2026-10-15T03:00:00+00:00',
@@ -132,6 +138,9 @@ type Extra = {
     openBlockedReason?: string | null;
     proposals?: PoDetailProps['status_proposals'];
     pendingCount?: number | null;
+    crosscheck?: PoDetailProps['crosscheck'];
+    completeReason?: string | null;
+    confirmation?: PoDetailProps['confirmation'];
 };
 
 const showElement = (extra: Extra = {}) => {
@@ -156,6 +165,10 @@ const showElement = (extra: Extra = {}) => {
             open_blocked_reason={extra.openBlockedReason ?? null}
             status_proposals={extra.proposals ?? null}
             pending_proposal_count={extra.pendingCount ?? null}
+            crosscheck={extra.crosscheck ?? null}
+            complete_blocked_reason={extra.completeReason ?? null}
+            confirmation={extra.confirmation ?? null}
+            confirmation_limits={null}
         />
     );
 };
@@ -325,6 +338,10 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
                     proposalRow({ id: 'p1', decision: 'disetujui' }),
                 ]}
                 pending_proposal_count={0}
+                crosscheck={null}
+                complete_blocked_reason={null}
+                confirmation={null}
+                confirmation_limits={null}
             />,
         );
 
@@ -725,5 +742,103 @@ describe('Tab awal dari ?tab= (6.10b, FT3..FT5)', () => {
                 name: 'purchase_order.detail.tabs.documents',
             }),
         ).toHaveAttribute('aria-selected', 'false');
+    });
+});
+
+describe('Tab Crosscheck dan Dokumen Konfirmasi (6.11b)', () => {
+    const crosscheck: NonNullable<PoDetailProps['crosscheck']> = {
+        summary: {
+            items_total: 1,
+            finished_total: 1,
+            in_progress: 0,
+            not_started: 0,
+            unrepairable_count: 0,
+            incomplete: [],
+            passes: true,
+        },
+        has_open_session: false,
+        assets: [
+            {
+                asset_number: 'SY-0102-001',
+                name: 'Genset',
+                state: 'finished',
+                started_at: '2026-11-10T01:00:00+00:00',
+                finished_at: '2026-11-10T03:00:00+00:00',
+                photos_before: 1,
+                photos_after: 1,
+                work_note: null,
+                is_unrepairable: false,
+                urgent_note: null,
+            },
+        ],
+    };
+
+    it('tab Crosscheck hanya ada bila server mengirimnya; kliknya menampilkan panel', () => {
+        const view = renderShow({
+            status: 'dalam_pengerjaan',
+            tabs: ['assets', 'crosscheck', 'documents'],
+            crosscheck,
+        });
+
+        fireEvent.click(
+            screen.getByRole('tab', {
+                name: 'purchase_order.detail.tabs.crosscheck',
+            }),
+        );
+        expect(
+            screen.getByRole('heading', {
+                name: 'purchase_order.crosscheck.heading',
+            }),
+        ).toBeInTheDocument();
+        view.unmount();
+
+        renderShow({ status: 'dalam_pengerjaan' });
+        expect(
+            screen.queryByRole('tab', {
+                name: 'purchase_order.detail.tabs.crosscheck',
+            }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('tab Dokumen: scan Konfirmasi ber-TTD = tautan unduh biasa; tanpa scan hanya keterangan', () => {
+        const open = () =>
+            fireEvent.click(
+                screen.getByRole('tab', {
+                    name: 'purchase_order.detail.tabs.documents',
+                }),
+            );
+        const view = renderShow({
+            status: 'ditutup',
+            order: { has_confirmation_scan: true },
+            confirmation: {
+                issued_at: '2026-11-19T03:00:00+00:00',
+                me_name: 'Budi',
+                has_scan: true,
+            },
+        });
+        open();
+
+        const link = screen.getByRole('link', {
+            name: 'purchase_order.detail.documents.confirmation_download',
+        });
+        expect(link).toHaveAttribute(
+            'href',
+            '/purchase-orders/po1/confirmation/file',
+        );
+        expect(link).not.toHaveAttribute('data-inertia-link');
+        view.unmount();
+
+        renderShow({ status: 'selesai' });
+        open();
+        expect(
+            screen.queryByRole('link', {
+                name: 'purchase_order.detail.documents.confirmation_download',
+            }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'purchase_order.detail.documents.confirmation_none',
+            ),
+        ).toBeInTheDocument();
     });
 });
