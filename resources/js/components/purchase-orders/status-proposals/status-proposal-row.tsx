@@ -200,9 +200,12 @@ function FinalState({ row }: { row: StatusProposalRow }) {
                     {t(`status_proposal.auto_rejected.${row.auto_rejection}`)}
                 </p>
                 <p className="break-words">
-                    {t('status_proposal.row.canceller', {
-                        name: row.decided_by_name ?? empty,
-                    })}
+                    {t(
+                        row.auto_rejection === 'po_ditutup'
+                            ? 'status_proposal.row.closer'
+                            : 'status_proposal.row.canceller',
+                        { name: row.decided_by_name ?? empty },
+                    )}
                 </p>
                 {decided !== null && (
                     <p className="text-foreground/70 text-xs">
@@ -211,9 +214,12 @@ function FinalState({ row }: { row: StatusProposalRow }) {
                 )}
                 {row.decision_note !== null && (
                     <p className="break-words whitespace-pre-wrap">
-                        {t('status_proposal.row.cancel_reason', {
-                            note: row.decision_note,
-                        })}
+                        {t(
+                            row.auto_rejection === 'po_ditutup'
+                                ? 'status_proposal.row.closing_note'
+                                : 'status_proposal.row.cancel_reason',
+                            { note: row.decision_note },
+                        )}
                     </p>
                 )}
             </div>
