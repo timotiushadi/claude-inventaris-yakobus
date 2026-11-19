@@ -161,7 +161,19 @@ Layar belum ada (PR layar 6.11b/6.11d): jalankan lewat tinker atau curl dengan s
 4. **Tutup PO.** `POST purchase-orders/{id}/confirmation/scan` multipart (`confirmation_scan` PDF/JPG/PNG): status `ditutup`, aset bebas, usulan status vendor yang menunggu menjadi ditolak otomatis dengan catatan sistem; unduh scan lewat `GET purchase-orders/{id}/confirmation/file`.
 5. **Cadangan.** Tombol/rute `completion` pada PO yang crosscheck-nya belum lolos = galat `completion`.
 
-### U6.11 (layar) dan seterusnya (diisi checkpoint masing-masing)
+### U6.11b (layar Crosscheck dan Draft Konfirmasi; checkpoint 6.11b, issue #307, ROADMAP G-345)
+
+Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom:
+
+1. **Crosscheck.** Inventaris, Admin, dan Sarpras melihat tab Crosscheck pada PO Dalam Pengerjaan, Selesai, dan Ditutup; peran lain tidak. Aset berstatus URGENT atau tidak dapat diperbaiki tampil di daftar; teks catatan tampil apa adanya.
+2. **Nyatakan Selesai.** Tombol nonaktif beralasan bila crosscheck belum lolos atau masih ada sesi kerja terbuka; aktif bila lolos; sesudah konfirmasi PO Selesai dan dialog menutup.
+3. **Terbitkan Draft Konfirmasi** pada PO Selesai: nama petugas M&E wajib; dialog menutup begitu terbit (status PO tidak berubah); coba terbitkan dua kali dari dua tab: tab kedua mendapat toast info.
+4. **Cetak A4.** Buka halaman cetak (juga sebagai Sie Sarpras, Bendahara, Sekretariat, Romo): logo tampil, tiga blok tanda tangan tidak terpotong, tata letak benar pada beberapa halaman; sebelum terbit halaman 404.
+5. **Unggah ber-TTD.** Tanpa centang tombol nonaktif; pemberitahuan 'N usulan menunggu akan ditolak otomatis' benar; berkas terlalu besar (batas hosting 8 MB) = pesan 413 dalam dialog; sukses = PO Ditutup, usulan menunggu menjadi 'Ditolak otomatis: PO ditutup' dengan 'Penutup PO' di tab Usulan Status dan Daftar Tindak Lanjut.
+6. **Tab Dokumen.** Tautan unduh scan Konfirmasi hanya muncul bila sudah diunggah; berkas terunduh sebagai lampiran.
+7. **Ponsel.** Aksi header lewat menu Aksi: fokus kembali ke pemicu sesudah dialog; dialog menutup saat lebar melewati 1024 px.
+
+### U6.11 (layar Pembayaran) dan seterusnya (diisi checkpoint masing-masing)
 
 PR layar 6.11b/6.11d dan Pembayaran 6.11c menambahkan bagian `U6.n` di sini.
 
