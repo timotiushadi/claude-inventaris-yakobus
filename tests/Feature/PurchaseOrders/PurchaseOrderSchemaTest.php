@@ -49,7 +49,7 @@ class PurchaseOrderSchemaTest extends TestCase
     {
         $this->assertEqualsCanonicalizing([
             'id', 'tenant_id', 'po_number', 'po_type', 'number_year', 'number_sequence', 'subject', 'planned_start_date', 'planned_end_date', 'mitra_id', 'status',
-            'problem_description', 'note', 'offer_path', 'signed_scan_path', 'revision', 'created_by', 'updated_by', 'created_at', 'updated_at',
+            'problem_description', 'note', 'offer_path', 'signed_scan_path', 'confirmation_issued_at', 'confirmation_issued_by', 'confirmation_me_name', 'confirmation_scan_path', 'revision', 'created_by', 'updated_by', 'created_at', 'updated_at',
         ], Schema::getColumnListing('purchase_orders'));
 
         $indexes = $this->indexes('purchase_orders');
@@ -130,6 +130,8 @@ class PurchaseOrderSchemaTest extends TestCase
         // menganggapnya sudah berjalan sementara `purchase_orders` dibuat ulang tanpa kolomnya.
         $paths = [
             // 6.9a: usulan status vendor merujuk baris kerja, sesi, PO, dan aset (RESTRICT); Tindak Lanjut merujuk usulan. Digulung PALING dulu.
+            // 6.11a: kolom Konfirmasi PO (kunci asing ke users) ikut tabel `purchase_orders`; digulung PALING dulu.
+            'database/migrations/2026_11_18_010001_add_confirmation_columns_to_purchase_orders_table.php',
             'database/migrations/2026_11_16_010001_add_auto_rejection_to_vendor_status_proposals.php',
             'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
             'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',

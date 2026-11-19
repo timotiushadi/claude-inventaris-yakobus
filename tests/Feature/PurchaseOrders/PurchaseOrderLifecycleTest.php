@@ -75,11 +75,13 @@ class PurchaseOrderLifecycleTest extends TestCase
         $this->assertSame([$order->id, $order->id], [$this->marker($a), $this->marker($b)]);
         $this->assertPurchaseOrderInvariant();
 
+        // 6.11a: Selesai menuntut crosscheck lolos (data kerja vendor lewat pabrik); Ditutup lewat pintu sungguhan (Draft Konfirmasi + scan).
+        $this->finishVendorWorkForTest($order);
         $order = $this->probe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
         $this->assertSame([$order->id, $order->id], [$this->marker($a), $this->marker($b)], 'Antar status aktif klaim tidak disentuh.');
         $this->assertPurchaseOrderInvariant();
 
-        $order = $this->probe()->move($order, PurchaseOrderStatus::Ditutup, $this->poUser());
+        $order = $this->closeOrderForTest($order);
         $this->assertSame([null, null], [$this->marker($a), $this->marker($b)]);
         $this->assertSame(0, DB::table('purchase_order_items')->where('purchase_order_id', $order->id)->whereNotNull('active_asset_id')->count());
         $this->assertSame(2, DB::table('purchase_order_items')->where('purchase_order_id', $order->id)->count(), 'Baris tetap ada sebagai catatan.');

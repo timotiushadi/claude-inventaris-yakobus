@@ -343,6 +343,11 @@ class PortalWorkUploadTest extends TestCase
     /**
      * B18. Mulai/foto/selesai/kirim lewat HTTP: tepat SATU transaksi dibuka oleh permintaan, dan pernyataan pertama sesudahnya
      * menyentuh `assets` (Kirim: `work_sessions`). SAVEPOINT tidak terlihat `DB::listen`, jadi bukan klaim di sini.
+     *
+     * Ditulis ulang di 6.11a (P4, Q-G1 = A): satu-satunya aset PO sudah selesai, jadi Kirim LOLOS crosscheck dan memicu Selesai
+     * oleh sistem sebagai transaksi KEDUA, terpisah dari Kirim. Maka Kirim = DUA transaksi: yang pertama dimulai di `work_sessions`
+     * (Kirim, tidak berubah), yang kedua dimulai di `assets` (inti Lifecycle: aset eksklusif sebagai pernyataan pertama).
+     * Langkah lain tetap satu transaksi. Asersi asli (jumlah BEGIN dan tabel pernyataan pertama) dipertahankan per transaksi.
      */
     public function test_b18_each_write_opens_exactly_one_transaction_that_starts_on_the_right_row(): void
     {
@@ -355,7 +360,7 @@ class PortalWorkUploadTest extends TestCase
             'foto sebelum' => [fn () => $this->portalPhoto($number, 'before'), 'assets'],
             'foto sesudah' => [fn () => $this->portalPhoto($number, 'after'), 'assets'],
             'selesai' => [fn () => $this->portalFinish($number), 'assets'],
-            'kirim' => [fn () => $this->portalJsonPost('/portal/kirim'), 'work_sessions'],
+            'kirim' => [fn () => $this->portalJsonPost('/portal/kirim'), ['work_sessions', 'assets']],
         ];
 
         $events = [];
@@ -366,15 +371,22 @@ class PortalWorkUploadTest extends TestCase
             $events[] = $query->sql;
         });
 
-        foreach ($steps as $label => [$send, $table]) {
+        foreach ($steps as $label => [$send, $tables]) {
             $events = [];
 
             $response = $send();
             $this->assertContains($response->getStatusCode(), [200, 201], $label);
 
+            $tables = (array) $tables;
             $begins = array_keys($events, 'BEGIN', true);
-            $this->assertCount(1, $begins, "{$label}: tepat satu transaksi");
-            $this->assertStringContainsString("from \"{$table}\"", $events[$begins[0] + 1] ?? '', "{$label}: pernyataan pertama sesudah BEGIN");
+            $this->assertCount(count($tables), $begins, "{$label}: jumlah transaksi");
+
+            foreach ($tables as $i => $table) {
+                $this->assertStringContainsString("from \"{$table}\"", $events[$begins[$i] + 1] ?? '', "{$label}: pernyataan pertama sesudah BEGIN ke-".($i + 1));
+            }
         }
+
+        // Kirim yang lolos crosscheck memang menyelesaikan PO (transaksi kedua).
+        $this->assertSame('selesai', DB::table('purchase_orders')->where('id', $w['order']->id)->value('status'));
     }
 }

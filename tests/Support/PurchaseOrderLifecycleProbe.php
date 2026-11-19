@@ -11,17 +11,18 @@ use App\Support\PurchaseOrders\PurchaseOrderRules;
 
 /**
  * Subkelas test untuk inti {@see PurchaseOrderLifecycle} (checkpoint 6.5a, K-3): inti `protected` dipakai test lewat
- * kelas ini (preseden subkelas anonim `AssetMover`) untuk transisi yang pintu publiknya belum ada (Dalam Pengerjaan,
- * Selesai, Ditutup) dan untuk keadaan yang sengaja tidak lewat pintu (himpunan baris basi). Sejak 6.6a pengait
+ * kelas ini (preseden subkelas anonim `AssetMover`) untuk transisi yang pintu publiknya belum ada (Dalam Pengerjaan;
+ * sejak 6.11a Selesai dan Ditutup punya pintu sungguhan, `complete()` dan `close()`, dan Selesai/Ditutup lewat probe tetap melewati
+ * penjaga inti: Selesai butuh crosscheck lolos, Ditutup butuh Draft Konfirmasi dan jalur scan) dan untuk keadaan yang sengaja tidak lewat pintu (himpunan baris basi). Sejak 6.6a pengait
  * `guardTransition()` ada DI INTI, jadi jalan probe ke Terbit tetap melewati validasi bisnis; Terbit lewat probe tanpa
  * berkas ber-TTD kecuali `$signedPath` diberikan. Satu-satunya jalan membuat PO aktif di test larangan: klaimnya
  * sungguhan (kolom baris dan penanda aset), bukan `statusOnlyForMapTests()`.
  */
 class PurchaseOrderLifecycleProbe extends PurchaseOrderLifecycle
 {
-    public function move(PurchaseOrder $order, PurchaseOrderStatus $to, User $by, ?int $expectedRevision = null, ?string $note = null, ?string $signedPath = null): PurchaseOrder
+    public function move(PurchaseOrder $order, PurchaseOrderStatus $to, User $by, ?int $expectedRevision = null, ?string $note = null, ?string $documentPath = null): PurchaseOrder
     {
-        return $this->transition($order, $to, $expectedRevision ?? $order->revision, $by, $note, null, $signedPath);
+        return $this->transition($order, $to, $expectedRevision ?? $order->revision, $by, $note, null, $documentPath);
     }
 
     /**

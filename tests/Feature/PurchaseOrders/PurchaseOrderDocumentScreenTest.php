@@ -115,7 +115,7 @@ class PurchaseOrderDocumentScreenTest extends TestCase
             'dalam_pengerjaan' => $this->makeActivePo([$this->poAsset()], PurchaseOrderStatus::DalamPengerjaan),
             'selesai' => $this->makeActivePo([$this->poAsset()], PurchaseOrderStatus::Selesai),
         ];
-        $orders['ditutup'] = $this->probe()->move($this->makeActivePo([$this->poAsset()], PurchaseOrderStatus::Selesai), PurchaseOrderStatus::Ditutup, $user);
+        $orders['ditutup'] = $this->makeClosedPo([$this->poAsset()]);
         $orders['dibatalkan'] = $this->probe()->move($this->makeDraft([$this->poAsset()]), PurchaseOrderStatus::Dibatalkan, $user, note: 'batal');
 
         return $orders;

@@ -169,7 +169,8 @@ class VendorWorkSubmitTest extends TestCase
         $this->assertSame($before, $this->snapshot($order, $session));
 
         // PO Selesai (sesi masih terbuka): ditolak.
-        $order = $this->probe()->move($order->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
+        // 6.11a: Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas untuk membuktikan lapis status PO.
+        $order = $this->unguardedProbe()->move($order->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
         $before = $this->snapshot($order, $session);
         $this->assertSame('session_ended', $this->reasonOf(fn () => $this->submit($session))->reason);
         $this->assertSame($before, $this->snapshot($order, $session));

@@ -167,7 +167,8 @@ class PortalSessionValidationTest extends TestCase
             $this->restoreTestTenant();
             $order = $w['order'];
             foreach ([PurchaseOrderStatus::DalamPengerjaan, PurchaseOrderStatus::Selesai, PurchaseOrderStatus::Ditutup] as $step) {
-                $order = $this->probe()->move($order->fresh(), $step, $this->poUser());
+                // 6.11a: Selesai/Ditutup dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas untuk membuktikan lapis status PO.
+                $order = $this->unguardedProbe()->move($order->fresh(), $step, $this->poUser(), documentPath: $step === PurchaseOrderStatus::Ditutup ? 'purchase-orders/uji/konfirmasi.pdf' : null);
 
                 if ($step === $status) {
                     break;
