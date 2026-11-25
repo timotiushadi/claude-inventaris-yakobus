@@ -3,6 +3,7 @@
 namespace App\Support\PurchaseOrders;
 
 use App\Support\Maintenance\MaintenancePhotoFiles;
+use App\Support\PurchaseOrders\Payments\PurchaseOrderPaymentRecorder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -117,7 +118,8 @@ class PurchaseOrderFiles
     /**
      * Seperti {@see self::belongsToOrder()} tetapi menurut JENIS berkas (6.11a): `signed` = scan PO ber-TTD
      * (`purchase-orders/{tenant}/{po}-{uuid}-signed.{ext}`), `confirmation` = scan Draft Konfirmasi ber-TTD
-     * (`purchase-orders/{tenant}/{po}/confirmation/{uuid}.{ext}`). Kedua bentuk tidak saling cocok, jadi berkas satu jenis tidak
+     * (`purchase-orders/{tenant}/{po}/confirmation/{uuid}.{ext}`), `payment` = invoice pembayaran (6.11c,
+     * `purchase-orders/{tenant}/{po}/payments/{uuid}.{ext}`). Ketiga bentuk tidak saling cocok, jadi berkas satu jenis tidak
      * dapat dipakai ulang sebagai jenis lain. Ekstensi = daftar scan ber-TTD (`inventory.purchase_order_signed.extensions`).
      *
      * @throws LogicException bila jenis tidak dikenal
@@ -131,6 +133,7 @@ class PurchaseOrderFiles
         $pattern = match ($kind) {
             'signed' => '#^purchase-orders/'.$tenant.'/'.$order.'-[0-9a-f-]{36}-signed\.('.$extensions.')\z#i',
             'confirmation' => '#^purchase-orders/'.$tenant.'/'.$order.'/confirmation/[0-9a-f-]{36}\.('.$extensions.')\z#i',
+            'payment' => '#^purchase-orders/'.$tenant.'/'.$order.'/payments/[0-9a-f-]{36}\.('.$extensions.')\z#i',
             default => throw new LogicException("Jenis berkas PO [{$kind}] tidak dikenal."),
         };
 
@@ -150,6 +153,35 @@ class PurchaseOrderFiles
 
         if ($path === false || $path === '') {
             throw new RuntimeException('Berkas Draft Konfirmasi PO gagal disimpan ke disk ['.self::disk().'].');
+        }
+
+        return $path;
+    }
+
+    /**
+     * Aturan validasi unggahan invoice pembayaran untuk FormRequest (tanpa `required`; invoice opsional, DA-6.11c-5): memakai ulang
+     * ekstensi dan batas ukuran scan ber-TTD (`inventory.purchase_order_signed.*`).
+     *
+     * @return list<string>
+     */
+    public static function invoiceUploadRules(): array
+    {
+        return self::signedUploadRules();
+    }
+
+    /**
+     * Simpan invoice pembayaran (6.11c): `purchase-orders/{tenant_id}/{po_id}/payments/{uuid7}.{ext}`. Disimpan SEBELUM transaksi;
+     * pemanggil ({@see PurchaseOrderPaymentRecorder::record()}, SATU-SATUNYA, penjaga K31) membuangnya bila pencatatan gagal.
+     * Disk privat yang sama dengan berkas PO lain.
+     */
+    public function storePayment(UploadedFile $file, string $tenantId, string $orderId): string
+    {
+        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin');
+
+        $path = $file->storeAs("purchase-orders/{$tenantId}/{$orderId}/payments", Str::uuid7().'.'.$extension, self::disk());
+
+        if ($path === false || $path === '') {
+            throw new RuntimeException('Invoice pembayaran PO gagal disimpan ke disk ['.self::disk().'].');
         }
 
         return $path;

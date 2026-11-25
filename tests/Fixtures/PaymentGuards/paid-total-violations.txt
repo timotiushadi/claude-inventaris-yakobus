@@ -1,0 +1,4 @@
+// Berkas yang memanggil paidTotal() tanpa pemuat tunggal, atau memuat entri dengan caranya sendiri (K29).
+$paid = PurchaseOrderPaymentState::paidTotal($order->payments);
+$rows = PurchaseOrderPayment::query()->where('purchase_order_id', $id)->get(['amount']);
+$paid = PurchaseOrderPaymentState::paidTotal($rows);

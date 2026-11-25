@@ -71,6 +71,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, PurchaseOrderItem> $items
  * @property-read Collection<int, PurchaseOrderStatusEvent> $statusEvents
  * @property-read Collection<int, WorkSession> $workSessions Sesi Kerja Vendor (ADR-0013, 6.7a); ditulis hanya WorkSessionManager
+ * @property-read Collection<int, PurchaseOrderPayment> $payments Pembayaran dan pembatalannya (6.11c); ditulis hanya PurchaseOrderPaymentRecorder
  * @property-read User $creator
  */
 #[Fillable([
@@ -325,6 +326,17 @@ class PurchaseOrder extends Model
     public function statusProposals(): HasMany
     {
         return $this->hasMany(VendorStatusProposal::class);
+    }
+
+    /**
+     * Baris pembayaran PO (pembayaran dan pembatalan, 6.11c), semua keadaan. HANYA untuk dibaca: ditulis hanya
+     * `PurchaseOrderPaymentRecorder` (penjaga K28); menulis lewat relasi ini dilarang dan jangan mengunci lewat relasi ini.
+     *
+     * @return HasMany<PurchaseOrderPayment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderPayment::class);
     }
 
     /**

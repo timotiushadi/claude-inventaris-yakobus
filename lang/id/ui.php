@@ -3227,6 +3227,32 @@ return [
         ],
     ],
 
+    // Pembayaran PO (FR-13, 6.11c): jawaban Catat dan Batalkan Pembayaran, serta galat isian. Teks layar (tab, dialog) menyusul di 6.11d.
+    // Usulan Sonnet, disetujui di review.
+    'purchase_order_payment' => [
+        'flash' => [
+            'recorded' => 'Pembayaran dicatat.',
+            'voided' => 'Pembayaran dibatalkan.',
+            'stale_payments' => 'Data pembayaran PO ini sudah berubah. Muat ulang halaman, lalu periksa riwayat pembayaran sebelum mencoba lagi.',
+            'already_voided' => 'Pembayaran ini sudah dibatalkan. Muat ulang halaman untuk melihat riwayatnya.',
+            'payment_not_allowed' => 'Pembayaran tidak dapat dicatat pada PO dengan status ini. Pembayaran hanya dapat dicatat pada PO yang sudah terbit.',
+            'concurrency_retry' => 'Pembayaran belum tersimpan karena data sedang dipakai proses lain. Coba lagi.',
+        ],
+        'errors' => [
+            'amount_invalid' => 'Nominal harus berupa angka lebih dari nol, paling banyak 12 digit dengan dua angka di belakang titik.',
+            'overpayment' => 'Nominal melebihi sisa tagihan. Sisa tagihan saat ini :remaining.',
+            'paid_on_invalid' => 'Tanggal bayar harus tanggal yang sah (tahun 2000 sampai 2099) dan tidak boleh melewati hari ini.',
+            'note_too_long' => 'Catatan paling banyak :max karakter.',
+            'void_reason_required' => 'Alasan pembatalan wajib diisi.',
+            'void_reason_too_long' => 'Alasan pembatalan paling banyak :max karakter.',
+            'not_voidable' => 'Baris ini tidak dapat dibatalkan karena merupakan pembatalan.',
+            // Teks isian berkas dan hitungan (6.11c): usulan Sonnet, disetujui di review.
+            'invoice_type' => 'Invoice harus berupa berkas PDF, JPG, atau PNG.',
+            'invoice_size' => 'Ukuran invoice melebihi batas. Kecilkan berkas lalu coba lagi.',
+            'entry_count_required' => 'Data pembayaran tidak lengkap. Muat ulang halaman lalu coba lagi.',
+        ],
+    ],
+
     // Daftar Tindak Lanjut (SCR-G11): jawaban Tutup (6.10a) dan teks layar daftar + dialog Tutup (6.10b). Usulan Sonnet, disetujui di review.
     'follow_up' => [
         'flash' => [

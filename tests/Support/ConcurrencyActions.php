@@ -35,6 +35,7 @@ use App\Support\FollowUps\FollowUpCloser;
 use App\Support\Maintenance\MaintenanceRecorder;
 use App\Support\Maintenance\MaintenanceScheduleEditor;
 use App\Support\Portal\PortalTokenExchange;
+use App\Support\PurchaseOrders\Payments\PurchaseOrderPaymentRecorder;
 use App\Support\PurchaseOrders\PoNumberIssuer;
 use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
@@ -109,6 +110,8 @@ final class ConcurrencyActions
             'po_complete_after_submission' => self::poCompleteAfterSubmission($params),
             'po_issue_confirmation' => self::poIssueConfirmation($params),
             'po_close' => self::poClose($params),
+            'po_payment_record' => self::poPaymentRecord($params),
+            'po_payment_void' => self::poPaymentVoid($params),
             'work_session_open' => self::workSessionOpen($params),
             'work_session_close' => self::workSessionClose($params),
             'work_session_reissue' => self::workSessionReissue($params),
@@ -592,6 +595,47 @@ final class ConcurrencyActions
         $done = app(PurchaseOrderLifecycle::class)->close($order, (string) $params['path'], (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']));
 
         return ['po_id' => $done->id, 'status' => $done->status->value, 'revision' => $done->revision];
+    }
+
+    /**
+     * Seperti `PurchaseOrderPaymentController::store()` (6.11c): PO dimuat dulu (route binding, bisa basi), lalu
+     * `PurchaseOrderPaymentRecorder::record()` TANPA transaksi luar. Parameter: `po_id`, `user_id`, `amount`, `paid_on`, `expected_entry_count`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poPaymentRecord(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $payment = app(PurchaseOrderPaymentRecorder::class)->record(
+            $order,
+            ['amount' => $params['amount'], 'paid_on' => $params['paid_on'], 'note' => null],
+            null,
+            (int) $params['expected_entry_count'],
+            User::query()->findOrFail($params['user_id']),
+        );
+
+        return ['payment_id' => $payment->id, 'amount' => $payment->amount];
+    }
+
+    /**
+     * Seperti `PurchaseOrderPaymentController::void()` (6.11c). Parameter: `po_id`, `user_id`, `payment_id`, `reason`, `expected_entry_count`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poPaymentVoid(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $void = app(PurchaseOrderPaymentRecorder::class)->void(
+            $order,
+            (string) $params['payment_id'],
+            (string) $params['reason'],
+            (int) $params['expected_entry_count'],
+            User::query()->findOrFail($params['user_id']),
+        );
+
+        return ['void_id' => $void->id];
     }
 
     /**

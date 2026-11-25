@@ -1,0 +1,21 @@
+// Setiap baris adalah satu bentuk aritmetika uang yang DILARANG di kode PO (K29).
+$total = (float) $amount;
+$total = floatval($amount);
+$total = round($amount, 2);
+$text = number_format($amount, 2);
+$total = $rows->sum('amount');
+$total = PurchaseOrderPayment::query()->withSum('payments', 'amount');
+$total = DB::table('purchase_order_payments')->selectRaw('sum(amount) as total')->value('total');
+$total = DB::select('SELECT SUM(amount) FROM purchase_order_payments');
+$total = bcadd($a, $b, 2);
+$total = bccomp($a, $b, 2);
+$status = 'lunas';
+$status = "dibayar_sebagian";
+$status = 'belum_dibayar';
+$status = PurchaseOrderPaymentState::evaluate($po, $total, $paid, true);
+$status = PurchaseOrderPaymentState::evaluateEntries($po, $total, $entries);
+$total = array_sum($amounts);
+$total = floor($amount);
+$total = ceil($amount);
+$total = DB::table('x')->select(DB::raw('sum(amount) as t'))->value('t');
+$rows = $query->orderByRaw('Sum(amount)');

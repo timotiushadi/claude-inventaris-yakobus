@@ -1,0 +1,7 @@
+// Kode yang SAH: tidak boleh dituduh oleh pola mana pun.
+$locked = PurchaseOrder::query()->lockForUpdate()->findOrFail($orderId);
+$origin = PurchaseOrderPayment::query()->lockForUpdate()->findOrFail($paymentId);
+$entries = PurchaseOrderPaymentState::entriesFor($orderId);
+$exists = PurchaseOrderPayment::query()->where('voids_payment_id', $paymentId)->exists();
+$total = PurchaseOrderRules::sumTotals($amounts);
+$text = 'Pembayaran dicatat.';

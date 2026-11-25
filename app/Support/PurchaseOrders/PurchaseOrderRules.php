@@ -3,8 +3,11 @@
 namespace App\Support\PurchaseOrders;
 
 use App\Exceptions\PurchaseOrderException;
+use App\Exceptions\PurchaseOrderPaymentException;
 use DateTimeImmutable;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
+use LogicException;
 
 /**
  * Aturan isian Draft PO yang dipakai bersama FormRequest dan {@see PurchaseOrderWriter} (checkpoint 6.5a,
@@ -171,6 +174,106 @@ class PurchaseOrderRules
         $whole += intdiv($fraction, 100);
 
         return $whole.'.'.str_pad((string) ($fraction % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /** Nilai uang tersimpan atau terhitung ("x.yy" atau bilangan bulat): hanya digit, paling banyak 2 desimal, tanpa tanda. */
+    private const MONEY_PATTERN = '/^(\d{1,19})(?:\.(\d{1,2}))?$/D';
+
+    /**
+     * Membandingkan dua nilai uang (6.11c, aturan uang): -1, 0, atau 1. Tanpa float, tanpa `bc*`, tanpa SUM SQL. Bagian rupiah dan
+     * bagian sen dibandingkan TERPISAH: rupiah sebagai deretan digit (panjang lalu leksikografis, aman untuk 19 digit yang melewati
+     * `PHP_INT_MAX`), sen sebagai int.
+     *
+     * @throws InvalidArgumentException bila salah satu bukan nilai uang sah (mis. `1e3`, `-1`, tiga desimal)
+     */
+    public static function compareMoney(string $a, string $b): int
+    {
+        [$wholeA, $centsA] = self::splitMoney($a);
+        [$wholeB, $centsB] = self::splitMoney($b);
+
+        $byWhole = strlen($wholeA) <=> strlen($wholeB) ?: strcmp($wholeA, $wholeB);
+
+        return $byWhole !== 0 ? ($byWhole <=> 0) : ($centsA <=> $centsB);
+    }
+
+    /**
+     * Selisih `$a - $b` sebagai "x.yy" (mis. sisa tagihan), rupiah dan sen dikurangkan terpisah dengan meminjam 100 sen. Tanpa float.
+     *
+     * @throws InvalidArgumentException bila salah satu bukan nilai uang sah atau lebih dari 18 digit bulat
+     * @throws LogicException bila `$a` < `$b`
+     */
+    public static function subtractMoney(string $a, string $b): string
+    {
+        if (self::compareMoney($a, $b) < 0) {
+            throw new LogicException('Pengurangan uang tidak boleh menghasilkan nilai negatif.');
+        }
+
+        [$wholeA, $centsA] = self::splitMoney($a);
+        [$wholeB, $centsB] = self::splitMoney($b);
+
+        if (strlen($wholeA) > 18 || strlen($wholeB) > 18) {
+            throw new InvalidArgumentException('Nilai uang melebihi batas pengurangan (18 digit bulat).');
+        }
+
+        $whole = (int) $wholeA - (int) $wholeB;
+        $cents = $centsA - $centsB;
+
+        if ($cents < 0) {
+            $whole--;
+            $cents += 100;
+        }
+
+        return $whole.'.'.str_pad((string) $cents, 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Nominal pembayaran masukan: HANYA string (int ditolak supaya `1e3` atau float tidak lolos lewat JSON), cocok
+     * {@see self::PRICE_PATTERN} dan lebih dari nol. Hasil "x.yy". MURNI (nol kueri), dipanggil penulis DI LUAR transaksi.
+     *
+     * @throws PurchaseOrderPaymentException `amount_invalid`
+     */
+    public static function normalizeAmount(mixed $value): string
+    {
+        if (! is_string($value) || preg_match(self::PRICE_PATTERN.'D', $value) !== 1) {
+            throw PurchaseOrderPaymentException::amountInvalid();
+        }
+
+        $cents = self::cents($value);
+
+        if ($cents <= 0) {
+            throw PurchaseOrderPaymentException::amountInvalid();
+        }
+
+        return self::fromCents($cents);
+    }
+
+    /**
+     * Teks Rupiah untuk pesan galat, SAMA dengan `formatRupiahExact` klien: "Rp 400", "Rp 1.000.000", "Rp 0,05" (titik ribuan; koma dan dua
+     * angka sen HANYA bila sen bukan 00). Tanpa `number_format` dan float. Default arsitek menunggu konfirmasi pemilik (MINOR-3).
+     *
+     * @throws InvalidArgumentException bila bukan nilai uang sah
+     */
+    public static function formatRupiah(string $value): string
+    {
+        [$whole, $cents] = self::splitMoney($value);
+
+        $grouped = preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $whole);
+
+        return $cents === 0 ? 'Rp '.$grouped : 'Rp '.$grouped.','.str_pad((string) $cents, 2, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * @return array{0: string, 1: int} rupiah tanpa nol di depan, sen
+     *
+     * @throws InvalidArgumentException
+     */
+    private static function splitMoney(string $value): array
+    {
+        if (preg_match(self::MONEY_PATTERN, $value, $match) !== 1) {
+            throw new InvalidArgumentException('Nilai uang tidak sah: harus bilangan tanpa tanda dengan paling banyak dua desimal.');
+        }
+
+        return [ltrim($match[1], '0') ?: '0', (int) str_pad($match[2] ?? '', 2, '0')];
     }
 
     /**
