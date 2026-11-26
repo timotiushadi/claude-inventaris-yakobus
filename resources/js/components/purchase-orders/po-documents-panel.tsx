@@ -1,5 +1,8 @@
 import PurchaseOrderDocumentController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderDocumentController';
-import type { PoDetailOrder } from '@/components/purchase-orders/types';
+import type {
+    PoConfirmation,
+    PoDetailOrder,
+} from '@/components/purchase-orders/types';
 import { formatDateTimeWib } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 
@@ -16,9 +19,12 @@ const linkClass =
 export function PoDocumentsPanel({
     order,
     canViewDocuments,
+    confirmation = null,
 }: {
     order: PoDetailOrder;
     canViewDocuments: boolean;
+    /** Draft Konfirmasi yang sudah terbit (6.11b); null sebelum terbit. */
+    confirmation?: PoConfirmation | null;
 }) {
     const t = useTranslation();
 
@@ -83,6 +89,40 @@ export function PoDocumentsPanel({
                     </p>
                 ) : (
                     <p>{t('purchase_order.detail.documents.signed_none')}</p>
+                )}
+            </div>
+            <div className="grid gap-1">
+                <p className="text-foreground/70 text-xs">
+                    {t('purchase_order.detail.documents.confirmation_label')}
+                </p>
+                {order.has_confirmation_scan && canViewDocuments ? (
+                    <a
+                        href={
+                            PurchaseOrderDocumentController.confirmation(
+                                order.id,
+                            ).url
+                        }
+                        className={linkClass}
+                    >
+                        {t(
+                            'purchase_order.detail.documents.confirmation_download',
+                        )}
+                    </a>
+                ) : (
+                    <p>
+                        {t('purchase_order.detail.documents.confirmation_none')}
+                    </p>
+                )}
+                {confirmation !== null && (
+                    <p className="text-foreground/70 text-xs">
+                        {t(
+                            'purchase_order.detail.documents.confirmation_issued',
+                            {
+                                at: formatDateTimeWib(confirmation.issued_at),
+                                name: confirmation.me_name ?? '—',
+                            },
+                        )}
+                    </p>
                 )}
             </div>
         </section>

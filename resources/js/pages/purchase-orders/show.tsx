@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
+import { PoCrosscheckPanel } from '@/components/purchase-orders/crosscheck/po-crosscheck-panel';
 import { PoDocumentsPanel } from '@/components/purchase-orders/po-documents-panel';
 import { initialTab } from '@/components/purchase-orders/initial-tab';
 import { PoHeaderActions } from '@/components/purchase-orders/po-header-actions';
@@ -55,6 +56,10 @@ export default function PurchaseOrdersShow({
     open_blocked_reason: openBlockedReason,
     status_proposals: statusProposals,
     pending_proposal_count: pendingProposalCount,
+    crosscheck,
+    complete_blocked_reason: completeBlockedReason,
+    confirmation,
+    confirmation_limits: confirmationLimits,
 }: PoDetailProps) {
     const t = useTranslation();
     // `?tab=` hanya untuk MASUK (DA-6.10-15): dibaca sekali saat dipasang; mengklik tab tidak menyentuh alamat.
@@ -176,6 +181,8 @@ export default function PurchaseOrdersShow({
                         issueLimits={issueLimits}
                         openWorkSession={openWorkSession}
                         pendingProposalCount={pendingProposalCount}
+                        completeBlockedReason={completeBlockedReason}
+                        confirmationLimits={confirmationLimits}
                     />
                 </div>
 
@@ -296,6 +303,7 @@ export default function PurchaseOrdersShow({
                         <PoDocumentsPanel
                             order={order}
                             canViewDocuments={can.view_documents}
+                            confirmation={confirmation}
                         />
                     )}
 
@@ -313,6 +321,22 @@ export default function PurchaseOrdersShow({
                             proposals={statusProposals}
                             pendingCount={pendingProposalCount}
                             canViewAsset={can.view_asset}
+                        />
+                    )}
+
+                    {tab === 'crosscheck' && crosscheck !== null && (
+                        <PoCrosscheckPanel
+                            order={{
+                                id: order.id,
+                                po_number: order.po_number,
+                                revision: order.revision,
+                                status: order.status,
+                                mitra: order.mitra.name,
+                            }}
+                            assetCount={items.length}
+                            crosscheck={crosscheck}
+                            canComplete={can.complete}
+                            completeBlockedReason={completeBlockedReason}
                         />
                     )}
 

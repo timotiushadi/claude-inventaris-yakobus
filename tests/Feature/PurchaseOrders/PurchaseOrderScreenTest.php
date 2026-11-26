@@ -268,7 +268,7 @@ class PurchaseOrderScreenTest extends TestCase
                 $keys = array_keys($props['purchase_order']);
                 sort($keys);
 
-                $this->assertSame(['created_at', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $keys);
+                $this->assertSame(['created_at', 'has_confirmation_scan', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $keys);
                 $this->assertTrue($props['purchase_order']['has_offer']);
                 $this->assertSame('2100001.50', $props['purchase_order']['total_value']);
                 $this->assertSame(['name' => $this->vendor->name], $props['purchase_order']['mitra']);

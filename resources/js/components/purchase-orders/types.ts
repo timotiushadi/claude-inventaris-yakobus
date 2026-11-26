@@ -94,6 +94,8 @@ export type PoDetailOrder = {
     note: string | null;
     has_offer: boolean;
     has_signed_scan: boolean;
+    /** Scan Draft Konfirmasi ber-TTD sudah ada (PO Ditutup, 6.11b); jalur berkas tidak dikirim. */
+    has_confirmation_scan: boolean;
     /** ISO dari event Terbit; null sebelum terbit. */
     issued_at: string | null;
     /** String desimal dari server; tidak pernah diubah ke angka di klien. */
@@ -120,6 +122,72 @@ export type PoDetailCan = {
     manage_work_sessions: boolean;
     /** Pemegang tab Usulan Status (Policy `viewStatusProposals`, 6.9b-2). */
     view_status_proposals: boolean;
+    /** Pemegang tab Crosscheck (Policy `viewCrosscheck`, 6.11b). */
+    view_crosscheck: boolean;
+    /** Policy `complete` DAN PO Dalam Pengerjaan (tombol cadangan Nyatakan Selesai). */
+    complete: boolean;
+    /** Policy `issueConfirmation` DAN PO Selesai yang Draft Konfirmasinya belum terbit. */
+    issue_confirmation: boolean;
+    /** Policy `uploadConfirmation` DAN PO Selesai yang Draft Konfirmasinya sudah terbit. */
+    upload_confirmation: boolean;
+    /** Policy `print` DAN sudah terbit (halaman cetak Draft Konfirmasi). */
+    print_confirmation: boolean;
+};
+
+export type CrosscheckAssetState = 'finished' | 'in_progress' | 'not_started';
+
+/** Satu baris tab Crosscheck: persis daftar putih `CrosscheckScreenPayload` (tanpa foto dan id internal). */
+export type CrosscheckAssetRow = {
+    asset_number: string;
+    name: string;
+    state: CrosscheckAssetState;
+    started_at: string | null;
+    finished_at: string | null;
+    photos_before: number;
+    photos_after: number;
+    work_note: string | null;
+    is_unrepairable: boolean;
+    urgent_note: string | null;
+};
+
+export type CrosscheckData = {
+    summary: {
+        items_total: number;
+        finished_total: number;
+        in_progress: number;
+        not_started: number;
+        unrepairable_count: number;
+        /** Nomor aset yang foto sebelum/sesudahnya belum lengkap. */
+        incomplete: string[];
+        /** Hasil `VendorWorkCrosscheck::passes()` dari server; klien tidak menilai ulang. */
+        passes: boolean;
+    };
+    has_open_session: boolean;
+    assets: CrosscheckAssetRow[];
+};
+
+/** Draft Konfirmasi yang sudah terbit; TANPA jalur berkas. */
+export type PoConfirmation = {
+    issued_at: string;
+    me_name: string | null;
+    has_scan: boolean;
+};
+
+/** Lembar cetak Draft Konfirmasi (SCR-G12): persis daftar putih `ConfirmationPrintPayload`. */
+export type ConfirmationSheetData = {
+    /** Tanggal terbit `YYYY-MM-DD` (WIB). */
+    issued_on: string | null;
+    issuer: PoIssuer;
+    items: { asset_number: string; name: string; room: string }[];
+    me_name: string | null;
+    mitra_name: string;
+    po_number: string;
+    subject: string | null;
+};
+
+export type ConfirmationPrintProps = {
+    id: string;
+    sheet: ConfirmationSheetData;
 };
 
 /** Keadaan sesi kerja dari server (`WorkSessionTiming`); klien tidak menghitungnya. */
@@ -223,4 +291,12 @@ export type PoDetailProps = {
     status_proposals: StatusProposalRow[] | null;
     /** Usulan menunggu: satu-satunya sumber angka (tab, dialog Batalkan); null bila bukan pemegang tab atau pembatal. */
     pending_proposal_count: number | null;
+    /** Tab Crosscheck; null bila bukan pemegang `viewCrosscheck` (6.11b). */
+    crosscheck: CrosscheckData | null;
+    /** Teks alasan Nyatakan Selesai nonaktif; null bila boleh atau bukan pemegang `complete`. */
+    complete_blocked_reason: string | null;
+    /** Draft Konfirmasi yang sudah terbit; null sebelum terbit. */
+    confirmation: PoConfirmation | null;
+    /** Batas unggah scan Konfirmasi; hanya bagi `can.upload_confirmation`. */
+    confirmation_limits: PoIssueLimits | null;
 };

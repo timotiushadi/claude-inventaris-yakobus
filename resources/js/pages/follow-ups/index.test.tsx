@@ -524,6 +524,34 @@ describe('Daftar Tindak Lanjut (SCR-G11): isi baris', () => {
         );
     });
 
+    it('FV15b (6.11b): keputusan otomatis saat PO ditutup = "Penutup PO" + "Catatan", bukan label pembatalan', () => {
+        render(
+            page({
+                follow_ups: paginated([
+                    followUpRow({
+                        id: 'f3',
+                        origin: 'ditolak',
+                        auto_rejection: 'po_ditutup',
+                    }),
+                ]),
+            }),
+        );
+
+        fireEvent.click(
+            screen.getAllByRole('button', {
+                name: /^follow_up\.row\.details/,
+            })[0],
+        );
+        const region = screen.getAllByRole('region')[0];
+
+        expect(region).toHaveTextContent('status_proposal.row.closer');
+        expect(region).toHaveTextContent('status_proposal.row.closing_note');
+        expect(region).not.toHaveTextContent('status_proposal.row.canceller');
+        expect(region).not.toHaveTextContent(
+            'status_proposal.row.cancel_reason',
+        );
+        expect(region).not.toHaveTextContent('status_proposal.row.decided_by');
+    });
     it('FV16: prop tertunda belum ada = kerangka; server gagal = panel galat dengan Coba Lagi', () => {
         const first = render(page({ follow_ups: undefined }));
         expect(screen.getByTestId('list-skeleton')).toBeInTheDocument();

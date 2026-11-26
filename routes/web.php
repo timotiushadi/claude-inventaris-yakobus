@@ -540,6 +540,12 @@ Route::middleware(['auth'])->group(function () {
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:print,purchaseOrder']);
 
+    // SCR-G12 Cetak Draft Konfirmasi (checkpoint 6.11b): 404 bila Draft Konfirmasi belum terbit; wewenang = Policy `print` (`maintenance.view`, UI Blueprint SCR-G12: lihat bagi semua peran selain Auditor).
+    Route::get('purchase-orders/{purchaseOrder}/confirmation/print', [PurchaseOrderScreenController::class, 'confirmationPrint'])
+        ->name('purchase-orders.confirmation.print')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:print,purchaseOrder']);
+
     // Sesi Kerja Vendor (checkpoint 6.7a, ADR-0013): Buka, Tutup, Terbitkan Ulang Tautan. Jawaban JSON (SCR-G09 lahir di 6.7c).
     // Parameter `{purchaseOrder}` + `{workSession}` (BUKAN `grant`); dua rute bawah `scopeBindings()`: sesi milik PO lain 404.
     Route::post('purchase-orders/{purchaseOrder}/work-sessions', [WorkSessionController::class, 'store'])

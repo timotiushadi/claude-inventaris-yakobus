@@ -199,9 +199,12 @@ export function FollowUpDetails({ row }: { row: FollowUpRow }) {
                 <dd className="grid gap-0.5 break-words">
                     <span>
                         {automatic
-                            ? t('status_proposal.row.canceller', {
-                                  name: decidedBy,
-                              })
+                            ? t(
+                                  row.auto_rejection === 'po_ditutup'
+                                      ? 'status_proposal.row.closer'
+                                      : 'status_proposal.row.canceller',
+                                  { name: decidedBy },
+                              )
                             : t('status_proposal.row.decided_by', {
                                   name: decidedBy,
                               })}
@@ -213,9 +216,12 @@ export function FollowUpDetails({ row }: { row: FollowUpRow }) {
                     )}
                     <span className="whitespace-pre-wrap">
                         {automatic
-                            ? t('status_proposal.row.cancel_reason', {
-                                  note: row.proposal.decision_note ?? empty,
-                              })
+                            ? t(
+                                  row.auto_rejection === 'po_ditutup'
+                                      ? 'status_proposal.row.closing_note'
+                                      : 'status_proposal.row.cancel_reason',
+                                  { note: row.proposal.decision_note ?? empty },
+                              )
                             : t('status_proposal.row.decision_note', {
                                   note: row.proposal.decision_note ?? empty,
                               })}

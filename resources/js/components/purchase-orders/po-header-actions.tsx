@@ -11,6 +11,9 @@ import {
     useDeferredMenuAction,
 } from '@/components/assets/asset-menu';
 import { PoCancelDialog } from '@/components/purchase-orders/po-cancel-dialog';
+import { PoCompleteDialog } from '@/components/purchase-orders/po-complete-dialog';
+import { PoConfirmationCloseDialog } from '@/components/purchase-orders/po-confirmation-close-dialog';
+import { PoConfirmationIssueDialog } from '@/components/purchase-orders/po-confirmation-issue-dialog';
 import { PoIssueDialog } from '@/components/purchase-orders/po-issue-dialog';
 import type {
     OpenWorkSession,
@@ -42,6 +45,10 @@ type Props = {
     openWorkSession: OpenWorkSession | null;
     /** Usulan status vendor menunggu (6.9c): angka server untuk pemberitahuan di dialog Batalkan; null bila tidak berlaku. */
     pendingProposalCount: number | null;
+    /** Teks alasan Nyatakan Selesai nonaktif (6.11b); null bila boleh. */
+    completeBlockedReason: string | null;
+    /** Batas unggah scan Draft Konfirmasi; hanya bagi `can.upload_confirmation` (6.11b). */
+    confirmationLimits: PoIssueLimits | null;
 };
 
 type ActionState = {
@@ -49,6 +56,11 @@ type ActionState = {
     print: boolean;
     issue: 'active' | 'blocked' | 'hidden';
     cancel: boolean;
+    /** Nyatakan Selesai (6.11b): hanya bagi `can.complete`; nonaktif beralasan bila crosscheck belum lolos/ada sesi terbuka. */
+    complete: 'active' | 'blocked' | 'hidden';
+    issueConfirmation: boolean;
+    printConfirmation: boolean;
+    uploadConfirmation: boolean;
 };
 
 /**
@@ -73,6 +85,15 @@ function actionState(props: Props): ActionState {
                     : 'active'
                 : 'hidden',
         cancel: props.can.cancel,
+        complete: props.can.complete
+            ? props.completeBlockedReason !== null
+                ? 'blocked'
+                : 'active'
+            : 'hidden',
+        issueConfirmation: props.can.issue_confirmation,
+        printConfirmation: props.can.print_confirmation,
+        uploadConfirmation:
+            props.can.upload_confirmation && props.confirmationLimits !== null,
     };
 }
 
@@ -102,6 +123,13 @@ function DesktopActions(props: Props) {
     const [cancelOpen, setCancelOpen] = useState(false);
     const issueRef = useRef<HTMLButtonElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
+    const completeReasonId = useId();
+    const [completeOpen, setCompleteOpen] = useState(false);
+    const [confirmIssueOpen, setConfirmIssueOpen] = useState(false);
+    const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
+    const completeRef = useRef<HTMLButtonElement>(null);
+    const confirmIssueRef = useRef<HTMLButtonElement>(null);
+    const confirmCloseRef = useRef<HTMLButtonElement>(null);
 
     return (
         <>
@@ -183,6 +211,76 @@ function DesktopActions(props: Props) {
                     </div>
                 )}
 
+                {state.complete === 'active' && (
+                    <Button
+                        ref={completeRef}
+                        type="button"
+                        onClick={() => setCompleteOpen(true)}
+                        className={desktopActionClass}
+                    >
+                        {t('purchase_order.complete.trigger')}
+                    </Button>
+                )}
+
+                {state.complete === 'blocked' && (
+                    <div className="grid max-w-64 justify-items-start gap-1">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            aria-disabled="true"
+                            aria-describedby={completeReasonId}
+                            onClick={(event) => event.preventDefault()}
+                            className={`${desktopActionClass} aria-disabled:opacity-45`}
+                        >
+                            {t('purchase_order.complete.trigger')}
+                        </Button>
+                        <p
+                            id={completeReasonId}
+                            className="text-foreground text-xs"
+                        >
+                            {props.completeBlockedReason}
+                        </p>
+                    </div>
+                )}
+
+                {state.issueConfirmation && (
+                    <Button
+                        ref={confirmIssueRef}
+                        type="button"
+                        onClick={() => setConfirmIssueOpen(true)}
+                        className={desktopActionClass}
+                    >
+                        {t('purchase_order.confirmation.issue.trigger')}
+                    </Button>
+                )}
+
+                {state.printConfirmation && (
+                    <Button
+                        asChild
+                        variant="outline"
+                        className={desktopActionClass}
+                    >
+                        <Link
+                            href={PurchaseOrderScreenController.confirmationPrint(
+                                order.id,
+                            )}
+                        >
+                            {t('purchase_order.confirmation.print_trigger')}
+                        </Link>
+                    </Button>
+                )}
+
+                {state.uploadConfirmation && (
+                    <Button
+                        ref={confirmCloseRef}
+                        type="button"
+                        onClick={() => setConfirmCloseOpen(true)}
+                        className={desktopActionClass}
+                    >
+                        {t('purchase_order.confirmation.upload.trigger')}
+                    </Button>
+                )}
+
                 {state.cancel && (
                     <Button
                         ref={cancelRef}
@@ -206,6 +304,20 @@ function DesktopActions(props: Props) {
                 issueFocusRef={issueRef}
                 cancelFocusRef={cancelRef}
             />
+
+            <CompletionDialogs
+                {...props}
+                state={state}
+                completeOpen={completeOpen}
+                setCompleteOpen={setCompleteOpen}
+                confirmIssueOpen={confirmIssueOpen}
+                setConfirmIssueOpen={setConfirmIssueOpen}
+                confirmCloseOpen={confirmCloseOpen}
+                setConfirmCloseOpen={setConfirmCloseOpen}
+                completeFocusRef={completeRef}
+                confirmIssueFocusRef={confirmIssueRef}
+                confirmCloseFocusRef={confirmCloseRef}
+            />
         </>
     );
 }
@@ -220,6 +332,11 @@ function MobileActions(props: Props) {
     const issueReasonId = useId();
     const [issueOpen, setIssueOpen] = useState(false);
     const [cancelOpen, setCancelOpen] = useState(false);
+    const completeLabelId = useId();
+    const completeReasonId = useId();
+    const [completeOpen, setCompleteOpen] = useState(false);
+    const [confirmIssueOpen, setConfirmIssueOpen] = useState(false);
+    const [confirmCloseOpen, setConfirmCloseOpen] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const deferred = useDeferredMenuAction();
 
@@ -227,7 +344,11 @@ function MobileActions(props: Props) {
         state.edit === 'hidden' &&
         !state.print &&
         state.issue === 'hidden' &&
-        !state.cancel
+        !state.cancel &&
+        state.complete === 'hidden' &&
+        !state.issueConfirmation &&
+        !state.printConfirmation &&
+        !state.uploadConfirmation
     ) {
         return null;
     }
@@ -327,6 +448,71 @@ function MobileActions(props: Props) {
                         </DropdownMenuItem>
                     )}
 
+                    {state.complete === 'active' && (
+                        <DropdownMenuItem
+                            className={menuItemClass}
+                            onSelect={() =>
+                                deferred.defer(() => setCompleteOpen(true))
+                            }
+                        >
+                            {t('purchase_order.complete.trigger')}
+                        </DropdownMenuItem>
+                    )}
+
+                    {state.complete === 'blocked' && (
+                        <DropdownMenuItem
+                            aria-disabled="true"
+                            aria-labelledby={completeLabelId}
+                            aria-describedby={completeReasonId}
+                            onSelect={(event) => event.preventDefault()}
+                            className={`${menuItemClass} flex-col items-start gap-0.5`}
+                        >
+                            <span id={completeLabelId} className="opacity-45">
+                                {t('purchase_order.complete.trigger')}
+                            </span>
+                            <span
+                                id={completeReasonId}
+                                className="text-foreground text-xs whitespace-normal"
+                            >
+                                {props.completeBlockedReason}
+                            </span>
+                        </DropdownMenuItem>
+                    )}
+
+                    {state.issueConfirmation && (
+                        <DropdownMenuItem
+                            className={menuItemClass}
+                            onSelect={() =>
+                                deferred.defer(() => setConfirmIssueOpen(true))
+                            }
+                        >
+                            {t('purchase_order.confirmation.issue.trigger')}
+                        </DropdownMenuItem>
+                    )}
+
+                    {state.printConfirmation && (
+                        <DropdownMenuItem asChild className={menuItemClass}>
+                            <Link
+                                href={PurchaseOrderScreenController.confirmationPrint(
+                                    order.id,
+                                )}
+                            >
+                                {t('purchase_order.confirmation.print_trigger')}
+                            </Link>
+                        </DropdownMenuItem>
+                    )}
+
+                    {state.uploadConfirmation && (
+                        <DropdownMenuItem
+                            className={menuItemClass}
+                            onSelect={() =>
+                                deferred.defer(() => setConfirmCloseOpen(true))
+                            }
+                        >
+                            {t('purchase_order.confirmation.upload.trigger')}
+                        </DropdownMenuItem>
+                    )}
+
                     {state.cancel && (
                         <DropdownMenuItem
                             className={menuItemClass}
@@ -349,6 +535,20 @@ function MobileActions(props: Props) {
                 setCancelOpen={setCancelOpen}
                 issueFocusRef={triggerRef}
                 cancelFocusRef={triggerRef}
+            />
+
+            <CompletionDialogs
+                {...props}
+                state={state}
+                completeOpen={completeOpen}
+                setCompleteOpen={setCompleteOpen}
+                confirmIssueOpen={confirmIssueOpen}
+                setConfirmIssueOpen={setConfirmIssueOpen}
+                confirmCloseOpen={confirmCloseOpen}
+                setConfirmCloseOpen={setConfirmCloseOpen}
+                completeFocusRef={triggerRef}
+                confirmIssueFocusRef={triggerRef}
+                confirmCloseFocusRef={triggerRef}
             />
         </>
     );
@@ -426,6 +626,105 @@ function ActionDialogs({
                         pending_proposal_count: pendingProposalCount,
                     }}
                     restoreFocusTo={cancelFocusRef}
+                />
+            )}
+        </>
+    );
+}
+
+/**
+ * Dialog Nyatakan Selesai, Terbitkan Draft Konfirmasi, dan Unggah Draft Konfirmasi (6.11b), saudara pemicu/menu. Dialog dipaksa
+ * tutup HANYA bila aksinya hilang (status/keadaan berubah); `open` tidak boleh tertinggal true ("hantu").
+ */
+function CompletionDialogs({
+    order,
+    assetCount,
+    confirmationLimits,
+    pendingProposalCount,
+    state,
+    completeOpen,
+    setCompleteOpen,
+    confirmIssueOpen,
+    setConfirmIssueOpen,
+    confirmCloseOpen,
+    setConfirmCloseOpen,
+    completeFocusRef,
+    confirmIssueFocusRef,
+    confirmCloseFocusRef,
+}: Props & {
+    state: ActionState;
+    completeOpen: boolean;
+    setCompleteOpen: (open: boolean) => void;
+    confirmIssueOpen: boolean;
+    setConfirmIssueOpen: (open: boolean) => void;
+    confirmCloseOpen: boolean;
+    setConfirmCloseOpen: (open: boolean) => void;
+    completeFocusRef: RefObject<HTMLElement | null>;
+    confirmIssueFocusRef: RefObject<HTMLElement | null>;
+    confirmCloseFocusRef: RefObject<HTMLElement | null>;
+}) {
+    useEffect(() => {
+        if (state.complete === 'hidden') {
+            setCompleteOpen(false);
+        }
+    }, [state.complete, setCompleteOpen]);
+
+    useEffect(() => {
+        if (!state.issueConfirmation) {
+            setConfirmIssueOpen(false);
+        }
+    }, [state.issueConfirmation, setConfirmIssueOpen]);
+
+    useEffect(() => {
+        if (!state.uploadConfirmation) {
+            setConfirmCloseOpen(false);
+        }
+    }, [state.uploadConfirmation, setConfirmCloseOpen]);
+
+    return (
+        <>
+            {state.complete !== 'hidden' && (
+                <PoCompleteDialog
+                    open={completeOpen}
+                    onOpenChange={setCompleteOpen}
+                    order={{
+                        id: order.id,
+                        po_number: order.po_number,
+                        revision: order.revision,
+                        status: order.status,
+                        mitra: order.mitra.name,
+                        asset_count: assetCount,
+                    }}
+                    restoreFocusTo={completeFocusRef}
+                />
+            )}
+
+            {state.issueConfirmation && (
+                <PoConfirmationIssueDialog
+                    open={confirmIssueOpen}
+                    onOpenChange={setConfirmIssueOpen}
+                    order={{
+                        id: order.id,
+                        po_number: order.po_number,
+                        revision: order.revision,
+                    }}
+                    restoreFocusTo={confirmIssueFocusRef}
+                />
+            )}
+
+            {state.uploadConfirmation && confirmationLimits !== null && (
+                <PoConfirmationCloseDialog
+                    open={confirmCloseOpen}
+                    onOpenChange={setConfirmCloseOpen}
+                    order={{
+                        id: order.id,
+                        po_number: order.po_number,
+                        revision: order.revision,
+                        status: order.status,
+                        pending_proposal_count: pendingProposalCount,
+                    }}
+                    limits={confirmationLimits}
+                    restoreFocusTo={confirmCloseFocusRef}
                 />
             )}
         </>

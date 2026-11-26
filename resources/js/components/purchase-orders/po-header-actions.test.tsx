@@ -101,6 +101,7 @@ const order = (status = 'draft'): PoDetailOrder => ({
     note: null,
     has_offer: false,
     has_signed_scan: false,
+    has_confirmation_scan: false,
     issued_at: null,
     total_value: '1500000.00',
     created_at: '2026-10-15T03:00:00+00:00',
@@ -115,6 +116,11 @@ const base: PoDetailCan = {
     view_documents: true,
     manage_work_sessions: false,
     view_status_proposals: false,
+    view_crosscheck: false,
+    complete: false,
+    issue_confirmation: false,
+    upload_confirmation: false,
+    print_confirmation: false,
 };
 
 type Overrides = {
@@ -123,6 +129,7 @@ type Overrides = {
     can?: Partial<PoDetailCan>;
     editReason?: string | null;
     issueReason?: string | null;
+    completeReason?: string | null;
 };
 
 const element = (overrides: Overrides = {}) => {
@@ -140,6 +147,12 @@ const element = (overrides: Overrides = {}) => {
             }
             openWorkSession={null}
             pendingProposalCount={overrides.pendingProposalCount ?? null}
+            completeBlockedReason={overrides.completeReason ?? null}
+            confirmationLimits={
+                can.upload_confirmation
+                    ? { max_kb: 10240, extensions: ['pdf', 'jpg'] }
+                    : null
+            }
         />
     );
 };
@@ -514,5 +527,142 @@ describe('Teruskan jumlah usulan menunggu ke dialog Batalkan di kedua cabang (SC
         expect(dialog).toHaveTextContent(
             'purchase_order.cancel.proposals_note {"count":3}',
         );
+    });
+});
+
+const COMPLETE = 'purchase_order.complete.trigger';
+const CONFIRM_ISSUE = 'purchase_order.confirmation.issue.trigger';
+const CONFIRM_PRINT = 'purchase_order.confirmation.print_trigger';
+const CONFIRM_UPLOAD = 'purchase_order.confirmation.upload.trigger';
+
+const completing: Overrides = {
+    status: 'dalam_pengerjaan',
+    can: { complete: true },
+};
+const issuing: Overrides = {
+    status: 'selesai',
+    can: { issue_confirmation: true },
+};
+const issued: Overrides = {
+    status: 'selesai',
+    can: { upload_confirmation: true, print_confirmation: true },
+};
+
+describe('Aksi header 6.11b: Nyatakan Selesai dan Draft Konfirmasi (desktop)', () => {
+    it('Nyatakan Selesai aktif membuka dialog-nya sendiri', () => {
+        env.mobile = false;
+        render(element(completing));
+
+        fireEvent.click(screen.getByRole('button', { name: COMPLETE }));
+
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'purchase_order.complete.title',
+        );
+    });
+
+    it('Nyatakan Selesai terhalang: aria-disabled, alasan server terlihat, klik tidak membuka dialog', () => {
+        env.mobile = false;
+        render(
+            element({ ...completing, completeReason: 'Alasan server uji.' }),
+        );
+
+        const button = screen.getByRole('button', { name: COMPLETE });
+
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).not.toHaveAttribute('disabled');
+        expect(button).toHaveAccessibleDescription('Alasan server uji.');
+
+        fireEvent.click(button);
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('PO Selesai belum terbit: hanya Terbitkan (membuka dialog M&E); belum ada Cetak/Unggah', () => {
+        env.mobile = false;
+        render(element(issuing));
+
+        expect(screen.queryByRole('button', { name: COMPLETE })).toBeNull();
+        expect(screen.queryByRole('link', { name: CONFIRM_PRINT })).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: CONFIRM_UPLOAD }),
+        ).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: CONFIRM_ISSUE }));
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'purchase_order.confirmation.issue.title',
+        );
+    });
+
+    it('PO Selesai sudah terbit: tautan Cetak ke halaman cetak dan Unggah membuka dialog; Terbitkan hilang', () => {
+        env.mobile = false;
+        render(element(issued));
+
+        expect(
+            screen.queryByRole('button', { name: CONFIRM_ISSUE }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('link', { name: CONFIRM_PRINT }),
+        ).toHaveAttribute('href', '/purchase-orders/po1/confirmation/print');
+
+        fireEvent.click(screen.getByRole('button', { name: CONFIRM_UPLOAD }));
+        expect(screen.getByRole('dialog')).toHaveTextContent(
+            'purchase_order.confirmation.upload.title',
+        );
+    });
+
+    it('tanpa kapabilitas baru tidak satu pun aksi 6.11b dirender', () => {
+        env.mobile = false;
+        render(element({ status: 'selesai' }));
+
+        for (const name of [COMPLETE, CONFIRM_ISSUE, CONFIRM_UPLOAD]) {
+            expect(screen.queryByRole('button', { name })).toBeNull();
+        }
+        expect(screen.queryByRole('link', { name: CONFIRM_PRINT })).toBeNull();
+    });
+});
+
+describe('Aksi header 6.11b (ponsel): satu cabang, butir menu Aksi', () => {
+    it('menu memuat butir sesuai keadaan dan Nyatakan Selesai terhalang menjadi butir aria-disabled beralasan', async () => {
+        env.mobile = true;
+        render(
+            element({ ...completing, completeReason: 'Alasan server uji.' }),
+        );
+
+        const menu = await openMenu();
+        const item = within(menu).getByRole('menuitem', { name: COMPLETE });
+
+        expect(item).toHaveAttribute('aria-disabled', 'true');
+        expect(
+            within(menu).getByText('Alasan server uji.'),
+        ).toBeInTheDocument();
+    });
+
+    it('PO Selesai sudah terbit: butir Cetak (tautan), Unggah membuka dialog; tanpa tombol desktop ganda', async () => {
+        env.mobile = true;
+        render(element(issued));
+
+        const menu = await openMenu();
+
+        expect(itemNames(menu)).toEqual(
+            expect.arrayContaining([PRINT, CONFIRM_PRINT, CONFIRM_UPLOAD]),
+        );
+        expect(
+            within(menu).getByRole('menuitem', { name: CONFIRM_PRINT }),
+        ).toHaveAttribute('href', '/purchase-orders/po1/confirmation/print');
+
+        fireEvent.keyDown(
+            within(menu).getByRole('menuitem', { name: CONFIRM_UPLOAD }),
+            { key: 'Enter' },
+        );
+
+        expect(await screen.findByRole('dialog')).toHaveTextContent(
+            'purchase_order.confirmation.upload.title',
+        );
+    });
+
+    it('tanpa aksi apa pun menu Aksi tidak dirender', () => {
+        env.mobile = true;
+        render(element({ status: 'ditutup', can: { print: false } }));
+
+        expect(screen.queryByRole('button', { name: TRIGGER })).toBeNull();
     });
 });
