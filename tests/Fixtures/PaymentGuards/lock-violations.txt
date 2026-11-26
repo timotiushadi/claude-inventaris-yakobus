@@ -1,0 +1,7 @@
+// Bentuk kunci yang DILARANG di direktori penulis pembayaran (K30).
+$rows = PurchaseOrderPayment::query()->where('purchase_order_id', $id)->lockForUpdate()->get();
+$origin = PurchaseOrderPayment::query()->lockForUpdate()->get();
+$order = PurchaseOrder::query()->sharedLock()->findOrFail($id);
+$asset = Asset::query()->lockForUpdate()->findOrFail($assetId);
+$row = Asset::lockForUpdate()->find($id);
+$row = DB::table('assets')->lockForUpdate()->find($id);

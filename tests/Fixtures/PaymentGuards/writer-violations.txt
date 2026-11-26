@@ -1,0 +1,18 @@
+// Setiap baris di bawah adalah satu bentuk penulisan baris pembayaran yang DILARANG di luar PurchaseOrderPaymentRecorder (K28).
+PurchaseOrderPayment::create(['amount' => '1.00']);
+PurchaseOrderPayment::forceCreate($attributes);
+PurchaseOrderPayment::query()->create($attributes);
+PurchaseOrderPayment::query()->insert($rows);
+PurchaseOrderPayment::make($attributes)->save();
+$row = new PurchaseOrderPayment;
+$row = new PurchaseOrderPayment($attributes);
+$copy = $payment->replicate();
+$payment->forceFill(['note' => 'x']);
+$order->payments()->create($attributes);
+$order->payments()->save($row);
+$order->payments()->update(['note' => 'x']);
+$order->payments()->delete();
+$payment->voidedBy()->create($attributes);
+$payment->voidedBy()->save($row);
+$void->voids()->associate($payment);
+DB::table('purchase_order_payments')->insert($row);

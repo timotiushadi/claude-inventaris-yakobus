@@ -4,6 +4,7 @@ namespace App\Http\Controllers\PurchaseOrders;
 
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderPayment;
 use App\Policies\PurchaseOrderPolicy;
 use App\Support\PurchaseOrders\PurchaseOrderFiles;
 use Illuminate\Support\Facades\Storage;
@@ -48,6 +49,19 @@ class PurchaseOrderDocumentController extends Controller
         abort_unless($path !== null && PurchaseOrderFiles::belongsToOrderKind($path, $purchaseOrder->tenant_id, $purchaseOrder->id, 'confirmation'), 404);
 
         return $this->download($purchaseOrder, $path, 'konfirmasi');
+    }
+
+    /**
+     * Invoice sebuah pembayaran (6.11c, wewenang `viewPayments`): 404 bila baris bukan baris pembayaran ber-invoice, jalurnya bukan
+     * jalur invoice milik PO ini, atau berkasnya hilang. Pembayaran milik PO lain sudah 404 oleh `scopeBindings()`.
+     */
+    public function paymentInvoice(PurchaseOrder $purchaseOrder, PurchaseOrderPayment $payment): StreamedResponse
+    {
+        $path = $payment->invoice_path;
+
+        abort_unless($path !== null && PurchaseOrderFiles::belongsToOrderKind($path, $purchaseOrder->tenant_id, $purchaseOrder->id, 'payment'), 404);
+
+        return $this->download($purchaseOrder, $path, 'invoice-'.$payment->paid_on?->toDateString());
     }
 
     protected function download(PurchaseOrder $order, string $path, string $suffix): StreamedResponse

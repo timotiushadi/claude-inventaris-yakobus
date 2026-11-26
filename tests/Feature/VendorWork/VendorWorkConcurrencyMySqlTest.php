@@ -708,6 +708,8 @@ class VendorWorkConcurrencyMySqlTest extends TestCase
         $paths = [
             // 6.9a: usulan status vendor merujuk `vendor_work_items` (RESTRICT); digulung lebih dulu (Tindak Lanjut sebelum usulan).
             // 6.11a: kolom Konfirmasi PO (kunci asing ke users) ikut tabel `purchase_orders`; digulung PALING dulu.
+            // 6.11c: pembayaran PO merujuk `purchase_orders` (RESTRICT); digulung PALING dulu.
+            'database/migrations/2026_11_19_010001_create_purchase_order_payments_table.php',
             'database/migrations/2026_11_18_010001_add_confirmation_columns_to_purchase_orders_table.php',
             'database/migrations/2026_11_16_010001_add_auto_rejection_to_vendor_status_proposals.php',
             'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',

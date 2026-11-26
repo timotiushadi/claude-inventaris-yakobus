@@ -27,6 +27,9 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *    memakai {@see self::viewDocuments()};
  *  - {@see self::viewCrosscheck()} (tab Crosscheck, 6.11b): `vendor.crosscheck.view` DAN `maintenance.view` -- Admin, Inventaris, Sie Sarpras.
  *    Halaman cetak Draft Konfirmasi (6.11b) memakai {@see self::print()} (Blueprint SCR-G12: lihat bagi semua peran selain Auditor);
+ *  - {@see self::recordPayment()} (Catat DAN Batalkan Pembayaran, 6.11c): `po.payment.record` DAN `maintenance.view` -- Admin, Inventaris,
+ *    Bendahara; {@see self::viewPayments()} (tab, riwayat, unduh invoice): `po.payment.view` DAN `maintenance.view` -- ditambah Sie Sarpras
+ *    dan Sekretariat (Romo dan Auditor tanpa akses);
  *  - {@see self::print()} (cetak, 6.6b) dan {@see self::viewDocuments()} (unduh penawaran dan scan ber-TTD):
  *    `maintenance.view` (semua peran kecuali Auditor). `po.sign-physical` tidak dipakai sistem.
  *
@@ -120,5 +123,15 @@ class PurchaseOrderPolicy
     public function viewStatusProposals(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'vendor.status-proposal.approve') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function recordPayment(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'po.payment.record') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function viewPayments(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'po.payment.view') && $this->abilityResolver->has($user, 'maintenance.view');
     }
 }

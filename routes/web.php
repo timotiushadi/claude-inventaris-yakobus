@@ -50,6 +50,7 @@ use App\Http\Controllers\Movements\MovementController;
 use App\Http\Controllers\Movements\TransferLedgerController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderDocumentController;
+use App\Http\Controllers\PurchaseOrders\PurchaseOrderPaymentController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScanController;
 use App\Http\Controllers\PurchaseOrders\PurchaseOrderScreenController;
 use App\Http\Controllers\PurchaseOrders\StatusProposalController;
@@ -580,6 +581,23 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.vendor-photos.show')
         ->whereUuid(['purchaseOrder', 'photo'])
         ->middleware(['tenant', 'can:viewStatusProposals,purchaseOrder']);
+
+    // Pembayaran PO (checkpoint 6.11c, FR-13, G-196): Catat, Batalkan (koreksi lewat baris baru), dan unduh invoice. Parameter
+    // `{purchaseOrder}` + `{payment}` (BUKAN `grant`); `scopeBindings()`: pembayaran milik PO lain 404 (binding mendahului `can`).
+    Route::post('purchase-orders/{purchaseOrder}/payments', [PurchaseOrderPaymentController::class, 'store'])
+        ->name('purchase-orders.payments.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:recordPayment,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/payments/{payment}/void', [PurchaseOrderPaymentController::class, 'void'])
+        ->name('purchase-orders.payments.void')
+        ->whereUuid(['purchaseOrder', 'payment'])
+        ->scopeBindings()
+        ->middleware(['tenant', 'can:recordPayment,purchaseOrder']);
+    Route::get('purchase-orders/{purchaseOrder}/payments/{payment}/invoice', [PurchaseOrderDocumentController::class, 'paymentInvoice'])
+        ->name('purchase-orders.payments.invoice')
+        ->whereUuid(['purchaseOrder', 'payment'])
+        ->scopeBindings()
+        ->middleware(['tenant', 'can:viewPayments,purchaseOrder']);
 
     // Daftar Tindak Lanjut (SCR-G11, checkpoint 6.10b, BR-45, FR-15): baca-saja, Policy `viewAny` (nama dipatok
     // `TasksController::CATEGORY_ROUTES`). Daftar usulan menunggu lintas PO (IA 7.5): Policy `viewAny` usulan.
