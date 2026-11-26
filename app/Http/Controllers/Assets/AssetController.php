@@ -15,6 +15,7 @@ use App\Models\AssetStatusHistory;
 use App\Models\AssetTransfer;
 use App\Models\MasterStatus;
 use App\Models\MasterUnit;
+use App\Models\User;
 use App\Support\Assets\AssetListQuery;
 use App\Support\Assets\AssetListRowPayload;
 use App\Support\Assets\AssetLoanPayload;
@@ -27,6 +28,7 @@ use App\Support\Assets\StatusBadgePayload;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Maintenance\MaintenanceRecordPayload;
 use App\Support\Maintenance\MaintenanceSchedulePayload;
+use App\Support\Maintenance\VendorMaintenancePayload;
 use App\Support\PurchaseOrders\AssetPurchaseOrderPayload;
 use App\Support\Transfers\AssetGrantPayload;
 use App\Support\Transfers\InterTenantGrantor;
@@ -75,6 +77,7 @@ class AssetController extends Controller
         protected AssetGrantPayload $grantPayload,
         protected MaintenanceSchedulePayload $maintenancePayload,
         protected MaintenanceRecordPayload $maintenanceRecordPayload,
+        protected VendorMaintenancePayload $vendorMaintenancePayload,
         protected AssetStatusChanger $statusChanger,
         protected AssetTransactionConditions $conditions,
         protected AssetPurchaseOrderPayload $purchaseOrderPayload,
@@ -221,6 +224,9 @@ class AssetController extends Controller
             // Pemeliharaan Internal (6.3a): riwayat bagi pemegang `asset.view`; biaya dan pencatat ikut untuk
             // semua pemegang `asset.view` (G-211, keputusan pemilik a = B, 6.3b), serta data dialog Catat bagi yang berwenang.
             'maintenance_records' => $maintenanceRecord['maintenance_records'],
+            // Riwayat gabungan (6.11d, Q-G5 = A): catatan internal + pekerjaan vendor selesai, SATU urutan dari server (tanggal menurun).
+            // Sumber vendor: `vendor_work_items` (baca-saja); null bagi yang tanpa `asset.view`.
+            'maintenance_history' => $this->maintenanceHistory($user, $asset, $maintenanceRecord['maintenance_records']),
             'maintenance_record_locked_reason' => $maintenanceRecord['locked_reason'],
             'maintenance_record_options' => $maintenanceRecord['options'],
             'maintenance_record_schedule' => $maintenanceRecord['schedule'],
@@ -346,6 +352,24 @@ class AssetController extends Controller
                 'created_by' => $history->author->name,
                 'created_at' => $history->created_at->toIso8601String(),
             ])->values()->all();
+    }
+
+    /**
+     * Riwayat Pemeliharaan gabungan (6.11d): catatan internal 6.3a + baris vendor selesai, urutan tanggal menurun dari
+     * {@see VendorMaintenancePayload::merge()}. Null bila bukan pemegang `asset.view`.
+     *
+     * @param  array<int, array<string, mixed>>|null  $internal
+     * @return array<int, array<string, mixed>>|null
+     */
+    protected function maintenanceHistory(User $user, Asset $asset, ?array $internal): ?array
+    {
+        $vendor = $this->vendorMaintenancePayload->rows($user, $asset);
+
+        if ($vendor === null || $internal === null) {
+            return null;
+        }
+
+        return $this->vendorMaintenancePayload->merge($internal, $vendor);
     }
 
     /**

@@ -34,6 +34,51 @@ final class PurchaseOrderPaymentState
     }
 
     /**
+     * Pemuat entri untuk TAB (6.11d, D5): semua baris satu PO dengan {@see self::ENTRY_COLUMNS} DITAMBAH kolom tampilan (`purchase_order_id`,
+     * `paid_on`, `note`, `invoice_path`, `created_by`, `created_at`) dan nama pembuat (`creator:id,name`, satu kueri tambahan konstan).
+     * Bacaan BIASA (DILARANG digabung dengan kunci, K30). `invoice_path` hanya untuk menurunkan `has_invoice`; payload tidak
+     * pernah mengirimnya ke klien.
+     *
+     * @return Collection<int, PurchaseOrderPayment>
+     */
+    public static function displayEntriesFor(string $orderId): Collection
+    {
+        return PurchaseOrderPayment::query()
+            ->where('purchase_order_id', $orderId)
+            ->with('creator:id,name')
+            ->get([...self::ENTRY_COLUMNS, 'purchase_order_id', 'paid_on', 'note', 'invoice_path', 'created_by', 'created_at']);
+    }
+
+    /**
+     * Pemuat banyak PO untuk DAFTAR PO (6.11d, D5): SATU kueri `whereIn(purchase_order_id, ...)`, kolom {@see self::ENTRY_COLUMNS} +
+     * `purchase_order_id`, dikelompokkan di PHP. Setiap id yang diminta ADA di hasil (koleksi kosong bila tanpa baris); daftar kosong
+     * = nol kueri. Bacaan BIASA.
+     *
+     * @param  array<int, string>  $orderIds
+     * @return array<string, Collection<int, PurchaseOrderPayment>>
+     */
+    public static function entriesForOrders(array $orderIds): array
+    {
+        $grouped = [];
+
+        foreach ($orderIds as $orderId) {
+            $grouped[$orderId] = new Collection;
+        }
+
+        if ($orderIds === []) {
+            return $grouped;
+        }
+
+        $rows = PurchaseOrderPayment::query()->whereIn('purchase_order_id', $orderIds)->get([...self::ENTRY_COLUMNS, 'purchase_order_id']);
+
+        foreach ($rows as $row) {
+            $grouped[$row->purchase_order_id]->push($row);
+        }
+
+        return $grouped;
+    }
+
+    /**
      * Jumlah SEMUA baris (pembayaran + pembatalan): definisi `expected_entry_count`.
      *
      * @param  iterable<PurchaseOrderPayment>  $entries

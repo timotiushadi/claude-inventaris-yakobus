@@ -6,6 +6,7 @@ import type {
     PoDetailProps,
 } from '@/components/purchase-orders/types';
 import { formatDateTimeWib } from '@/lib/format';
+import { paymentsFixture } from '@/tests/payments';
 import { proposalRow } from '@/tests/status-proposals';
 import PurchaseOrdersShow from './show';
 
@@ -141,6 +142,7 @@ type Extra = {
     crosscheck?: PoDetailProps['crosscheck'];
     completeReason?: string | null;
     confirmation?: PoDetailProps['confirmation'];
+    payments?: PoDetailProps['payments'];
 };
 
 const showElement = (extra: Extra = {}) => {
@@ -168,6 +170,7 @@ const showElement = (extra: Extra = {}) => {
             crosscheck={extra.crosscheck ?? null}
             complete_blocked_reason={extra.completeReason ?? null}
             confirmation={extra.confirmation ?? null}
+            payments={extra.payments ?? null}
             confirmation_limits={null}
         />
     );
@@ -250,11 +253,12 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('SH1: hanya tab Pembayaran yang masih placeholder; tab Usulan Status memuat panel sungguhan', () => {
+    it('SH1: tab Usulan Status dan tab Pembayaran memuat panel sungguhan (tanpa placeholder)', () => {
         renderShow({
             tabs: ALL_TABS,
             proposals: [proposalRow({ id: 'p1' })],
             pendingCount: 1,
+            payments: paymentsFixture(),
         });
 
         fireEvent.click(screen.getByRole('tab', { name: /tab_with_count/ }));
@@ -274,8 +278,11 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
                 name: 'purchase_order.detail.tabs.payments',
             }),
         );
+        // Tab Pembayaran (6.11d) memuat panel sungguhan, bukan lagi placeholder.
         expect(
-            screen.getByText('purchase_order.detail.placeholder.payments'),
+            screen.getByRole('heading', {
+                name: 'purchase_order_payment.panel.title',
+            }),
         ).toBeInTheDocument();
     });
 
@@ -341,6 +348,7 @@ describe('Detail PO (SCR-G06, 6.5b, V11)', () => {
                 crosscheck={null}
                 complete_blocked_reason={null}
                 confirmation={null}
+                payments={null}
                 confirmation_limits={null}
             />,
         );
@@ -839,6 +847,32 @@ describe('Tab Crosscheck dan Dokumen Konfirmasi (6.11b)', () => {
             screen.getByText(
                 'purchase_order.detail.documents.confirmation_none',
             ),
+        ).toBeInTheDocument();
+    });
+});
+
+describe('Detail PO: status pembayaran di header (6.11d)', () => {
+    it('HP1: baris Pembayaran di header hanya bila server mengirim payment_status; null tampil "tidak berlaku"', () => {
+        const { unmount } = renderShow({ status: 'terbit' });
+        expect(
+            screen.queryByText('purchase_order.detail.payment_status', {
+                exact: false,
+            }),
+        ).not.toBeInTheDocument();
+        unmount();
+
+        const view = renderShow({
+            status: 'terbit',
+            order: { payment_status: 'lunas' },
+        });
+        expect(
+            screen.getByText('purchase_order_payment.status.lunas'),
+        ).toBeInTheDocument();
+        view.unmount();
+
+        renderShow({ status: 'draft', order: { payment_status: null } });
+        expect(
+            screen.getByText('purchase_order_payment.status.none'),
         ).toBeInTheDocument();
     });
 });

@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import { AssetFormSection } from '@/components/assets/asset-form-section';
 import { ZoomablePhoto } from '@/components/photos/photo-zoom-dialog';
@@ -12,16 +13,25 @@ import { useTranslation } from '@/lib/translations';
 import { MaintenanceRecordDialog } from './maintenance-record-dialog';
 import { MAINTENANCE_RECORD_LIMIT } from './types';
 import type {
+    MaintenanceHistoryEntry,
     MaintenanceRecord,
     MaintenanceRecordAsset,
     MaintenanceRecordSchedule,
+    MaintenanceVendorRecord,
     WorkTypeOption,
 } from './types';
 
+/** Entri vendor dikenali dari penanda sumber dari server; selain itu catatan internal. */
+function isVendor(
+    entry: MaintenanceHistoryEntry,
+): entry is MaintenanceVendorRecord {
+    return entry.source === 'vendor';
+}
+
 type Props = {
     asset: MaintenanceRecordAsset;
-    /** `maintenance_records`: urutan dari server apa adanya (terbaru di atas). */
-    records: MaintenanceRecord[];
+    /** `maintenance_history` (gabungan internal + vendor, 6.11d) atau `maintenance_records`: urutan dari server apa adanya (terbaru di atas). */
+    records: MaintenanceHistoryEntry[];
     /** `can.record_maintenance`. */
     canRecord: boolean;
     /** `maintenance_record_locked_reason`: terisi = aset dipegang proses, tombol Catat nonaktif beralasan. */
@@ -116,17 +126,25 @@ export function MaintenanceHistoryTab({
                     <p className="text-foreground text-sm">{t(emptyKey)}</p>
                 ) : (
                     <ul className="grid gap-0">
-                        {records.map((record) => (
-                            <RecordRow
-                                key={record.id}
-                                record={record}
-                                assetNumber={asset.asset_number}
-                            />
-                        ))}
+                        {records.map((record, index) =>
+                            isVendor(record) ? (
+                                <VendorRow
+                                    key={`vendor-${index}`}
+                                    record={record}
+                                />
+                            ) : (
+                                <RecordRow
+                                    key={record.id}
+                                    record={record}
+                                    assetNumber={asset.asset_number}
+                                />
+                            ),
+                        )}
                     </ul>
                 )}
 
-                {records.length === MAINTENANCE_RECORD_LIMIT && (
+                {records.filter((record) => !isVendor(record)).length ===
+                    MAINTENANCE_RECORD_LIMIT && (
                     <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
                         {t('maintenance_record.limit_note', {
                             count: MAINTENANCE_RECORD_LIMIT,
@@ -227,6 +245,77 @@ function RecordRow({
                           name: record.created_by_name,
                       })
                     : t('maintenance_record.row.recorded_at', { time })}
+            </p>
+        </li>
+    );
+}
+
+/**
+ * Baris pekerjaan vendor yang selesai (6.11d, Q-G5 = A): hanya dibaca, TANPA tombol (hanya tautan PO bagi pemegang
+ * `maintenance.view`). Biaya dari server (total harga baris PO); PO dibatalkan tampil tanpa biaya berlabel (Q-H4b). Catatan URGENT
+ * tidak dikirim, hanya penanda "tidak dapat diperbaiki". Semua teks bebas dirender sebagai teks React.
+ */
+function VendorRow({ record }: { record: MaintenanceVendorRecord }) {
+    const t = useTranslation();
+    const label =
+        record.po_number === null
+            ? t('maintenance_record.vendor.label_plain')
+            : t('maintenance_record.vendor.label', { po: record.po_number });
+
+    return (
+        <li
+            data-vendor-record
+            className="border-divider grid gap-2 border-b py-3 last:border-b-0"
+        >
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <p className="text-foreground text-sm font-bold">
+                    {formatCalendarDate(record.finished_on)}
+                </p>
+                {record.po_url === null ? (
+                    <p className="text-foreground text-sm">{label}</p>
+                ) : (
+                    <Link
+                        href={record.po_url}
+                        className="text-foreground text-sm underline underline-offset-2"
+                    >
+                        {label}
+                    </Link>
+                )}
+            </div>
+
+            {record.po_cancelled ? (
+                <p className="text-foreground text-sm">
+                    {t('maintenance_record.vendor.cancelled')}
+                </p>
+            ) : (
+                record.cost !== null && (
+                    <p className="text-foreground text-sm">
+                        <span className="text-foreground/70 mr-1 text-xs">
+                            {t('maintenance_record.row.cost')}
+                        </span>
+                        {formatRupiahExact(record.cost)}
+                    </p>
+                )
+            )}
+
+            {record.is_unrepairable && (
+                <p className="text-foreground text-sm font-bold">
+                    {t('maintenance_record.vendor.unrepairable')}
+                </p>
+            )}
+
+            {record.work_note !== null && record.work_note !== '' && (
+                <p className="text-foreground text-sm break-words whitespace-pre-line">
+                    {t('maintenance_record.vendor.work_note', {
+                        note: record.work_note,
+                    })}
+                </p>
+            )}
+
+            <p className="text-foreground/70 text-xs">
+                {t('maintenance_record.vendor.finished_at', {
+                    time: formatDateTimeWib(record.finished_at),
+                })}
             </p>
         </li>
     );

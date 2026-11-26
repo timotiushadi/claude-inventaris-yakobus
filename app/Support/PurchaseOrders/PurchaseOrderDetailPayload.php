@@ -8,6 +8,7 @@ use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
+use App\Support\PurchaseOrders\Payments\PurchaseOrderPaymentPayload;
 use App\Support\VendorProposals\StatusProposalScreenPayload;
 use App\Support\WorkSessions\WorkSessionScreenPayload;
 use Carbon\CarbonInterface;
@@ -47,6 +48,7 @@ class PurchaseOrderDetailPayload
         protected WorkSessionScreenPayload $workSessions,
         protected StatusProposalScreenPayload $statusProposals,
         protected CrosscheckScreenPayload $crosscheck,
+        protected PurchaseOrderPaymentPayload $paymentScreen,
     ) {}
 
     /**
@@ -63,6 +65,8 @@ class PurchaseOrderDetailPayload
         $cancelledEvent = $this->eventTo($order, PurchaseOrderStatus::Dibatalkan);
         $sessions = $this->workSessions->for($user, $order, $now, $canCancel);
         $crosscheck = $this->crosscheck->for($user, $order, $now);
+        // 6.11d: blok Pembayaran hanya bagi pemegang `viewPayments`; selain itu null TANPA kueri tabel pembayaran.
+        $payments = $this->paymentScreen->for($user, $order);
         $confirmationIssued = $order->confirmation_issued_at !== null;
         $canComplete = $user->can('complete', $order) && $order->status->canTransitionTo(PurchaseOrderStatus::Selesai);
         $canIssueConfirmation = $user->can('issueConfirmation', $order) && $order->status === PurchaseOrderStatus::Selesai && ! $confirmationIssued;
@@ -104,6 +108,8 @@ class PurchaseOrderDetailPayload
                 'issued_at' => $issuedEvent?->created_at->toIso8601String(),
                 'total_value' => PurchaseOrderRules::sumTotals($order->items->pluck('total_price')->all()),
                 'created_at' => $order->created_at?->toIso8601String(),
+                // Status pembayaran (teks di header G06) hanya bagi pemegang `viewPayments`; kunci tidak ada bagi yang lain.
+                ...($payments === null ? [] : ['payment_status' => $payments['status']]),
             ],
             'items' => $items,
             // Lima tab (DA-2); Pembayaran hanya bagi `po.payment.view`. Isi tab selain Daftar Aset = placeholder.
@@ -114,7 +120,7 @@ class PurchaseOrderDetailPayload
                 ...($proposals['can_view'] ? ['status_proposals'] : []),
                 ...($crosscheck['can_view'] ? ['crosscheck'] : []),
                 'documents',
-                ...($this->abilities->has($user, 'po.payment.view') ? ['payments'] : []),
+                ...($payments !== null ? ['payments'] : []),
             ],
             'can' => [
                 'update_draft' => $entitled && $isDraft,
@@ -149,6 +155,7 @@ class PurchaseOrderDetailPayload
             'pending_proposal_count' => $proposals['pending_proposal_count'],
             'crosscheck' => $crosscheck['crosscheck'],
             'complete_blocked_reason' => $crosscheck['complete_blocked_reason'],
+            'payments' => $payments,
             'confirmation' => $confirmationIssued ? [
                 'issued_at' => $order->confirmation_issued_at->toIso8601String(),
                 'me_name' => $order->confirmation_me_name,

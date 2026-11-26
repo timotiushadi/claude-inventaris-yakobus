@@ -45,6 +45,8 @@ type Props = {
     openWorkSession: OpenWorkSession | null;
     /** Usulan status vendor menunggu (6.9c): angka server untuk pemberitahuan di dialog Batalkan; null bila tidak berlaku. */
     pendingProposalCount: number | null;
+    /** Jumlah terbayar PO (string desimal server, 6.11d); hanya bagi pemegang `viewPayments`, null selainnya. Dibekukan di dialog Batalkan (Q-H3 = A). */
+    paidTotal?: string | null;
     /** Teks alasan Nyatakan Selesai nonaktif (6.11b); null bila boleh. */
     completeBlockedReason: string | null;
     /** Batas unggah scan Draft Konfirmasi; hanya bagi `can.upload_confirmation` (6.11b). */
@@ -561,6 +563,7 @@ function ActionDialogs({
     issueLimits,
     openWorkSession,
     pendingProposalCount,
+    paidTotal = null,
     state,
     issueOpen,
     setIssueOpen,
@@ -624,6 +627,7 @@ function ActionDialogs({
                         asset_count: assetCount,
                         open_work_session: openWorkSession,
                         pending_proposal_count: pendingProposalCount,
+                        paid_total: paidTotal,
                     }}
                     restoreFocusTo={cancelFocusRef}
                 />

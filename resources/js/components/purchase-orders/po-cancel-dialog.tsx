@@ -10,6 +10,7 @@ import {
     invalidClass,
 } from '@/components/assets/child-items/form-parts';
 import InputError from '@/components/input-error';
+import { hasMoneyAmount } from '@/components/purchase-orders/payments/money-text';
 import type { OpenWorkSession } from '@/components/purchase-orders/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,6 +22,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { formatRupiahExact } from '@/lib/format';
 import { useTranslation } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 
@@ -45,6 +47,11 @@ type Props = {
          * server, dibekukan bersama ringkasan; null bila bukan pemegang tab usulan atau pembatal.
          */
         pending_proposal_count: number | null;
+        /**
+         * Jumlah terbayar (string desimal dari server, 6.11d, Q-H3 = A): hanya bagi pemegang `viewPayments`, selain itu null/tanpa nilai.
+         * Dibekukan bersama ringkasan. Pemberitahuan tampil bila ada nilai bukan nol; pembatalan PO tidak ditolak karenanya.
+         */
+        paid_total?: string | null;
     };
     /** Pemicu yang menerima fokus saat dialog ditutup (Radix hanya mengembalikan fokus ke `DialogTrigger`). */
     restoreFocusTo?: RefObject<HTMLElement | null>;
@@ -229,6 +236,17 @@ function CancelForm({
                             })}
                         </p>
                     )}
+
+                {hasMoneyAmount(seen.paid_total) && (
+                    <p
+                        role="note"
+                        className="bg-surface text-foreground px-3 py-2.5 text-[13px]"
+                    >
+                        {t('purchase_order.cancel.paid_note', {
+                            paid: formatRupiahExact(seen.paid_total),
+                        })}
+                    </p>
+                )}
 
                 <Field>
                     <Label htmlFor={id('reason')}>

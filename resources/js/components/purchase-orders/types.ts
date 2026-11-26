@@ -78,6 +78,55 @@ export type PoSheetData = {
 
 export type PoPrintProps = { id: string; sheet: PoSheetData };
 
+/** Status pembayaran dari server (rumus tunggal `PurchaseOrderPaymentState`); null = tidak berlaku (Draft, atau Dibatalkan tanpa pembayaran). */
+export type PoPaymentStatus = 'belum_dibayar' | 'dibayar_sebagian' | 'lunas';
+
+/**
+ * Satu baris tab Pembayaran (6.11d): persis daftar putih `PurchaseOrderPaymentPayload` (tanpa jalur berkas, id pelaku, dan nominal
+ * pada baris pembatalan). Urutan dari server (terbaru dulu). `amount` string desimal, tidak pernah angka.
+ */
+export type PoPaymentEntry = {
+    id: string;
+    kind: 'payment' | 'void';
+    /** 'YYYY-MM-DD' murni; null pada baris pembatalan. */
+    paid_on: string | null;
+    amount: string | null;
+    note: string | null;
+    has_invoice: boolean;
+    invoice_url: string | null;
+    /** Baris pembayaran yang sudah dibatalkan (ada baris pembatalannya). */
+    voided: boolean;
+    /** Alasan dari baris pembatalan, untuk baris asal yang dibatalkan. */
+    voided_note: string | null;
+    /** Pada baris pembatalan: id baris asal. */
+    voids_entry_id: string | null;
+    created_by_name: string | null;
+    created_at: string;
+    can_void: boolean;
+};
+
+export type PoPaymentLimits = {
+    note_max: number;
+    invoice_max_kb: number;
+    invoice_extensions: string[];
+};
+
+/** Blok `payments` Detail PO; null bagi yang bukan pemegang `viewPayments`. Semua uang string dari server. */
+export type PoPayments = {
+    status: PoPaymentStatus | null;
+    total_value: string;
+    paid_total: string;
+    remaining: string;
+    entries: PoPaymentEntry[];
+    /** Jumlah SEMUA baris (pembayaran + pembatalan): dibekukan dialog dan dikirim kembali (DA-6.11c-2). */
+    expected_entry_count: number;
+    can: { record: boolean; void: boolean };
+    /** Teks alasan Catat nonaktif; null bila boleh atau bukan pemegang. */
+    record_blocked_reason: string | null;
+    /** Hanya bagi `can.record`. */
+    limits: PoPaymentLimits | null;
+};
+
 /** Detail PO untuk layar G06 dan dialog (payload `PurchaseOrderDetailPayload`). */
 export type PoDetailOrder = {
     id: string;
@@ -101,6 +150,8 @@ export type PoDetailOrder = {
     /** String desimal dari server; tidak pernah diubah ke angka di klien. */
     total_value: string;
     created_at: string | null;
+    /** Status pembayaran (6.11d): kunci HANYA ada bagi pemegang `viewPayments`; null = tidak berlaku. */
+    payment_status?: PoPaymentStatus | null;
 };
 
 export type PoDetailItem = {
@@ -295,6 +346,8 @@ export type PoDetailProps = {
     crosscheck: CrosscheckData | null;
     /** Teks alasan Nyatakan Selesai nonaktif; null bila boleh atau bukan pemegang `complete`. */
     complete_blocked_reason: string | null;
+    /** Tab Pembayaran; null bila bukan pemegang `viewPayments` (6.11d). */
+    payments: PoPayments | null;
     /** Draft Konfirmasi yang sudah terbit; null sebelum terbit. */
     confirmation: PoConfirmation | null;
     /** Batas unggah scan Konfirmasi; hanya bagi `can.upload_confirmation`. */

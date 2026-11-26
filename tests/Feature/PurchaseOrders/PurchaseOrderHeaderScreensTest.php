@@ -55,7 +55,7 @@ class PurchaseOrderHeaderScreensTest extends TestCase
     /**
      * P38.
      */
-    public function test_p38_the_detail_carries_17_keys_with_the_subject_and_plain_dates(): void
+    public function test_p38_the_detail_carries_18_keys_with_the_subject_and_plain_dates(): void
     {
         $order = $this->makeDraft([$this->poAsset()], ['subject' => 'Perawatan AC', 'planned_start_date' => '2025-12-08', 'planned_end_date' => '2025-12-19']);
 
@@ -63,8 +63,8 @@ class PurchaseOrderHeaderScreensTest extends TestCase
         $keys = array_keys($purchaseOrder);
         sort($keys);
 
-        // 6.11b: + `has_confirmation_scan` -> 17 kunci.
-        $this->assertCount(17, $keys);
+        // 6.11b: + `has_confirmation_scan` -> 17 kunci; 6.11d: + `payment_status` (pemegang viewPayments) -> 18.
+        $this->assertCount(18, $keys);
         $this->assertContains('subject', $keys);
         $this->assertSame(['Perawatan AC', '2025-12-08', '2025-12-19'], [$purchaseOrder['subject'], $purchaseOrder['planned_start_date'], $purchaseOrder['planned_end_date']]);
     }

@@ -39,6 +39,7 @@ import type {
 import { ConditionChip } from '@/components/assets/condition-chip';
 import { MaintenanceHistoryTab } from '@/components/assets/maintenance-records/maintenance-history-tab';
 import type {
+    MaintenanceHistoryEntry,
     MaintenanceRecord,
     MaintenanceRecordSchedule,
     WorkTypeOption,
@@ -135,6 +136,8 @@ type Props = {
      * bagi pemegang `asset.view` (biaya dan pencatat ikut, G-211); tiga lainnya hanya bagi yang berwenang mencatat.
      */
     maintenance_records?: MaintenanceRecord[] | null;
+    /** Riwayat gabungan internal + vendor (6.11d), urutan dari server; dipakai tab bila ada. */
+    maintenance_history?: MaintenanceHistoryEntry[] | null;
     maintenance_record_locked_reason?: string | null;
     maintenance_record_options?: WorkTypeOption[] | null;
     maintenance_record_schedule?: MaintenanceRecordSchedule | null;
@@ -240,6 +243,7 @@ export default function AssetsShow({
     maintenance_schedule_hint: maintenanceScheduleHint = null,
     maintenance_schedule_locked_reason: maintenanceScheduleLockedReason = null,
     maintenance_records: maintenanceRecords = null,
+    maintenance_history: maintenanceHistory = null,
     maintenance_record_locked_reason: maintenanceRecordLockedReason = null,
     maintenance_record_options: maintenanceRecordOptions = null,
     maintenance_record_schedule: maintenanceRecordSchedule = null,
@@ -963,7 +967,9 @@ export default function AssetsShow({
                     {tab === 'maintenance_history' && (
                         <MaintenanceHistoryTab
                             asset={asset}
-                            records={maintenanceRecords ?? []}
+                            records={
+                                maintenanceHistory ?? maintenanceRecords ?? []
+                            }
                             canRecord={can.record_maintenance ?? false}
                             lockedReason={maintenanceRecordLockedReason}
                             options={maintenanceRecordOptions}
