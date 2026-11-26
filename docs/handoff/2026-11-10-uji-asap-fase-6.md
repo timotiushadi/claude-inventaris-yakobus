@@ -173,9 +173,30 @@ Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom:
 6. **Tab Dokumen.** Tautan unduh scan Konfirmasi hanya muncul bila sudah diunggah; berkas terunduh sebagai lampiran.
 7. **Ponsel.** Aksi header lewat menu Aksi: fokus kembali ke pemicu sesudah dialog; dialog menutup saat lebar melewati 1024 px.
 
-### U6.11 (layar Pembayaran) dan seterusnya (diisi checkpoint masing-masing)
+### U6.11c (Pembayaran PO; checkpoint 6.11c, issue #309, ROADMAP G-346, G-347; layar di checkpoint 6.11d, issue #311, G-348)
 
-PR layar 6.11b/6.11d dan Pembayaran 6.11c menambahkan bagian `U6.n` di sini.
+Prasyarat: PO Terbit (atau lebih) bertotal bulat kecil (mis. Rp 1.000.000) dengan sedikitnya dua baris aset; akun Bendahara, Sie Sarpras, dan Romo.
+
+1. **Bayar sebagian lalu lunas (Bendahara).** Buka Detail PO, tab Pembayaran: status "Belum Dibayar", sisa tagihan = total. Catat Pembayaran Rp 400.000 (tanggal hari ini, catatan, invoice PDF kecil): dialog menutup, toast "Pembayaran dicatat", status "Dibayar Sebagian", terbayar Rp 400.000, sisa Rp 600.000; header PO ikut menampilkan "Pembayaran: Dibayar Sebagian". Catat Rp 600.000: status "Lunas", sisa Rp 0.
+2. **Lebih bayar ditolak.** Pada PO yang belum lunas isi nominal melebihi sisa: pesan di bawah isian nominal menyebut sisa tagihan ("Rp ..."), dialog tetap terbuka dengan isian utuh, tidak ada baris baru.
+3. **Batalkan lalu status turun.** Pada PO Lunas, Batalkan Pembayaran 600.000 dengan alasan: baris asal berpenanda "Dibatalkan" (alasan tampil), baris baru berpenanda "Pembatalan" memuat tanggal+nominal yang dibatalkan, status kembali "Dibayar Sebagian". Tidak ada tombol Batalkan pada baris pembatalan dan baris yang sudah dibatalkan; tidak ada tombol ubah atau hapus di mana pun.
+4. **Dua tab.** Buka PO yang sama di dua tab. Catat pembayaran di tab pertama; di tab kedua (belum dimuat ulang) catat pembayaran: toast "Data pembayaran PO ini sudah berubah", tanpa baris ganda; setelah dimuat ulang riwayat benar.
+5. **Unduh invoice.** Tautan "Unduh invoice" hanya pada baris yang punya invoice; berkas terunduh sebagai lampiran (bukan terbuka di tab). Coba invoice terlalu besar (batas hosting 8 MB) = pesan ukuran dalam dialog; ekstensi tidak sah = pesan jenis berkas.
+6. **Peran.** Bendahara bisa mencatat dan membatalkan; Sie Sarpras dan Sekretariat hanya melihat (tab ada, tanpa tombol Catat/Batalkan, tanpa isian); Romo tidak melihat tab Pembayaran maupun baris status di header; Auditor tidak masuk layar PO.
+7. **Nominal bersen.** Catat nominal "250.000,50" (titik ribuan muncul sendiri saat mengetik; sen lewat KOMA): riwayat menampilkan Rp 250.000,50 dan terbayar/sisa ikut menyertakan sen. Mengetik "250000.50" (titik) menghasilkan 25.000.050 (titik dibaca pemisah ribuan), jadi petunjuk di bawah isian harus dibaca: periksa tampilan isian sebelum Simpan.
+8. **PO Draft dan Dibatalkan.** Draft: tab Pembayaran ada tetapi Catat nonaktif beralasan (teks terlihat). PO Dibatalkan yang sudah punya pembayaran: Catat nonaktif beralasan, Batalkan Pembayaran masih ada (koreksi).
+
+### U6.11d (layar Pembayaran dan riwayat vendor; checkpoint 6.11d, issue #311, ROADMAP G-348)
+
+1. **Daftar PO.** Sebagai Bendahara kolom "Pembayaran" tampil (teks, bukan badge) dengan nilai yang cocok per PO; "—" untuk Draft; sebagai Romo kolom tidak ada. Tidak ada filter status pembayaran (ditunda).
+2. **Dialog Batalkan PO.** Pada PO yang sudah punya pembayaran, dialog memuat pemberitahuan "PO ini sudah punya pembayaran Rp ..." dengan angka yang cocok; pada PO tanpa pembayaran tidak ada pemberitahuan; PO tetap dapat dibatalkan.
+3. **Ponsel.** Tab Pembayaran di ponsel: riwayat sebagai kartu (tanggal, nominal, penanda, catatan, pelaku), tombol Catat dan Batalkan seukuran jari, dialog muat di layar tanpa terpotong, tombol Kembali/Esc menutup dialog, fokus kembali ke tombol pemicu.
+4. **Riwayat vendor di Detail Aset.** Untuk aset yang pekerjaannya sudah dikirim vendor, tab Riwayat Pemeliharaan memuat baris "Vendor · {nomor PO}" (tautan ke PO bagi pemegang maintenance.view) dengan tanggal pekerjaan benar menurut WIB, biaya = total baris PO, catatan pengerjaan, dan tanpa tombol; baris tercampur berurutan dengan catatan internal menurut tanggal. Aset dengan PO Dibatalkan menampilkan baris tanpa biaya berlabel "PO dibatalkan". Pekerjaan yang belum selesai tidak muncul.
+5. **Peran.** Sebagai pemegang asset.view tanpa maintenance.view (mis. Auditor) baris vendor terlihat dengan biaya tetapi tanpa nomor PO dan tautan.
+
+### U6.11 (6.11e) dan seterusnya (diisi checkpoint masing-masing)
+
+Checkpoint berikutnya menambahkan bagian `U6.n` di sini.
 
 ---
 
