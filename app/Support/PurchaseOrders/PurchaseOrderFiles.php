@@ -111,11 +111,48 @@ class PurchaseOrderFiles
      */
     public static function belongsToOrder(mixed $path, string $tenantId, string $orderId): bool
     {
-        return is_string($path)
-            && preg_match(
-                '#^purchase-orders/'.preg_quote($tenantId, '#').'/'.preg_quote($orderId, '#').'-[0-9a-f-]{36}-signed\.('.implode('|', array_map('preg_quote', self::signedExtensions())).')\z#i',
-                $path,
-            ) === 1;
+        return self::belongsToOrderKind($path, $tenantId, $orderId, 'signed');
+    }
+
+    /**
+     * Seperti {@see self::belongsToOrder()} tetapi menurut JENIS berkas (6.11a): `signed` = scan PO ber-TTD
+     * (`purchase-orders/{tenant}/{po}-{uuid}-signed.{ext}`), `confirmation` = scan Draft Konfirmasi ber-TTD
+     * (`purchase-orders/{tenant}/{po}/confirmation/{uuid}.{ext}`). Kedua bentuk tidak saling cocok, jadi berkas satu jenis tidak
+     * dapat dipakai ulang sebagai jenis lain. Ekstensi = daftar scan ber-TTD (`inventory.purchase_order_signed.extensions`).
+     *
+     * @throws LogicException bila jenis tidak dikenal
+     */
+    public static function belongsToOrderKind(mixed $path, string $tenantId, string $orderId, string $kind): bool
+    {
+        $extensions = implode('|', array_map('preg_quote', self::signedExtensions()));
+        $tenant = preg_quote($tenantId, '#');
+        $order = preg_quote($orderId, '#');
+
+        $pattern = match ($kind) {
+            'signed' => '#^purchase-orders/'.$tenant.'/'.$order.'-[0-9a-f-]{36}-signed\.('.$extensions.')\z#i',
+            'confirmation' => '#^purchase-orders/'.$tenant.'/'.$order.'/confirmation/[0-9a-f-]{36}\.('.$extensions.')\z#i',
+            default => throw new LogicException("Jenis berkas PO [{$kind}] tidak dikenal."),
+        };
+
+        return is_string($path) && preg_match($pattern, $path) === 1;
+    }
+
+    /**
+     * Simpan scan Draft Konfirmasi ber-TTD (6.11a): `purchase-orders/{tenant_id}/{po_id}/confirmation/{uuid7}.{ext}`. Disimpan
+     * SEBELUM transaksi Tutup; pemanggil ({@see PurchaseOrderLifecycle::closeWithUpload()}, SATU-SATUNYA, penjaga K27) membuangnya
+     * bila Tutup gagal. Disk privat yang sama dengan berkas PO lain.
+     */
+    public function storeConfirmation(UploadedFile $file, string $tenantId, string $orderId): string
+    {
+        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin');
+
+        $path = $file->storeAs("purchase-orders/{$tenantId}/{$orderId}/confirmation", Str::uuid7().'.'.$extension, self::disk());
+
+        if ($path === false || $path === '') {
+            throw new RuntimeException('Berkas Draft Konfirmasi PO gagal disimpan ke disk ['.self::disk().'].');
+        }
+
+        return $path;
     }
 
     public function store(UploadedFile $file, string $tenantId): string

@@ -51,11 +51,24 @@ final class VendorWorkCrosscheck
     }
 
     /**
-     * Baca data PO lalu ringkas. Bacaan biasa dalam tenant aktif: empat kueri tetap berapa pun jumlah barisnya.
+     * Apakah pekerjaan vendor LOLOS crosscheck (BR-46, satu-satunya definisi, murni): kerja vendor cocok dengan isi PO
+     * (`matches_po`: setiap baris PO selesai, tidak ada yang berjalan) dan tidak ada aset yang kekurangan foto
+     * (`incomplete` kosong). Aset bertanda tidak dapat diperbaiki (URGENT) tetap dihitung selesai (FR-14). Dipakai penulis
+     * Selesai (`PurchaseOrderLifecycle`, penentu) dan prapemeriksaan Kirim (`PurchaseOrderCompletion`, hanya petunjuk).
+     *
+     * @param  array{matches_po: bool, incomplete: list<string>}|array<string, mixed>  $summary  ringkasan {@see self::summarize()}
+     */
+    public static function passes(array $summary): bool
+    {
+        return ($summary['matches_po'] ?? false) === true && ($summary['incomplete'] ?? null) === [];
+    }
+
+    /**
+     * Baca data PO lalu ringkas. `$sessionId` null (penilaian PO tanpa sesi, mis. Selesai oleh petugas) membuat `finished_in_session` = 0. Bacaan biasa dalam tenant aktif: empat kueri tetap berapa pun jumlah barisnya.
      *
      * @return array{items_total: int, finished_total: int, finished_in_session: int, in_progress: int, not_started: int, unrepairable_count: int, incomplete: list<string>, matches_po: bool}
      */
-    public static function forOrder(string $orderId, string $sessionId): array
+    public static function forOrder(string $orderId, ?string $sessionId): array
     {
         $poAssetNumbers = [];
 
@@ -79,7 +92,7 @@ final class VendorWorkCrosscheck
             $rows[] = [
                 'asset_number' => $item->asset->asset_number,
                 'finished' => $item->finished_at !== null,
-                'finished_in_session' => $item->finished_work_session_id === $sessionId,
+                'finished_in_session' => $sessionId !== null && $item->finished_work_session_id === $sessionId,
                 'unrepairable' => (bool) $item->is_unrepairable,
                 'before' => $counts[$item->id]['before'] ?? 0,
                 'after' => $counts[$item->id]['after'] ?? 0,

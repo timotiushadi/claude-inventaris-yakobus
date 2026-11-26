@@ -108,6 +108,8 @@ class VendorWorkSchemaTest extends TestCase
     {
         $paths = [
             // 6.9a: usulan status vendor merujuk `vendor_work_items` (RESTRICT); digulung PALING dulu (Tindak Lanjut sebelum usulan).
+            // 6.11a: kolom Konfirmasi PO (kunci asing ke users) ikut tabel `purchase_orders`; digulung PALING dulu.
+            'database/migrations/2026_11_18_010001_add_confirmation_columns_to_purchase_orders_table.php',
             'database/migrations/2026_11_16_010001_add_auto_rejection_to_vendor_status_proposals.php',
             'database/migrations/2026_11_15_010002_create_follow_up_items_table.php',
             'database/migrations/2026_11_15_010001_create_vendor_status_proposals_table.php',

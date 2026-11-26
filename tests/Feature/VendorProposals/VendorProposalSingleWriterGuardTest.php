@@ -56,12 +56,25 @@ class VendorProposalSingleWriterGuardTest extends TestCase
         '/\bfollowUp\(\)\s*->\s*(?:create|forceCreate|createMany|createQuietly|save|saveMany|firstOrCreate|updateOrCreate)\s*\(/',
     ];
 
+    /** Bentuk pembuatan instans tanpa `new` (6.11a): `::make(` membuat instans yang lalu disimpan; hanya pembuat (pemutus) boleh. */
+    private const FOLLOW_UP_INSTANCE_FORMS = [
+        '/\bFollowUpItem::make\s*\(/',
+    ];
+
+    /** Pemeriksa Policy lewat instans kosong (`::query()->getModel()`): hanya `FollowUpController` (G-342 penyimpangan 1) dan pembuat. */
+    private const FOLLOW_UP_POLICY_PROBE = [
+        '/\bFollowUpItem::query\(\)\s*->\s*getModel\s*\(/',
+    ];
+
+    private const FOLLOW_UP_POLICY_PROBE_FILES = ['Http/Controllers/Maintenance/FollowUpController.php'];
+
     private const FOLLOW_UP_CLOSING = [
         '/\bFollowUpItem::unlocking\s*\(/',
     ];
 
     private const FOLLOW_UP_MUTATION_MENTIONING = [
-        '/->(?:update|insert|insertGetId|create|createMany|createQuietly|forceCreate|saveQuietly|deleteQuietly|delete|forceDelete)\s*\(/',
+        // 6.11a (menutup utang 6.10b (b)): `->save(` ikut dikenali; sejak PO Ditutup ada jalur pembuat Tindak Lanjut kedua lewat pemutus.
+        '/->(?:update|insert|insertGetId|create|createMany|createQuietly|forceCreate|saveQuietly|deleteQuietly|delete|forceDelete|save)\s*\(/',
         '/\bwithoutEvents\s*\(/',
     ];
 
@@ -155,9 +168,17 @@ class VendorProposalSingleWriterGuardTest extends TestCase
     /**
      * @return list<string>
      */
-    private function followUpViolations(string $code, bool $isCreator, bool $isCloser): array
+    private function followUpViolations(string $code, bool $isCreator, bool $isCloser, bool $isPolicyProbe = false): array
     {
         $hits = [];
+
+        if (! $isCreator && $this->matchesAny($code, self::FOLLOW_UP_INSTANCE_FORMS)) {
+            $hits[] = 'make-follow-up';
+        }
+
+        if (! $isCreator && ! $isPolicyProbe && $this->matchesAny($code, self::FOLLOW_UP_POLICY_PROBE)) {
+            $hits[] = 'instance-follow-up';
+        }
 
         if (! $isCreator && $this->matchesAny($code, self::FOLLOW_UP_CREATION)) {
             $hits[] = 'create-follow-up';
@@ -200,7 +221,7 @@ class VendorProposalSingleWriterGuardTest extends TestCase
         foreach ($sources as $name => $code) {
             $hits = [
                 ...$this->proposalViolations($code, $name === self::RECORDER, $name === self::DECIDER),
-                ...$this->followUpViolations($code, $name === self::DECIDER, in_array($name, self::FOLLOW_UP_CLOSERS, true)),
+                ...$this->followUpViolations($code, $name === self::DECIDER, in_array($name, self::FOLLOW_UP_CLOSERS, true), in_array($name, self::FOLLOW_UP_POLICY_PROBE_FILES, true)),
                 ...$this->silentWriteViolations($code),
             ];
 
@@ -217,7 +238,9 @@ class VendorProposalSingleWriterGuardTest extends TestCase
         $this->assertNotSame([], $this->proposalViolations($sources[self::DECIDER], false, false), 'Kontrol positif: pemutus memang memutuskan usulan.');
         $this->assertNotSame([], $this->followUpViolations($sources[self::DECIDER], false, false), 'Kontrol positif: pemutus memang membuat Tindak Lanjut.');
         $this->assertArrayHasKey(self::FOLLOW_UP_CLOSERS[0], $sources, 'Nama berkas penutup terkunci di penjaga ini.');
-        $this->assertSame(['close-follow-up'], $this->followUpViolations($sources[self::FOLLOW_UP_CLOSERS[0]], false, false), 'Kontrol positif: penutup memang menutup Tindak Lanjut dan tidak membuatnya.');
+        $this->assertSame(['close-follow-up', 'mutate-follow-up'], $this->followUpViolations($sources[self::FOLLOW_UP_CLOSERS[0]], false, false), 'Kontrol positif: penutup memang menutup Tindak Lanjut (dan menyimpannya) tanpa membuatnya.');
+        $this->assertArrayHasKey(self::FOLLOW_UP_POLICY_PROBE_FILES[0], $sources);
+        $this->assertSame(['instance-follow-up'], $this->followUpViolations($sources[self::FOLLOW_UP_POLICY_PROBE_FILES[0]], false, false), 'Kontrol positif: controller memang memakai pemeriksa instans kosong, dan hanya itu.');
         // K14 final (6.10a): berkas kueri, payload, umur, dan controller Tindak Lanjut/usulan menunggu HARUS ada, menyebut modelnya, dan
         // bebas pola tulis (pola `mutate-follow-up` berlaku pada berkas yang menyebut `FollowUpItem`; jangan menamai method `create`).
         foreach ([
@@ -226,7 +249,7 @@ class VendorProposalSingleWriterGuardTest extends TestCase
             'Http/Controllers/Maintenance/StatusProposalListController.php',
         ] as $reader) {
             $this->assertArrayHasKey($reader, $sources, "Berkas pembaca {$reader} hilang (nama terkunci).");
-            $this->assertSame([], $this->followUpViolations($sources[$reader], false, false), "{$reader} tidak boleh menulis Tindak Lanjut.");
+            $this->assertSame([], $this->followUpViolations($sources[$reader], false, false, in_array($reader, self::FOLLOW_UP_POLICY_PROBE_FILES, true)), "{$reader} tidak boleh menulis Tindak Lanjut.");
             $this->assertSame([], $this->silentWriteViolations($sources[$reader]), "{$reader} tanpa jalan pintas diam-diam.");
         }
         $this->assertSame(1, preg_match('/\bFollowUpItem\b/', $sources['Support/FollowUps/FollowUpListQuery.php']), 'Kontrol positif: kueri daftar memang menyebut model.');
@@ -263,6 +286,10 @@ class VendorProposalSingleWriterGuardTest extends TestCase
             '$q = FollowUpItem::query(); $q->update([]);',
             '$x = FollowUpItem::query()->first(); $x->saveQuietly();',
             'FollowUpItem::withoutEvents(fn () => 1);',
+            // 6.11a: bentuk yang lolos sebelumnya.
+            '$x = FollowUpItem::query()->first(); $x->save();',
+            '$f = FollowUpItem::make([]); $f->save();',
+            '$gate->can("close", FollowUpItem::query()->getModel());',
         ] as $code) {
             $this->assertNotSame([], $this->followUpViolations($code, false, false), $code);
         }
@@ -318,6 +345,10 @@ class VendorProposalSingleWriterGuardTest extends TestCase
         $this->assertSame(['close-follow-up'], $this->followUpViolations('FollowUpItem::unlocking(["status"], fn () => 1);', true, false));
         $this->assertSame(['create-follow-up'], $this->followUpViolations('$f = new FollowUpItem([]);', false, true));
         $this->assertSame([], $this->followUpViolations('FollowUpItem::unlocking(["status"], fn () => 1);', false, true));
+        // Pengecualian: pembuat (pemutus) boleh membuat instans; hanya controller Tindak Lanjut boleh memakai pemeriksa instans kosong.
+        $this->assertSame([], $this->followUpViolations('$f = FollowUpItem::make([]); $f->save();', true, false));
+        $this->assertSame([], $this->followUpViolations('can("close", FollowUpItem::query()->getModel());', false, false, true));
+        $this->assertSame(['make-follow-up'], $this->followUpViolations('FollowUpItem::make([]);', false, false, true));
 
         // Bacaan dan kode yang tidak menyebut model tidak dituduh.
         foreach ([

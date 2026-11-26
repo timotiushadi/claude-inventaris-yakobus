@@ -191,6 +191,9 @@ class PendingProposalRejectorGuardTest extends TestCase
         $this->assertStringContainsString('PendingProposalRejector', $sources[self::LIFECYCLE]);
         $this->assertSame(1, preg_match('/->\s*rejectPendingForEndedOrder\s*\(/', $sources[self::LIFECYCLE]), 'Lifecycle memanggil penolak SATU kali.');
         $this->assertSame(1, substr_count($sources[self::LIFECYCLE], 'rejectPendingForEndedOrder('), 'Tepat satu penyebutan pemanggilan di Lifecycle.');
+        // 6.11a: Ditutup memakai penolak yang SAMA (satu pemanggilan); penyebab penolakan disebut tepat sekali per jenis di Lifecycle.
+        $this->assertSame(1, substr_count($sources[self::LIFECYCLE], 'VendorProposalAutoRejection::PoDitutup'), 'PoDitutup tepat sekali di Lifecycle.');
+        $this->assertSame(1, substr_count($sources[self::LIFECYCLE], 'VendorProposalAutoRejection::PoDibatalkan'), 'PoDibatalkan tepat sekali di Lifecycle.');
         $this->assertNotSame([], $this->rejectorViolations($sources[self::DECIDER], false, false), 'Kontrol positif: pemutus memang mendefinisikan penolak.');
         $this->assertNotSame([], $this->rejectorViolations($sources[self::CONTRACT], false, false), 'Kontrol positif: kontrak memang mendefinisikan penolak.');
         $this->assertSame([], $violations, 'Hanya Lifecycle yang memanggil penolak, hanya lewat kontrak: '.json_encode($violations));

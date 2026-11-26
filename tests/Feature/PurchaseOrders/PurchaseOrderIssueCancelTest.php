@@ -436,7 +436,7 @@ class PurchaseOrderIssueCancelTest extends TestCase
         $this->assertSame(PurchaseOrderException::REASON_TRANSITION_NOT_ALLOWED, $this->rejection(fn () => $this->lifecycle()->cancel($cancelled, 'lagi', 2, $user))->reason);
         $this->assertSame(PurchaseOrderException::REASON_STALE_REVISION, $this->rejection(fn () => $this->lifecycle()->cancel($cancelled, 'lagi', 1, $user))->reason, 'Batal ganda dengan revisi lama.');
 
-        // Selesai dan Ditutup dipasang lewat subkelas test (pintu resminya milik 6.11).
+        // Selesai (data kerja vendor lewat pabrik) dan Ditutup (pintu sungguhan) dipasang oleh pembangun test (6.11a).
         foreach ([PurchaseOrderStatus::Selesai, PurchaseOrderStatus::Ditutup] as $final) {
             $done = $this->makeActivePo([$this->poAsset()], $final);
             $before = [$done->fresh()->status, $done->fresh()->revision];

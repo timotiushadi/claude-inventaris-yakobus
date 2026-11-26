@@ -170,8 +170,9 @@ class PortalJsonContractTest extends TestCase
             'invalid_finished' => function (array $w): void {
                 $order = $w['order'];
 
+                // 6.11a: Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas.
                 foreach ([PurchaseOrderStatus::DalamPengerjaan, PurchaseOrderStatus::Selesai] as $step) {
-                    $order = $this->probe()->move($order->fresh(), $step, $this->poUser());
+                    $order = $this->unguardedProbe()->move($order->fresh(), $step, $this->poUser());
                 }
             },
             'invalid_inactive_tenant' => function (array $w): void {

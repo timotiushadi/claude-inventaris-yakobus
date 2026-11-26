@@ -311,7 +311,8 @@ class VendorProposalProposeTest extends TestCase
                     $this->manager()->reissueLink($session, $this->poUser('inventaris'), $now);
                     break;
                 case 'PO selesai':
-                    $this->probe()->move(PurchaseOrder::query()->findOrFail($order->id), PurchaseOrderStatus::Selesai, $this->poUser());
+                    // 6.11a: PO Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas.
+                    $this->unguardedProbe()->move(PurchaseOrder::query()->findOrFail($order->id), PurchaseOrderStatus::Selesai, $this->poUser());
                     break;
                 case 'sesi PO lain':
                     ['order' => $otherOrder, 'assets' => $otherAssets] = $this->vendorWorld(1);

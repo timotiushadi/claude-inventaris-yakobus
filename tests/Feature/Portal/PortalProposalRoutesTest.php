@@ -518,7 +518,8 @@ class PortalProposalRoutesTest extends TestCase
             'closed_by_officer' => fn (array $w) => $this->manager()->close($w['session'], $this->officer(), now()),
             'invalid_reissued' => fn (array $w) => $this->manager()->reissueLink($w['session'], $this->officer(), now()),
             'invalid_finished' => function (array $w): void {
-                $this->probe()->move($w['order']->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
+                // 6.11a: PO Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas.
+                $this->unguardedProbe()->move($w['order']->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
             },
         ];
 

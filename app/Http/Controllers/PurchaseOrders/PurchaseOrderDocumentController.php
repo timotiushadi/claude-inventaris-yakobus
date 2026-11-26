@@ -37,6 +37,19 @@ class PurchaseOrderDocumentController extends Controller
         return $this->download($purchaseOrder, $path, 'ttd');
     }
 
+    /**
+     * Scan Draft Konfirmasi bertanda tangan (6.11a): 404 bila belum ada (PO belum Ditutup), jalurnya bukan jalur Konfirmasi
+     * milik PO ini, atau berkasnya hilang. Wewenang yang sama dengan unduh berkas PO lain (`viewDocuments`).
+     */
+    public function confirmation(PurchaseOrder $purchaseOrder): StreamedResponse
+    {
+        $path = $purchaseOrder->confirmation_scan_path;
+
+        abort_unless($path !== null && PurchaseOrderFiles::belongsToOrderKind($path, $purchaseOrder->tenant_id, $purchaseOrder->id, 'confirmation'), 404);
+
+        return $this->download($purchaseOrder, $path, 'konfirmasi');
+    }
+
     protected function download(PurchaseOrder $order, string $path, string $suffix): StreamedResponse
     {
         abort_unless(Storage::disk(PurchaseOrderFiles::disk())->exists($path), 404);

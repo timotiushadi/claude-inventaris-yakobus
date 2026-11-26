@@ -508,6 +508,23 @@ Route::middleware(['auth'])->group(function () {
         ->name('purchase-orders.cancellation.store')
         ->whereUuid('purchaseOrder')
         ->middleware(['tenant', 'can:cancel,purchaseOrder']);
+    // Selesai, Draft Konfirmasi, dan Tutup PO (checkpoint 6.11a, FR-14, Q-G1..Q-G3). Parameter tetap `{purchaseOrder}`.
+    Route::post('purchase-orders/{purchaseOrder}/completion', [PurchaseOrderController::class, 'complete'])
+        ->name('purchase-orders.completion.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:complete,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/confirmation', [PurchaseOrderController::class, 'issueConfirmation'])
+        ->name('purchase-orders.confirmation.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:issueConfirmation,purchaseOrder']);
+    Route::post('purchase-orders/{purchaseOrder}/confirmation/scan', [PurchaseOrderController::class, 'closeWithConfirmation'])
+        ->name('purchase-orders.confirmation.scan.store')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:uploadConfirmation,purchaseOrder']);
+    Route::get('purchase-orders/{purchaseOrder}/confirmation/file', [PurchaseOrderDocumentController::class, 'confirmation'])
+        ->name('purchase-orders.confirmation.file')
+        ->whereUuid('purchaseOrder')
+        ->middleware(['tenant', 'can:viewDocuments,purchaseOrder']);
     Route::get('purchase-orders/{purchaseOrder}/offer/file', [PurchaseOrderDocumentController::class, 'offer'])
         ->name('purchase-orders.offer.file')
         ->whereUuid('purchaseOrder')

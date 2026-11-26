@@ -21,6 +21,10 @@ use App\Support\PurchaseOrders\PurchaseOrderWriter;
  *    Vendor, 6.7a, DA-13-4): `vendor.work-session.open` DAN `maintenance.view` (pola G-225) -- hanya Inventaris;
  *  - {@see self::decideStatusProposal()} (Setujui/Tolak usulan status vendor) dan {@see self::viewStatusProposals()} (tab Usulan Status
  *    dan foto vendor, 6.9b-2): `vendor.status-proposal.approve` DAN `maintenance.view` -- hanya Inventaris;
+ *  - {@see self::complete()} (tombol cadangan Nyatakan Selesai) dan {@see self::issueConfirmation()} (Terbitkan Draft Konfirmasi, 6.11a):
+ *    `maintenance.confirmation.issue` DAN `maintenance.view`; {@see self::uploadConfirmation()} (unggah scan Draft Konfirmasi ber-TTD = Tutup PO):
+ *    `maintenance.confirmation.upload` DAN `maintenance.view` -- Admin dan Inventaris (PRD-07 tabel perubahan 6). Unduh scan Konfirmasi
+ *    memakai {@see self::viewDocuments()};
  *  - {@see self::print()} (cetak, 6.6b) dan {@see self::viewDocuments()} (unduh penawaran dan scan ber-TTD):
  *    `maintenance.view` (semua peran kecuali Auditor). `po.sign-physical` tidak dipakai sistem.
  *
@@ -59,6 +63,21 @@ class PurchaseOrderPolicy
     public function cancel(User $user, PurchaseOrder $order): bool
     {
         return $this->abilityResolver->has($user, 'po.cancel') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function complete(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.confirmation.issue') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function issueConfirmation(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.confirmation.issue') && $this->abilityResolver->has($user, 'maintenance.view');
+    }
+
+    public function uploadConfirmation(User $user, PurchaseOrder $order): bool
+    {
+        return $this->abilityResolver->has($user, 'maintenance.confirmation.upload') && $this->abilityResolver->has($user, 'maintenance.view');
     }
 
     public function print(User $user, PurchaseOrder $order): bool

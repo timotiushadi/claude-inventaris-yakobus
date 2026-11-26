@@ -291,13 +291,14 @@ class PortalExchangeTest extends TestCase
         $this->manager()->reissueLink($reissued['session'], $this->poUser('inventaris'), now());
 
         $selesai = $this->liveSession();
+        // 6.11a: Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi; penjaga dilepas untuk membuktikan lapis status PO di Portal.
         $this->probe()->move($selesai['order'], PurchaseOrderStatus::DalamPengerjaan, $this->poUser());
-        $this->probe()->move($selesai['order']->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
+        $this->unguardedProbe()->move($selesai['order']->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
 
         $ditutup = $this->liveSession();
         $this->probe()->move($ditutup['order'], PurchaseOrderStatus::DalamPengerjaan, $this->poUser());
-        $this->probe()->move($ditutup['order']->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
-        $this->probe()->move($ditutup['order']->fresh(), PurchaseOrderStatus::Ditutup, $this->poUser());
+        $this->unguardedProbe()->move($ditutup['order']->fresh(), PurchaseOrderStatus::Selesai, $this->poUser());
+        $this->unguardedProbe()->move($ditutup['order']->fresh(), PurchaseOrderStatus::Ditutup, $this->poUser(), documentPath: 'purchase-orders/uji/konfirmasi.pdf');
 
         $byOfficer = $this->liveSession();
         $this->manager()->close($byOfficer['session'], $this->poUser('inventaris'), now());

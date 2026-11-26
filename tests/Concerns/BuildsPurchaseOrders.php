@@ -4,6 +4,8 @@ namespace Tests\Concerns;
 
 use App\Enums\PurchaseOrderStatus;
 use App\Enums\PurchaseOrderType;
+use App\Enums\VendorWorkPhotoKind;
+use App\Enums\WorkSessionCloseReason;
 use App\Models\Asset;
 use App\Models\Partner;
 use App\Models\PurchaseOrder;
@@ -11,10 +13,17 @@ use App\Models\PurchaseOrderItem;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\VendorWorkItem;
+use App\Models\VendorWorkPhoto;
+use App\Models\WorkSession;
+use App\Support\PurchaseOrders\PurchaseOrderFiles;
+use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
 use App\Support\PurchaseOrders\PurchaseOrderWriter;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\PurchaseOrderLifecycleProbe;
 use Tests\Support\PurchaseOrderLifecycleUnguardedProbe;
 
@@ -116,15 +125,25 @@ trait BuildsPurchaseOrders
     }
 
     /**
-     * PO aktif sungguhan: Draft lalu inti Lifecycle (klaim lengkap).
+     * PO aktif sungguhan: Draft lalu inti Lifecycle (klaim lengkap). Sejak 6.11a Selesai menuntut crosscheck lolos dan tanpa
+     * sesi terbuka (penjaga inti), jadi untuk `Selesai` kerja vendor yang selesai dibuat lebih dulu lewat
+     * {@see self::finishVendorWorkForTest()} (pabrik, bukan penulis: perilaku penulis diuji di tempatnya sendiri).
      *
      * @param  list<Asset>  $assets
      */
     protected function makeActivePo(array $assets, PurchaseOrderStatus $status = PurchaseOrderStatus::Terbit): PurchaseOrder
     {
+        if ($status === PurchaseOrderStatus::Ditutup) {
+            return $this->makeClosedPo($assets);
+        }
+
         $order = $this->makeDraft($assets);
 
         foreach ([PurchaseOrderStatus::Terbit, PurchaseOrderStatus::DalamPengerjaan, PurchaseOrderStatus::Selesai] as $step) {
+            if ($step === PurchaseOrderStatus::Selesai) {
+                $this->finishVendorWorkForTest($order);
+            }
+
             $order = $this->probe()->move($order, $step, $this->poUser());
 
             if ($step === $status) {
@@ -133,6 +152,70 @@ trait BuildsPurchaseOrders
         }
 
         return $order;
+    }
+
+    /**
+     * Kerja vendor yang SELESAI untuk setiap baris PO, lewat pabrik (6.11a): satu Sesi Kerja tertutup `dikirim`, satu baris kerja
+     * selesai per baris PO, dan foto sebelum/sesudah sebanyak minimum Selesai. Crosscheck lolos; tidak ada sesi terbuka. Pabrik
+     * tidak menyentuh PO, aset, atau berkas: HANYA untuk menyiapkan data uji PO Selesai.
+     */
+    protected function finishVendorWorkForTest(PurchaseOrder $order): void
+    {
+        $session = WorkSession::factory()->closed(WorkSessionCloseReason::Dikirim)->create(['purchase_order_id' => $order->id]);
+
+        foreach (PurchaseOrderItem::query()->where('purchase_order_id', $order->id)->get() as $row) {
+            $this->workRowForTest($session, $row);
+        }
+    }
+
+    /**
+     * Satu baris kerja vendor lewat pabrik (6.11a): selesai atau hanya dimulai, dengan jumlah foto sebelum/sesudah yang dipilih
+     * (bawaan = minimum Selesai) dan tanda tidak dapat diperbaiki. Tidak menyentuh PO, aset, atau berkas.
+     */
+    protected function workRowForTest(WorkSession $session, PurchaseOrderItem $row, bool $finished = true, ?int $before = null, ?int $after = null, bool $unrepairable = false): VendorWorkItem
+    {
+        $min = (int) config('inventory.vendor_photo.min_per_kind_to_finish');
+        $factory = VendorWorkItem::factory();
+        $work = ($finished ? $factory->finished(unrepairable: $unrepairable) : $factory)->create(['purchase_order_item_id' => $row->id, 'started_work_session_id' => $session->id]);
+
+        foreach ([[VendorWorkPhotoKind::Before, $before ?? $min], [VendorWorkPhotoKind::After, $after ?? $min]] as [$kind, $count]) {
+            for ($i = 0; $i < $count; $i++) {
+                VendorWorkPhoto::factory()->create(['vendor_work_item_id' => $work->id, 'kind' => $kind]);
+            }
+        }
+
+        return $work;
+    }
+
+    /**
+     * PO Ditutup lewat PINTU sungguhan (6.11a): Selesai (helper di atas), Draft Konfirmasi diterbitkan, lalu scan ber-TTD
+     * diunggah. Berkas masuk disk PO; bila disk belum di-fake test, helper mem-fake-nya (jangan menulis ke disk sungguhan).
+     *
+     * @param  list<Asset>  $assets
+     */
+    protected function makeClosedPo(array $assets): PurchaseOrder
+    {
+        return $this->closeOrderForTest($this->makeActivePo($assets, PurchaseOrderStatus::Selesai));
+    }
+
+    /**
+     * Tutup PO Selesai lewat pintu sungguhan (Draft Konfirmasi diterbitkan lalu scan ber-TTD diunggah, 6.11a). Disk PO di-fake
+     * bila test belum melakukannya.
+     */
+    protected function closeOrderForTest(PurchaseOrder $selesai): PurchaseOrder
+    {
+        $disk = PurchaseOrderFiles::disk();
+
+        // Storage::fake() tidak mengubah konfigurasi disk; yang terlihat hanya akar disk yang dipakai (`framework/testing/disks/...`).
+        if (! str_contains(str_replace('\\', '/', Storage::disk($disk)->path('')), 'framework/testing')) {
+            Storage::fake($disk);
+        }
+
+        $user = $this->poUser();
+        $lifecycle = app(PurchaseOrderLifecycle::class);
+        $order = $lifecycle->issueConfirmation($selesai, $selesai->revision, $user, 'Petugas M&E Uji');
+
+        return $lifecycle->closeWithUpload($order, UploadedFile::fake()->create('konfirmasi.pdf', 10, 'application/pdf'), $order->revision, $user);
     }
 
     /**
@@ -145,6 +228,17 @@ trait BuildsPurchaseOrders
     protected function makeActivePoBypassingIssueGuards(array $assets): PurchaseOrder
     {
         return app(PurchaseOrderLifecycleUnguardedProbe::class)->move($this->makeDraft($assets), PurchaseOrderStatus::Terbit, $this->poUser());
+    }
+
+    /**
+     * Probe TANPA penjaga untuk keadaan yang sejak 6.11a TIDAK terjangkau lewat pintu resmi: PO Selesai atau Ditutup yang masih punya
+     * Sesi Kerja terbuka (DA-6.11-1: Selesai menolak sesi terbuka, dan Ditutup hanya dari Selesai). Dipakai test yang membuktikan
+     * lapis pertahanan LAIN (pemeriksaan status PO oleh penulis sesi/vendor dan Portal) pada data yang demikian. Ditutup lewat probe
+     * ini wajib membawa jalur scan (nilai `documentPath` bebas: probe tidak memeriksa berkas).
+     */
+    protected function unguardedProbe(): PurchaseOrderLifecycleUnguardedProbe
+    {
+        return app(PurchaseOrderLifecycleUnguardedProbe::class);
     }
 
     /**

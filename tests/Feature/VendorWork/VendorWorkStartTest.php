@@ -317,7 +317,8 @@ class VendorWorkStartTest extends TestCase
         // Selesai: sesi masih terbuka (Selesai bukan Batal), hanya pemeriksaan status PO yang menolak.
         ['order' => $order, 'session' => $session, 'assets' => $assets] = $this->vendorWorld(2);
         $order = $this->probe()->move($order, PurchaseOrderStatus::DalamPengerjaan, $this->poUser());
-        $order = $this->probe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
+        // 6.11a: Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas untuk membuktikan lapis status PO.
+        $order = $this->unguardedProbe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
         $this->assertNull($this->sessionRow($session)->closed_at, 'Prasyarat: sesi tetap terbuka.');
         $before = $this->snapshot($order, $session);
 

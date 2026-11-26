@@ -105,6 +105,10 @@ final class ConcurrencyActions
             'po_transition' => self::poTransition($params),
             'po_issue' => self::poIssue($params),
             'po_cancel' => self::poCancel($params),
+            'po_complete' => self::poComplete($params),
+            'po_complete_after_submission' => self::poCompleteAfterSubmission($params),
+            'po_issue_confirmation' => self::poIssueConfirmation($params),
+            'po_close' => self::poClose($params),
             'work_session_open' => self::workSessionOpen($params),
             'work_session_close' => self::workSessionClose($params),
             'work_session_reissue' => self::workSessionReissue($params),
@@ -532,6 +536,62 @@ final class ConcurrencyActions
         $cancelled = app(PurchaseOrderLifecycle::class)->cancel($order, (string) $params['reason'], (int) $params['expected_revision'], $by);
 
         return ['po_id' => $cancelled->id, 'status' => $cancelled->status->value, 'revision' => $cancelled->revision];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::complete()` (6.11a): `PurchaseOrderLifecycle::complete()`. Parameter: `po_id`, `user_id`, `expected_revision`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poComplete(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $done = app(PurchaseOrderLifecycle::class)->complete($order, (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']));
+
+        return ['po_id' => $done->id, 'status' => $done->status->value, 'revision' => $done->revision];
+    }
+
+    /**
+     * Seperti `PurchaseOrderCompletion` (6.11a): `completeAfterSubmission()`. Parameter: `po_id`, `session_id`. Hasil `completed` = true/false.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poCompleteAfterSubmission(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+
+        return ['po_id' => $order->id, 'completed' => app(PurchaseOrderLifecycle::class)->completeAfterSubmission($order, (string) $params['session_id'])];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::issueConfirmation()` (6.11a). Parameter: `po_id`, `user_id`, `expected_revision`, `me_name`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poIssueConfirmation(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $done = app(PurchaseOrderLifecycle::class)->issueConfirmation($order, (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']), (string) $params['me_name']);
+
+        return ['po_id' => $done->id, 'status' => $done->status->value, 'revision' => $done->revision];
+    }
+
+    /**
+     * Seperti `PurchaseOrderController::closeWithConfirmation()` (6.11a) memakai jalur berkas yang SUDAH tersimpan (disk sungguhan,
+     * disiapkan induk): `PurchaseOrderLifecycle::close()`. Parameter: `po_id`, `user_id`, `path`, `expected_revision`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poClose(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $done = app(PurchaseOrderLifecycle::class)->close($order, (string) $params['path'], (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']));
+
+        return ['po_id' => $done->id, 'status' => $done->status->value, 'revision' => $done->revision];
     }
 
     /**

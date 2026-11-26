@@ -130,7 +130,8 @@ class WorkSessionLifecycleTest extends TestCase
     {
         $order = $this->issuedPo(PurchaseOrderStatus::DalamPengerjaan);
         $session = $this->openSession($order)->session;
-        $this->probe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
+        // 6.11a: Selesai dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas (menutup sesi tetap boleh).
+        $this->unguardedProbe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
 
         $this->manager()->close($session, $this->poUser('inventaris'), $this->now());
 
@@ -195,10 +196,11 @@ class WorkSessionLifecycleTest extends TestCase
         foreach ([PurchaseOrderStatus::Selesai, PurchaseOrderStatus::Ditutup] as $status) {
             $order = $this->issuedPo(PurchaseOrderStatus::DalamPengerjaan);
             $session = $this->openSession($order)->session;
-            $order = $this->probe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
+            // 6.11a: Selesai/Ditutup dengan sesi terbuka tak terjangkau lewat pintu resmi (DA-6.11-1); penjaga dilepas.
+            $order = $this->unguardedProbe()->move($order, PurchaseOrderStatus::Selesai, $this->poUser());
 
             if ($status === PurchaseOrderStatus::Ditutup) {
-                $this->probe()->move($order, PurchaseOrderStatus::Ditutup, $this->poUser());
+                $this->unguardedProbe()->move($order, PurchaseOrderStatus::Ditutup, $this->poUser(), documentPath: 'purchase-orders/uji/konfirmasi.pdf');
             }
 
             $hash = $this->row($session)->token_hash;

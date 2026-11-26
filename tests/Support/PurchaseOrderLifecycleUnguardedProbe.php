@@ -17,7 +17,7 @@ use App\Models\User;
  */
 class PurchaseOrderLifecycleUnguardedProbe extends PurchaseOrderLifecycleProbe
 {
-    protected function guardTransition(PurchaseOrder $order, PurchaseOrderStatus $to, array $assets, array $statuses, ?Partner $mitra, User $by, ?string $note = null): void
+    protected function guardTransition(PurchaseOrder $order, PurchaseOrderStatus $to, array $assets, array $statuses, ?Partner $mitra, ?User $by, ?string $note = null, ?string $workSessionId = null): void
     {
         // sengaja kosong
     }

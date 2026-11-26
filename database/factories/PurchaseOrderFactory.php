@@ -63,6 +63,23 @@ class PurchaseOrderFactory extends Factory
     }
 
     /**
+     * Fixture Draft Konfirmasi yang sudah diterbitkan (6.11a): mengisi kolom penerbitan lewat `unlocking`, TANPA melewati
+     * pintu {@see PurchaseOrderLifecycle::issueConfirmation()} (tidak memeriksa status). HANYA untuk data uji.
+     */
+    public function confirmationIssued(?User $by = null, string $meName = 'Petugas M&E Uji'): static
+    {
+        return $this->afterCreating(function (PurchaseOrder $order) use ($by, $meName): void {
+            PurchaseOrder::unlocking(PurchaseOrder::CONFIRMATION_COLUMNS, function () use ($order, $by, $meName): void {
+                $order->forceFill([
+                    'confirmation_issued_at' => now(),
+                    'confirmation_issued_by' => ($by ?? User::factory()->create())->id,
+                    'confirmation_me_name' => $meName,
+                ])->save();
+            });
+        });
+    }
+
+    /**
      * Hanya mengubah kolom `status` (lewat `unlocking`) untuk menguji peta transisi dan enum. TIDAK mengklaim
      * aset: JANGAN dipakai untuk test larangan "aset dalam PO aktif".
      */

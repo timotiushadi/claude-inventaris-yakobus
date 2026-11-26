@@ -281,7 +281,7 @@ class PurchaseOrderPrintTest extends TestCase
             PurchaseOrderStatus::DalamPengerjaan->value => $this->makeActivePo([$this->poAsset()], PurchaseOrderStatus::DalamPengerjaan),
             PurchaseOrderStatus::Selesai->value => $this->makeActivePo([$this->poAsset()], PurchaseOrderStatus::Selesai),
         ];
-        $orders[PurchaseOrderStatus::Ditutup->value] = $this->probe()->move($this->makeActivePo([$this->poAsset()], PurchaseOrderStatus::Selesai), PurchaseOrderStatus::Ditutup, $user);
+        $orders[PurchaseOrderStatus::Ditutup->value] = $this->makeClosedPo([$this->poAsset()]);
         $orders[PurchaseOrderStatus::Dibatalkan->value] = $this->probe()->move($this->makeDraft([$this->poAsset()]), PurchaseOrderStatus::Dibatalkan, $user, note: 'batal');
 
         $this->assertCount(6, $orders);
