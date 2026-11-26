@@ -2598,6 +2598,15 @@ return [
         'actions' => [
             'record' => 'Catat Pemeliharaan',
         ],
+        // Baris pekerjaan vendor di riwayat (6.11d, Q-G5 = A): hanya dibaca, tanpa tombol.
+        'vendor' => [
+            'label' => 'Vendor · :po',
+            'label_plain' => 'Vendor',
+            'cancelled' => 'PO dibatalkan',
+            'unrepairable' => 'Tidak dapat diperbaiki',
+            'work_note' => 'Catatan pengerjaan: :note',
+            'finished_at' => 'Selesai :time',
+        ],
         'row' => [
             'cost' => 'Biaya',
             'note' => 'Catatan kondisi',
@@ -2670,6 +2679,8 @@ return [
                 'status' => 'Status',
                 'assets' => 'Jumlah Aset',
                 'value' => 'Nilai',
+                // Hanya bagi pemegang `po.payment.view` (6.11d); filter status pembayaran ditunda.
+                'payment' => 'Pembayaran',
             ],
             'asset_count' => ':count aset',
             'open_label' => 'Buka PO :number',
@@ -2706,9 +2717,8 @@ return [
                 'documents' => 'Dokumen',
                 'payments' => 'Pembayaran',
             ],
-            'placeholder' => [
-                'payments' => 'Belum ada catatan pembayaran. Bagian ini terisi setelah fitur Pembayaran tersedia.',
-            ],
+            // Teks status pembayaran di header (6.11d): hanya bagi pemegang `po.payment.view`.
+            'payment_status' => 'Pembayaran',
             // Tab Dokumen (6.6b): unduh lewat tautan biasa, bukan Link Inertia.
             'documents' => [
                 'heading' => 'Dokumen PO',
@@ -2833,6 +2843,8 @@ return [
             'sessions_close_note' => 'Sesi kerja vendor yang berjalan ikut ditutup bersama pembatalan; tautannya tidak berlaku lagi.',
             // Usulan status vendor yang menunggu (6.9c): angka dari server, dibekukan saat dialog dibuka.
             'proposals_note' => ':count usulan status vendor yang menunggu akan ditolak otomatis. Setiap penolakan menerbitkan baris Daftar Tindak Lanjut.',
+            // Pembayaran yang sudah tercatat (6.11d, Q-H3 = A): hanya pemberitahuan; angka dari server, pembatalan PO tidak ditolak.
+            'paid_note' => 'PO ini sudah punya pembayaran :paid. Membatalkan PO tidak membatalkan pembayaran; koreksi pembayaran lewat tab Pembayaran.',
             'reason_label' => 'Alasan pembatalan',
             'reason_hint' => 'Wajib diisi, maksimal 1000 karakter.',
             'counter' => ':count / :max',
@@ -3233,13 +3245,13 @@ return [
         'flash' => [
             'recorded' => 'Pembayaran dicatat.',
             'voided' => 'Pembayaran dibatalkan.',
-            'stale_payments' => 'Data pembayaran PO ini sudah berubah. Muat ulang halaman, lalu periksa riwayat pembayaran sebelum mencoba lagi.',
+            'stale_payments' => 'Data pembayaran PO ini sudah berubah. Riwayat terbaru sudah ditampilkan; periksa sebelum mencoba lagi.',
             'already_voided' => 'Pembayaran ini sudah dibatalkan. Muat ulang halaman untuk melihat riwayatnya.',
             'payment_not_allowed' => 'Pembayaran tidak dapat dicatat pada PO dengan status ini. Pembayaran hanya dapat dicatat pada PO yang sudah terbit.',
             'concurrency_retry' => 'Pembayaran belum tersimpan karena data sedang dipakai proses lain. Coba lagi.',
         ],
         'errors' => [
-            'amount_invalid' => 'Nominal harus berupa angka lebih dari nol, paling banyak 12 digit dengan dua angka di belakang titik.',
+            'amount_invalid' => 'Nominal harus berupa angka lebih dari nol, paling banyak 12 digit dengan dua angka sesudah koma (mis. 1.500.000 atau 1.500.000,50).',
             'overpayment' => 'Nominal melebihi sisa tagihan. Sisa tagihan saat ini :remaining.',
             'paid_on_invalid' => 'Tanggal bayar harus tanggal yang sah (tahun 2000 sampai 2099) dan tidak boleh melewati hari ini.',
             'note_too_long' => 'Catatan paling banyak :max karakter.',
@@ -3250,6 +3262,81 @@ return [
             'invoice_type' => 'Invoice harus berupa berkas PDF, JPG, atau PNG.',
             'invoice_size' => 'Ukuran invoice melebihi batas. Kecilkan berkas lalu coba lagi.',
             'entry_count_required' => 'Data pembayaran tidak lengkap. Muat ulang halaman lalu coba lagi.',
+        ],
+        // Status pembayaran (6.11d, DA-3): teks biasa, bukan badge. Rumusnya hanya di server.
+        'status' => [
+            'belum_dibayar' => 'Belum Dibayar',
+            'dibayar_sebagian' => 'Dibayar Sebagian',
+            'lunas' => 'Lunas',
+            'none' => '—',
+        ],
+        // Tab Pembayaran di Detail PO (SCR-G13, 6.11d). Usulan Sonnet, disetujui di review.
+        'panel' => [
+            'title' => 'Pembayaran',
+            'intro' => 'Pembayaran dicatat bertahap dan tidak dapat diubah. Salah catat dikoreksi dengan Batalkan Pembayaran; status dihitung otomatis dari jumlah terbayar.',
+            'status_label' => 'Status pembayaran',
+            'total_label' => 'Total PO',
+            'paid_label' => 'Terbayar',
+            'remaining_label' => 'Sisa tagihan',
+            'record' => 'Catat Pembayaran',
+            'caption' => 'Riwayat pembayaran PO, terbaru di atas',
+            'empty' => 'Belum ada pembayaran tercatat untuk PO ini.',
+            'empty_can' => 'Belum ada pembayaran tercatat untuk PO ini. Gunakan tombol Catat Pembayaran untuk mencatat yang pertama.',
+            'columns' => [
+                'date' => 'Tanggal bayar',
+                'amount' => 'Nominal',
+                'note' => 'Catatan',
+                'invoice' => 'Invoice',
+                'recorded' => 'Dicatat',
+                'action' => 'Aksi',
+            ],
+            'kind_payment' => 'Pembayaran',
+            'kind_void' => 'Pembatalan',
+            'voided' => 'Dibatalkan',
+            'void_of' => 'Membatalkan pembayaran :date sebesar :amount',
+            'void_reason' => 'Alasan: :reason',
+            'voided_reason' => 'Dibatalkan, alasan: :reason',
+            'recorded_by' => ':time oleh :name',
+            'invoice_download' => 'Unduh invoice',
+            'invoice_download_label' => 'Unduh invoice pembayaran :date',
+            'invoice_none' => 'Tanpa invoice',
+            'void' => 'Batalkan',
+            'void_label' => 'Batalkan pembayaran :date sebesar :amount',
+            'empty_value' => '—',
+        ],
+        // Dialog Catat Pembayaran (6.11d): nominal dikirim sebagai teks mentah; server menegakkan semua aturan.
+        'record_dialog' => [
+            'title' => 'Catat Pembayaran: :number',
+            'description' => 'Pembayaran yang sudah disimpan tidak dapat diubah atau dihapus; koreksi hanya lewat Batalkan Pembayaran.',
+            'error_title' => 'Pembayaran belum tersimpan',
+            'remaining_note' => 'Sisa tagihan saat dialog dibuka: :remaining.',
+            'amount_label' => 'Nominal (Rupiah)',
+            'amount_hint' => 'Titik ribuan muncul sendiri; pakai koma untuk sen (mis. 1.500.000 atau 1.500.000,50). Paling banyak dua angka sesudah koma.',
+            'paid_on_label' => 'Tanggal bayar',
+            'note_label' => 'Catatan (opsional)',
+            'note_hint' => 'Maksimal :max karakter.',
+            'counter' => ':count / :max',
+            'invoice_label' => 'Invoice (opsional)',
+            'invoice_hint' => 'Jenis berkas: :types. Ukuran maksimal :max.',
+            'invoice_too_large' => 'Berkas terlalu besar untuk diunggah (maksimal :max).',
+            'uploading' => 'Mengunggah :percent%',
+            'back' => 'Batal',
+            'submit' => 'Simpan Pembayaran',
+            'saving' => 'Menyimpan...',
+        ],
+        // Dialog Batalkan Pembayaran (6.11d).
+        'void_dialog' => [
+            'title' => 'Batalkan Pembayaran',
+            'description' => 'Pembatalan menambah baris koreksi; baris pembayaran asal tetap tercatat dan tidak dapat dibatalkan lagi.',
+            'summary_date' => 'Tanggal bayar',
+            'summary_amount' => 'Nominal',
+            'reason_label' => 'Alasan pembatalan',
+            'reason_hint' => 'Wajib diisi, maksimal :max karakter.',
+            'counter' => ':count / :max',
+            'error_title' => 'Pembayaran belum dapat dibatalkan',
+            'back' => 'Kembali',
+            'confirm' => 'Batalkan Pembayaran',
+            'saving' => 'Menyimpan...',
         ],
     ],
 

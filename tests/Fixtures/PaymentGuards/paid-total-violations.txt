@@ -2,3 +2,8 @@
 $paid = PurchaseOrderPaymentState::paidTotal($order->payments);
 $rows = PurchaseOrderPayment::query()->where('purchase_order_id', $id)->get(['amount']);
 $paid = PurchaseOrderPaymentState::paidTotal($rows);
+// 6.11d (D5): pemuat banyak-PO buatan sendiri, evaluator atas relasi, evaluator tanpa pemuat sah, dan properti suntikan bernama payments.
+$grouped = PurchaseOrderPayment::query()->whereIn('purchase_order_id', $ids)->get(['id', 'amount', 'voids_payment_id']);
+$status = PurchaseOrderPaymentState::evaluateEntries($po->status, $total, $order->payments);
+$status = PurchaseOrderPaymentState::evaluateEntries($po->status, $total, $entries);
+$screen = $this->payments->for($user, $order);

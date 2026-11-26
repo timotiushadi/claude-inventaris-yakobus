@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
+import type { PoPaymentStatus } from '@/components/purchase-orders/types';
 import {
     Table,
     TableBody,
@@ -24,6 +25,8 @@ export type PurchaseOrderRow = {
     /** String desimal dari server (`PurchaseOrderRules::sumTotals`); tidak pernah diubah ke angka di klien. */
     total_value: string;
     number_year: number;
+    /** Status pembayaran (6.11d): kunci HANYA ada bagi pemegang `po.payment.view`; null = tidak berlaku (Draft atau Dibatalkan tanpa pembayaran). */
+    payment_status?: PoPaymentStatus | null;
 };
 
 /**
@@ -33,6 +36,12 @@ export type PurchaseOrderRow = {
  */
 export function PurchaseOrderTable({ rows }: { rows: PurchaseOrderRow[] }) {
     const t = useTranslation();
+    // Kolom Pembayaran hanya ada bila server mengirim `payment_status` (pemegang `po.payment.view`); teks biasa, bukan badge.
+    const showPayment = rows.some((row) => row.payment_status !== undefined);
+    const paymentText = (row: PurchaseOrderRow) =>
+        row.payment_status === undefined || row.payment_status === null
+            ? t('purchase_order_payment.status.none')
+            : t(`purchase_order_payment.status.${row.payment_status}`);
 
     return (
         <>
@@ -55,6 +64,11 @@ export function PurchaseOrderTable({ rows }: { rows: PurchaseOrderRow[] }) {
                             <TableHead>
                                 {t('purchase_order.list.columns.status')}
                             </TableHead>
+                            {showPayment && (
+                                <TableHead>
+                                    {t('purchase_order.list.columns.payment')}
+                                </TableHead>
+                            )}
                             <TableHead className="text-right">
                                 {t('purchase_order.list.columns.assets')}
                             </TableHead>
@@ -92,6 +106,9 @@ export function PurchaseOrderTable({ rows }: { rows: PurchaseOrderRow[] }) {
                                 <TableCell>
                                     {t(`purchase_order.status.${row.status}`)}
                                 </TableCell>
+                                {showPayment && (
+                                    <TableCell>{paymentText(row)}</TableCell>
+                                )}
                                 <TableCell className="text-right">
                                     {row.asset_count}
                                 </TableCell>
@@ -132,6 +149,13 @@ export function PurchaseOrderTable({ rows }: { rows: PurchaseOrderRow[] }) {
                             {' · '}
                             {t(`purchase_order.status.${row.status}`)}
                         </p>
+                        {showPayment && (
+                            <p className="text-foreground text-[13px]">
+                                {t('purchase_order.list.columns.payment')}
+                                {': '}
+                                {paymentText(row)}
+                            </p>
+                        )}
                         <p className="text-foreground/70 text-xs">
                             {t('purchase_order.list.asset_count', {
                                 count: row.asset_count,

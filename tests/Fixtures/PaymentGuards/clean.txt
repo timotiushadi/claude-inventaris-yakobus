@@ -5,3 +5,6 @@ $entries = PurchaseOrderPaymentState::entriesFor($orderId);
 $exists = PurchaseOrderPayment::query()->where('voids_payment_id', $paymentId)->exists();
 $total = PurchaseOrderRules::sumTotals($amounts);
 $text = 'Pembayaran dicatat.';
+$entries = PurchaseOrderPaymentState::displayEntriesFor($orderId); $paid = PurchaseOrderPaymentState::paidTotal($entries);
+$grouped = PurchaseOrderPaymentState::entriesForOrders($ids); $paid = PurchaseOrderPaymentState::paidTotal($grouped[$id]);
+$screen = $this->paymentScreen->for($user, $order);

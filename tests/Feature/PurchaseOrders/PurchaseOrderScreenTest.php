@@ -175,7 +175,8 @@ class PurchaseOrderScreenTest extends TestCase
         $keys = array_keys($row);
         sort($keys);
 
-        $this->assertSame(['asset_count', 'id', 'mitra_name', 'number_year', 'po_number', 'po_type', 'status', 'subject', 'total_value'], $keys);
+        // 6.11d: + `payment_status` bagi pemegang viewPayments (Admin); Daftar PO bagi bukan pemegang tanpa kunci ini (PD6).
+        $this->assertSame(['asset_count', 'id', 'mitra_name', 'number_year', 'payment_status', 'po_number', 'po_type', 'status', 'subject', 'total_value'], $keys);
         $this->assertSame('insidental', $row['po_type']);
         $this->assertSame('1500000.00', $row['total_value']);
         $this->assertSame(1, $row['asset_count']);
@@ -268,7 +269,7 @@ class PurchaseOrderScreenTest extends TestCase
                 $keys = array_keys($props['purchase_order']);
                 sort($keys);
 
-                $this->assertSame(['created_at', 'has_confirmation_scan', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $keys);
+                $this->assertSame(['created_at', 'has_confirmation_scan', 'has_offer', 'has_signed_scan', 'id', 'issued_at', 'mitra', 'note', 'payment_status', 'planned_end_date', 'planned_start_date', 'po_number', 'po_type', 'problem_description', 'revision', 'status', 'subject', 'total_value'], $keys);
                 $this->assertTrue($props['purchase_order']['has_offer']);
                 $this->assertSame('2100001.50', $props['purchase_order']['total_value']);
                 $this->assertSame(['name' => $this->vendor->name], $props['purchase_order']['mitra']);
@@ -378,7 +379,7 @@ class PurchaseOrderScreenTest extends TestCase
             'list.empty.filtered_title', 'list.empty.filtered_body', 'list.range', 'list.page', 'list.previous', 'list.next', 'list.nav',
             'detail.breadcrumb', 'detail.back', 'detail.mitra', 'detail.value', 'detail.status', 'detail.type', 'detail.edit_draft', 'detail.tabs_label',
             'detail.tabs.assets', 'detail.tabs.work_sessions', 'detail.tabs.status_proposals', 'detail.tabs.documents', 'detail.tabs.payments',
-            'detail.tab_with_count', 'detail.placeholder.payments',
+            'detail.tab_with_count', 'detail.payment_status', 'list.columns.payment', 'cancel.paid_note',
             'detail.documents.offer_none', 'detail.status_note', 'detail.problem', 'detail.note',
             'detail.assets_caption', 'detail.assets_empty', 'detail.columns.asset', 'detail.columns.room', 'detail.columns.unit_price',
             'detail.columns.quantity', 'detail.columns.total', 'detail.columns.note',

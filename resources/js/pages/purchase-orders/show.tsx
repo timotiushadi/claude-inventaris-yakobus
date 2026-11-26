@@ -4,6 +4,7 @@ import type { KeyboardEvent } from 'react';
 import AssetController from '@/actions/App/Http/Controllers/Assets/AssetController';
 import PurchaseOrderScreenController from '@/actions/App/Http/Controllers/PurchaseOrders/PurchaseOrderScreenController';
 import { PoCrosscheckPanel } from '@/components/purchase-orders/crosscheck/po-crosscheck-panel';
+import { PoPaymentsPanel } from '@/components/purchase-orders/payments/po-payments-panel';
 import { PoDocumentsPanel } from '@/components/purchase-orders/po-documents-panel';
 import { initialTab } from '@/components/purchase-orders/initial-tab';
 import { PoHeaderActions } from '@/components/purchase-orders/po-header-actions';
@@ -30,8 +31,6 @@ import {
 import { useTranslation } from '@/lib/translations';
 
 type Item = PoDetailItem;
-
-const PLACEHOLDER_TABS = ['payments'];
 
 /**
  * SCR-G06 Detail PO (`purchase-orders.show`), checkpoint 6.5b dan 6.6b. Header (nomor, jenis, Mitra, status teks,
@@ -60,6 +59,7 @@ export default function PurchaseOrdersShow({
     complete_blocked_reason: completeBlockedReason,
     confirmation,
     confirmation_limits: confirmationLimits,
+    payments,
 }: PoDetailProps) {
     const t = useTranslation();
     // `?tab=` hanya untuk MASUK (DA-6.10-15): dibaca sekali saat dipasang; mengklik tab tidak menyentuh alamat.
@@ -129,6 +129,25 @@ export default function PurchaseOrdersShow({
                                     {t(`purchase_order.status.${order.status}`)}
                                 </dd>
                             </div>
+                            {order.payment_status !== undefined && (
+                                <div className="flex gap-1.5">
+                                    <dt className="text-foreground/70">
+                                        {t(
+                                            'purchase_order.detail.payment_status',
+                                        )}
+                                        :
+                                    </dt>
+                                    <dd>
+                                        {order.payment_status === null
+                                            ? t(
+                                                  'purchase_order_payment.status.none',
+                                              )
+                                            : t(
+                                                  `purchase_order_payment.status.${order.payment_status}`,
+                                              )}
+                                    </dd>
+                                </div>
+                            )}
                             <div className="flex gap-1.5">
                                 <dt className="text-foreground/70">
                                     {t('purchase_order.detail.subject')}:
@@ -181,6 +200,7 @@ export default function PurchaseOrdersShow({
                         issueLimits={issueLimits}
                         openWorkSession={openWorkSession}
                         pendingProposalCount={pendingProposalCount}
+                        paidTotal={payments?.paid_total ?? null}
                         completeBlockedReason={completeBlockedReason}
                         confirmationLimits={confirmationLimits}
                     />
@@ -340,10 +360,11 @@ export default function PurchaseOrdersShow({
                         />
                     )}
 
-                    {PLACEHOLDER_TABS.includes(tab) && (
-                        <p className="bg-surface text-foreground px-3 py-2.5 text-[13px]">
-                            {t(`purchase_order.detail.placeholder.${tab}`)}
-                        </p>
+                    {tab === 'payments' && payments !== null && (
+                        <PoPaymentsPanel
+                            order={{ id: order.id, po_number: order.po_number }}
+                            payments={payments}
+                        />
                     )}
                 </div>
             </div>

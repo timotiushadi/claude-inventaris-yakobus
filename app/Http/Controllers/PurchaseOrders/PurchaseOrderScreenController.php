@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PurchaseOrder;
 use App\Policies\PurchaseOrderPolicy;
 use App\Support\PurchaseOrders\ConfirmationPrintPayload;
+use App\Support\PurchaseOrders\Payments\PurchaseOrderPaymentPayload;
 use App\Support\PurchaseOrders\PurchaseOrderDetailPayload;
 use App\Support\PurchaseOrders\PurchaseOrderFormPayload;
 use App\Support\PurchaseOrders\PurchaseOrderListQuery;
@@ -40,6 +41,7 @@ class PurchaseOrderScreenController extends Controller
         protected PurchaseOrderFormPayload $form,
         protected PurchaseOrderPrintPayload $printPayload,
         protected ConfirmationPrintPayload $confirmationPrint,
+        protected PurchaseOrderPaymentPayload $paymentScreen,
     ) {}
 
     public function index(Request $request): Response|RedirectResponse
@@ -58,11 +60,18 @@ class PurchaseOrderScreenController extends Controller
         }
 
         return Inertia::render('purchase-orders/index', [
-            'purchase_orders' => Inertia::defer(function () use ($filters): array {
+            'purchase_orders' => Inertia::defer(function () use ($filters, $request): array {
                 $orders = $this->query->paginate($filters);
+                // 6.11d: status pembayaran hanya bagi pemegang `viewPayments`; SATU kueri `whereIn` untuk seluruh halaman di DALAM closure
+                // ini (null TANPA kueri bagi yang lain, dan kolom `payment_status` tidak dikirim).
+                $paymentStatuses = $this->paymentScreen->statusesFor($request->user(), $orders->getCollection());
 
                 return [
-                    'data' => $orders->getCollection()->map(fn (PurchaseOrder $order): array => $this->rows->row($order))->values()->all(),
+                    'data' => $orders->getCollection()->map(function (PurchaseOrder $order) use ($paymentStatuses): array {
+                        $row = $this->rows->row($order);
+
+                        return $paymentStatuses === null ? $row : [...$row, 'payment_status' => $paymentStatuses[(string) $order->getKey()] ?? null];
+                    })->values()->all(),
                     'current_page' => $orders->currentPage(),
                     'last_page' => $orders->lastPage(),
                     'per_page' => $orders->perPage(),

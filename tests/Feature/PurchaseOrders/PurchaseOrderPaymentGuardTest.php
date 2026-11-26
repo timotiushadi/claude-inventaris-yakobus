@@ -24,14 +24,16 @@ class PurchaseOrderPaymentGuardTest extends TestCase
 
     private const STATE = 'Support/PurchaseOrders/Payments/PurchaseOrderPaymentState.php';
 
+    private const PAYLOAD = 'Support/PurchaseOrders/Payments/PurchaseOrderPaymentPayload.php';
+
     private const MODEL = 'Models/PurchaseOrderPayment.php';
 
     private const ENUM = 'Enums/PurchaseOrderPaymentStatus.php';
 
     private const FILES = 'Support/PurchaseOrders/PurchaseOrderFiles.php';
 
-    /** Berkas yang boleh memanggil `evaluate(`/`evaluateEntries(` (6.11d mendaftarkan payload Detail PO dan Daftar PO di sini). */
-    private const EVALUATE_CALLERS = [self::STATE];
+    /** Berkas yang boleh memanggil `evaluate(`/`evaluateEntries(` (6.11d: SATU payload, dipakai tab Detail PO, header G06, dan Daftar PO). */
+    private const EVALUATE_CALLERS = [self::STATE, self::PAYLOAD];
 
     private function withoutComments(string $code): string
     {
@@ -168,7 +170,8 @@ class PurchaseOrderPaymentGuardTest extends TestCase
             $hits[] = 'direct-read';
         }
 
-        if (preg_match('/\b(?:paidTotal|evaluateEntries)\s*\(/', $code) === 1 && ! str_contains($code, 'PurchaseOrderPaymentState::entriesFor(')) {
+        // Pemuat sah: satu per layar (6.11d, D5): penulis `entriesFor`, tab `displayEntriesFor`, Daftar PO `entriesForOrders`.
+        if (preg_match('/\b(?:paidTotal|evaluateEntries)\s*\(/', $code) === 1 && preg_match('/PurchaseOrderPaymentState::(?:entriesFor|displayEntriesFor|entriesForOrders)\s*\(/', $code) !== 1) {
             $hits[] = 'paid-total-without-loader';
         }
 
@@ -314,6 +317,9 @@ class PurchaseOrderPaymentGuardTest extends TestCase
         }
 
         $this->assertContains(self::RECORDER, $callers, 'Kontrol positif: penulis memanggil paidTotal() atas entri dari pemuat.');
+        $this->assertContains(self::PAYLOAD, $callers, 'Kontrol positif (6.11d): payload layar memanggil rumus atas entri dari pemuat.');
+        $this->assertSame(1, preg_match('/PurchaseOrderPaymentState::displayEntriesFor\s*\(/', $sources[self::PAYLOAD]), 'Payload tab memuat lewat displayEntriesFor.');
+        $this->assertSame(1, preg_match('/PurchaseOrderPaymentState::entriesForOrders\s*\(/', $sources[self::PAYLOAD]), 'Payload Daftar PO memuat lewat entriesForOrders.');
         $this->assertSame([], $violations, 'Entri pembayaran hanya dimuat lewat PurchaseOrderPaymentState::entriesFor(): '.json_encode($violations));
     }
 
