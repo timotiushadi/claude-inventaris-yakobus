@@ -293,6 +293,8 @@ return [
             'confirmation_scan_invalid' => 'Berkas Draft Konfirmasi bertanda tangan tidak ditemukan atau tidak sah. Unggah ulang berkasnya.',
             'me_name_required' => 'Nama petugas M&E wajib diisi.',
             'me_name_too_long' => 'Nama petugas M&E terlalu panjang (maksimal 100 karakter).',
+            'schedule_changed' => 'Jadwal aset PO ini berubah, jadi PO belum ditutup. Periksa daftar terbaru di dialog, lalu kirim ulang.',
+            'schedules_invalid' => 'Data jadwal yang dikirim tidak sah. Muat ulang halaman lalu coba lagi.',
             'invalid_input' => 'Isian PO tidak sah. Periksa kembali jenis, aset, harga, dan jumlah.',
             'rejected' => 'Proses PO ditolak. Muat ulang halaman lalu coba lagi.',
         ],

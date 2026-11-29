@@ -2,6 +2,7 @@
 
 namespace App\Support\PurchaseOrders;
 
+use App\Contracts\PurchaseOrders\ClosingScheduleAdvancer;
 use App\Contracts\PurchaseOrders\PendingProposalRejector;
 use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Enums\PurchaseOrderStatus;
@@ -74,6 +75,10 @@ use Throwable;
  *     terserialisasi); Batal dan Ditutup: SATU pemanggilan penolakan otomatis usulan status vendor yang menunggu (6.9b-1, 6.11a;
  *     usulan dikunci lewat kunci utama terurut; Ditutup memakai `PoDitutup` dan catatan sistem) dan, HANYA pada Batal, penutupan Sesi
  *     Kerja (dikunci PALING AKHIR lewat kunci utama sebagai anak PO; Ditutup TIDAK menyentuh Sesi Kerja), sebelum tulisan apa pun;
+ *  8b. (hanya Ditutup dengan "Perbarui jadwal aset PO ini", 6.11e) {@see ClosingScheduleAdvancer}: baris kerja vendor dan id
+ *     jadwal dibaca biasa, lalu per aset terurut jadwalnya dikunci EKSKLUSIF lewat KUNCI UTAMA dan dimajukan; himpunan yang
+ *     dimajukan beda dari yang dilihat dialog = `schedule_changed` dan seluruh transaksi digulung. Aman terhadap penulis jadwal
+ *     lain karena semuanya mengunci aset lebih dulu;
  *  9. tulis `active_asset_id` baris; lalu penanda aset lewat `Asset::unlocking(['active_purchase_order_id'])` PER BARIS
  *     (DILARANG update massal); lalu status PO (+ `signed_scan_path` pada Terbit, `confirmation_scan_path` pada Ditutup, di
  *     `save()` yang sama) dan revisi; lalu event. `issueConfirmation()` BUKAN transisi: hanya langkah 4 (PO eksklusif, kunci
@@ -266,30 +271,40 @@ class PurchaseOrderLifecycle
      * atau gagal; {@see self::closeWithUpload()} melakukannya sendiri. Ditutup melepas klaim aset, menolak otomatis usulan status vendor
      * yang menunggu (G-334) dan TIDAK menyentuh Sesi Kerja maupun Tindak Lanjut lama.
      *
+     * `$expectedSchedules` (6.11e, Q-G4 = C): null = kotak "Perbarui jadwal aset PO ini" TIDAK dicentang, jadwal tidak disentuh.
+     * Larik (juga kosong) = dicentang: id aset => `next_due_at` yang dilihat dialog; jadwal aset PO dimajukan di transaksi yang sama
+     * ({@see ClosingScheduleAdvancer}), dan beda dengan keadaan terkunci menolak SELURUH Ditutup (`schedule_changed`).
+     *
+     * @param  array<array-key, mixed>|null  $expectedSchedules
+     *
      * @throws PurchaseOrderException
      */
-    public function close(PurchaseOrder $order, string $path, int $expectedRevision, User $by): PurchaseOrder
+    public function close(PurchaseOrder $order, string $path, int $expectedRevision, User $by, ?array $expectedSchedules = null): PurchaseOrder
     {
         $orderId = (string) $order->getKey();
+        $expectedSchedules = $this->normalizeSchedules($expectedSchedules);
 
         if (! PurchaseOrderFiles::belongsToOrderKind($path, (string) $order->tenant_id, $orderId, 'confirmation') || ! $this->files->exists($path)) {
             throw PurchaseOrderException::confirmationScanInvalid($orderId);
         }
 
-        return $this->transition($order, PurchaseOrderStatus::Ditutup, $expectedRevision, $by, documentPath: $path);
+        return $this->transition($order, PurchaseOrderStatus::Ditutup, $expectedRevision, $by, documentPath: $path, expectedSchedules: $expectedSchedules);
     }
 
     /**
      * Seperti {@see self::close()} tetapi berkas diunggah di sini: disimpan SEBELUM transaksi dan dibuang bila pengecualian apa pun
      * terjadi (termasuk korban konkurensi), sepola {@see self::issueWithUpload()}. PO yang tidak terlihat di tenant aktif ditolak
-     * SEBELUM berkas ditulis.
+     * SEBELUM berkas ditulis. Peta jadwal yang salah bentuk ditolak PALING awal (nol kueri, tanpa berkas).
+     *
+     * @param  array<array-key, mixed>|null  $expectedSchedules  lihat {@see self::close()}
      *
      * @throws PurchaseOrderException
      * @throws ModelNotFoundException
      */
-    public function closeWithUpload(PurchaseOrder $order, UploadedFile $file, int $expectedRevision, User $by): PurchaseOrder
+    public function closeWithUpload(PurchaseOrder $order, UploadedFile $file, int $expectedRevision, User $by, ?array $expectedSchedules = null): PurchaseOrder
     {
         $orderId = (string) $order->getKey();
+        $expectedSchedules = $this->normalizeSchedules($expectedSchedules);
 
         if (! PurchaseOrder::query()->whereKey($orderId)->exists()) {
             throw (new ModelNotFoundException)->setModel(PurchaseOrder::class, [$orderId]);
@@ -298,7 +313,7 @@ class PurchaseOrderLifecycle
         $path = $this->files->storeConfirmation($file, (string) $order->tenant_id, $orderId);
 
         try {
-            return $this->close($order, $path, $expectedRevision, $by);
+            return $this->close($order, $path, $expectedRevision, $by, $expectedSchedules);
         } catch (Throwable $e) {
             $this->files->delete($path);
 
@@ -470,9 +485,11 @@ class PurchaseOrderLifecycle
      * Seluruh transisi, termasuk pembacaan id di luar transaksi dan transaksinya sendiri (tanpa percobaan ulang;
      * kegagalan konkurensi diserahkan ke pemanggil lewat `ConcurrencyFailure`).
      *
+     * @param  array<string, string>|null  $expectedSchedules  hasil normalisasi; lihat {@see self::close()}
+     *
      * @throws PurchaseOrderException
      */
-    protected function transition(PurchaseOrder $order, PurchaseOrderStatus $to, ?int $expectedRevision, ?User $by, ?string $note = null, ?string $workSessionId = null, ?string $documentPath = null): PurchaseOrder
+    protected function transition(PurchaseOrder $order, PurchaseOrderStatus $to, ?int $expectedRevision, ?User $by, ?string $note = null, ?string $workSessionId = null, ?string $documentPath = null, ?array $expectedSchedules = null): PurchaseOrder
     {
         $orderId = (string) $order->getKey();
 
@@ -487,9 +504,28 @@ class PurchaseOrderLifecycle
             : null;
 
         return DB::transaction(
-            fn (): PurchaseOrder => $this->transitionLocked($orderId, $to, $expectedRevision, $by, $note, $workSessionId, $assetIds, $itemIds, is_string($mitraId) ? $mitraId : null, $documentPath),
+            fn (): PurchaseOrder => $this->transitionLocked($orderId, $to, $expectedRevision, $by, $note, $workSessionId, $assetIds, $itemIds, is_string($mitraId) ? $mitraId : null, $documentPath, $expectedSchedules),
             1,
         );
+    }
+
+    /**
+     * Pengait "Perbarui jadwal aset PO ini" (6.11e), diambil dari container (BUKAN konstruktor: subkelas yang ada tidak membawanya).
+     */
+    protected function scheduleAdvancer(): ClosingScheduleAdvancer
+    {
+        return app(ClosingScheduleAdvancer::class);
+    }
+
+    /**
+     * @param  array<array-key, mixed>|null  $expectedSchedules
+     * @return array<string, string>|null null bila kotak tidak dicentang
+     *
+     * @throws PurchaseOrderException `schedules_invalid`
+     */
+    private function normalizeSchedules(?array $expectedSchedules): ?array
+    {
+        return $expectedSchedules === null ? null : $this->scheduleAdvancer()->normalizeExpected($expectedSchedules);
     }
 
     /**
@@ -709,10 +745,11 @@ class PurchaseOrderLifecycle
      * @param  list<string>  $itemIds  id baris PO yang dibaca tanpa kunci di luar transaksi (terurut baku)
      * @param  string|null  $mitraId  `mitra_id` PO yang dibaca tanpa kunci; dipakai hanya untuk Terbit (Mitra dikunci bersama)
      * @param  string|null  $documentPath  jalur berkas yang ditulis di `save()` yang sama dengan status: scan ber-TTD (`signed_scan_path`) pada Terbit, scan Draft Konfirmasi (`confirmation_scan_path`) pada Ditutup; Ditutup WAJIB membawanya
+     * @param  array<string, string>|null  $expectedSchedules  hasil normalisasi; hanya Ditutup dengan kotak dicentang (6.11e)
      *
      * @throws PurchaseOrderException
      */
-    protected function transitionLocked(string $orderId, PurchaseOrderStatus $to, ?int $expectedRevision, ?User $by, ?string $note, ?string $workSessionId, array $assetIds, array $itemIds, ?string $mitraId = null, ?string $documentPath = null): PurchaseOrder
+    protected function transitionLocked(string $orderId, PurchaseOrderStatus $to, ?int $expectedRevision, ?User $by, ?string $note, ?string $workSessionId, array $assetIds, array $itemIds, ?string $mitraId = null, ?string $documentPath = null, ?array $expectedSchedules = null): PurchaseOrder
     {
         if (DB::transactionLevel() < 1) {
             throw PurchaseOrderException::notInTransaction();
@@ -804,6 +841,15 @@ class PurchaseOrderLifecycle
 
         // Langkah 8: validasi bisnis / penutupan Sesi Kerja, sebelum tulisan apa pun.
         $this->guardTransition($order, $to, $assets, $statuses, $mitra, $by, $note, $workSessionId);
+
+        // Langkah 8b (6.11e): Ditutup dengan "Perbarui jadwal aset PO ini"; sesudah semua penjaga, SEBELUM klaim dilepas.
+        if ($to === PurchaseOrderStatus::Ditutup && $expectedSchedules !== null) {
+            if ($by === null) {
+                throw new LogicException('Pembaruan jadwal saat PO Ditutup selalu atas nama pengguna.');
+            }
+
+            $this->scheduleAdvancer()->advanceForClosedOrder($order, $assets, $expectedSchedules, $by);
+        }
 
         // Langkah 9: klaim, lalu penanda aset per baris, lalu status PO, lalu event.
         if ($entering || $leaving) {

@@ -6,7 +6,6 @@ use App\Enums\PurchaseOrderStatus;
 use App\Models\Asset;
 use App\Models\User;
 use App\Models\VendorWorkItem;
-use App\Support\Assets\FiscalCalendar;
 use App\Support\Authorization\AbilityResolver;
 
 /**
@@ -52,7 +51,7 @@ class VendorMaintenancePayload
 
                 return [
                     'source' => 'vendor',
-                    'finished_on' => $item->finished_at->setTimezone(FiscalCalendar::TIMEZONE)->toDateString(),
+                    'finished_on' => $item->finishedOn(),
                     'started_at' => $item->started_at->toIso8601String(),
                     'finished_at' => $item->finished_at->toIso8601String(),
                     'cost' => $cancelled ? null : $item->purchaseOrderItem->total_price,

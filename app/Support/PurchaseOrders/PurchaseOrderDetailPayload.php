@@ -2,7 +2,9 @@
 
 namespace App\Support\PurchaseOrders;
 
+use App\Contracts\PurchaseOrders\ClosingScheduleAdvancer;
 use App\Enums\PurchaseOrderStatus;
+use App\Exceptions\ClosingScheduleDataException;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderStatusEvent;
@@ -39,6 +41,11 @@ use Carbon\CarbonInterface;
  * `can.complete` / `can.issue_confirmation` / `can.upload_confirmation` = Policy DAN keadaan (status Dalam Pengerjaan; Selesai belum
  * terbit; Selesai sudah terbit). `confirmation` = `{issued_at, me_name, has_scan}` TANPA jalur berkas (null sebelum
  * terbit); `confirmation_limits` batas unggah scan Konfirmasi hanya bagi `can.upload_confirmation`.
+ *
+ * 6.11e: `closing_schedules` (kotak "Perbarui jadwal aset PO ini" di dialog Unggah Konfirmasi) hanya bagi
+ * `can.upload_confirmation`, selain itu null TANPA kueri jadwal atau baris kerja vendor. Keadaan tiap aset dari
+ * {@see ClosingScheduleAdvancer::candidates()} (petunjuk tanpa kunci; penentu tetap penulis saat Tutup). Tanpa tenggat baru,
+ * interval, atau id jadwal.
  */
 class PurchaseOrderDetailPayload
 {
@@ -49,11 +56,12 @@ class PurchaseOrderDetailPayload
         protected StatusProposalScreenPayload $statusProposals,
         protected CrosscheckScreenPayload $crosscheck,
         protected PurchaseOrderPaymentPayload $paymentScreen,
+        protected ClosingScheduleAdvancer $schedules,
     ) {}
 
     /**
      * @param  CarbonInterface  $now  "sekarang" yang dibekukan SEKALI oleh controller (batas waktu sesi kerja)
-     * @return array<string, mixed> kunci: `purchase_order`, `items`, `tabs`, `can`, `update_draft_blocked_reason`, `issue_blocked_reason`, `issue_limits`, `cancellation`, `work_sessions`, `open_work_session`, `open_blocked_reason`
+     * @return array<string, mixed> kunci: `purchase_order`, `items`, `tabs`, `can`, `update_draft_blocked_reason`, `issue_blocked_reason`, `issue_limits`, `cancellation`, `work_sessions`, `open_work_session`, `open_blocked_reason`, `closing_schedules`
      */
     public function for(User $user, PurchaseOrder $order, CarbonInterface $now): array
     {
@@ -165,6 +173,46 @@ class PurchaseOrderDetailPayload
                 'max_kb' => (int) config('inventory.purchase_order_signed.max_kb'),
                 'extensions' => array_values((array) config('inventory.purchase_order_signed.extensions')),
             ] : null,
+            'closing_schedules' => $canUploadConfirmation ? $this->closingSchedules($order) : null,
+        ];
+    }
+
+    /**
+     * Baris `closing_schedules` urut nomor aset (sama dengan `items`). Data rusak ({@see ClosingScheduleDataException}, mis. aset
+     * tanpa baris kerja selesai) tidak boleh membuat Detail PO 500: dilaporkan, hasilnya null (kotak tidak ditawarkan). Penulis
+     * saat Tutup tetap gagal keras; pengecualian lain tetap galat.
+     *
+     * @return array{items: list<array{asset_id: string, asset_number: string, name: string, next_due_at: string|null, outcome: string, skip_reason: string|null}>, advance_count: int}|null
+     */
+    protected function closingSchedules(PurchaseOrder $order): ?array
+    {
+        try {
+            $candidates = $this->schedules->candidates($order, $order->items->map(fn (PurchaseOrderItem $item) => $item->asset)->all());
+        } catch (ClosingScheduleDataException $e) {
+            report($e);
+
+            return null;
+        }
+
+        $rows = $order->items
+            ->sortBy(fn (PurchaseOrderItem $item): string => $item->asset->asset_number, SORT_STRING)
+            ->map(function (PurchaseOrderItem $item) use ($candidates): array {
+                $candidate = $candidates[strtolower($item->asset->id)];
+
+                return [
+                    'asset_id' => $item->asset->id,
+                    'asset_number' => $item->asset->asset_number,
+                    'name' => $item->asset->item->name,
+                    'next_due_at' => $candidate['next_due_at'],
+                    'outcome' => $candidate['outcome'],
+                    'skip_reason' => $candidate['skip_reason'],
+                ];
+            })
+            ->all();
+
+        return [
+            'items' => array_values($rows),
+            'advance_count' => count(array_filter($rows, fn (array $row): bool => $row['outcome'] === 'advance')),
         ];
     }
 

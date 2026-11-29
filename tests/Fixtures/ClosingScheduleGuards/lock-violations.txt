@@ -1,0 +1,4 @@
+// Setiap baris harus tertangkap K34: kunci lewat relasi memasang kunci rentang di UNIQUE ams_asset_unique.
+$schedule = $asset->maintenanceSchedule()->lockForUpdate()->first();
+$schedule = $asset->maintenanceSchedule()->where('is_active', true)->lockForUpdate()->first();
+$schedule = $locked->maintenanceSchedule() ->sharedLock()->first();

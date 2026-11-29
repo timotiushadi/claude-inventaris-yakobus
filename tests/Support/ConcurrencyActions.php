@@ -110,6 +110,7 @@ final class ConcurrencyActions
             'po_complete_after_submission' => self::poCompleteAfterSubmission($params),
             'po_issue_confirmation' => self::poIssueConfirmation($params),
             'po_close' => self::poClose($params),
+            'po_close_upload' => self::poCloseUpload($params),
             'po_payment_record' => self::poPaymentRecord($params),
             'po_payment_void' => self::poPaymentVoid($params),
             'work_session_open' => self::workSessionOpen($params),
@@ -584,7 +585,8 @@ final class ConcurrencyActions
 
     /**
      * Seperti `PurchaseOrderController::closeWithConfirmation()` (6.11a) memakai jalur berkas yang SUDAH tersimpan (disk sungguhan,
-     * disiapkan induk): `PurchaseOrderLifecycle::close()`. Parameter: `po_id`, `user_id`, `path`, `expected_revision`.
+     * disiapkan induk): `PurchaseOrderLifecycle::close()`. Parameter: `po_id`, `user_id`, `path`, `expected_revision`, dan
+     * (6.11e) `expected_schedules` bila kotak jadwal dicentang.
      *
      * @param  array<string, mixed>  $params
      * @return array<string, mixed>
@@ -592,7 +594,22 @@ final class ConcurrencyActions
     private static function poClose(array $params): array
     {
         $order = PurchaseOrder::query()->findOrFail($params['po_id']);
-        $done = app(PurchaseOrderLifecycle::class)->close($order, (string) $params['path'], (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']));
+        $done = app(PurchaseOrderLifecycle::class)->close($order, (string) $params['path'], (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']), $params['expected_schedules'] ?? null);
+
+        return ['po_id' => $done->id, 'status' => $done->status->value, 'revision' => $done->revision];
+    }
+
+    /**
+     * Seperti `closeWithConfirmation()` sampai penyimpanan berkasnya (6.11e, M163): `closeWithUpload()` dengan berkas palsu ke disk
+     * SUNGGUHAN. Parameter: `po_id`, `user_id`, `expected_revision`, `expected_schedules`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poCloseUpload(array $params): array
+    {
+        $order = PurchaseOrder::query()->findOrFail($params['po_id']);
+        $done = app(PurchaseOrderLifecycle::class)->closeWithUpload($order, UploadedFile::fake()->create('konfirmasi.pdf', 10, 'application/pdf'), (int) $params['expected_revision'], User::query()->findOrFail($params['user_id']), $params['expected_schedules'] ?? null);
 
         return ['po_id' => $done->id, 'status' => $done->status->value, 'revision' => $done->revision];
     }

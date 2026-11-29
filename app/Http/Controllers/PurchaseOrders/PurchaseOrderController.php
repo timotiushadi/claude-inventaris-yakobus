@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\PurchaseOrders;
 
+use App\Exceptions\PurchaseOrderException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PurchaseOrders\CancelPurchaseOrderRequest;
 use App\Http\Requests\PurchaseOrders\CloseWithConfirmationRequest;
@@ -168,21 +169,32 @@ class PurchaseOrderController extends Controller
     /**
      * Tutup PO dengan scan Draft Konfirmasi ber-TTD (6.11a, Q-G3 = A). Berkas yang diunggah dibuang di dalam
      * {@see PurchaseOrderLifecycle::closeWithUpload()} pada setiap penolakan, termasuk korban konkurensi. Draft Konfirmasi
-     * yang belum terbit dijawab pada kunci galat `closing`, berkas tidak sah pada `confirmation_scan`.
+     * yang belum terbit dijawab pada kunci galat `closing`, berkas tidak sah pada `confirmation_scan`. Peta jadwal (6.11e) hanya
+     * diteruskan bila `update_schedules` benar; tanpa centang `expected_schedules` diabaikan. Semua galat bentuk peta (juga bukan
+     * larik) ada di SATU kunci `schedules`, jadi peta tidak divalidasi di FormRequest.
      */
     public function closeWithConfirmation(CloseWithConfirmationRequest $request, PurchaseOrder $purchaseOrder, PurchaseOrderLifecycle $lifecycle): RedirectResponse|JsonResponse
     {
         $order = null;
+        $expectedSchedules = null;
+
+        if ($request->boolean('update_schedules')) {
+            $expectedSchedules = $request->input('expected_schedules', []);
+
+            if (! is_array($expectedSchedules)) {
+                throw PurchaseOrderException::schedulesInvalid();
+            }
+        }
 
         $written = ConcurrencyFailure::attempt(
             'purchase_order.close',
             ['purchase_order_id' => $purchaseOrder->id, 'user_id' => $request->user()->id],
-            function () use ($request, $purchaseOrder, $lifecycle, &$order): void {
-                $order = $lifecycle->closeWithUpload($purchaseOrder, $request->file('confirmation_scan'), $request->integer('expected_revision'), $request->user());
+            function () use ($request, $purchaseOrder, $lifecycle, $expectedSchedules, &$order): void {
+                $order = $lifecycle->closeWithUpload($purchaseOrder, $request->file('confirmation_scan'), $request->integer('expected_revision'), $request->user(), $expectedSchedules);
             },
         );
 
-        return $this->finishBack($request, $written, $order, 'closed');
+        return $this->finishBack($request, $written, $order, $expectedSchedules === null || $expectedSchedules === [] ? 'closed' : 'closed_with_schedules');
     }
 
     /**

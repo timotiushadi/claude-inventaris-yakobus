@@ -194,7 +194,16 @@ Prasyarat: PO Terbit (atau lebih) bertotal bulat kecil (mis. Rp 1.000.000) denga
 4. **Riwayat vendor di Detail Aset.** Untuk aset yang pekerjaannya sudah dikirim vendor, tab Riwayat Pemeliharaan memuat baris "Vendor · {nomor PO}" (tautan ke PO bagi pemegang maintenance.view) dengan tanggal pekerjaan benar menurut WIB, biaya = total baris PO, catatan pengerjaan, dan tanpa tombol; baris tercampur berurutan dengan catatan internal menurut tanggal. Aset dengan PO Dibatalkan menampilkan baris tanpa biaya berlabel "PO dibatalkan". Pekerjaan yang belum selesai tidak muncul.
 5. **Peran.** Sebagai pemegang asset.view tanpa maintenance.view (mis. Auditor) baris vendor terlihat dengan biaya tetapi tanpa nomor PO dan tautan.
 
-### U6.11 (6.11e) dan seterusnya (diisi checkpoint masing-masing)
+### U6.11e ("Perbarui jadwal aset PO ini"; checkpoint 6.11e, issue #315, ROADMAP G-349, G-350)
+
+1. **Persiapan.** PO Selesai dengan Draft Konfirmasi terbit berisi tiga aset: satu berjadwal aktif, satu tanpa jadwal, satu ditandai "Tidak dapat diperbaiki" oleh vendor.
+2. **Kotak.** Dialog Unggah Draft Konfirmasi memuat kotak "Perbarui jadwal aset PO ini" TIDAK tercentang, ringkasan "1 aset akan dimajukan jadwalnya, 2 dilewati", tenggat sekarang aset pertama, dan alasan dua aset lain. Pada PO tanpa satu pun aset berjadwal aktif kotak tidak tampil.
+3. **Tanpa centang.** Unggah tanpa mencentang: PO Ditutup, tab Jadwal Pemeliharaan aset tidak berubah, toast "PO ditutup. Scan ... tersimpan."
+4. **Dengan centang** (PO lain): PO Ditutup, toast "PO ditutup. Jadwal aset PO ini diperbarui.", tab Jadwal aset: pemeliharaan terakhir = tanggal vendor menyelesaikan (WIB) dan tenggat berikutnya maju; Riwayat Pemeliharaan tidak mendapat catatan internal baru.
+5. **Jadwal berubah di tengah jalan.** Buka dialog, lalu di tab peramban lain ubah tenggat jadwal aset itu, kembali dan unggah dengan centang: PO tetap Selesai, toast "Jadwal aset PO ini berubah, jadi PO belum ditutup. Periksa daftar terbaru di dialog, lalu kirim ulang.", dialog tetap terbuka dengan berkas terpilih, daftar menampilkan tenggat baru, centang kosong, dan ada catatan. Centang ulang lalu unggah: berhasil. Bila yang diubah adalah menonaktifkan jadwal itu (tidak ada lagi aset yang dapat dimajukan), kotak hilang dan catatannya menyatakan PO dapat ditutup tanpa memperbarui jadwal.
+6. **Ponsel.** Dari menu Aksi: daftar muat dan dapat digulir, kotak dan baris dapat disentuh, tombol Unggah terjangkau, Esc/Kembali menutup dan fokus kembali ke tombol Aksi.
+
+### U6.12 dan seterusnya (diisi checkpoint masing-masing)
 
 Checkpoint berikutnya menambahkan bagian `U6.n` di sini.
 

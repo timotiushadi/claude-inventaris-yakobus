@@ -297,7 +297,7 @@ class PurchaseOrderClosingHttpTest extends TestCase
     {
         $lifecycle = new class(app(PurchaseOrderFiles::class), app(WorkSessionTerminator::class), app(PendingProposalRejector::class)) extends PurchaseOrderLifecycle
         {
-            public function close(PurchaseOrder $order, string $path, int $expectedRevision, User $by): PurchaseOrder
+            public function close(PurchaseOrder $order, string $path, int $expectedRevision, User $by, ?array $expectedSchedules = null): PurchaseOrder
             {
                 throw new DeadlockException('Deadlock found when trying to get lock; try restarting transaction');
             }

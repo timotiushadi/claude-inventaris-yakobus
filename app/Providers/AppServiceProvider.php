@@ -7,6 +7,7 @@ use App\Contracts\Dashboard\DashboardDataProvider;
 use App\Contracts\Invoice\InvoiceReader;
 use App\Contracts\MasterData\AssetUsageProvider;
 use App\Contracts\MasterData\DonorVisibilityProvider;
+use App\Contracts\PurchaseOrders\ClosingScheduleAdvancer;
 use App\Contracts\PurchaseOrders\PendingProposalRejector;
 use App\Contracts\PurchaseOrders\WorkSessionTerminator;
 use App\Contracts\Task\TaskProvider;
@@ -19,6 +20,7 @@ use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
 use App\Support\Help\TourCatalog;
 use App\Support\Invoice\GeminiInvoiceReader;
+use App\Support\Maintenance\VendorCompletionScheduleAdvancer;
 use App\Support\MasterData\EloquentAssetUsageProvider;
 use App\Support\MasterData\FixtureDonorVisibilityProvider;
 use App\Support\PasswordPolicy;
@@ -66,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
         // 2026, ADR-0013 butir 18): VendorProposalDecider, satu-satunya pemutus usulan. `PendingProposalRejectorGuardTest` (D18)
         // menjaga binding ini.
         $this->app->bind(PendingProposalRejector::class, VendorProposalDecider::class);
+
+        // "Perbarui jadwal aset PO ini" saat PO Ditutup (6.11e, Q-G4 = C): Lifecycle hanya mengenal kontraknya; tulisan jadwal
+        // tetap lewat `MaintenanceScheduleEditor`.
+        $this->app->bind(ClosingScheduleAdvancer::class, VendorCompletionScheduleAdvancer::class);
 
         // scoped, bukan singleton: tenant aktif milik satu request. Pada server
         // yang berumur panjang (Octane, queue worker) singleton akan membawa

@@ -11,7 +11,11 @@ import {
     invalidClass,
 } from '@/components/assets/child-items/form-parts';
 import InputError from '@/components/input-error';
-import type { PoIssueLimits } from '@/components/purchase-orders/types';
+import { PoClosingSchedulesField } from '@/components/purchase-orders/po-closing-schedules-field';
+import type {
+    PoClosingSchedules,
+    PoIssueLimits,
+} from '@/components/purchase-orders/types';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -38,6 +42,8 @@ type Props = {
         pending_proposal_count: number | null;
     };
     limits: PoIssueLimits;
+    /** Keadaan jadwal aset PO (6.11e), petunjuk server; dibekukan saat dibuka. Null = tanpa kotak "Perbarui jadwal". */
+    schedules?: PoClosingSchedules | null;
     restoreFocusTo?: RefObject<HTMLElement | null>;
 };
 
@@ -50,13 +56,20 @@ const FIELD_KEYS = ['confirmation_scan'];
  * tampil, dan bila `pending_proposal_count` > 0 ada pemberitahuan netral bahwa usulan menunggu akan ditolak otomatis. Badan
  * persis {confirmation_scan, expected_revision}; id, revisi, status, dan angka usulan DIBEKUKAN saat dibuka. Konflik tampak sukses
  * bagi `useForm` (302 + toast), jadi dialog menutup HANYA bila `purchase_order.status` di props berubah (G-290 T2). 413 lewat
- * `onHttpException`; ukuran tidak dicek di klien. Kunci galat: `confirmation_scan`, `closing` (Draft Konfirmasi belum terbit).
+ * `onHttpException`; ukuran tidak dicek di klien. Kunci galat: `confirmation_scan`, `closing` (Draft Konfirmasi belum terbit),
+ * `schedules`.
+ *
+ * 6.11e: kotak "Perbarui jadwal aset PO ini" (tidak dicentang bawaan) hanya bila `schedules.advance_count` > 0. Dicentang = badan
+ * ditambah `update_schedules: '1'` dan `expected_schedules[asset_id]` dari tenggat yang DIBEKUKAN saat dibuka. Bila kirim gagal
+ * dan prop `schedules` lalu berbeda, daftar dibekukan ulang dari prop baru, centang dikosongkan, dan catatan singkat tampil
+ * (pengguna menyetujui ulang). Klien tidak menghitung tanggal.
  */
 export function PoConfirmationCloseDialog({
     open,
     onOpenChange,
     order,
     limits,
+    schedules = null,
     restoreFocusTo,
 }: Props) {
     const [processing, setProcessing] = useState(false);
@@ -84,6 +97,7 @@ export function PoConfirmationCloseDialog({
                 <CloseForm
                     order={order}
                     limits={limits}
+                    schedules={schedules}
                     processing={processing}
                     setProcessing={setProcessing}
                     onClose={() => onOpenChange(false)}
@@ -96,12 +110,14 @@ export function PoConfirmationCloseDialog({
 function CloseForm({
     order,
     limits,
+    schedules,
     processing,
     setProcessing,
     onClose,
 }: {
     order: Props['order'];
     limits: PoIssueLimits;
+    schedules: PoClosingSchedules | null;
     processing: boolean;
     setProcessing: (processing: boolean) => void;
     onClose: () => void;
@@ -112,6 +128,21 @@ function CloseForm({
     const [seen] = useState(order);
     const [confirmed, setConfirmed] = useState(false);
     const [tooLarge, setTooLarge] = useState(false);
+    const [frozen, setFrozen] = useState(schedules);
+    const [updateSchedules, setUpdateSchedules] = useState(false);
+    const [schedulesChanged, setSchedulesChanged] = useState(false);
+    const [attempted, setAttempted] = useState(false);
+
+    // Hanya sesudah kirim yang tidak menutup PO (status sama): keadaan jadwal baru dari server menggantikan yang dibekukan.
+    if (
+        attempted &&
+        order.status === seen.status &&
+        JSON.stringify(schedules) !== JSON.stringify(frozen)
+    ) {
+        setFrozen(schedules);
+        setUpdateSchedules(false);
+        setSchedulesChanged(true);
+    }
 
     const form = useForm<{ confirmation_scan: File | null }>({
         confirmation_scan: null,
@@ -145,9 +176,24 @@ function CloseForm({
         submitting.current = true;
         setTooLarge(false);
 
+        setAttempted(true);
+
+        const ticked =
+            updateSchedules && frozen !== null && frozen.advance_count > 0;
+
         form.transform((current) => ({
             confirmation_scan: current.confirmation_scan,
             expected_revision: seen.revision,
+            ...(ticked
+                ? {
+                      update_schedules: '1',
+                      expected_schedules: Object.fromEntries(
+                          frozen.items
+                              .filter((item) => item.outcome === 'advance')
+                              .map((item) => [item.asset_id, item.next_due_at]),
+                      ),
+                  }
+                : {}),
         }));
 
         form.post(PurchaseOrderController.closeWithConfirmation(seen.id).url, {
@@ -277,6 +323,30 @@ function CloseForm({
                             </span>
                         </span>
                     </section>
+                )}
+
+                {schedulesChanged && (
+                    <p
+                        role="status"
+                        className="bg-surface text-foreground px-3 py-2.5 text-[13px]"
+                    >
+                        {frozen !== null && frozen.advance_count > 0
+                            ? t(
+                                  'purchase_order.confirmation.upload.schedules.changed',
+                              )
+                            : t(
+                                  'purchase_order.confirmation.upload.schedules.changed_none',
+                              )}
+                    </p>
+                )}
+
+                {frozen !== null && frozen.advance_count > 0 && (
+                    <PoClosingSchedulesField
+                        schedules={frozen}
+                        checked={updateSchedules}
+                        disabled={busy}
+                        onChange={setUpdateSchedules}
+                    />
                 )}
 
                 <label className="text-foreground flex items-start gap-2 text-[13px]">

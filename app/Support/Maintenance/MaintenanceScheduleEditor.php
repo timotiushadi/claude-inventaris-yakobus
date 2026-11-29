@@ -48,12 +48,24 @@ use Illuminate\Support\Facades\DB;
  * `next_due_at` tersimpan bila hanya jenis yang berubah. Aset berstatus milik
  * proses menolak penulisan. PO aktif TIDAK menghalangi dan jadwal tidak
  * berubah otomatis saat status aset berubah, KECUALI hibah: BA final menonaktifkan jadwal aset asal
- * lewat {@see self::deactivateForGrant()} (G-227, 6.2d), dan pencatatan pemeliharaan memajukan
- * jadwal lewat {@see self::applyMaintenance()} (6.3a). Keadaan jatuh tempo tidak
- * dihitung di sini (rumus satu sumber di 6.4).
+ * lewat {@see self::deactivateForGrant()} (G-227, 6.2d). Jadwal maju karena pekerjaan lewat DUA jalan sah, keduanya
+ * berinti {@see self::advanceLocked()}: pencatatan pemeliharaan internal {@see self::applyMaintenance()} (6.3a) dan
+ * PO yang Ditutup dengan kotak "Perbarui jadwal aset PO ini" {@see self::applyVendorCompletion()} (6.11e, Q-G4 = C).
+ * Keadaan jatuh tempo tidak dihitung di sini (rumus satu sumber di 6.4).
  */
 class MaintenanceScheduleEditor
 {
+    /** Alasan jadwal tidak dimajukan karena pekerjaan vendor ({@see self::vendorCompletionBlockingReason()}, 6.11e). */
+    public const SKIP_NO_ACTIVE_SCHEDULE = 'no_active_schedule';
+
+    public const SKIP_UNREPAIRABLE = 'unrepairable';
+
+    public const SKIP_OLDER_THAN_LAST = 'older_than_last';
+
+    public const SKIP_SCHEDULE_UNREACHABLE = 'schedule_unreachable';
+
+    public const SKIP_ASSET_LOCKED = 'asset_locked';
+
     public function __construct(protected DueDateCalculator $calculator) {}
 
     /**
@@ -273,35 +285,147 @@ class MaintenanceScheduleEditor
             throw MaintenanceRecordException::olderThanLast($asset->id);
         }
 
-        [$type, $value, $basis] = $this->calculator->normalizeDefinition($schedule->interval_type, $schedule->interval_value, $schedule->interval_basis);
-        $recorded = FiscalCalendar::parseDate($date);
+        if (! $this->advanceLocked($schedule, $date, $by)) {
+            throw MaintenanceRecordException::scheduleUnreachable($asset->id);
+        }
+    }
 
-        if ($type === IntervalType::Once) {
-            $next = null;
-        } else {
-            try {
-                $next = $this->calculator->nextAfter(
-                    $type,
-                    (int) $value,
-                    $basis ?? IntervalBasis::DueDate,
-                    FiscalCalendar::parseDate((string) $storedNext),
-                    $recorded,
-                    $schedule->anchor_day,
-                    $schedule->anchor_month,
-                );
-            } catch (IntervalDefinitionException) {
-                throw MaintenanceRecordException::scheduleUnreachable($asset->id);
-            }
+    /**
+     * Memajukan jadwal satu aset karena pekerjaan vendor selesai, saat PO Ditutup dengan kotak "Perbarui jadwal aset PO ini"
+     * (checkpoint 6.11e, Q-G4 = C, Q-I1 sampai Q-I6). Satu-satunya pemanggil adalah {@see VendorCompletionScheduleAdvancer}, di
+     * dalam transaksi Ditutup; menolak dipanggil di luar transaksi. Tanpa pemeriksaan kapabilitas: wewenangnya Unggah Konfirmasi
+     * (Q-I6 = A), diperiksa di rute.
+     *
+     * Aset yang tidak boleh dimajukan DILEWATI (bukan pengecualian): hasilnya kode alasan
+     * {@see self::vendorCompletionBlockingReason()}. Rumus dan tulisan sama dengan {@see self::applyMaintenance()} lewat
+     * {@see self::advanceLocked()}.
+     *
+     * Urutan kunci sama dengan {@see self::applyMaintenance()}: aset (kunci ulang, sudah dipegang transaksi Ditutup), status tanpa
+     * kunci, id jadwal TANPA kunci lalu dikunci lewat kunci utama (M63). Jangan menambah bacaan tanpa kunci sebelum kunci aset di
+     * transaksi pemanggil (M66b).
+     *
+     * @param  Asset  $lockedAsset  aset yang sudah dikunci pemanggil di transaksi ini
+     * @param  string  $date  `Y-m-d` tanggal selesai vendor menurut WIB
+     * @param  bool  $unrepairable  baris kerja vendor ditandai "Tidak dapat diperbaiki"
+     * @return array{reason: string|null, previous: string|null} `reason` null bila dimajukan, selain itu salah satu `SKIP_*`; `previous` = `next_due_at` baris jadwal TERKUNCI sebelum tulisan (null bila tidak ada jadwal atau tenggat), dipakai pemanggil untuk mencocokkan yang dibekukan dialog (Q-I5 = A)
+     *
+     * @throws \LogicException di luar transaksi
+     */
+    public function applyVendorCompletion(Asset $lockedAsset, string $date, User $by, bool $unrepairable): array
+    {
+        if (DB::transactionLevel() < 1) {
+            throw new \LogicException('Pembaruan jadwal karena pekerjaan vendor wajib dipanggil di dalam transaksi Ditutup.');
         }
 
-        AssetMaintenanceSchedule::unlocking(['next_due_at', 'last_maintained_at'], function () use ($schedule, $date, $next, $by): void {
-            $schedule->last_maintained_at = CarbonImmutable::parse($date);
-            $schedule->next_due_at = $next === null ? null : CarbonImmutable::parse($next->toDateString());
+        $asset = Asset::query()->lockForUpdate()->findOrFail($lockedAsset->id);
+        $status = MasterStatus::withTrashed()->findOrFail($asset->master_status_id);
+
+        // Tanpa kunci rentang pada UNIQUE `asset_id` (gap lock): baca id, lalu kunci lewat kunci utama.
+        $scheduleId = AssetMaintenanceSchedule::query()->where('asset_id', $asset->id)->value('id');
+        $schedule = $scheduleId === null ? null : AssetMaintenanceSchedule::query()->lockForUpdate()->whereKey($scheduleId)->firstOrFail();
+        // Dibaca SEBELUM tulisan: advanceLocked() mengubah baris yang sama.
+        $previous = $schedule?->next_due_at?->toDateString();
+
+        $reason = $this->vendorCompletionBlockingReason($schedule, $unrepairable, $status, $date);
+
+        if ($reason !== null || $schedule === null) {
+            return ['reason' => $reason ?? self::SKIP_NO_ACTIVE_SCHEDULE, 'previous' => $previous];
+        }
+
+        return ['reason' => $this->advanceLocked($schedule, $date, $by) ? null : self::SKIP_SCHEDULE_UNREACHABLE, 'previous' => $previous];
+    }
+
+    /**
+     * Alasan jadwal TIDAK dimajukan karena pekerjaan vendor selesai pada `$date`, atau null bila akan dimajukan. FUNGSI MURNI
+     * (tanpa kueri, tanpa tulis) dan satu sumber bagi penulis (atas baris terkunci) dan payload dialog (petunjuk, bisa basi).
+     * Urutan: tidak ada jadwal aktif (jadwal aktif tanpa tenggat = data rusak, diperlakukan sama) -> "Tidak dapat diperbaiki"
+     * (Q-I3 = B) -> pemeliharaan terakhir lebih baru (Q-I4 = A; tanggal sama tetap dimajukan) -> rumus keluar rentang ->
+     * status aset milik proses (hanya pertahanan). Urutan ini SENGAJA berbeda dari {@see self::applyMaintenance()} (yang memeriksa
+     * status aset lebih dulu dan melempar): di sini hasilnya alasan yang dibaca pengguna, jadi sebab yang paling menjelaskan
+     * (jadwal dan hasil kerja) didahulukan.
+     *
+     * @return string|null salah satu `SKIP_*`, atau null
+     */
+    public function vendorCompletionBlockingReason(?AssetMaintenanceSchedule $schedule, bool $unrepairable, MasterStatus $status, string $date): ?string
+    {
+        if ($schedule === null || ! $schedule->is_active || $schedule->next_due_at === null) {
+            return self::SKIP_NO_ACTIVE_SCHEDULE;
+        }
+
+        if ($unrepairable) {
+            return self::SKIP_UNREPAIRABLE;
+        }
+
+        $storedLast = $schedule->last_maintained_at?->toDateString();
+
+        if ($storedLast !== null && $date < $storedLast) {
+            return self::SKIP_OLDER_THAN_LAST;
+        }
+
+        if (! $this->projectNextDue($schedule, $date)['reachable']) {
+            return self::SKIP_SCHEDULE_UNREACHABLE;
+        }
+
+        return $status->isOwnedByProcess() ? self::SKIP_ASSET_LOCKED : null;
+    }
+
+    /**
+     * Tenggat sesudah pekerjaan pada `$date`. Murni. Rumus HANYA {@see DueDateCalculator::nextAfter()} (G-216): basis `paid`
+     * memakai `$date` sebagai tanggal bayar, basis `due` berangkat dari `next_due_at` tersimpan. "Sekali saja" = tanpa tenggat.
+     * `reachable` false = hasil di luar rentang tanggal yang didukung (K4).
+     *
+     * @return array{reachable: bool, next: CarbonImmutable|null}
+     */
+    protected function projectNextDue(AssetMaintenanceSchedule $schedule, string $date): array
+    {
+        [$type, $value, $basis] = $this->calculator->normalizeDefinition($schedule->interval_type, $schedule->interval_value, $schedule->interval_basis);
+
+        if ($type === IntervalType::Once) {
+            return ['reachable' => true, 'next' => null];
+        }
+
+        try {
+            $next = $this->calculator->nextAfter(
+                $type,
+                (int) $value,
+                $basis ?? IntervalBasis::DueDate,
+                FiscalCalendar::parseDate((string) $schedule->next_due_at?->toDateString()),
+                FiscalCalendar::parseDate($date),
+                $schedule->anchor_day,
+                $schedule->anchor_month,
+            );
+        } catch (IntervalDefinitionException) {
+            return ['reachable' => false, 'next' => null];
+        }
+
+        return ['reachable' => true, 'next' => $next];
+    }
+
+    /**
+     * Inti memajukan jadwal yang SUDAH dikunci pemanggil: `last_maintained_at` = `$date`, `next_due_at` = hasil rumus; jenis `once`
+     * (K3 B') menjadi tanpa tenggat dan nonaktif. Interval, jangkar, dan basis tidak disentuh. Satu tulisan untuk
+     * {@see self::applyMaintenance()} dan {@see self::applyVendorCompletion()}.
+     *
+     * @return bool false bila tenggat berikutnya di luar rentang (tidak ada yang ditulis)
+     */
+    protected function advanceLocked(AssetMaintenanceSchedule $locked, string $date, User $by): bool
+    {
+        ['reachable' => $reachable, 'next' => $next] = $this->projectNextDue($locked, $date);
+
+        if (! $reachable) {
+            return false;
+        }
+
+        AssetMaintenanceSchedule::unlocking(['next_due_at', 'last_maintained_at'], function () use ($locked, $date, $next, $by): void {
+            $locked->last_maintained_at = CarbonImmutable::parse($date);
+            $locked->next_due_at = $next === null ? null : CarbonImmutable::parse($next->toDateString());
             // Jadwal "sekali saja" selesai setelah dikerjakan (K3 B'): tidak pernah aktif tanpa tenggat.
-            $schedule->is_active = $next !== null;
-            $schedule->updated_by = $by->id;
-            $schedule->save();
+            $locked->is_active = $next !== null;
+            $locked->updated_by = $by->id;
+            $locked->save();
         });
+
+        return true;
     }
 
     /**

@@ -17,6 +17,7 @@ import { PoConfirmationIssueDialog } from '@/components/purchase-orders/po-confi
 import { PoIssueDialog } from '@/components/purchase-orders/po-issue-dialog';
 import type {
     OpenWorkSession,
+    PoClosingSchedules,
     PoDetailCan,
     PoDetailOrder,
     PoIssueLimits,
@@ -51,6 +52,8 @@ type Props = {
     completeBlockedReason: string | null;
     /** Batas unggah scan Draft Konfirmasi; hanya bagi `can.upload_confirmation` (6.11b). */
     confirmationLimits: PoIssueLimits | null;
+    /** Jadwal aset PO untuk kotak "Perbarui jadwal" di dialog Unggah Konfirmasi (6.11e); hanya bagi `can.upload_confirmation`. */
+    closingSchedules?: PoClosingSchedules | null;
 };
 
 type ActionState = {
@@ -644,6 +647,7 @@ function CompletionDialogs({
     order,
     assetCount,
     confirmationLimits,
+    closingSchedules = null,
     pendingProposalCount,
     state,
     completeOpen,
@@ -728,6 +732,7 @@ function CompletionDialogs({
                         pending_proposal_count: pendingProposalCount,
                     }}
                     limits={confirmationLimits}
+                    schedules={closingSchedules}
                     restoreFocusTo={confirmCloseFocusRef}
                 />
             )}
