@@ -99,6 +99,12 @@ class PurchaseOrderException extends DomainException
     /** Panjang maksimum nama petugas M&E (karakter, `mb_strlen` sesudah `trim`; kolom `confirmation_me_name` VARCHAR(100)). */
     public const ME_NAME_MAX = 100;
 
+    /** Tutup PO ditolak: jadwal aset berubah sejak dialog dibuka, "Perbarui jadwal" dicentang (Q-I5 = A, 6.11e). */
+    public const REASON_SCHEDULE_CHANGED = 'schedule_changed';
+
+    /** Peta jadwal yang dikirim dialog Tutup salah bentuk (6.11e). */
+    public const REASON_SCHEDULES_INVALID = 'schedules_invalid';
+
     /** Isian yang seharusnya sudah ditolak FormRequest (jumlah baris, duplikat, harga, jumlah, jenis). */
     public const REASON_INVALID_INPUT = 'invalid_input';
 
@@ -113,6 +119,7 @@ class PurchaseOrderException extends DomainException
         self::REASON_TRANSITION_NOT_ALLOWED,
         self::REASON_CONFIRMATION_NOT_ALLOWED,
         self::REASON_CONFIRMATION_ALREADY_ISSUED,
+        self::REASON_SCHEDULE_CHANGED,
     ];
 
     /**
@@ -241,6 +248,16 @@ class PurchaseOrderException extends DomainException
     public static function meNameTooLong(string $purchaseOrderId): self
     {
         return new self("Nama petugas M&E untuk Draft Konfirmasi PO [{$purchaseOrderId}] melebihi ".self::ME_NAME_MAX.' karakter.', self::REASON_ME_NAME_TOO_LONG, $purchaseOrderId);
+    }
+
+    public static function scheduleChanged(string $purchaseOrderId): self
+    {
+        return new self("Jadwal aset PO [{$purchaseOrderId}] berubah sejak dialog Tutup dibuka; PO tidak Ditutup (Q-I5).", self::REASON_SCHEDULE_CHANGED, $purchaseOrderId);
+    }
+
+    public static function schedulesInvalid(): self
+    {
+        return new self('Peta jadwal untuk Tutup PO salah bentuk: id aset (UUID) => tanggal Y-m-d.', self::REASON_SCHEDULES_INVALID);
     }
 
     public static function invalidInput(string $why): self
@@ -396,6 +413,7 @@ class PurchaseOrderException extends DomainException
             self::REASON_ME_NAME_REQUIRED, self::REASON_ME_NAME_TOO_LONG => 'me_name',
             self::REASON_CONFIRMATION_SCAN_INVALID => 'confirmation_scan',
             self::REASON_CONFIRMATION_NOT_ISSUED => 'closing',
+            self::REASON_SCHEDULES_INVALID => 'schedules',
             default => 'purchase_order',
         };
     }

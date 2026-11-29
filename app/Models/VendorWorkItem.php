@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Exceptions\VendorWorkException;
 use App\Models\Builders\VendorWorkItemBuilder;
 use App\Models\Concerns\BelongsToTenant;
+use App\Support\Assets\FiscalCalendar;
 use App\Support\VendorWork\VendorWorkRecorder;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder;
+use LogicException;
 
 /**
  * Pekerjaan vendor atas satu baris PO (ADR-0013 butir 14-19, FR-14, G-325, Q-6.8-1 = A), checkpoint 6.8a. Satu baris kerja per
@@ -177,6 +179,21 @@ class VendorWorkItem extends Model
         static::deleting(function (): void {
             throw VendorWorkException::cannotDelete();
         });
+    }
+
+    /**
+     * Tanggal kerja vendor selesai menurut kalender WIB (`Y-m-d`, Q-I1 = A, 6.11e). SATU-SATUNYA tempat `finished_at` (UTC) menjadi
+     * tanggal: dipakai riwayat pemeliharaan Detail Aset dan pembaruan jadwal saat PO Ditutup.
+     *
+     * @throws LogicException baris kerja belum selesai
+     */
+    public function finishedOn(): string
+    {
+        if ($this->finished_at === null) {
+            throw new LogicException('Tanggal selesai hanya ada pada baris kerja vendor yang sudah selesai.');
+        }
+
+        return $this->finished_at->setTimezone(FiscalCalendar::TIMEZONE)->toDateString();
     }
 
     /**

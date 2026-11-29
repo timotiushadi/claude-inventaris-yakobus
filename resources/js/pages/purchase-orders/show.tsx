@@ -59,6 +59,7 @@ export default function PurchaseOrdersShow({
     complete_blocked_reason: completeBlockedReason,
     confirmation,
     confirmation_limits: confirmationLimits,
+    closing_schedules: closingSchedules = null,
     payments,
 }: PoDetailProps) {
     const t = useTranslation();
@@ -203,6 +204,7 @@ export default function PurchaseOrdersShow({
                         paidTotal={payments?.paid_total ?? null}
                         completeBlockedReason={completeBlockedReason}
                         confirmationLimits={confirmationLimits}
+                        closingSchedules={closingSchedules}
                     />
                 </div>
 

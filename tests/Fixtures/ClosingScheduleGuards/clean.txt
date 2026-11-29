@@ -1,0 +1,8 @@
+// Tidak satu pun baris boleh tertangkap pola K33, K35, atau K35b.
+$schedules = AssetMaintenanceSchedule::query()->whereIn('asset_id', $ids)->get();
+$this->editor->save($asset, $data, $by);
+public function applyVendorCompletion(Asset $lockedAsset, string $date, User $by, bool $unrepairable): array
+use App\Support\Maintenance\MaintenanceRecorder;
+$table = 'asset_maintenance_schedules';
+$date = $item->finishedOn();
+$at = $item->finished_at->toIso8601String(); $local = $session->created_at->setTimezone($zone);

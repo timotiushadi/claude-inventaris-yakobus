@@ -317,6 +317,28 @@ export type OpenWorkSession = {
 /** Batas unggah scan ber-TTD dari konfigurasi server; hanya petunjuk, server menegakkan. */
 export type PoIssueLimits = { max_kb: number; extensions: string[] };
 
+/** Keadaan jadwal satu aset PO bila Ditutup dengan "Perbarui jadwal" (6.11e); tanpa tenggat baru. */
+export type PoClosingScheduleItem = {
+    asset_id: string;
+    asset_number: string;
+    name: string;
+    /** Tenggat SEKARANG ('YYYY-MM-DD'); null bila tanpa jadwal. */
+    next_due_at: string | null;
+    outcome: 'advance' | 'skip';
+    skip_reason:
+        | 'no_active_schedule'
+        | 'unrepairable'
+        | 'older_than_last'
+        | 'schedule_unreachable'
+        | 'asset_locked'
+        | null;
+};
+
+export type PoClosingSchedules = {
+    items: PoClosingScheduleItem[];
+    advance_count: number;
+};
+
 /** Info pembatalan tanpa pelaku (Q10). */
 export type PoCancellation = { reason: string | null; cancelled_at: string };
 
@@ -352,4 +374,6 @@ export type PoDetailProps = {
     confirmation: PoConfirmation | null;
     /** Batas unggah scan Konfirmasi; hanya bagi `can.upload_confirmation`. */
     confirmation_limits: PoIssueLimits | null;
+    /** Jadwal aset PO untuk kotak "Perbarui jadwal" (6.11e); hanya bagi `can.upload_confirmation`. */
+    closing_schedules?: PoClosingSchedules | null;
 };

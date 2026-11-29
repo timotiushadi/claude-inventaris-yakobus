@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\PurchaseOrders;
 
+use App\Exceptions\PurchaseOrderException;
 use App\Policies\PurchaseOrderPolicy;
 use App\Support\PurchaseOrders\PurchaseOrderFiles;
 use App\Support\PurchaseOrders\PurchaseOrderLifecycle;
@@ -12,6 +13,10 @@ use Illuminate\Foundation\Http\FormRequest;
  * 6.11a, Q-G3 = A): berkas (`confirmation_scan`, multipart; ekstensi dan ukuran = `inventory.purchase_order_signed.*`) dan
  * `expected_revision` yang dibekukan dialog. Wewenang lewat `can:uploadConfirmation` ({@see PurchaseOrderPolicy}); status dan
  * penerbitan Draft Konfirmasi ditegakkan {@see PurchaseOrderLifecycle} terhadap baris terkunci.
+ *
+ * 6.11e: `update_schedules` (kotak "Perbarui jadwal aset PO ini"). Peta `expected_schedules` (id aset => tenggat yang dibekukan
+ * dialog) SENGAJA tidak punya aturan di sini: bentuknya diperiksa controller dan {@see PurchaseOrderLifecycle} supaya semua
+ * galatnya ada di satu kunci `schedules`.
  */
 class CloseWithConfirmationRequest extends FormRequest
 {
@@ -23,6 +28,7 @@ class CloseWithConfirmationRequest extends FormRequest
         return [
             'confirmation_scan' => ['required', ...PurchaseOrderFiles::signedUploadRules()],
             'expected_revision' => ['required', 'integer', 'min:1'],
+            'update_schedules' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -45,6 +51,7 @@ class CloseWithConfirmationRequest extends FormRequest
             'expected_revision.required' => $revision,
             'expected_revision.integer' => $revision,
             'expected_revision.min' => $revision,
+            'update_schedules.boolean' => PurchaseOrderException::messageFor(PurchaseOrderException::REASON_SCHEDULES_INVALID),
         ];
     }
 }

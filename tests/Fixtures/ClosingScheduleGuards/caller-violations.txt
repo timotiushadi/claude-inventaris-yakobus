@@ -1,0 +1,6 @@
+// Setiap baris harus tertangkap pola pemanggil K33.
+$this->editor->applyVendorCompletion($asset, $date, $by, false);
+$editor -> applyVendorCompletion ($asset, $date, $by, false);
+$this->scheduleEditor->applyMaintenance($locked, $date, $expected, $by);
+$this->scheduleAdvancer()->advanceForClosedOrder($order, $assets, $expected, $by);
+$reason = $this->editor->vendorCompletionBlockingReason($schedule, false, $status, $date);

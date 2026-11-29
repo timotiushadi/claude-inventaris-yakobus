@@ -2936,6 +2936,19 @@ return [
                 'submit' => 'Unggah dan Tutup PO',
                 'submitting' => 'Mengunggah…',
                 'close' => 'Batal',
+                // Kotak "Perbarui jadwal aset PO ini" (6.11e, Q-G4 = C).
+                'schedules' => [
+                    'update' => 'Perbarui jadwal aset PO ini',
+                    'summary' => ':advance aset akan dimajukan jadwalnya, :skip dilewati.',
+                    'current_due' => 'Akan dimajukan. Tenggat sekarang :date',
+                    'skip_no_active_schedule' => 'Dilewati: tidak ada jadwal aktif.',
+                    'skip_unrepairable' => 'Dilewati: tidak dapat diperbaiki.',
+                    'skip_older_than_last' => 'Dilewati: pemeliharaan terakhir lebih baru.',
+                    'skip_schedule_unreachable' => 'Dilewati: tenggat berikutnya di luar rentang tanggal.',
+                    'skip_asset_locked' => 'Dilewati: status aset sedang dipegang proses resmi.',
+                    'changed' => 'Jadwal berubah sejak dialog dibuka. Periksa daftar terbaru, lalu centang ulang bila jadwal masih ingin diperbarui.',
+                    'changed_none' => 'Jadwal berubah sejak dialog dibuka; kini tidak ada aset yang dapat dimajukan. Unggah untuk menutup PO tanpa memperbarui jadwal.',
+                ],
             ],
             // SCR-G12 Cetak Draft Konfirmasi.
             'print' => [
@@ -3051,6 +3064,8 @@ return [
             'completed' => 'PO dinyatakan Selesai.',
             'confirmation_issued' => 'Draft Konfirmasi diterbitkan.',
             'closed' => 'PO ditutup. Scan Draft Konfirmasi bertanda tangan tersimpan.',
+            'closed_with_schedules' => 'PO ditutup. Jadwal aset PO ini diperbarui.',
+            'schedule_changed' => 'Jadwal aset PO ini berubah, jadi PO belum ditutup. Periksa daftar terbaru di dialog, lalu kirim ulang.',
             'concurrency_retry' => 'Perubahan PO belum tersimpan karena bentrok dengan proses lain. Coba lagi.',
             'asset_in_active_po' => 'Salah satu aset sudah berada dalam Purchase Order lain yang masih berjalan.',
             'po_changed' => 'Isi PO berubah selagi diproses. Muat ulang halaman lalu coba lagi.',

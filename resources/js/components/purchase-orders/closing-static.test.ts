@@ -20,6 +20,8 @@ const DISPLAY = [
     'resources/js/components/purchase-orders/crosscheck/po-crosscheck-panel.tsx',
     'resources/js/components/purchase-orders/confirmation-sheet.tsx',
     'resources/js/pages/purchase-orders/confirmation-print.tsx',
+    // 6.11e (SV7): kotak jadwal hanya menampilkan nilai server.
+    'resources/js/components/purchase-orders/po-closing-schedules-field.tsx',
 ];
 
 const FORBIDDEN: [string, RegExp][] = [

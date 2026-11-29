@@ -1,0 +1,5 @@
+// Setiap baris harus tertangkap K35 (jalur jadwal saat Ditutup tidak menyentuh catatan pemeliharaan atau kolom aset).
+$record = new AssetMaintenance(['asset_id' => $asset->id]);
+AssetMaintenance::query()->create($data);
+DB::table('asset_maintenances')->insert($data);
+Asset::unlocking(['book_value_accounting'], fn () => $asset->save());
