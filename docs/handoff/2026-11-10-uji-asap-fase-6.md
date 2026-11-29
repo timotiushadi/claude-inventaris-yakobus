@@ -203,7 +203,18 @@ Prasyarat: PO Terbit (atau lebih) bertotal bulat kecil (mis. Rp 1.000.000) denga
 5. **Jadwal berubah di tengah jalan.** Buka dialog, lalu di tab peramban lain ubah tenggat jadwal aset itu, kembali dan unggah dengan centang: PO tetap Selesai, toast "Jadwal aset PO ini berubah, jadi PO belum ditutup. Periksa daftar terbaru di dialog, lalu kirim ulang.", dialog tetap terbuka dengan berkas terpilih, daftar menampilkan tenggat baru, centang kosong, dan ada catatan. Centang ulang lalu unggah: berhasil. Bila yang diubah adalah menonaktifkan jadwal itu (tidak ada lagi aset yang dapat dimajukan), kotak hilang dan catatannya menyatakan PO dapat ditutup tanpa memperbarui jadwal.
 6. **Ponsel.** Dari menu Aksi: daftar muat dan dapat digulir, kotak dan baris dapat disentuh, tombol Unggah terjangkau, Esc/Kembali menutup dan fokus kembali ke tombol Aksi.
 
-### U6.12 dan seterusnya (diisi checkpoint masing-masing)
+### U6.2b (Master Jenis Pekerjaan dan layar Jadwal Pemeliharaan; checkpoint 6.2b, issue #208; ditambahkan 29 November 2026, Q-J3 = A)
+
+1. **Jenis Pekerjaan (Admin).** Master Data > Jenis Pekerjaan: tambah satu jenis, ubah namanya, lalu buang yang belum pernah dipakai. Buang jenis yang sudah dipakai catatan pemeliharaan: ditolak dengan peringatan. Inventaris tidak melihat menu itu.
+2. **Isi jadwal.** Detail Aset > tab Jadwal Pemeliharaan (Inventaris atau Sie Sarpras): buat jadwal (pola, jumlah, basis, tenggat berikutnya, pemeliharaan terakhir), simpan, ubah, dan pastikan isian tampil sesuai.
+3. **Nonaktifkan.** Nonaktifkan jadwal: statusnya terbaca nonaktif dan aset tidak lagi muncul di Rekomendasi Pemeliharaan Rutin.
+4. **Ponsel.** Ulangi langkah 2 dan 3 di ponsel: dialog muat dan dapat digulir, isian tanggal dapat diketik, tombol Simpan terjangkau, menutup dialog mengembalikan fokus ke pemicunya. Dialog Jenis Pekerjaan juga diperiksa di ponsel.
+
+### U6.12 (test integrasi; checkpoint 6.12a dan 6.12b, ROADMAP G-351, G-352)
+
+6.12 tanpa langkah: hanya test dan dokumen, tidak ada layar atau perilaku peramban baru.
+
+### U6.13 dan seterusnya (diisi checkpoint masing-masing)
 
 Checkpoint berikutnya menambahkan bagian `U6.n` di sini.
 
