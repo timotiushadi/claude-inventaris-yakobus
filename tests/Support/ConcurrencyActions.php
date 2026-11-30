@@ -47,16 +47,22 @@ use App\Support\VendorProposals\VendorProposalDecider;
 use App\Support\VendorWork\VendorWorkRecorder;
 use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\Concerns\InteractsWithContainer;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Monolog\Handler\TestHandler;
+use Monolog\LogRecord;
 use RuntimeException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -117,6 +123,9 @@ final class ConcurrencyActions
             'work_session_close' => self::workSessionClose($params),
             'work_session_reissue' => self::workSessionReissue($params),
             'portal_sign_in' => self::portalSignIn($params),
+            'portal_submit_http' => self::portalSubmitHttp($params),
+            'portal_page_http' => self::portalPageHttp($params),
+            'po_detail_http' => self::poDetailHttp($params),
             'vendor_work_start' => self::vendorWorkStart($params),
             'vendor_work_photo' => self::vendorWorkPhoto($params),
             'vendor_work_finish' => self::vendorWorkFinish($params),
@@ -724,6 +733,104 @@ final class ConcurrencyActions
         $result = app(PortalTokenExchange::class)->exchange((string) $params['token'], CarbonImmutable::now('UTC'));
 
         return ['signed_in' => $result->isSignedIn(), 'variant' => $result->variant?->value];
+    }
+
+    /**
+     * Kirim Hasil Sesi lewat HTTP penuh (checkpoint 6.12b, M164): `POST /portal/kirim` melewati middleware portal,
+     * `PortalSubmitController`, `PortalWriteResponder`, dan `PurchaseOrderCompletion`. Parameter: `cookies` (nilai terenkripsi yang
+     * didapat induk lewat penukaran token), `xsrf`. TANPA `tenant_id`: konteks tenant dipasang middleware portal sendiri.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function portalSubmitHttp(array $params): array
+    {
+        $request = Request::create(url('/portal/kirim'), 'POST', [], (array) $params['cookies'], [], [
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_X_PORTAL_XSRF' => (string) $params['xsrf'],
+            'CONTENT_TYPE' => 'application/json',
+        ], '{}');
+
+        return self::handleHttp($request);
+    }
+
+    /**
+     * `GET /portal` dengan cookie sesi portal (checkpoint 6.12b, M166). Parameter: `cookies`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function portalPageHttp(array $params): array
+    {
+        return self::handleHttp(Request::create(url('/portal'), 'GET', [], (array) $params['cookies']));
+    }
+
+    /**
+     * Detail PO petugas lewat HTTP penuh (checkpoint 6.12b, M166): pengguna dipasang ke guard (seperti `actingAs`) dan tenant ke
+     * session (seperti `withSession`). Parameter: `po_id`, `user_id`, `session_tenant_id`.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function poDetailHttp(array $params): array
+    {
+        $url = route('purchase-orders.show', (string) $params['po_id']);
+        Auth::guard('web')->setUser(User::query()->findOrFail($params['user_id']));
+        app('session')->driver()->put(TenantContext::SESSION_KEY, (string) $params['session_tenant_id']);
+
+        return self::handleHttp(Request::create($url, 'GET'));
+    }
+
+    /**
+     * Jalankan satu permintaan lewat kernel HTTP dan kembalikan status, badan, komponen halaman, serta SEMUA catatan log (level,
+     * pesan, kunci konteks, potongan pesan galat). Aset Vite diganti rintisan kosong: job CI `concurrency (MySQL)` tidak membangun
+     * aset.
+     *
+     * @return array{status: int, json: mixed, component: string|null, variant: string|null, logs: list<array{level: string, message: string, context_keys: list<string>, detail: string}>}
+     */
+    private static function handleHttp(Request $request): array
+    {
+        config([
+            'app.debug' => false,
+            'logging.default' => 'memory',
+            'logging.channels.memory' => ['driver' => 'monolog', 'handler' => TestHandler::class],
+        ]);
+        Log::forgetChannel('memory');
+        /** @var TestHandler $handler */
+        $handler = Log::channel('memory')->getLogger()->getHandlers()[0];
+
+        $vite = new class
+        {
+            use InteractsWithContainer;
+
+            protected Application $app;
+
+            public function stub(Application $app): void
+            {
+                $this->app = $app;
+                $this->withoutVite();
+            }
+        };
+        $vite->stub(app());
+
+        $response = app(HttpKernel::class)->handle($request);
+        $content = (string) $response->getContent();
+        $page = preg_match('/<script data-page="app" type="application\/json">(.*?)<\/script>/s', $content, $match) === 1
+            ? json_decode($match[1], true)
+            : null;
+
+        return [
+            'status' => $response->getStatusCode(),
+            'json' => json_decode($content, true),
+            'component' => $page['component'] ?? null,
+            'variant' => $page['props']['variant'] ?? null,
+            'logs' => array_values(array_map(fn (LogRecord $record): array => [
+                'level' => $record->level->name,
+                'message' => $record->message,
+                'context_keys' => array_map('strval', array_keys($record->context)),
+                'detail' => is_string($record->context['message'] ?? null) ? substr($record->context['message'], 0, 300) : '',
+            ], $handler->getRecords())),
+        ];
     }
 
     /**
