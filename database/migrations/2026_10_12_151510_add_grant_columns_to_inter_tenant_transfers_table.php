@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -36,9 +37,7 @@ return new class extends Migration
         });
 
         Schema::table('inter_tenant_transfers', function (Blueprint $table) {
-            $table->uuid('open_grant_asset_id')->nullable()->virtualAs(
-                "case when type = 'hibah' and status not in ('selesai', 'dibatalkan') then from_asset_id end",
-            );
+            $table->uuid('open_grant_asset_id')->nullable()->virtualAs($this->openGrantAssetExpression());
             $table->unique('open_grant_asset_id', 'itt_open_grant_asset_unique');
             $table->unique('to_asset_id', 'itt_to_asset_id_unique');
         });
@@ -49,6 +48,22 @@ return new class extends Migration
                 $table->dropIndex('itt_to_asset_id_index');
             });
         }
+    }
+
+    /**
+     * MariaDB (server tujuan deploy, jalur D, issue #323) menolak kolom generated ber-indeks
+     * yang membaca kolom CHAR apa adanya (galat 1901: hasilnya bergantung `sql_mode`
+     * PAD_CHAR_TO_FULL_LENGTH). `rtrim()` menghilangkan ketergantungan itu. MySQL dan SQLite
+     * memakai ekspresi lama tanpa perubahan.
+     */
+    private function openGrantAssetExpression(): string
+    {
+        $connection = Schema::getConnection();
+        $expression = "case when type = 'hibah' and status not in ('selesai', 'dibatalkan') then from_asset_id end";
+
+        return $connection instanceof MySqlConnection && $connection->isMaria()
+            ? str_replace('then from_asset_id end', 'then rtrim(from_asset_id) end', $expression)
+            : $expression;
     }
 
     /**
