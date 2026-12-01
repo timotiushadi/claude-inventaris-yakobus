@@ -356,7 +356,7 @@ class AssetLoanConcurrencyTest extends TestCase
 
         $this->assertFalse($result['ok'], 'INSERT kedua harus ditolak indeks unik: '.json_encode($result));
         $this->assertSame('23000', $result['exception']['sql_state']);
-        $this->assertStringContainsString('asset_loans.asset_loans_open_asset_id_unique', $result['exception']['message']);
+        $this->assertStringContainsString('asset_loans_open_asset_id_unique', $result['exception']['message']);
         $this->assertSame(1, $this->rowCount('asset_loans', 'asset_id', $asset->id));
         $this->assertSame(1, $this->openLoanCount($asset));
     }
@@ -423,7 +423,7 @@ class AssetLoanConcurrencyTest extends TestCase
             $this->fail('Peminjaman terbuka kedua seharusnya ditolak UNIQUE di MySQL.');
         } catch (QueryException $e) {
             $this->assertSame('23000', (string) $e->getCode());
-            $this->assertStringContainsString('asset_loans.asset_loans_open_asset_id_unique', $e->getMessage());
+            $this->assertStringContainsString('asset_loans_open_asset_id_unique', $e->getMessage());
         }
 
         try {

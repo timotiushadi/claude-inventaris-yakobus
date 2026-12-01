@@ -451,7 +451,7 @@ class MaintenanceScheduleEditor
     {
         $message = $e->getMessage();
 
-        return str_contains($message, 'asset_maintenance_schedules.ams_asset_unique')
+        return str_contains($message, 'ams_asset_unique')
             || str_contains($message, 'asset_maintenance_schedules.asset_id');
     }
 

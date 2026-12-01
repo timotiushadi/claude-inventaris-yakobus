@@ -168,14 +168,14 @@ class AssetLoanRecorder
     /**
      * Apakah pelanggaran unik ini milik UNIQUE `open_asset_id` (peminjaman terbuka
      * kedua). Pelanggaran unik lain tidak boleh disamarkan sebagai `already_on_loan`.
-     * MySQL menyebut `asset_loans.asset_loans_open_asset_id_unique`; SQLite menyebut
+     * MySQL dan MariaDB memuat nama indeks `asset_loans_open_asset_id_unique`; SQLite menyebut
      * `asset_loans.open_asset_id`.
      */
     public static function isOpenLoanUniqueViolation(UniqueConstraintViolationException $e): bool
     {
         $message = $e->getMessage();
 
-        return str_contains($message, 'asset_loans.asset_loans_open_asset_id_unique')
+        return str_contains($message, 'asset_loans_open_asset_id_unique')
             || str_contains($message, 'asset_loans.open_asset_id');
     }
 
