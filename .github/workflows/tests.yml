@@ -231,13 +231,15 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      # Setelan server tujuan harus sama dengan yang diuji; bila berbeda, hasil
-      # hijau di bawah tidak membuktikan apa pun.
+      # Setelan SERVER harus sama dengan server tujuan (global = 1), dan koneksi
+      # aplikasi harus mematikannya untuk sesinya sendiri (session = 0, lihat
+      # config/database.php). Bila salah satu berbeda, hasil hijau di bawah tidak
+      # membuktikan apa pun.
       - name: Check server version and isolation settings
         run: |
-          ACTUAL=$(php artisan tinker --execute "\$r = DB::selectOne('select version() as v, @@innodb_snapshot_isolation as s, @@transaction_isolation as i'); echo \$r->v, ' | snapshot_isolation=', \$r->s, ' | ', \$r->i;")
+          ACTUAL=$(php artisan tinker --execute "\$r = DB::selectOne('select version() as v, @@global.innodb_snapshot_isolation as g, @@session.innodb_snapshot_isolation as s, @@transaction_isolation as i'); echo \$r->v, ' | global=', \$r->g, ' | session=', \$r->s, ' | ', \$r->i;")
           echo "$ACTUAL"
-          echo "$ACTUAL" | grep -q "^11\.8\..*MariaDB.*snapshot_isolation=1"
+          echo "$ACTUAL" | grep -q "^11\.8\..*MariaDB.*global=1 | session=0"
 
       - name: Migrate and seed
         run: php artisan migrate:fresh --seed --force

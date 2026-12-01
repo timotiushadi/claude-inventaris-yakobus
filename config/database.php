@@ -59,8 +59,14 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Server deploy (jalur D, issue #323) memakai MariaDB dengan
+            // `innodb_snapshot_isolation = ON`, yang menolak transaksi (galat 1020)
+            // pada pola kunci yang di MySQL sah. Setelan itu dimatikan HANYA untuk
+            // sesi koneksi ini. Komentar `/*M!110600 ... */` hanya dijalankan
+            // MariaDB 11.6 ke atas; MySQL membacanya sebagai komentar biasa.
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                (PHP_VERSION_ID >= 80500 ? Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND) => 'SET @inventory_session = 1 /*M!110600 , SESSION innodb_snapshot_isolation = OFF */',
             ]) : [],
         ],
 
