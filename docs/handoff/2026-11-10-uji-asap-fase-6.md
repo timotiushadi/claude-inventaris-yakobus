@@ -2,9 +2,77 @@
 
 **Keputusan pemilik 10 November 2026 (ROADMAP G-319):** uji asap peramban/ponsel Fase 6 TIDAK lagi dijalankan per checkpoint. Semuanya digabung menjadi SATU uji di checkpoint terakhir, **6.13 Phase Gate Fase 6**. Test otomatis (Pest SQLite, MySQL, vitest) dan CI tetap menjadi bukti per checkpoint; uji asap ini hanya untuk hal yang tidak terjangkau test: tata letak ponsel, sentuhan, cetak, unduhan, kamera, pratinjau WhatsApp, dan perilaku peramban sungguhan.
 
-**Status (10 November 2026): BELUM dijalankan.** Daftar ini hidup: setiap checkpoint Fase 6 yang punya layar atau perilaku peramban MENAMBAHKAN langkahnya ke bagian 3 di PR checkpoint itu (nomor `U{checkpoint}.n`), lalu menandai statusnya di ROADMAP sebagai "uji asap digabung ke 6.13 (G-319)". Checkpoint tidak menunggu pemilik untuk merge.
+**Status (30 November 2026): BELUM dijalankan.** Daftar ini sudah dirapikan untuk checkpoint 6.13 (Phase Gate): urutan satu sesi dan persiapan ada di bawah ini, rincian tiap langkah tetap di bagian 3. Nomor langkah tidak diubah dan tidak dihapus.
 
-**Hasil** dicatat di kolom "Hasil" (pemilik atau Claude, lalu dilaporkan ke sesi). Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 6"; temuan penghalang menunda tanda tangan Gate.
+**Hasil** dicatat di tabel "Urutan satu sesi" (dan di kolom "Hasil" bagian 3 bila ada). Temuan yang bukan penghalang masuk `docs/ROADMAP.md` §6 "Utang dari Gate Fase 6"; temuan penghalang menunda tanda tangan Gate.
+
+**Langkah yang tidak bisa dijalankan** (tidak punya iPhone, batas unggah PC tidak cocok, dan sebagainya) ditulis **"tidak diuji"** beserta alasannya, lalu menjadi utang UAT Fase 12 (keputusan pemilik 30 November 2026, G-354). Data uji dibuat lewat layar aplikasi; tidak ada seeder data uji.
+
+---
+
+## Persiapan sebelum mulai (sekali saja)
+
+Jalankan di Git Bash, di folder proyek yang sudah memuat `main` terbaru.
+
+| No | Yang dilakukan | Perintah / cara | Selesai? |
+| --- | --- | --- | --- |
+| S1 | Nyalakan MySQL | Lewat Laragon. | |
+| S2 | Perbarui struktur database | `php artisan migrate` (JANGAN `migrate:fresh`: menghapus data) | |
+| S3 | Isi data dasar bila perlu | `php artisan db:seed` untuk database baru. Cek jumlahnya: `php artisan tinker --execute "echo App\Models\Tenant::count(), ' tenant / ', App\Models\Role::count(), ' role / ', App\Models\Permission::count(), ' permission / ', DB::table('role_permissions')->count(), ' role_permissions';"` harus `3 tenant / 7 role / 58 permission / 183 role_permissions` | |
+| S4 | Isi alamat dan logo lembar PO | `php artisan db:seed --class=TenantIdentitySeeder` | |
+| S5 | Akun Admin pengembangan | `php artisan db:seed --class=DevUserSeeder` (`admin@paroki.test` / `password`, atau nilai `DEV_ADMIN_*` di `.env`) | |
+| S6 | Tautan foto | `php artisan storage:link` (sekali per komputer) | |
+| S7 | Bangun tampilan | `npm run build`. Matikan `npm run dev` / `composer dev` dan pastikan berkas `public/hot` tidak ada, lalu jalankan `php artisan serve` | |
+| S8 | Catat batas unggah PHP | `php -r "echo ini_get('upload_max_filesize'), ' / ', ini_get('post_max_size'), PHP_EOL;"` (saat dokumen dirapikan, PC pengembangan menunjukkan `2G / 2G`) | |
+| S9 | Buat akun peran lain | `DevUserSeeder` HANYA membuat Admin. Masuk sebagai Admin, buka **Pengguna & Akses**, buat akun (kata sandi sementara, wajib diganti saat masuk pertama), lalu beri peran di tenant SY. Dibutuhkan: **Inventaris**, **Sie Sarpras**, **Bendahara**, **Sekretariat**, **Romo**, **Auditor**. Pakai profil peramban atau jendela privat berbeda supaya bisa masuk dengan beberapa akun sekaligus | |
+| S10 | HP lewat HTTPS | Ikuti bagian 4 (tunnel cloudflared). Kamera dan salin tautan butuh HTTPS | |
+
+**PERINGATAN (S10):** baris `trustProxies` di `bootstrap/app.php` hanya SEMENTARA. Jangan pernah ikut commit, jangan menjalankan test selagi baris itu ada, dan hapus sesudah uji. Akun pengembangan lemah dan alamat tunnel bersifat publik: matikan tunnel sesudah uji.
+
+---
+
+## Urutan satu sesi
+
+Kerjakan berurutan dari blok 1 sampai 9: hasil satu blok dipakai blok berikutnya. Menit hanya perkiraan (total sekitar 4,5 jam, boleh dipecah beberapa hari; sesi kerja vendor berlaku 60 hari). Rincian tiap nomor ada di bagian 3. **Semua langkah di tabel ini WAJIB** (atau ditulis "tidak diuji").
+
+Isi kolom Hasil: `LULUS`, `GAGAL` (tulis nomor langkah dan apa yang terlihat), atau `TIDAK DIUJI` (tulis alasannya).
+
+| Blok | Perangkat | Menit | Yang disiapkan / diperhatikan | Langkah wajib | Hasil (diisi pemilik) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Desktop | 10 | Master Jenis Pekerjaan dan tab Jadwal. Buat aset A8 lebih dulu untuk percobaan jadwal. | U6.2b.1-3 | |
+| 2 | Desktop | 40 | Siapkan data, lihat "Data uji" di bawah tabel. | (persiapan, tanpa nomor) | |
+| 3 | Desktop + HP | 40 | Sesi kerja di PO-1. U6.7c.8 memakai potongan tinker di bagian 4 dan membuat sesi tertutup otomatis, jadi buka sesi BARU sebelum U6.7c.11. | U6.7c.1-7, lalu U6.7b.1-5, U6.7c.9-10, U6.7c.8, U6.7c.11 | |
+| 4 | HP | 60 | Buka sesi baru PO-1. Mulai dan selesaikan A1; selesaikan A3 dengan centang **Tidak dapat diperbaiki** (U6.8.9); biarkan A2 **sedang dikerjakan** (dipakai blok 7). Kirim SATU usulan status untuk masing-masing A1, A2, A3 (dipakai blok 5; tulis `<b>x</b>` di salah satu catatan usulan untuk U6.9.5). **Jangan tekan Kirim hasil di blok ini.** U6.8.12 menutup sesi: kerjakan paling akhir, lalu buka sesi baru untuk bagian "selesai di sesi lain" pada U6.9.3. | U6.8.1-2, 4-5, 8-10, 13-15, 17, 21, U6.9.1-4, lalu U6.8.18 dan U6.8.12 | |
+| 5 | Desktop | 40 | Petugas memutuskan usulan PO-1: Setujui A1, Tolak A2, dua tab untuk A3. Baris "ditolak otomatis" (U6.10.2) dan angka di dialog Batalkan untuk Admin (U6.9.10) baru bisa dilihat di blok 6. | U6.9.5-8, 10-12, U6.10.1-7, 10-14 | |
+| 6 | Desktop (+HP sebentar) | 25 | Di PO-2: catat satu pembayaran; buka sesi; vendor Mulai A4, foto sebelum dan sesudah, Selesai A4, usulkan status A4; Mulai A5 dan usulkan statusnya (jadi 2 usulan menunggu). Lalu SATU kali Batalkan PO-2 oleh Admin atau Sie Sarpras. Untuk "tanpa pembayaran" pada U6.11d.2, buka dialog Batalkan PO-3 lalu tutup tanpa membatalkan. | U6.9.9, U6.7c.12, U6.11d.2, U6.11c.8 | |
+| 7 | HP + Desktop | 30 | PO-1: U6.8.11 (A2 masih berjalan, selesaikan, Kirim; PO-1 otomatis Selesai). Lalu PO-3: buka sesi, kerjakan A6 dan A7, kirim satu usulan pada A7 dan **biarkan menunggu**. Sebelum selesai, lihat tombol "Nyatakan Selesai" nonaktif (U6.11b.2). Sesudah A6 dan A7 selesai, JANGAN Kirim: petugas menutup sesi, lalu tekan "Nyatakan Selesai" (PO-3 Selesai). Bila terlanjur Kirim, PO-3 otomatis Selesai dan bagian "tombol aktif" ditulis tidak diuji. | U6.8.11, U6.11b.1-2 | |
+| 8 | Desktop + HP | 35 | Pembayaran memakai PO-1 (total Rp 1.000.000). U6.11d.4 memakai A1 (pekerjaan terkirim) dan A4 (PO dibatalkan). | U6.11c.1-7, U6.11d.1, 3-5, U6.2b.4 | |
+| 9 | Desktop + HP | 30 | PO-1 dan PO-3 sama-sama Selesai. Terbitkan Draft Konfirmasi pada keduanya (U6.11b.3) dan cetak (U6.11b.4). Dialog unggah dan menu Aksi di ponsel (U6.11b.7, U6.11e.6) diperiksa SEBELUM mengunggah. U6.11e.2 lalu U6.11e.5 pada PO-1 (akhir U6.11e.5 sekaligus membuktikan U6.11e.4). U6.11e.3 pada PO-3, sekaligus mengamati U6.11b.5 (usulan menunggu A7 ditolak otomatis), lalu U6.11b.6. | U6.11b.3-4, 7, U6.11e.2, 5, 4, 6, 3, U6.11b.5-6 | |
+
+**Boleh dilewati** (kembar, teknis, atau butuh alat tertentu). Bila dilewati cukup tulis "tidak diuji":
+
+| Langkah | Alasan |
+| --- | --- |
+| U6.7b.6, U6.7b.7 | Kembar U6.7c.7, U6.7c.11, U6.7c.12 |
+| U6.7b.8, U6.7b.9 | Percobaan 11 token salah; butuh iPhone lama |
+| U6.8b.1-3 | Teknis (curl / DevTools) |
+| U6.8b.4 | Kembar U6.8.12 |
+| U6.8.3, 6, 7 | Butuh iPhone atau foto sangat besar (kerjakan bila alatnya ada) |
+| U6.8.16, 19, 20 | Putus jaringan, matikan JavaScript, memicu batas permintaan |
+| U6.9.13, U6.10.8-9 | Batas permintaan, paginasi, dan filter tengah malam |
+| U6.9b.1-5 | Teknis; yang tampak di layar sudah ada di U6.9 dan U6.8.12 |
+| U6.11a.1-5 | Sudah tercakup layar: U6.8.11 (Kirim memicu Selesai), U6.11b.2-5. U6.11a.2 (aset terkunci) cepat dicoba di blok 7 bila sempat |
+| U6.11e.1 | Itu persiapan; sudah dipenuhi blok 2, 4, dan 7 |
+
+**Data uji (blok 2), semua dibuat lewat layar:**
+
+1. Mitra berperan **Vendor**, aktif (Admin, Master Data).
+2. Aset A1 sampai A8 di tenant SY (Catat Aset), cetak QR-nya dan QR satu ruangan. A1 dan A6 diberi Jadwal Pemeliharaan aktif dengan tenggat bulan ini; A2, A3, A7 TANPA jadwal.
+3. **PO-1** (Rutin): A1, A2, A3, total tepat Rp 1.000.000 (mis. 400.000 + 300.000 + 300.000). Terbitkan.
+4. **PO-2** (Insidental, butuh berkas penawaran dan uraian masalah): A4, A5. Terbitkan.
+5. **PO-3** (Rutin): A6, A7. Terbitkan.
+6. **PO-4** tetap **Draft** (berisi A8), untuk U6.11c.8.
+7. Siapkan beberapa berkas PDF/JPG kecil untuk "scan bertanda tangan", penawaran, dan invoice.
 
 ---
 
@@ -19,7 +87,7 @@ Pemilik sudah menjalankan uji asap peramban dan melaporkan LULUS untuk: 6.3b (27
 | No | Persiapan | Cara | Catatan |
 | --- | --- | --- | --- |
 | P1 | Database pengembangan dimigrasi dan di-seed | `php artisan migrate`, lalu (bila belum) `php artisan db:seed` | Jangan `migrate:fresh` pada database berisi data uji penting. |
-| P2 | Akun masuk | `php artisan db:seed --class=DevUserSeeder`; `admin@paroki.test` / `password` (atau `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`) | Berperan Admin di tiga tenant. Admin TIDAK memegang `vendor.work-session.open`; uji sisi petugas (SCR-G09) butuh akun berperan Inventaris di SY. |
+| P2 | Akun masuk | `php artisan db:seed --class=DevUserSeeder`; `admin@paroki.test` / `password` (atau `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD`) | Berperan Admin di tiga tenant, HANYA Admin. Akun peran lain dibuat lewat layar Pengguna & Akses (persiapan S9). Admin TIDAK memegang `vendor.work-session.open`; uji sisi petugas (SCR-G09) butuh akun berperan Inventaris di SY. |
 | P3 | Data PO uji | Mitra berperan Vendor aktif; PO berstatus Terbit (dan satu Dalam Pengerjaan) dengan beberapa baris aset; Perihal terisi | Dibuat lewat layar PO (Buat, Terbitkan). |
 | P4 | Perangkat | Desktop (lebar penuh) DAN ponsel Android (Chrome); bila ada iPhone Safari, termasuk yang lebih lama dari iOS 16.4 | Catat peramban dan perangkat. |
 | P5 | Aplikasi di ponsel | Tunnel cloudflared, lihat `docs/handoff/2026-10-19-uji-asap-fase-5.md` bagian 3 dan prasyarat di bagian 4 di bawah | Akun dev lemah dan tunnel publik: matikan tunnel sesudah uji. |
@@ -32,17 +100,17 @@ Kolom **D** = desktop, **HP** = ponsel. Isi: ✅ lulus, ❌ gagal (catat layar d
 
 ### U6.7b. Portal Vendor: gerbang masuk (checkpoint 6.7b, ROADMAP G-316 sampai G-318)
 
-Cetak tautan dengan potongan tinker di bagian 4 (PO harus Terbit atau Dalam Pengerjaan).
+Pakai tautan dari layar Buka Sesi (U6.7c.2); potongan tinker di bagian 4 hanya cadangan (PO harus Terbit atau Dalam Pengerjaan).
 
 | No | Langkah | Hasil yang diharapkan | D | HP | Hasil |
 | --- | --- | --- | --- | --- | --- |
 | U6.7b.1 | Kirim tautan lewat WhatsApp ke Android (Chrome) dan, bila ada, iPhone (Safari). | Pratinjau WhatsApp tidak menampilkan token. Log server hanya mencatat `GET /portal/masuk` tanpa fragmen. Jumlah baris tabel `sessions` tidak berubah. | | | |
-| U6.7b.2 | Ketuk tautan (juga dari peramban bawaan WhatsApp). | SCR-H01 tampil (nama Mitra, nomor PO, tombol "Masuk ke Sesi" NONAKTIF beralasan). Bilah alamat `/portal` tanpa `#`. | | | |
+| U6.7b.2 | Ketuk tautan (juga dari peramban bawaan WhatsApp). | SCR-H01 tampil (nama Mitra, nomor PO, tautan "Masuk ke Sesi" AKTIF yang membuka daftar pekerjaan). Bilah alamat `/portal` tanpa `#`. _(Diperbarui 30 November 2026: tombol nonaktif hanya berlaku sebelum 6.8b.)_ | | | |
 | U6.7b.3 | Tekan tombol Kembali peramban. | Token tidak muncul di alamat, dan tidak terjebak. | | | |
 | U6.7b.4 | Desktop, DevTools. | `history.state` dan `location.href` tanpa token. Tiga cookie `portal_session`, `portal_session_data`, `portal_xsrf` ber-`Path=/portal`. Console: nol pelanggaran CSP. Header respons lengkap (CSP, `Referrer-Policy: no-referrer`, `Cache-Control: no-store, private`). | | | |
 | U6.7b.5 | Petugas yang sedang login di peramban yang sama membuka tautan. | Halaman portal tanpa menu dan tanpa indikator tenant. Aplikasi tetap login sesudahnya. | | | |
-| U6.7b.6 | Terbitkan Ulang tautan (rute JSON atau tinker `reissueLink`), muat ulang halaman di ponsel. | "Tautan tidak berlaku". Muat ulang lagi: "Buka kembali tautan dari petugas". | | | |
-| U6.7b.7 | Tutup sesi, buka tautan lama. Lalu Batalkan PO pada sesi lain, buka tautannya. | "Sesi ditutup petugas". Lalu "PO dibatalkan". | | | |
+| U6.7b.6 | _(Kembar U6.7c.7, boleh dilewati.)_ Terbitkan Ulang tautan (rute JSON atau tinker `reissueLink`), muat ulang halaman di ponsel. | "Tautan tidak berlaku". Muat ulang lagi: "Buka kembali tautan dari petugas". | | | |
+| U6.7b.7 | _(Kembar U6.7c.11 dan U6.7c.12, boleh dilewati.)_ Tutup sesi, buka tautan lama. Lalu Batalkan PO pada sesi lain, buka tautannya. | "Sesi ditutup petugas". Lalu "PO dibatalkan". | | | |
 | U6.7b.8 | Sebelas percobaan token salah berturut-turut dari satu perangkat. | Halaman 429 (batas 10 per menit). | | | |
 | U6.7b.9 | iPhone di bawah iOS 16.4 (tanpa `Sec-Fetch-Site`), bila ada. | Catat apakah halaman 403 muncul (keputusan pemilik Q4(a): ditolak dengan saran memperbarui peramban). | | | |
 
@@ -59,7 +127,7 @@ Langkah FINAL sesuai layar yang jadi (menggantikan rancangan awal). Prasyarat: P
 | U6.7c.5 | Selama sesi terbuka, lihat tombol Buka Sesi. | Nonaktif beralasan (teks alasan terlihat di bawah tombol); mengkliknya tidak membuka dialog. | | | |
 | U6.7c.6 | Salin tautan ke ponsel dan buka (alur U6.7b.1 sampai U6.7b.3). | SCR-H01 tampil dengan nama Mitra dan nomor PO; alamat tanpa token. | | | |
 | U6.7c.7 | Terbitkan Ulang Tautan pada sesi itu; di ponsel muat ulang halaman H01. | Dialog menjelaskan tautan lama mati dan semua perangkat keluar; tautan baru tampil sekali. Ponsel: "Tautan tidak berlaku". Tautan baru berfungsi. | | | |
-| U6.7c.8 | Ubah umur sesi lewat tinker agar sisa 7 hari (dibuat 53 hari lalu), muat ulang Detail PO. | Panel amber "Sesi menjelang batas waktu" menyebut SPK, tanggal batas, dan sisa hari; baris berlabel "Menjelang batas". Ubah ke 61 hari lalu muat ulang: baris berlabel "Ditutup otomatis karena melewati batas waktu" dan Buka Sesi aktif lagi. | | | |
+| U6.7c.8 | Pada sesi yang BELUM dipakai vendor, ubah umurnya lewat potongan tinker di bagian 4 agar sisa 7 hari (dibuat 53 hari lalu), muat ulang Detail PO. | Panel amber "Sesi menjelang batas waktu" menyebut SPK, tanggal batas, dan sisa hari; baris berlabel "Menjelang batas". Ubah ke 61 hari lalu muat ulang: baris berlabel "Ditutup otomatis karena melewati batas waktu" dan Buka Sesi aktif lagi. | | | |
 | U6.7c.9 | Ponsel tanpa HTTPS atau peramban tanpa Clipboard API (mis. alamat LAN http): tekan Salin Tautan. | Teks tautan terpilih dan pesan cadangan "salin dengan Ctrl+C atau tahan lalu pilih Salin". | | | |
 | U6.7c.10 | Ponsel 390 px: tab Sesi Kerja, dialog Buka, hasil token, Tutup, Terbitkan Ulang. | Tidak ada gulir mendatar; tombol setinggi sentuh; dialog muat di layar dengan papan ketik terbuka; token dapat dipilih. | | | |
 | U6.7c.11 | Tutup Sesi pada sesi terbuka. | Dialog menyatakan penutupan akhir; sesudahnya baris "Ditutup oleh petugas" tanpa tombol aksi, fokus pindah ke judul tab. Tautan lama di ponsel: "Sesi ditutup petugas". Buka Sesi dengan SPK yang sama berhasil. | | | |
@@ -67,14 +135,16 @@ Langkah FINAL sesuai layar yang jadi (menggantikan rancangan awal). Prasyarat: P
 
 ### U6.8b (server Portal Vendor; checkpoint 6.8b, issue #283)
 
-Bagian server saja (tanpa layar; layar H02-H04/H06 = 6.8c). Dijalankan di hosting/ponsel pada Gate 6.13. Tiap langkah memakai sesi kerja yang sudah dibuka dan tautan vendor yang sudah dibuka di peramban.
+Pemeriksaan sisi server (teknis; layar H02-H04/H06 sudah ada sejak 6.8c). Dijalankan di hosting/ponsel pada Gate 6.13. Tiap langkah memakai sesi kerja yang sudah dibuka dan tautan vendor yang sudah dibuka di peramban. U6.8b.1-3 boleh dilewati; U6.8b.4 kembar U6.8.12.
+
+Sebelum U6.8b.1 cek batas PHP (persiapan S8): jawaban 413 pada berkas 9 MB hanya muncul bila `post_max_size` sekitar 8M (nilai hosting). Di PC dengan `2G / 2G` bagian 413 ditulis "tidak diuji".
 
 | No | Langkah | Hasil yang diharapkan | Lulus? | Catatan | Bukti |
 | --- | --- | --- | --- | --- | --- |
 | U6.8b.1 | Unggah berkas 5 MB lalu 9 MB ke `POST /portal/aset/{nomor}/foto` lewat curl atau DevTools (isi `kind=before`, header `Accept: application/json` dan `X-Portal-Xsrf` dari cookie `portal_xsrf`). | 5 MB: 422 `{"reason":"invalid","errors":{"photo":["photo_too_large"]}}` (batas `VENDOR_PHOTO_MAX_KB` 4096). 9 MB: 413 `{"reason":"photo_too_large"}` dengan header keamanan portal (CSP, `nosniff`, `no-store`). Tidak ada berkas tertulis di disk privat. | | | |
 | U6.8b.2 | Buka foto yang sudah terunggah langsung di tab baru (`/portal/aset/{nomor}/foto/{id}`), lihat panel Network DevTools dan unduh gambar. | `Content-Type: image/jpeg`, `Content-Disposition: inline`, `Content-Security-Policy: sandbox; default-src 'none'`, `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff`. Gambar yang diunduh tidak memuat EXIF/GPS (periksa dengan penampil EXIF). | | | |
 | U6.8b.3 | Buka halaman H04 aset yang punya 20 foto beberapa kali berturut-turut (muat ulang cepat). | Catat apakah muncul 429 (`rate_limited`); batas penyaji foto 300/menit per sesi portal (Q3). Halaman dan tulisan lain tetap bisa dipakai. | | | |
-| U6.8b.4 | Petugas menutup sesi (Detail PO, tab Sesi Kerja) saat tab vendor masih terbuka; vendor menekan tombol tulis (Mulai/Foto/Selesai/Kirim). | Jawaban 403 JSON `session_ended` (tanpa menghapus sesi portal). Muat ulang halaman: SCR-H07 "Sesi ditutup petugas", BUKAN "Buka kembali tautan". Muat ulang sekali lagi: "Buka kembali tautan dari petugas". | | | |
+| U6.8b.4 | _(Kembar U6.8.12, boleh dilewati.)_ Petugas menutup sesi (Detail PO, tab Sesi Kerja) saat tab vendor masih terbuka; vendor menekan tombol tulis (Mulai/Foto/Selesai/Kirim). | Jawaban 403 JSON `session_ended` (tanpa menghapus sesi portal). Muat ulang halaman: SCR-H07 "Sesi ditutup petugas", BUKAN "Buka kembali tautan". Muat ulang sekali lagi: "Buka kembali tautan dari petugas". | | | |
 
 ### U6.8 (layar Portal Vendor; checkpoint 6.8c, issue #285)
 
@@ -106,7 +176,7 @@ Layar SCR-H01 sampai H04 dan H06 di ponsel sungguhan (kamera, unggah foto, HEIC 
 
 ### U6.9b (usulan status vendor: server Portal dan petugas; checkpoint 6.9b-2, issue #293, ROADMAP G-336, G-337)
 
-Layar H05 dan tab Usulan Status belum ada (6.9c); langkah di bawah memakai `curl`/peramban dan devtools di jalur server: langkah 2 butuh id foto dari props halaman Detail PO (devtools), langkah 3 dan 4 sebelum 6.9c memakai `curl` dengan sesi dan CSRF atau membaca props Inertia, dan sesudah 6.9c dapat dikerjakan lewat layar. Uji asap digabung ke 6.13 (G-319).
+_(Diperbarui 30 November 2026: layar H05 dan tab Usulan Status sudah ada sejak 6.9c.)_ Langkah di bawah bersifat teknis dan boleh dilewati: langkah 3 sama dengan U6.9.8, langkah 4 dengan U6.9.9, dan langkah 5 mirip U6.8.12; langkah 1 dan 2 memakai `curl`/devtools (id foto dari props halaman Detail PO). Uji asap digabung ke 6.13 (G-319).
 
 1. **POST usulan Portal (curl).** Sesudah masuk lewat tautan (cookie `portal_*` + nilai cookie `portal_xsrf` sebagai header `X-Portal-Xsrf`): `POST /portal/aset/{nomor}/usulan` dengan `Accept: application/json` dan badan `{"status_id":"<uuid status>","note":"..."}` pada aset yang sedang dikerjakan: 201 `{"result":"proposed"}`. Isian salah (`{}`) = 422 `{"reason":"invalid","errors":{"status_id":["required"]}}`; tanpa `Accept: application/json` = 406. Periksa header keamanan portal pada ketiganya (`Cache-Control: no-store, private`, `Referrer-Policy: no-referrer`, CSP bernonce) dan bahwa status aset di aplikasi TIDAK berubah.
 2. **Foto vendor sisi petugas.** Sebagai Inventaris buka `/purchase-orders/{po}/vendor-photos/{id foto}` di tab baru (id foto dari payload Detail PO): gambar tampil `inline`, header `Content-Security-Policy: sandbox; default-src 'none'` dan `Cache-Control: private, no-store`. Sebagai Admin: 403. Id foto PO lain: 404.
@@ -153,7 +223,7 @@ Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom ada 
 
 ### U6.11a (Selesai, Draft Konfirmasi, Ditutup: server; checkpoint 6.11a, issue #305, ROADMAP G-343, G-344)
 
-Layar belum ada (PR layar 6.11b/6.11d): jalankan lewat tinker atau curl dengan sesi petugas (pola bagian 4).
+_(Diperbarui 30 November 2026: layar sudah ada sejak 6.11b.)_ Tidak perlu tinker atau curl: pakai tombol "Nyatakan Selesai", "Terbitkan Draft Konfirmasi", dan unggah scan di Detail PO. Alamat `POST ...` di bawah hanya keterangan teknis. Bagian ini boleh dilewati karena tercakup U6.8.11 (langkah 1) dan U6.11b.2-5 (langkah 3-5); langkah 2 (aset tetap terkunci) cepat dicoba di blok 7.
 
 1. **Kirim memicu Selesai.** PO Terbit dengan satu atau dua aset, buka sesi, kerjakan SEMUA aset di ponsel (mulai, foto sebelum dan sesudah, Selesai), tekan Kirim Hasil Sesi. Detail PO (atau `purchase_orders.status`) harus `selesai`; jawaban Kirim di ponsel tidak berubah. Ulangi dengan satu aset yang belum dikerjakan: PO tetap Dalam Pengerjaan.
 2. **Aset tetap terkunci sampai Ditutup.** Pada PO Selesai, ubah status aset manual atau pindahkan aset harus ditolak ("dalam PO aktif"); sesudah langkah 4 harus boleh lagi.
@@ -169,7 +239,7 @@ Uji asap digabung ke 6.13 (G-319). Hal yang TIDAK dapat dibuktikan di jsdom:
 2. **Nyatakan Selesai.** Tombol nonaktif beralasan bila crosscheck belum lolos atau masih ada sesi kerja terbuka; aktif bila lolos; sesudah konfirmasi PO Selesai dan dialog menutup.
 3. **Terbitkan Draft Konfirmasi** pada PO Selesai: nama petugas M&E wajib; dialog menutup begitu terbit (status PO tidak berubah); coba terbitkan dua kali dari dua tab: tab kedua mendapat toast info.
 4. **Cetak A4.** Buka halaman cetak (juga sebagai Sie Sarpras, Bendahara, Sekretariat, Romo): logo tampil, tiga blok tanda tangan tidak terpotong, tata letak benar pada beberapa halaman; sebelum terbit halaman 404.
-5. **Unggah ber-TTD.** Tanpa centang tombol nonaktif; pemberitahuan 'N usulan menunggu akan ditolak otomatis' benar; berkas terlalu besar (batas hosting 8 MB) = pesan 413 dalam dialog; sukses = PO Ditutup, usulan menunggu menjadi 'Ditolak otomatis: PO ditutup' dengan 'Penutup PO' di tab Usulan Status dan Daftar Tindak Lanjut.
+5. **Unggah ber-TTD.** Tanpa centang tombol nonaktif; pemberitahuan 'N usulan menunggu akan ditolak otomatis' benar; berkas terlalu besar (batas hosting 8 MB) = pesan 413 dalam dialog (cek dulu batas PHP, persiapan S8: bila `post_max_size` jauh di atas 8M, 413 tidak muncul dan berkas di atas 10 MB hanya mendapat pesan isian; tulis "tidak diuji" untuk 413); sukses = PO Ditutup, usulan menunggu menjadi 'Ditolak otomatis: PO ditutup' dengan 'Penutup PO' di tab Usulan Status dan Daftar Tindak Lanjut.
 6. **Tab Dokumen.** Tautan unduh scan Konfirmasi hanya muncul bila sudah diunggah; berkas terunduh sebagai lampiran.
 7. **Ponsel.** Aksi header lewat menu Aksi: fokus kembali ke pemicu sesudah dialog; dialog menutup saat lebar melewati 1024 px.
 
@@ -181,7 +251,7 @@ Prasyarat: PO Terbit (atau lebih) bertotal bulat kecil (mis. Rp 1.000.000) denga
 2. **Lebih bayar ditolak.** Pada PO yang belum lunas isi nominal melebihi sisa: pesan di bawah isian nominal menyebut sisa tagihan ("Rp ..."), dialog tetap terbuka dengan isian utuh, tidak ada baris baru.
 3. **Batalkan lalu status turun.** Pada PO Lunas, Batalkan Pembayaran 600.000 dengan alasan: baris asal berpenanda "Dibatalkan" (alasan tampil), baris baru berpenanda "Pembatalan" memuat tanggal+nominal yang dibatalkan, status kembali "Dibayar Sebagian". Tidak ada tombol Batalkan pada baris pembatalan dan baris yang sudah dibatalkan; tidak ada tombol ubah atau hapus di mana pun.
 4. **Dua tab.** Buka PO yang sama di dua tab. Catat pembayaran di tab pertama; di tab kedua (belum dimuat ulang) catat pembayaran: toast "Data pembayaran PO ini sudah berubah", tanpa baris ganda; setelah dimuat ulang riwayat benar.
-5. **Unduh invoice.** Tautan "Unduh invoice" hanya pada baris yang punya invoice; berkas terunduh sebagai lampiran (bukan terbuka di tab). Coba invoice terlalu besar (batas hosting 8 MB) = pesan ukuran dalam dialog; ekstensi tidak sah = pesan jenis berkas.
+5. **Unduh invoice.** Tautan "Unduh invoice" hanya pada baris yang punya invoice; berkas terunduh sebagai lampiran (bukan terbuka di tab). Coba invoice terlalu besar (batas hosting 8 MB) = pesan ukuran dalam dialog (hasilnya bergantung `upload_max_filesize` / `post_max_size`, persiapan S8: dengan batas PC `2G` yang berlaku hanya batas aplikasi); ekstensi tidak sah = pesan jenis berkas.
 6. **Peran.** Bendahara bisa mencatat dan membatalkan; Sie Sarpras dan Sekretariat hanya melihat (tab ada, tanpa tombol Catat/Batalkan, tanpa isian); Romo tidak melihat tab Pembayaran maupun baris status di header; Auditor tidak masuk layar PO.
 7. **Nominal bersen.** Catat nominal "250.000,50" (titik ribuan muncul sendiri saat mengetik; sen lewat KOMA): riwayat menampilkan Rp 250.000,50 dan terbayar/sisa ikut menyertakan sen. Mengetik "250000.50" (titik) menghasilkan 25.000.050 (titik dibaca pemisah ribuan), jadi petunjuk di bawah isian harus dibaca: periksa tampilan isian sebelum Simpan.
 8. **PO Draft dan Dibatalkan.** Draft: tab Pembayaran ada tetapi Catat nonaktif beralasan (teks terlihat). PO Dibatalkan yang sudah punya pembayaran: Catat nonaktif beralasan, Batalkan Pembayaran masih ada (koreksi).
@@ -231,10 +301,30 @@ Prasyarat (rujuk `docs/handoff/2026-11-07-fase-6-7a-kickoff.md` §5):
 4. Jalankan `cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate`.
 5. Sesudah uji: HAPUS baris `trustProxies` secara manual. **JANGAN** `git checkout -- bootstrap/app.php` bila ada perubahan lain yang belum di-commit. Jangan menjalankan suite test selagi baris itu terpasang (penjaga K4 merah). Kembalikan `public/hot.bak` dan hentikan cloudflared.
 
-Cetak tautan (sesuaikan `PO_ID` dan `HOST-TUNNEL`):
+Cetak tautan (jalankan di Git Bash; sesuaikan `PO_ID`, `EMAIL-INVENTARIS` = akun berperan Inventaris dari persiapan S9, dan `HOST-TUNNEL`). Jangan memakai akun Admin: Admin tidak berwenang membuka sesi.
 
 ```
-php artisan tinker --execute '$o = App\Models\PurchaseOrder::query()->withoutGlobalScopes()->findOrFail("PO_ID"); app(App\Support\Tenancy\TenantContext::class)->set($o->tenant_id, remember: false); $u = App\Models\User::query()->where("email","admin@paroki.test")->firstOrFail(); $l = app(App\Support\WorkSessions\WorkSessionManager::class)->open($o, "SPK/ASAP-001", null, $u, now()); echo "https://HOST-TUNNEL/portal/masuk#".$l->reveal(), PHP_EOL;'
+php artisan tinker --execute '$o = App\Models\PurchaseOrder::query()->withoutGlobalScopes()->findOrFail("PO_ID"); app(App\Support\Tenancy\TenantContext::class)->set($o->tenant_id, remember: false); $u = App\Models\User::query()->where("email","EMAIL-INVENTARIS")->firstOrFail(); $l = app(App\Support\WorkSessions\WorkSessionManager::class)->open($o, "SPK/ASAP-001", null, $u, now()); echo "https://HOST-TUNNEL/portal/masuk#".$l->reveal(), PHP_EOL;'
 ```
 
-Sejak 6.7c ada layar Buka Sesi; potongan ini hanya cadangan bila layar belum ada atau rusak.
+Sejak 6.7c ada layar Buka Sesi; potongan ini hanya cadangan bila layar rusak.
+
+**Untuk U6.7c.8 (hanya database pengembangan).** Aplikasi menolak mengubah tanggal buat sesi, jadi dipakai `DB::table`. Sesi harus masih terbuka dan belum dipakai vendor (`first_work_at` kosong).
+
+1. Cari id sesi (baris teratas = terbaru):
+
+```
+php artisan tinker --execute 'print_r(DB::table("work_sessions")->orderByDesc("created_at")->limit(5)->get(["id","spk_number","created_at","first_work_at","closed_at"])->toArray());'
+```
+
+2. Jadikan sisa 7 hari, muat ulang Detail PO, periksa:
+
+```
+php artisan tinker --execute 'DB::table("work_sessions")->where("id", "SESSION_ID")->update(["created_at" => now()->subDays(53)]);'
+```
+
+3. Jadikan lewat batas, muat ulang Detail PO, periksa:
+
+```
+php artisan tinker --execute 'DB::table("work_sessions")->where("id", "SESSION_ID")->update(["created_at" => now()->subDays(61)]);'
+```
