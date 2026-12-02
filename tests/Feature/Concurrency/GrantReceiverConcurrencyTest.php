@@ -336,7 +336,7 @@ class GrantReceiverConcurrencyTest extends TestCase
 
         $this->assertFalse($result['ok'], json_encode($result));
         $this->assertSame('23000', $result['exception']['sql_state']);
-        $this->assertStringContainsString('inter_tenant_transfers.itt_to_asset_id_unique', $result['exception']['message']);
+        $this->assertStringContainsString('itt_to_asset_id_unique', $result['exception']['message']);
         $this->assertTrue(InterTenantTransferLedger::isToAssetUniqueViolation($this->asUnique($result['exception']['message'])));
         $this->assertNull($this->ledgerRow($b)->to_asset_id);
 

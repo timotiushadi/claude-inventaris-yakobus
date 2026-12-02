@@ -1,0 +1,76 @@
+# ADR-0015: MariaDB 11.8 sebagai Server Basis Data Produksi (Hostinger), MySQL 8.4 Tetap Acuan
+
+- **Status**: Accepted (disetujui pemilik proyek, 2 Desember 2026)
+- **Terkait**: [ADR-0006](0006-mysql-database-engine.md) (ditambah, tidak digantikan), [ADR-0007](0007-konvensi-skema-mysql.md) (§1 dan §5 diklarifikasi), CLAUDE.md "Test MySQL", ROADMAP §6, §17 (12.5, 12.6, 12.8), konflik C52 (usul)
+- **Sumber**: Jalur D, issue #323, PR #324. Server tujuan yang dipilih pemilik: Hostinger Business, MariaDB 11.8.9 dengan `innodb_snapshot_isolation = ON` di tingkat global (tidak dapat diubah pelanggan; `SET SESSION` diverifikasi pemilik di server nyata: global 1, sesi 0).
+
+## Context
+
+ADR-0006 menetapkan MySQL (Server 8.4) sebagai mesin basis data. Seluruh bukti urutan kunci, isolasi transaksi, dan konkurensi (grup test `mysql`, CI `concurrency (MySQL)`) dibangun di atas InnoDB MySQL. Paket hosting yang dipilih untuk produksi hanya menyediakan MariaDB 11.8, yang berbeda dari MySQL dalam beberapa hal yang menyentuh proyek ini:
+
+1. `innodb_snapshot_isolation = ON` (bawaan sejak 11.6.2): MariaDB menolak (galat 1020) penulisan atas baris yang berubah sejak snapshot transaksi. Pola sah di proyek ini (mis. "id dicari tanpa kunci lalu dikunci lewat kunci utama") memicunya; CI pertama di MariaDB: 24 test gagal.
+2. Kolom virtual ber-indeks yang membaca kolom CHAR ditolak (galat 1901, ketergantungan `PAD_CHAR_TO_FULL_LENGTH`): `asset_loans.open_asset_id`, `inter_tenant_transfers.open_grant_asset_id`.
+3. Pesan pelanggaran UNIQUE berbentuk `for key 'nama_indeks'` (MySQL 8: `'tabel.nama_indeks'`); pencocokan berawalan tabel menjadikan konflik yang dirancang 409 sebagai 500.
+4. `utf8mb4_0900_ai_ci` adalah alias kolasi UCA 14.0.0 di MariaDB, bukan kolasi MySQL yang sama.
+5. `performance_schema.data_locks` tidak ada.
+
+## Decision
+
+| # | Hal | Keputusan |
+| - | --- | --- |
+| 1 | Server produksi | MariaDB **11.8.x** diizinkan sebagai server produksi. Versi lain (termasuk 11.4 LTS dan 12.x) TIDAK didukung sampai diuji lewat job CI versi itu dan dicatat di ADR ini |
+| 2 | Acuan | MySQL 8.4 TETAP mesin acuan pengembangan dan CI (ADR-0006 tidak berubah). Kode harus lulus di keduanya |
+| 3 | Driver | `DB_CONNECTION=mysql` (driver `mysql`) juga di produksi MariaDB. Driver `mariadb` DILARANG: ia membuat kolom UUID native (melanggar ADR-0007 §1), melewati cabang `utf8mb4_bin` pada `work_sessions.token_hash` (melanggar ADR-0007 §5), tidak memuat init command, dan memakai kolasi bawaan berbeda |
+| 4 | Snapshot isolation | Init command koneksi `mysql`: `SET @inventory_session = 1 /*M!110600 , SESSION innodb_snapshot_isolation = OFF */`. Di MySQL hanya variabel tanpa efek; di MariaDB >= 11.6 mematikan snapshot isolation untuk sesi aplikasi saja, sehingga semantik penguncian sama dengan MySQL dan bukti test MySQL berlaku. Variabel `@inventory_session` adalah pembawa komentar versi dan tidak boleh dihapus |
+| 5 | Kolom virtual | Ekspresi kolom virtual ber-indeks yang membaca kolom CHAR memakai `rtrim(kolom)` HANYA bila `isMaria()`; MySQL dan SQLite memakai ekspresi asli. Migrasi baru atau `->change()` atas kolom sejenis wajib mengikuti pola ini |
+| 6 | Pelanggaran UNIQUE | Pengenalan pelanggaran UNIQUE hanya lewat NAMA INDEKS (tanpa awalan tabel) atau bentuk SQLite `tabel.kolom`; dijaga `UniqueViolationMessageGuardTest`. Disarankan membaca pesan driver (`getPrevious()->getMessage()`), bukan pesan yang memuat SQL |
+| 7 | Bukti CI | Job `concurrency (MariaDB 11.8)` (migrate, seed + matriks 58/183, seluruh grup `mysql`, pemeriksaan `version()` = 11.8 dan `@@global` = 1 / `@@session` = 0) WAJIB hijau sebelum merge, setara job MySQL |
+| 8 | Test khusus MySQL | Test yang membaca `performance_schema.data_locks` (FM3) dilewati di MariaDB; buktinya berlaku untuk MySQL saja |
+
+## Syarat sebelum go-live (masuk daftar periksa 12.8)
+
+1. Server produksi: `version()` 11.8.x; `@@session.innodb_snapshot_isolation = 0` lewat koneksi aplikasi; `@@innodb_default_row_format` = DYNAMIC; PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci` dicatat.
+2. `.env` produksi `DB_CONNECTION=mysql` (diperiksa, bukan diasumsikan); disarankan penjaga gagal-keras bila driver `mariadb` dipakai di luar `local`/`testing`.
+3. Pemeriksaan kesehatan (12.6) membaca butir 1 secara berkala karena versi server dinaikkan oleh host, bukan proyek.
+4. Suite test HTTP penuh pernah dijalankan terhadap MariaDB 11.8, atau UAT dilakukan di staging Hostinger.
+
+## Alternatif yang ditolak
+
+| Alternatif | Alasan ditolak |
+| --- | --- |
+| VPS dengan MySQL 8.4 | Menghilangkan semua perbedaan, tetapi biaya dan beban administrasi server (pembaruan keamanan, cadangan) jatuh ke paroki; pemilik memilih hosting terkelola |
+| Basis data MySQL eksternal terkelola | Biaya tambahan, latensi lintas jaringan pada setiap transaksi berkunci, dan satu pihak lagi untuk dicadangkan |
+| Mengubah isolasi menjadi READ COMMITTED | Mengubah semantik yang dibuktikan seluruh test M (gap lock, snapshot); membuka ulang analisis urutan kunci semua penulis. Lebih besar dari masalahnya (saran awal dukungan Hostinger) |
+| Membiarkan snapshot isolation ON dan mengubah kode | Bertentangan dengan pola rumah "cari tanpa kunci lalu kunci lewat kunci utama" yang dipakai banyak penulis; 1020 hanya berubah menjadi "coba lagi" bagi pengguna |
+| Driver `mariadb` Laravel | Lihat Keputusan butir 3 |
+
+## Consequences
+
+- Produksi dan pengembangan berjalan di dua mesin. Setiap perubahan penulis data, kunci, atau migrasi harus hijau di kedua job CI.
+- Job CI tambahan memperpanjang waktu CI kira-kira satu job konkurensi.
+- Cadangan produksi (`mariadb-dump`) dipulihkan ke MariaDB, bukan ke MySQL dev (nama kolasi dan ekspresi `rtrim` bisa berbeda); prosedur 12.5 menyebut ini.
+- Bila kolasi alias ternyata PAD SPACE, kolom UNIQUE teks menganggap spasi di ujung sama (lebih ketat dari MySQL; TrimStrings sudah membuangnya).
+- Bila host menaikkan versi ke rilis yang menghapus atau membekukan variabel itu, setiap koneksi gagal (galat keras, bukan data rusak); pemeriksaan kesehatan harus menangkapnya lebih dulu.
+- Bila init command tidak berlaku (versi < 11.6 dengan global ON), galat 1020 dikenali detektor konkurensi Laravel: pengguna melihat "coba lagi"; jalur tanpa `ConcurrencyFailure` (mis. `signIn` Portal, utang G-354) menjawab 500. Data tidak rusak.
+
+## Klarifikasi atas ADR lain
+
+- **ADR-0006**: keputusan "MySQL sebagai mesin" tetap berlaku sebagai mesin ACUAN; ADR ini MENAMBAH izin server produksi MariaDB 11.8 dengan syarat di atas. Tidak menggantikan.
+- **ADR-0007 §1**: `CHAR(36)` tetap; di MariaDB dicapai lewat driver `mysql`.
+- **ADR-0007 §5**: `utf8mb4_0900_ai_ci` di MariaDB adalah alias UCA 14.0.0; aturan `utf8mb4_bin` untuk token/hash tetap dan hanya tercapai lewat driver `mysql`.
+
+## Utang yang dicatat (bukan terlupa)
+
+- Test `m7` (`ImportConfirmConcurrencyTest`) gagal sekali secara acak di MariaDB (`SplFileInfo::getType(): Lstat failed ... result.json`): dua konfirmasi impor bersamaan sama-sama memanggil `deleteDirectory` pada folder sesi yang sama. Tidak terkait MariaDB; klik ganda Konfirmasi Impor dapat menjawab 500 kepada pihak yang kalah, data tetap utuh (UNIQUE `ImportBatch`). Dibawa ke Fase 12.1/12.3.
+- FM3 hanya MySQL; seluruh suite HTTP belum pernah dijalankan di MariaDB (kueri baca, GROUP BY, `like ... escape`, kolom JSON).
+- Fallback `str_contains($message, 'cancels_transfer_id')` di `AssetMover` cocok dengan teks SQL INSERT mana pun ke `asset_transfers` (bawaan lama; aman selama tabel itu hanya punya satu UNIQUE).
+- Penjaga gagal-keras untuk driver `mariadb` belum ada; sementara hanya daftar periksa deploy.
+- Penjaga `UniqueViolationMessageGuardTest` hanya menangkap literal berakhiran `_unique`.
+
+## Do not reopen
+
+Bila kelak muncul kebutuhan yang bertentangan (mis. pindah host atau versi baru), laporkan sebagai konflik dan tambah ADR baru; jangan mengubah butir di atas diam-diam.
+
+## Referensi
+
+Issue #323, PR #324; `config/database.php` (koneksi `mysql`); migrasi `2026_10_11_010001`, `2026_10_12_151510`; `tests/Feature/Concurrency/UniqueViolationMessageGuardTest.php`; `.github/workflows/tests.yml` job `mariadb`; MDEV-35124 dan catatan rilis MariaDB 11.6.2.

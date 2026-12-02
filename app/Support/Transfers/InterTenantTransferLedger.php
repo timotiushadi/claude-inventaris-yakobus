@@ -496,7 +496,7 @@ class InterTenantTransferLedger
     {
         $message = $e->getMessage();
 
-        return str_contains($message, 'inter_tenant_transfers.itt_to_asset_id_unique') || str_contains($message, 'inter_tenant_transfers.to_asset_id');
+        return str_contains($message, 'itt_to_asset_id_unique') || str_contains($message, 'inter_tenant_transfers.to_asset_id');
     }
 
     /**
@@ -548,7 +548,7 @@ class InterTenantTransferLedger
     {
         $message = $e->getMessage();
 
-        return str_contains($message, 'inter_tenant_transfers.itt_open_grant_asset_unique')
+        return str_contains($message, 'itt_open_grant_asset_unique')
             || str_contains($message, 'inter_tenant_transfers.open_grant_asset_id');
     }
 
@@ -692,7 +692,7 @@ class InterTenantTransferLedger
     {
         $message = $e->getMessage();
 
-        return str_contains($message, 'inter_tenant_transfers.itt_asset_loan_id_unique')
+        return str_contains($message, 'itt_asset_loan_id_unique')
             || str_contains($message, 'inter_tenant_transfers.asset_loan_id');
     }
 

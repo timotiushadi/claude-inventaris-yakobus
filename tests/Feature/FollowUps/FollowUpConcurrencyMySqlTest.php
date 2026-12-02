@@ -22,6 +22,7 @@ use App\Support\VendorProposals\VendorProposalDecider;
 use App\Support\VendorWork\VendorWorkRecorder;
 use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -259,6 +260,11 @@ class FollowUpConcurrencyMySqlTest extends TestCase
 
     public function test_fm3_the_closer_holds_one_primary_record_lock_and_shared_locks_only_on_the_user_and_tenant_parents(): void
     {
+        // `performance_schema.data_locks` hanya ada di MySQL; MariaDB (server deploy, issue #323) tidak punya padanannya.
+        if (DB::connection() instanceof MySqlConnection && DB::connection()->isMaria()) {
+            $this->markTestSkipped('Pemeriksaan jenis kunci memakai performance_schema.data_locks (khusus MySQL).');
+        }
+
         ['session' => $session, 'assets' => $assets] = $this->world(1);
         $item = $this->openFollowUp($session, $assets[0]);
 

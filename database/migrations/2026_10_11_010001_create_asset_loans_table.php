@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -44,12 +45,28 @@ return new class extends Migration
             $table->foreignUuid('returned_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamps();
 
-            $table->uuid('open_asset_id')->nullable()->virtualAs('case when actual_return_date is null then asset_id end');
+            $table->uuid('open_asset_id')->nullable()->virtualAs($this->openAssetExpression());
             $table->unique('open_asset_id', 'asset_loans_open_asset_id_unique');
 
             $table->index(['tenant_id', 'asset_id', 'loan_date'], 'asset_loans_tenant_asset_loan_date_index');
             $table->index(['tenant_id', 'actual_return_date', 'planned_return_date'], 'asset_loans_open_due_index');
         });
+    }
+
+    /**
+     * MariaDB (server tujuan deploy, jalur D, issue #323) menolak kolom generated ber-indeks
+     * yang membaca kolom CHAR apa adanya (galat 1901: hasilnya bergantung `sql_mode`
+     * PAD_CHAR_TO_FULL_LENGTH). `rtrim()` menghilangkan ketergantungan itu. MySQL dan SQLite
+     * memakai ekspresi lama tanpa perubahan.
+     */
+    private function openAssetExpression(): string
+    {
+        $connection = Schema::getConnection();
+        $expression = 'case when actual_return_date is null then asset_id end';
+
+        return $connection instanceof MySqlConnection && $connection->isMaria()
+            ? str_replace('then asset_id end', 'then rtrim(asset_id) end', $expression)
+            : $expression;
     }
 
     /**

@@ -277,7 +277,7 @@ class InterTenantLedgerConcurrencyTest extends TestCase
 
         $this->assertFalse($result['ok'], json_encode($result));
         $this->assertSame('23000', $result['exception']['sql_state']);
-        $this->assertStringContainsString('inter_tenant_transfers.itt_asset_loan_id_unique', $result['exception']['message']);
+        $this->assertStringContainsString('itt_asset_loan_id_unique', $result['exception']['message']);
         $this->assertSame(1, $this->rowCount('inter_tenant_transfers'));
 
         // Kontrol: dengan penahan ROLLBACK, INSERT yang tertahan berhasil.

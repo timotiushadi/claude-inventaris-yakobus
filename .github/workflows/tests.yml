@@ -175,3 +175,88 @@ jobs:
 
       - name: Run MySQL concurrency tests
         run: php artisan test --compact --group=mysql
+
+  # Jalur D (D.1, issue #323): server tujuan (Hostinger Business) memakai
+  # MariaDB 11.8 dengan `innodb_snapshot_isolation = ON`, sedangkan ADR-0006 dan
+  # seluruh bukti urutan kunci memakai MySQL 8.4. Job ini menjalankan migrasi,
+  # seed, matriks kewenangan, dan SELURUH test grup `mysql` pada MariaDB.
+  # `DB_CONNECTION` sengaja `mysql`, bukan `mariadb`: driver `mariadb` membuat
+  # kolom uuid bertipe `uuid` (konvensi proyek CHAR(36)) dan melewati cabang
+  # `utf8mb4_bin` pada `work_sessions.token_hash`.
+  mariadb:
+    name: concurrency (MariaDB 11.8)
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: inventory_yakobus_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: inventory_yakobus_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, gd, exif, fileinfo
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Setelan SERVER harus sama dengan server tujuan (global = 1), dan koneksi
+      # aplikasi harus mematikannya untuk sesinya sendiri (session = 0, lihat
+      # config/database.php). Bila salah satu berbeda, hasil hijau di bawah tidak
+      # membuktikan apa pun.
+      - name: Check server version and isolation settings
+        run: |
+          ACTUAL=$(php artisan tinker --execute "\$r = DB::selectOne('select version() as v, @@global.innodb_snapshot_isolation as g, @@session.innodb_snapshot_isolation as s, @@transaction_isolation as i'); echo \$r->v, ' | global=', \$r->g, ' | session=', \$r->s, ' | ', \$r->i;")
+          echo "$ACTUAL"
+          echo "$ACTUAL" | grep -q "^11\.8\..*MariaDB.*global=1 | session=0"
+
+      # Hanya dicetak (ADR-0015): jenis PAD kolasi alias menentukan apakah UNIQUE teks
+      # menganggap spasi di ujung sama, dan dicatat sebagai bukti.
+      - name: Print the effective collation and row format
+        run: |
+          php artisan tinker --execute "foreach (DB::select(\"select COLLATION_NAME as c, PAD_ATTRIBUTE as p from information_schema.COLLATIONS where COLLATION_NAME = 'utf8mb4_0900_ai_ci'\") as \$r) echo \$r->c, ' ', \$r->p, PHP_EOL; echo '@@innodb_default_row_format=', DB::selectOne('select @@innodb_default_row_format as f')->f, PHP_EOL;" || true
+
+      - name: Migrate and seed
+        run: php artisan migrate:fresh --seed --force
+
+      - name: Verify the seeded permission matrix
+        run: |
+          EXPECTED="3 tenant / 7 role / 58 permission / 183 role_permissions"
+          ACTUAL=$(php artisan tinker --execute "echo App\Models\Tenant::count(), ' tenant / ', App\Models\Role::count(), ' role / ', App\Models\Permission::count(), ' permission / ', DB::table('role_permissions')->count(), ' role_permissions';")
+          echo "diharapkan: $EXPECTED"
+          echo "terbaca   : $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+
+      - name: Run concurrency tests on MariaDB
+        run: php artisan test --compact --group=mysql

@@ -12,6 +12,8 @@
 **Pembaruan 19 Oktober 2026 (checkpoint 5.9 Gate Fase 5, issue #190, dokumen saja):** **ARAH C19 diputuskan pemilik** (pilihan A, lihat §C19); **C19 TETAP OPEN formal** sampai catatan perubahan PRD-12/BR-159 dan perubahan `AssetMover` dikerjakan (sebelum Fase 7 dan sebelum migrasi data Fase 11). Status konflik lain tidak berubah: yang OPEN tetap C19, C21, C22, C23, C24, C25.
 **Pembaruan 25 Oktober 2026 (checkpoint 6.2a, issue #204):** register sampai C43; **C42 dan C43 dicatat dan langsung Closed** oleh keputusan pemilik 25 Oktober 2026 (C42 jadwal tanpa Jenis Pekerjaan, C43 Master Jenis Pekerjaan tanpa ID layar SCR-L16; ROADMAP §20D, G-215). Yang OPEN tetap: C19, C21, C22, C23, C24, C25.
 
+**Pembaruan 2 Desember 2026 (jalur D, issue #323):** register sampai C52; **C52 (ADR-0006 MySQL lawan server produksi Hostinger MariaDB) dicatat dan LANGSUNG DITUTUP oleh ADR-0015 (Accepted, ROADMAP G-355).**
+
 **Pembaruan 30 November 2026 (checkpoint 6.13 Gate Fase 6, issue #321, dokumen saja):** register tetap sampai C51; tidak ada konflik yang ditutup. Yang OPEN dan **dibawa** melewati Gate Fase 6 (keputusan pemilik, ROADMAP G-354): C19, C21, C22, C23, C24, C25, C46, C47, C51. **C19 diberi tenggat: diselesaikan sebelum kode Fase 7 dimulai.** Gate Fase 6 sendiri belum ditandatangani (menunggu uji asap pemilik).
 
 **Pembaruan 17 November 2026 (checkpoint 6.10a, issue #299):** register sampai C51; **C51 (Admin lawan Daftar Tindak Lanjut / usulan di Tugas Saya dan dashboard) dicatat OPEN** dengan keputusan sementara Q-E3 = A (ROADMAP G-340).
@@ -902,6 +904,17 @@ Tiga pemicu yang mungkin: vendor masuk lewat tautan, vendor menekan Mulai pada a
 **Keputusan sementara (Q-E3 = A):** `href` baris `follow_up` di Tugas Saya = null bila pengguna tidak memegang `maintenance.followup.manage` (baris fixture tetap tampil, tanpa tautan mati; **DITERAPKAN di 6.10b** lewat `TasksController::CATEGORY_GATES` dengan Policy `viewAny`, G-342; status tetap OPEN). **Saran B untuk Fase 10** (saat dashboard memakai data asli): buang `follow_up` dari kategori Admin. Opsi C (beri Admin kapabilitas, seed 58 / 184) tidak disarankan. Dicatat di ROADMAP G-340.
 
 ---
+
+## C52 — ADR-0006 (MySQL 8.4) Lawan Server Produksi Hostinger (MariaDB 11.8)
+
+**Tingkat:** Sedang · **Ditemukan:** 1 Desember 2026, perencanaan CI/CD (issue #323) · **Status:** **CLOSED -- ditutup ADR-0015 (Accepted 2 Desember 2026)**
+
+| Sumber | Pernyataan |
+| ------ | ---------- |
+| ADR-0006 | Mesin basis data MySQL Server 8.4; seluruh bukti kunci dan konkurensi memakai MySQL |
+| Hostinger Business (dukungan resmi, hasil cek pemilik 1 Desember 2026) | Hanya MariaDB 11.8.9, `innodb_snapshot_isolation = ON` global yang tidak dapat diubah pelanggan |
+
+**Penyelesaian:** MariaDB 11.8.x diizinkan untuk produksi dengan syarat di ADR-0015; MySQL 8.4 tetap acuan. Dibuktikan lewat job CI `concurrency (MariaDB 11.8)`.
 
 ## Yang TIDAK Bertentangan
 
