@@ -1,0 +1,25 @@
+# Fixture SALAH (W17): kegagalan git ls-remote ditelan (|| true), jadi jaringan putus = HEAD kosong = diam-diam lanjut.
+# Diharapkan: kegagalan git ls-remote tidak boleh ditelan
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        id: freshness
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          REMOTE_REFS=$(git ls-remote "https://github.com/$REPO" refs/heads/main || true)
+          [[ ${REMOTE_REFS%%[[:space:]]*} == "$HEAD_SHA" ]] && echo "current=true" >> "$GITHUB_OUTPUT" || echo "current=false" >> "$GITHUB_OUTPUT"
+          exit 1
+      - name: Deploy
+        if: steps.freshness.outputs.current == 'true'
+        run: ssh server true

@@ -49,6 +49,11 @@ jobs:
           npm ci
           npm run build
 
+      # Skrip server deploy (jalur D, D.3) dijalankan di server tanpa pengawasan: shellcheck sudah
+      # terpasang bawaan di runner ubuntu-latest.
+      - name: Lint the deploy scripts
+        run: shellcheck scripts/deploy/*.sh
+
       - name: Run CI checks
         run: composer ci:check
 

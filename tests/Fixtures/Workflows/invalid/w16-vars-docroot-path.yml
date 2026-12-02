@@ -1,0 +1,20 @@
+# Fixture SALAH (W16): DOCROOT_PATH dibaca dari variable repo, sedangkan DEPLOY_PATH sudah secret.
+# Diharapkan: vars.DOCROOT_PATH tidak diizinkan
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DOCROOT_PATH: ${{ vars.DOCROOT_PATH }}
+        run: ssh server true

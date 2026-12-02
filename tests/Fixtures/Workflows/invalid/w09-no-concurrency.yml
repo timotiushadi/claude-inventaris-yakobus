@@ -1,0 +1,14 @@
+# Fixture SALAH (W9): dua deploy dapat berjalan bersamaan (migrasi dan penukaran current saling menimpa).
+# Diharapkan: job deploy tidak punya concurrency
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah

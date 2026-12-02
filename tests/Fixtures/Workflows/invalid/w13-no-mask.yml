@@ -1,0 +1,20 @@
+# Fixture SALAH (W13): bentuk DEPLOY_PATH diperiksa, tetapi tidak disamarkan di log publik.
+# Diharapkan: DEPLOY_PATH tidak disamarkan
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          [[ $DEPLOY_PATH =~ ^/home/[a-z0-9]+/apps/[a-z0-9-]+$ ]] || exit 1
+      - name: Connect
+        run: ssh -o StrictHostKeyChecking=yes server true

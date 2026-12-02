@@ -1,0 +1,14 @@
+# Fixture SALAH (W1): hanya workflow_run, tetapi filternya longgar (semua cabang, bukan hanya selesai).
+# Diharapkan: workflow_run.types harus
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [requested, completed]
+    branches: ['**']
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah

@@ -1,0 +1,16 @@
+# Fixture SALAH (W3): permissions tingkat atas kosong, tetapi satu job meminta izin tulis.
+# Diharapkan: izin contents: write
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: echo salah

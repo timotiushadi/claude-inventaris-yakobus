@@ -1,0 +1,17 @@
+# Fixture SALAH (W9): deploy yang sedang berjalan dibatalkan oleh deploy berikutnya (dapat memutus migrasi di tengah jalan).
+# Diharapkan: cancel-in-progress harus false
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: true
+    steps:
+      - run: echo salah

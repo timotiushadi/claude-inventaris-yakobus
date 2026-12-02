@@ -1,0 +1,18 @@
+# Fixture SALAH (W16): konteks vars dipakai di nilai `if:` (ekspresi tanpa ${{ }}) tanpa nama, jadi pemindai ${{ }} saja tidak cukup.
+# Diharapkan: konteks vars dipakai tanpa nama
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        if: toJSON(vars) != ''
+        run: ssh server true

@@ -1,0 +1,14 @@
+# Fixture SALAH (W2): SHA terpotong (7 heksa) bukan SHA 40 heksa penuh.
+# Diharapkan: uses tidak diikat ke SHA
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e # v7.0.1

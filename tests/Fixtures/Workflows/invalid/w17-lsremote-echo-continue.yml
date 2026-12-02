@@ -1,0 +1,31 @@
+# Fixture SALAH (W17): galat git ls-remote ditelan oleh `|| echo lanjut`; `exit 1` di baris lain (pemeriksaan sha) TIDAK boleh menyelamatkan aturan.
+# Diharapkan: sesudah || hanya blok
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        id: freshness
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha commit tidak sah"; exit 1; }
+          REMOTE_REFS=$(git ls-remote "https://github.com/$REPO" refs/heads/main) || echo lanjut
+          MAIN_SHA=${REMOTE_REFS%%[[:space:]]*}
+          if [[ $MAIN_SHA == "$HEAD_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy
+        if: steps.freshness.outputs.current == 'true'
+        run: ssh server true

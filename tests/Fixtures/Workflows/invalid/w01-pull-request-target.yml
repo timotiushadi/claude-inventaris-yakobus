@@ -1,0 +1,12 @@
+# Fixture SALAH (W1): pemicu pull_request_target menjalankan kode dari fork dengan rahasia repo.
+# Diharapkan: pemicu harus HANYA workflow_run
+name: salah
+on:
+  pull_request_target:
+    types: [opened]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah

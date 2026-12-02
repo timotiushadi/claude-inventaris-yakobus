@@ -1,0 +1,19 @@
+# Fixture SALAH (W11): verifikasi ada, tetapi SESUDAH unggah (paket kotor sudah terlanjur diunggah).
+# Diharapkan: verifikasi isi paket harus SEBELUM unggah
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-package
+          path: dist/
+          retention-days: 1
+      - run: bash scripts/deploy/build-package.sh verify "dist/release-$RELEASE_ID.tar.gz"

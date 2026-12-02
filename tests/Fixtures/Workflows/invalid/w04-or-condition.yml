@@ -1,0 +1,25 @@
+# Fixture SALAH (W4): kelima syarat tertulis, tetapi digabung dengan OR sehingga satu saja cukup.
+# Diharapkan: tidak boleh memuat OR
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: >-
+      vars.STAGING_DEPLOY_ENABLED == 'true'
+      || github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    steps:
+      - run: echo salah
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah

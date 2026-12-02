@@ -1,0 +1,19 @@
+# Fixture SALAH (W16): jalur server dibaca dari variable repo lewat akses indeks (vars['X']), bukan vars.X; kunci env sengaja bukan DEPLOY_PATH supaya hanya lapis konteks vars yang menyala.
+# Diharapkan: konteks vars dipakai tanpa nama
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        env:
+          TARGET: ${{ vars['DEPLOY_PATH'] }}
+        run: ssh server "ls $TARGET"

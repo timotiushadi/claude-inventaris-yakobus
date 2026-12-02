@@ -1,0 +1,15 @@
+# Fixture SALAH (W8): pemeriksaan kunci host dimatikan (rentan man-in-the-middle ke server deploy).
+# Diharapkan: StrictHostKeyChecking dilonggarkan
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Salah
+        run: ssh -o StrictHostKeyChecking=no -o BatchMode=yes server true

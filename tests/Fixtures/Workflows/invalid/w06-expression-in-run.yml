@@ -1,0 +1,16 @@
+# Fixture SALAH (W6): nilai konteks disisipkan langsung ke skrip shell (injeksi perintah lewat nilai yang dikendalikan penyerang).
+# Diharapkan: `${{` di dalam run
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Salah
+        run: |
+          echo "cabang ${{ github.event.workflow_run.head_branch }}"

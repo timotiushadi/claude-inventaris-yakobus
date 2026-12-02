@@ -1,0 +1,24 @@
+# Fixture SALAH (W5): nama environment bukan `Staging` persis; GitHub membuat environment kosong dengan
+# Diharapkan: harus persis `Staging`
+# nama itu tanpa rahasia dan tanpa pengaman, sehingga deploy diam-diam kehilangan rahasia atau perlindungannya.
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    steps:
+      - run: echo salah
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}

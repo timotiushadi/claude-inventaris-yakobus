@@ -1,0 +1,19 @@
+# Fixture SALAH (W16): kredensial lain (SSH_USER) dibaca dari variable repo, bukan secret.
+# Diharapkan: vars.SSH_USER tidak diizinkan
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        env:
+          SSH_USER: ${{ vars.SSH_USER }}
+        run: ssh "$SSH_USER@server" true

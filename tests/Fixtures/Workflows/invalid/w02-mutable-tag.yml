@@ -1,0 +1,14 @@
+# Fixture SALAH (W2): action diikat ke tag yang bisa digeser pemilik action, bukan SHA 40 heksa.
+# Diharapkan: uses tidak diikat ke SHA
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4

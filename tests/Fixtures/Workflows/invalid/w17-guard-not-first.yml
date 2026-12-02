@@ -1,0 +1,28 @@
+# Fixture SALAH (W17): pemeriksa HEAD ada, tetapi bukan langkah pertama (langkah sebelumnya sudah memakai rahasia).
+# Diharapkan: langkah pertama job deploy harus membandingkan commit dengan HEAD main
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: printf '%s\n' "$SSH_PRIVATE_KEY" > key
+      - name: Check
+        id: freshness
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          REMOTE_REFS=$(git ls-remote "https://github.com/$REPO" refs/heads/main) || exit 1
+          [[ ${REMOTE_REFS%%[[:space:]]*} == "$HEAD_SHA" ]] && echo "current=true" >> "$GITHUB_OUTPUT" || echo "current=false" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        if: steps.freshness.outputs.current == 'true'
+        run: ssh server true

@@ -1,0 +1,19 @@
+# Fixture SALAH (W16): seluruh objek variable repo diserahkan ke langkah (toJSON(vars)), sehingga jalur server ikut tercetak di kepala log; tidak ada vars.<nama>.
+# Diharapkan: konteks vars dipakai tanpa nama
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        env:
+          SEMUA: ${{ toJSON(vars) }}
+        run: ssh server true

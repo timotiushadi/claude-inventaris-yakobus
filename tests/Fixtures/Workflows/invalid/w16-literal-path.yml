@@ -1,0 +1,19 @@
+# Fixture SALAH (W16): jalur server ditulis harfiah di workflow (nama pengguna hosting masuk repo publik).
+# Diharapkan: DOCROOT_PATH harus persis
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        env:
+          DOCROOT_PATH: /home/contoh/domains/situs.example.test/public_html
+        run: ssh server true

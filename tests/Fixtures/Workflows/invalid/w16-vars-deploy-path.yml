@@ -1,0 +1,20 @@
+# Fixture SALAH (W16): DEPLOY_PATH dibaca dari variable repo; GitHub mencetak nilainya di kepala log langkah (publik).
+# Diharapkan: vars.DEPLOY_PATH tidak diizinkan
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: Staging
+    steps:
+      - name: Salah
+        env:
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+        run: ssh "$SSH_HOST" true
