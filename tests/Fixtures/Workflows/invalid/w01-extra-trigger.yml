@@ -1,0 +1,15 @@
+# Fixture SALAH (W1): workflow_run sudah benar tetapi ada pemicu lain (workflow_dispatch) yang melewati syarat tests hijau.
+# Diharapkan: pemicu harus HANYA workflow_run
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah

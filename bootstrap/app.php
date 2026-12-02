@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\RobotsController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\NoIndexOutsideProduction;
 use App\Http\Middleware\Portal\HandlePortalInertiaRequests;
 use App\Http\Middleware\Portal\PortalEncryptCookies;
 use App\Http\Middleware\Portal\PortalResponseHeaders;
@@ -35,6 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Portal Vendor (6.7b, ADR-0013 butir 9 dan 12): berkas rute SENDIRI di luar grup `web`.
         then: function (): void {
             Route::group([], base_path('routes/portal.php'));
+
+            // `/robots.txt` dinamis (jalur D, D.3, G-357 Q9): tanpa grup middleware (tanpa sesi dan cookie),
+            // dan berupa kontroler agar `route:cache` pada deploy tidak gagal. `public/robots.txt` sengaja tidak ada.
+            Route::get('robots.txt', RobotsController::class)->name('robots');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -46,6 +52,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // petugas yang sedang login dan membuka tautan vendor di peramban yang sama tidak boleh
         // membawa data penggunanya ke halaman portal (ADR-0013 butir 12).
         $middleware->prepend(PortalResponseHeaders::class);
+
+        // `noindex` di semua respons selama APP_ENV bukan production (jalur D, D.3, G-357 Q9). Dipasang
+        // `append` (di dalam PortalResponseHeaders), tidak menimpa header yang sudah ada.
+        $middleware->append(NoIndexOutsideProduction::class);
         $middleware->group('portal.bare', [
             HandlePortalInertiaRequests::class,
         ]);

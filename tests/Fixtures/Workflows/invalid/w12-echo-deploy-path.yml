@@ -1,0 +1,17 @@
+# Fixture SALAH (W12): jalur server dicetak ke log yang PUBLIK (memuat nama pengguna hosting).
+# Diharapkan: mencetak jalur server
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Salah
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: echo "menyebar ke $DEPLOY_PATH"

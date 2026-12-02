@@ -1,0 +1,26 @@
+# Fixture SALAH (W17): pemeriksa HEAD benar, tetapi satu langkah sesudahnya tidak bersyarat output `current`.
+# Diharapkan: tidak bersyarat steps.freshness.outputs.current == 'true'
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        id: freshness
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          REMOTE_REFS=$(git ls-remote "https://github.com/$REPO" refs/heads/main) || exit 1
+          [[ ${REMOTE_REFS%%[[:space:]]*} == "$HEAD_SHA" ]] && echo "current=true" >> "$GITHUB_OUTPUT" || echo "current=false" >> "$GITHUB_OUTPUT"
+      - name: Deploy
+        if: steps.freshness.outputs.current == 'true'
+        run: ssh server true
+      - name: Cleanup
+        run: ssh server cleanup

@@ -115,6 +115,10 @@ export default defineConfig({
             '.kiro/**',
 
             '.github/**',
+
+            // Fixture workflow SALAH untuk penjaga deploy (jalur D, D.3): sengaja ditulis tangan dan dibiarkan
+            // persis seperti dibaca penguji, sama seperti workflow asli di .github/**.
+            'tests/Fixtures/Workflows/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
         ],

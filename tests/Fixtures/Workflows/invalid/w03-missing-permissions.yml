@@ -1,0 +1,13 @@
+# Fixture SALAH (W3): tanpa permissions tingkat atas, jadi GITHUB_TOKEN memakai izin bawaan repo.
+# Diharapkan: permissions tingkat atas harus ada dan kosong
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo salah

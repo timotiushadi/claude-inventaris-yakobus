@@ -1,0 +1,17 @@
+# Fixture SALAH (W7): checkout mengambil nama cabang (bergerak) alih-alih commit yang sudah diuji.
+# Diharapkan: checkout harus ref = workflow_run.head_sha
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          persist-credentials: false

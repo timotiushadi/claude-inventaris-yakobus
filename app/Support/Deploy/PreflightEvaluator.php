@@ -1,0 +1,239 @@
+<?php
+
+namespace App\Support\Deploy;
+
+/**
+ * Evaluator MURNI butir `deploy:preflight` (jalur D, D.3, ADR-0015, G-357): menerima fakta ({@see PreflightInput}),
+ * mengembalikan daftar butir berurutan. Tidak membaca konfigurasi, PHP, atau basis data sendiri.
+ *
+ * Butir (gagal = perintah exit 1; nomor mengikuti ADR-0015 "Syarat sebelum go-live" dan rencana D.3):
+ *   1  koneksi bawaan `mysql` dengan driver `mysql` (driver `mariadb` DILARANG, ADR-0015 butir 3)
+ *   2  versi server: MariaDB 11.8.x atau MySQL 8.4.x (versi lain belum didukung, ADR-0015 butir 1)
+ *   3  MariaDB: `@@session.innodb_snapshot_isolation` = 0 lewat koneksi aplikasi (nilai global hanya dicetak);
+ *      MySQL: dilewati
+ *   4  `@@innodb_default_row_format` = dynamic
+ *   5  `@@transaction_isolation` = REPEATABLE-READ
+ *   6a-6d  `APP_KEY` terisi, `APP_DEBUG` false, `APP_ENV` = `--expect-env`, `APP_URL` = `--expect-url`
+ *   7  akun latihan (`INVENTORY_DEMO_ACCOUNTS`) mati bila lingkungan production
+ *   8a PHP CLI >= 8.4; 8b ekstensi pdo_mysql, exif, fileinfo, mbstring, gd (JPEG, PNG, WebP)
+ *   9  SSR Inertia mati
+ * Hanya peringatan atau informasi (tidak menggagalkan): 10 `zend.exception_ignore_args` (utang D.2) dan
+ * PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci`.
+ *
+ * Keluaran (label dan detail) tidak pernah memuat kata sandi basis data, `APP_KEY`, atau pesan galat driver.
+ */
+class PreflightEvaluator
+{
+    /** @var list<string> */
+    public const REQUIRED_EXTENSIONS = ['pdo_mysql', 'exif', 'fileinfo', 'mbstring', 'gd'];
+
+    /** @var list<string> */
+    public const REQUIRED_GD_FORMATS = ['JPEG Support', 'PNG Support', 'WebP Support'];
+
+    public const MINIMUM_PHP_VERSION_ID = 80400;
+
+    /**
+     * @return list<PreflightCheck>
+     */
+    public function evaluate(PreflightInput $input): array
+    {
+        $checks = [
+            $this->connection($input),
+            $this->version($input),
+            $this->snapshotIsolation($input),
+            $this->rowFormat($input),
+            $this->transactionIsolation($input),
+            $this->appKey($input),
+            $this->appDebug($input),
+            $this->appEnv($input),
+            $this->appUrl($input),
+            $this->demoAccounts($input),
+            $this->phpVersion($input),
+            $this->phpExtensions($input),
+            $this->ssr($input),
+            $this->exceptionIgnoreArgs($input),
+        ];
+
+        if ($input->server?->padAttribute !== null) {
+            $checks[] = new PreflightCheck('pad', 'PAD_ATTRIBUTE kolasi utf8mb4_0900_ai_ci (hanya dicatat)', PreflightStatus::Info, $input->server->padAttribute);
+        }
+
+        return $checks;
+    }
+
+    /**
+     * @param  list<PreflightCheck>  $checks
+     */
+    public function failed(array $checks): bool
+    {
+        foreach ($checks as $check) {
+            if ($check->status === PreflightStatus::Fail) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function connection(PreflightInput $input): PreflightCheck
+    {
+        $label = 'Koneksi basis data bawaan memakai driver mysql (bukan mariadb)';
+        $ok = $input->defaultConnection === 'mysql' && $input->driver === 'mysql';
+
+        return new PreflightCheck('1', $label, $ok ? PreflightStatus::Ok : PreflightStatus::Fail, sprintf('koneksi %s, driver %s', $input->defaultConnection, $input->driver ?? 'tidak diketahui'));
+    }
+
+    private function version(PreflightInput $input): PreflightCheck
+    {
+        $label = 'Versi server basis data: MariaDB 11.8.x atau MySQL 8.4.x';
+
+        if ($input->server === null) {
+            return $this->unreadable('2', $label, $input);
+        }
+
+        $version = $input->server->version;
+        $ok = $input->server->isMariaDb()
+            ? preg_match('/^11\.8\./', $version) === 1
+            : preg_match('/^8\.4\./', $version) === 1;
+
+        return new PreflightCheck('2', $label, $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $version);
+    }
+
+    private function snapshotIsolation(PreflightInput $input): PreflightCheck
+    {
+        $label = 'MariaDB: innodb_snapshot_isolation = 0 pada sesi koneksi aplikasi';
+
+        if ($input->server === null) {
+            return $this->unreadable('3', $label, $input);
+        }
+
+        if (! $input->server->isMariaDb()) {
+            return new PreflightCheck('3', $label, PreflightStatus::Skipped, 'bukan MariaDB');
+        }
+
+        $session = $input->server->sessionSnapshotIsolation;
+        $global = $input->server->globalSnapshotIsolation;
+        $detail = sprintf('sesi=%s, global=%s', $session ?? 'tidak terbaca', $global ?? 'tidak terbaca');
+
+        return new PreflightCheck('3', $label, $session === 0 ? PreflightStatus::Ok : PreflightStatus::Fail, $detail);
+    }
+
+    private function rowFormat(PreflightInput $input): PreflightCheck
+    {
+        $label = 'innodb_default_row_format = dynamic';
+
+        if ($input->server === null) {
+            return $this->unreadable('4', $label, $input);
+        }
+
+        $format = $input->server->defaultRowFormat;
+        $ok = $format !== null && strtolower($format) === 'dynamic';
+
+        return new PreflightCheck('4', $label, $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $format ?? 'tidak terbaca');
+    }
+
+    private function transactionIsolation(PreflightInput $input): PreflightCheck
+    {
+        $label = 'transaction_isolation = REPEATABLE-READ';
+
+        if ($input->server === null) {
+            return $this->unreadable('5', $label, $input);
+        }
+
+        $level = $input->server->transactionIsolation;
+        $ok = $level !== null && strtoupper($level) === 'REPEATABLE-READ';
+
+        return new PreflightCheck('5', $label, $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $level ?? 'tidak terbaca');
+    }
+
+    private function appKey(PreflightInput $input): PreflightCheck
+    {
+        return new PreflightCheck('6a', 'APP_KEY terisi', $input->appKeyPresent ? PreflightStatus::Ok : PreflightStatus::Fail);
+    }
+
+    private function appDebug(PreflightInput $input): PreflightCheck
+    {
+        return new PreflightCheck('6b', 'APP_DEBUG = false', $input->appDebug ? PreflightStatus::Fail : PreflightStatus::Ok, $input->appDebug ? 'true' : 'false');
+    }
+
+    private function appEnv(PreflightInput $input): PreflightCheck
+    {
+        $ok = $input->appEnv === $input->expectEnv;
+
+        return new PreflightCheck('6c', 'APP_ENV sama dengan --expect-env', $ok ? PreflightStatus::Ok : PreflightStatus::Fail, sprintf('APP_ENV=%s, diharapkan %s', $input->appEnv, $input->expectEnv));
+    }
+
+    private function appUrl(PreflightInput $input): PreflightCheck
+    {
+        $ok = rtrim($input->appUrl, '/') === rtrim($input->expectUrl, '/');
+
+        return new PreflightCheck('6d', 'APP_URL sama dengan --expect-url', $ok ? PreflightStatus::Ok : PreflightStatus::Fail, sprintf('APP_URL=%s, diharapkan %s', $input->appUrl, $input->expectUrl));
+    }
+
+    private function demoAccounts(PreflightInput $input): PreflightCheck
+    {
+        $label = 'INVENTORY_DEMO_ACCOUNTS mati di lingkungan production';
+        $production = $input->appEnv === 'production' || $input->expectEnv === 'production';
+
+        if (! $production) {
+            return new PreflightCheck('7', $label, PreflightStatus::Skipped, 'bukan production');
+        }
+
+        return new PreflightCheck('7', $label, $input->demoAccountsEnabled ? PreflightStatus::Fail : PreflightStatus::Ok, $input->demoAccountsEnabled ? 'menyala' : 'mati');
+    }
+
+    private function phpVersion(PreflightInput $input): PreflightCheck
+    {
+        $ok = $input->phpVersionId >= self::MINIMUM_PHP_VERSION_ID;
+
+        return new PreflightCheck('8a', 'PHP CLI >= 8.4', $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $input->phpVersion);
+    }
+
+    private function phpExtensions(PreflightInput $input): PreflightCheck
+    {
+        $missing = [];
+
+        foreach (self::REQUIRED_EXTENSIONS as $extension) {
+            if (! ($input->extensions[$extension] ?? false)) {
+                $missing[] = $extension;
+            }
+        }
+
+        // Format gambar hanya relevan bila gd sendiri dimuat; selain itu sudah tercatat sebagai ekstensi hilang.
+        if ($input->extensions['gd'] ?? false) {
+            foreach (self::REQUIRED_GD_FORMATS as $format) {
+                if (! ($input->gdFormats[$format] ?? false)) {
+                    $missing[] = 'gd:'.$format;
+                }
+            }
+        }
+
+        return new PreflightCheck(
+            '8b',
+            'Ekstensi PHP: '.implode(', ', self::REQUIRED_EXTENSIONS).' (gd dengan JPEG, PNG, WebP)',
+            $missing === [] ? PreflightStatus::Ok : PreflightStatus::Fail,
+            $missing === [] ? '' : 'kurang: '.implode(', ', $missing),
+        );
+    }
+
+    private function ssr(PreflightInput $input): PreflightCheck
+    {
+        return new PreflightCheck('9', 'SSR Inertia mati (inertia.ssr.enabled = false)', $input->ssrEnabled ? PreflightStatus::Fail : PreflightStatus::Ok, $input->ssrEnabled ? 'menyala' : 'mati');
+    }
+
+    private function exceptionIgnoreArgs(PreflightInput $input): PreflightCheck
+    {
+        $label = 'zend.exception_ignore_args = 1 pada php.ini CLI (utang D.2)';
+
+        if ($input->exceptionIgnoreArgs === '1') {
+            return new PreflightCheck('10', $label, PreflightStatus::Ok);
+        }
+
+        return new PreflightCheck('10', $label, PreflightStatus::Warn, 'belum 1: jejak galat dapat memuat argumen (mis. kata sandi); setel di php.ini produksi dan periksa juga php.ini web, karena CLI dan web dapat berbeda');
+    }
+
+    private function unreadable(string $key, string $label, PreflightInput $input): PreflightCheck
+    {
+        return new PreflightCheck($key, $label, PreflightStatus::Fail, 'server basis data tidak dapat dibaca (kode galat '.$input->serverErrorCode.')');
+    }
+}

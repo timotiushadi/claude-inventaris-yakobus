@@ -1,0 +1,15 @@
+# Fixture SALAH (W17): job deploy tidak membandingkan commit dengan HEAD main; run lama yang dijalankan ulang akan mendeploy kode lama.
+# Diharapkan: langkah pertama job deploy harus membandingkan commit dengan HEAD main
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy
+        run: ssh server true

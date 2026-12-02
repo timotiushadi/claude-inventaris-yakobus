@@ -1,0 +1,15 @@
+# Fixture SALAH (W8): StrictHostKeyChecking=yes tertulis, tetapi known_hosts dibuang ke /dev/null (tidak ada kunci host yang dipercaya).
+# Diharapkan: UserKnownHostsFile=/dev/null dilarang
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Salah
+        run: ssh -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/dev/null server true
