@@ -241,6 +241,12 @@ jobs:
           echo "$ACTUAL"
           echo "$ACTUAL" | grep -q "^11\.8\..*MariaDB.*global=1 | session=0"
 
+      # Hanya dicetak (ADR-0015): jenis PAD kolasi alias menentukan apakah UNIQUE teks
+      # menganggap spasi di ujung sama, dan dicatat sebagai bukti.
+      - name: Print the effective collation and row format
+        run: |
+          php artisan tinker --execute "foreach (DB::select(\"select COLLATION_NAME as c, PAD_ATTRIBUTE as p from information_schema.COLLATIONS where COLLATION_NAME = 'utf8mb4_0900_ai_ci'\") as \$r) echo \$r->c, ' ', \$r->p, PHP_EOL; echo '@@innodb_default_row_format=', DB::selectOne('select @@innodb_default_row_format as f')->f, PHP_EOL;" || true
+
       - name: Migrate and seed
         run: php artisan migrate:fresh --seed --force
 
