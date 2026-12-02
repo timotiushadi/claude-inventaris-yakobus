@@ -146,4 +146,19 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Akun latihan staging (jalur D, checkpoint D.2, G-356, Q2-Q3)
+    |--------------------------------------------------------------------------
+    |
+    | Pintu pertama perintah `users:staging-accounts` (pintu kedua: lingkungan `staging` atau `local`, menurut
+    | `app()->environment()` DAN `config('app.env')`). Yang dijaga adalah `=== true` pada HASIL `env()`: `env()`
+    | sendiri mengurai teks `true` dan `(true)` (huruf besar-kecil apa pun) menjadi boolean true, sedangkan `1`,
+    | `yes`, `on`, dan `"TRUE "` (berspasi) tetap teks dan karena itu dianggap mati. Bawaan mati; jangan
+    | menyalakannya di produksi (`deploy:preflight` D.3 menolak kombinasi itu). Pengujiannya: `StagingAccountsGateTest`.
+    */
+    'demo_accounts' => [
+        'enabled' => env('INVENTORY_DEMO_ACCOUNTS', false) === true,
+    ],
+
 ];

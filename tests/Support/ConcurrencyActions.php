@@ -43,6 +43,7 @@ use App\Support\Tenancy\TenantContext;
 use App\Support\Transfers\InterTenantGrantor;
 use App\Support\Transfers\InterTenantGrantReceiver;
 use App\Support\Transfers\InterTenantTransferLedger;
+use App\Support\Users\InitialAccountProvisioner;
 use App\Support\VendorProposals\VendorProposalDecider;
 use App\Support\VendorWork\VendorWorkRecorder;
 use App\Support\WorkSessions\WorkSessionManager;
@@ -56,6 +57,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -133,6 +135,7 @@ final class ConcurrencyActions
             'vendor_propose' => self::vendorPropose($params),
             'vendor_proposal_decide' => self::vendorProposalDecide($params),
             'follow_up_close' => self::followUpClose($params),
+            'bootstrap_admin' => self::bootstrapAdmin($params),
             'return_loan' => self::returnLoan($params),
             'update_borrower' => self::updateBorrower($params),
             'insert_open_loan_raw' => self::insertOpenLoanRaw($params),
@@ -965,6 +968,29 @@ final class ConcurrencyActions
         $close();
 
         return ['follow_up_id' => $item->id, 'process_failure' => false];
+    }
+
+    /**
+     * Seperti `users:bootstrap-admin` (D.2, G-356): pemanggilan penulis akun awal sebagai transaksi terluar. Pemeriksaan
+     * kata sandi bocor memanggil jaringan, jadi di proses anak dipalsukan (badan kosong = tidak bocor). Kata sandi hanya
+     * hidup di memori proses anak dan tidak ikut hasil.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    private static function bootstrapAdmin(array $params): array
+    {
+        Http::fake(['api.pwnedpasswords.com/*' => Http::response('', 200)]);
+
+        $result = app(InitialAccountProvisioner::class)->bootstrapAdmin(
+            (string) $params['email'],
+            (string) $params['name'],
+            (string) $params['password'],
+            array_map('strval', (array) ($params['tenants'] ?? [])),
+            (bool) ($params['allow_additional'] ?? false),
+        );
+
+        return ['email' => $result['email'], 'tenants' => $result['tenants']];
     }
 
     /**

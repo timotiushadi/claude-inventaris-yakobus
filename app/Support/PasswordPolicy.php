@@ -25,9 +25,22 @@ class PasswordPolicy
      */
     public static function rule(): ?Password
     {
-        return app()->isProduction()
-            ? Password::min(12)->mixedCase()->letters()->numbers()->symbols()->uncompromised()
-            : null;
+        return app()->isProduction() ? self::strongRule() : null;
+    }
+
+    /**
+     * Aturan kuat produksi, TANPA melihat APP_ENV (jalur D, D.2, G-356): dipakai `rule()` di produksi dan
+     * dipakai perintah `users:bootstrap-admin`, yang menolak kata sandi lemah di lingkungan mana pun
+     * (Admin pertama staging dan produksi memegang sandi yang sama kuatnya). Kegagalan jaringan pada
+     * pemeriksaan `uncompromised` dianggap lolos oleh framework (`NotPwnedVerifier::search()`: galat
+     * jaringan di-`report()` lalu badan dianggap kosong), jadi server tanpa jalur ke api.pwnedpasswords.com
+     * tidak terkunci. Perhatian: `report()` itu menulis jejak pengecualian ke log, dan jejak memuat argumen
+     * mentah rantai validasi (kata sandi) bila `zend.exception_ignore_args=0`; pemakai aturan ini yang
+     * memvalidasi kata sandi sungguhan wajib melindunginya (lihat `InitialAccountProvisioner::assertPassword()`).
+     */
+    public static function strongRule(): Password
+    {
+        return Password::min(12)->mixedCase()->letters()->numbers()->symbols()->uncompromised();
     }
 
     /**
@@ -41,6 +54,16 @@ class PasswordPolicy
             ];
         }
 
+        return self::strongRequirementLines();
+    }
+
+    /**
+     * Teks syarat untuk {@see self::strongRule()}; `requirementLines()` memakainya di produksi.
+     *
+     * @return list<array{key: string, replacements?: array<string, int>}>
+     */
+    public static function strongRequirementLines(): array
+    {
         return [
             ['key' => 'requirement_min_length', 'replacements' => ['min' => 12]],
             ['key' => 'requirement_mixed_case'],
