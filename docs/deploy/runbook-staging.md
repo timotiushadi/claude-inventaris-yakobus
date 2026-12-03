@@ -19,8 +19,9 @@ jalur server WAJIB secret (bukan variable); workflow juga menyamarkannya (`::add
    (`git ls-remote`, tanpa token): bila sudah ada commit yang lebih baru, job berakhir hijau dengan catatan "Deploy dilewati" dan tidak menyentuh server
    (run lama yang dijalankan ulang tidak menimpa rilis baru); gagal membaca = job merah. Sesudahnya ia mengunggah paket lewat SSH, lalu menjalankan di
    server `scripts/deploy/remote.sh`: `prepare` (periksa tautan docroot LEBIH DULU, ekstrak, tautkan `.env` dan `storage`, `deploy:preflight`,
-   `optimize`, cadangan basis data bila ada `shared/.my.cnf`, `migrate --force`, `storage:link`) lalu `activate` (periksa docroot lagi, tukar tautan
-   `current` secara atomik). Runner memeriksa `/up`, `/login`, dan `/build/manifest.json` (masing-masing 200; yang terakhir membuktikan berkas statis hasil
+   `optimize`, cadangan basis data bila ada `shared/.my.cnf`, `migrate --force`, `storage:link`, lalu izin yang dibaca web server: 711 pada rantai
+   `releases`/rilis/`shared`, 755/644 pada `public/`, sisanya tetap tertutup; ROADMAP G-359) lalu `activate` (periksa docroot lagi, pasang izin yang sama
+   sekali lagi, tukar tautan `current` secara atomik; `rollback` juga memasangnya pada rilis tujuan). Runner memeriksa `/up`, `/login`, dan `/build/manifest.json` (masing-masing 200; yang terakhir membuktikan berkas statis hasil
    build ikut paket dan dapat dibaca web server); gagal = `rollback` kode ke rilis sebelumnya dan job merah.
 4. Tata letak di server (`<DEPLOY_PATH>` = `<HOME>/apps/aset-staging`):
 
@@ -64,7 +65,14 @@ export PHP_BIN=/opt/alt/php84/usr/bin/php
 mkdir -p ~/apps/aset-staging/{shared,incoming,releases,backups}
 touch ~/apps/aset-staging/shared/.env
 chmod 600 ~/apps/aset-staging/shared/.env
+chmod 711 ~/apps ~/apps/aset-staging
 ```
+
+   `chmod 711` pada dua folder pembungkus itu memberi web server (grup lain, lihat bagian 3) hak MENELUSURI tanpa melihat daftar isinya. Skrip deploy
+   memasang izin yang sama pada `releases`, rilis, `shared`, dan `public/` di setiap deploy (ROADMAP G-359) tetapi TIDAK menyentuh `~/apps` dan
+   `~/apps/aset-staging`, jadi dua folder itu diurus di sini. Periksa seluruh rantai: `namei -l ~/apps/aset-staging/current/public/build/manifest.json`
+   (setelah deploy pertama) menampilkan izin tiap folder; home sendiri memberi hak telusur kepada grup `apache`, dan setiap folder di bawahnya sampai `public/build` harus memberi
+   "other" `x`.
 
 1. Buka `~/apps/aset-staging/shared/.env` di editor server (mis. `nano`), tempel isi templat `docs/deploy/env.staging.example`, lalu isi `DB_DATABASE`,
    `DB_USERNAME`, `DB_PASSWORD` dari langkah 1.2. **`DB_CONNECTION` tetap `mysql`, jangan `mariadb`** (ADR-0015 butir 3). `APP_URL` harus sama persis
@@ -104,10 +112,14 @@ cd ~/domains/staging-aset.parokisaya.com
 mv public_html public_html.hostinger-asli
 ```
 
-3. Uji dulu bahwa LiteSpeed mau mengikuti tautan ke luar `domains/` DAN dapat membaca berkas dengan izin yang akan dipakai deploy. Skrip deploy berjalan
-   dengan `umask 027`, jadi berkas hasil ekstrak berizin **640** dan folder **750**; bila web server membaca berkas statis sebagai pengguna/grup lain,
-   halaman PHP tetap tampil tetapi CSS/JS/gambar `403` dan pemeriksaan `/up` dan `/login` tidak menangkapnya. Karena itu folder dan berkas uji dibuat
-   dengan izin yang sama persis:
+3. Uji dulu bahwa LiteSpeed mau mengikuti tautan ke luar `domains/` DAN bahwa izin yang dipakai deploy dapat dilalui web server. Web server hosting
+   berjalan di grup `apache`, BUKAN di grup berkas Anda (home berizin `drwx--x--- <PENGGUNA> apache`), jadi bagi web server hanya bit izin "other" yang
+   berlaku di bawah home. Skrip deploy berjalan dengan `umask 027` (hasil ekstrak 750/640, tertutup bagi "other") lalu **memasang sendiri** izin yang
+   dibutuhkan web server (ROADMAP G-359, issue #331): `711` pada `releases`, `releases/<id>`, `shared`, `shared/storage`, `shared/storage/app` (hanya
+   boleh dilalui, tanpa daftar isi); `755` pada `shared/storage/app/public`; `755` (folder) dan `644` (berkas) pada seluruh pohon `public/`. Yang lain
+   (`app/`, `config/`, `vendor/`, `bootstrap/cache` yang memuat konfigurasi ter-cache, `shared/.env`, `shared/.my.cnf`, `backups/`) tetap tertutup.
+   Uji berikut dilakukan DUA kali supaya perbedaannya terlihat. Pertama dengan izin yang dihasilkan `umask 027` TANPA perbaikan (folder 750, berkas 640),
+   lalu dengan izin yang dipasang deploy (755/644):
 
 ```bash
 mkdir -p ~/apps/uji-docroot
@@ -120,13 +132,28 @@ ln -sfn ~/apps/uji-docroot public_html
 ```
 
    Buka tiga alamat di peramban: `https://staging-aset.parokisaya.com/` (harus menampilkan "uji docroot"), `/v.php` (harus `8.4.x`: ini versi PHP **web**,
-   bukan CLI), dan `/uji.css` (harus menampilkan isi CSS; ini berkas **statis**).
-   Arti hasilnya:
-   - semuanya tampil = lanjut;
-   - `/v.php` tampil tetapi `/` atau `/uji.css` **403** = web server tidak dapat membaca berkas statis berizin 640/750. Deploy akan tampak sehat (PHP jalan) tetapi
-     tampilan rusak. Jangan lanjut. Jangan menurunkan `umask` skrip menjadi `022` (itu melonggarkan semua berkas, termasuk cadangan). Berhenti dan lapor:
-     perbaikannya adalah keputusan pemilik (mis. `chmod` 755/644 hanya pada `public/` sesudah ekstrak);
-   - 403, 404, 500, atau versi bukan 8.4 pada `/v.php`: tautan ke luar `domains/` tidak diikuti atau PHP web salah versi.
+   bukan CLI), dan `/uji.css` (harus menampilkan isi CSS; ini berkas **statis**). Hasil pada izin 750/640:
+   - Pada hosting ini yang diharapkan: **ketiganya 404** dengan halaman statis bawaan hosting (kepala respons `server: hcdn`; periksa dengan
+     `curl -sI https://staging-aset.parokisaya.com/v.php`). Itu BUKAN 404 aplikasi: permintaan tidak pernah sampai ke PHP karena web server (grup
+     `apache`) tidak dapat menelusuri folder berizin 750. Inilah yang terjadi pada deploy staging kedua (3 Desember 2026). Lanjutkan ke pengujian kedua;
+   - bila ketiganya tampil, web server membaca lewat grup pemilik; lanjut juga (izin 711/755/644 yang dipasang deploy tetap tidak merugikan).
+
+   Lalu pasang izin yang akan dipasang deploy dan buka tiga alamat itu lagi:
+
+```bash
+chmod 755 ~/apps/uji-docroot
+chmod 644 ~/apps/uji-docroot/index.html ~/apps/uji-docroot/v.php ~/apps/uji-docroot/uji.css
+namei -l ~/apps/uji-docroot/uji.css
+```
+
+   Arti hasilnya (pada izin 755/644):
+   - semuanya tampil = lanjut. `namei -l` mencetak izin setiap folder dari `/` sampai berkas: home memberi hak telusur kepada grup `apache`, dan `apps` dan
+     `uji-docroot` harus memberi "other" hak telusur (`x`);
+   - `/v.php` tampil tetapi `/` atau `/uji.css` **403** = web server menemukan jalurnya tetapi tidak boleh membaca berkas (atau menolak daftar isi folder).
+     Jangan lanjut. Jangan menurunkan `umask` skrip menjadi `022` (itu melonggarkan semua berkas, termasuk cadangan). Berhenti dan lapor;
+   - masih **404 `server: hcdn`** pada 755/644 = rantai di atas folder uji belum dapat ditelusuri: periksa `namei -l` dan pasang
+     `chmod 711 ~/apps ~/apps/aset-staging` (skrip deploy tidak mengubah kedua folder itu; lihat langkah 2);
+   - 403, 404 (bukan `hcdn`), 500, atau versi bukan 8.4 pada `/v.php`: tautan ke luar `domains/` tidak diikuti atau PHP web salah versi.
 
    Bila gagal: `unlink public_html && mv public_html.hostinger-asli public_html`, lalu berhenti dan lapor (opsi B, `index.php` penyambung, belum didukung
    `remote.sh activate`; perlu keputusan dan perubahan skrip).
@@ -248,11 +275,26 @@ echo x | "$PHP_BIN" artisan users:bootstrap-admin --email=uji@parokisaya.com --n
 - [ ] Log `deploy-staging` hijau; `deploy:preflight` mencetak semua butir `OK` (butir 3 `OK` dengan `sesi=0`; butir 5 `OK` = sesi aplikasi REPEATABLE-READ walau bawaan server READ-COMMITTED; butir 10 tanpa `PERINGATAN`).
 - [ ] Kepala setiap langkah di log `deploy-staging` TIDAK menampilkan jalur server (`DEPLOY_PATH` dan `DOCROOT_PATH` tampil `***`); bila tampak, hentikan
       penggunaan, pindahkan ke secret (bagian 5), dan laporkan.
-- [ ] Berkas statis dilayani publik: `/build/manifest.json` dan satu berkas di `/build/assets/` menjawab 200 di peramban (umask 027 membuat berkas 640/750;
-      pemeriksaan otomatis hanya mencakup `manifest.json`, jadi lihat juga tampilan halaman: gaya dan gambar harus termuat).
+- [ ] Berkas statis dilayani publik: `/build/manifest.json` dan satu berkas di `/build/assets/` menjawab 200 di peramban (pemeriksaan otomatis hanya mencakup
+      `manifest.json`, jadi lihat juga tampilan halaman: gaya dan gambar harus termuat).
+- [ ] Izin rilis aktif sesuai G-359 (lakukan sesudah deploy pertama dan sesudah mengubah skrip deploy):
+      `stat -c '%a %n' ~/apps/aset-staging/{releases,shared,shared/storage,shared/storage/app,shared/storage/app/public} ~/apps/aset-staging/current/public`
+      mencetak `711`, `711`, `711`, `711`, `755`, `755`; `stat -L -c '%a %n' ~/apps/aset-staging/current` (tanda `-L` mengikuti tautan `current` ke folder rilis
+      aktif; tanpanya `stat` melaporkan tautannya sendiri) mencetak `711`; `shared/.env` dan `shared/.my.cnf` tetap `600`; dan tidak ada folder rahasia yang terbuka:
+      `find -P ~/apps/aset-staging/current/ -path ~/apps/aset-staging/current/public -prune -o ! -type l -perm /007 -print` hanya boleh mencetak folder rilis itu sendiri
+      (mis. satu baris `.../current/`, bukan `app/`, `config/`, `vendor/`, atau `bootstrap/`).
 - [ ] `https://staging-aset.parokisaya.com/robots.txt` berisi `Disallow: /`; respons halaman memuat header `X-Robots-Tag: noindex, nofollow`.
 - [ ] Masuk sebagai tiap role (admin, inventaris, sarpras, bendahara, sekretariat, romo, auditor) dan menu sesuai kewenangan.
-- [ ] Unggah foto aset dan lihat kembali (disk privat; `public/storage` tertaut).
+- [ ] Unggah foto aset dan lihat kembali (disk publik: foto aset dan ruangan disimpan di `shared/storage/app/public` dan dilayani lewat tautan `public/storage`;
+      berkas privat PO, hibah, faktur, dan foto vendor memakai disk lain dan TIDAK lewat jalur ini). Bila gambar menjawab 403 atau 404, periksa rantai izinnya:
+      `namei -l ~/apps/aset-staging/shared/storage/app/public/<jalur-foto-yang-diunggah>` (setiap folder di rantai harus punya bit `x` untuk "other"; folder
+      foto baru dibuat Flysystem dengan `mkdir 0755` tanpa `chmod`, jadi hasilnya mengikuti umask proses PHP web yang BELUM diketahui di Hostinger: ini dugaan,
+      bukan hasil terbukti) dan `find -P ~/apps/aset-staging/shared/storage/app/public -type d ! -perm -001` (folder yang tidak dapat ditelusuri web server;
+      daftar kosong = benar). Hasil keduanya dicatat sesudah uji asap ini (ROADMAP G-359).
+- [ ] Folder `storage` tidak boleh menampilkan daftar isi: `curl -sI https://staging-aset.parokisaya.com/storage/` HARUS menjawab 403 atau 404, BUKAN 200
+      berisi daftar berkas. `public/.htaccess` hanya memuat `Options -Indexes` di dalam `<IfModule mod_negotiation.c>`, yang belum pasti berlaku di LiteSpeed.
+      Bila yang tampil daftar isi, hentikan penggunaan dan serahkan ke pemilik sebagai keputusan (jangan menurunkan `shared/storage/app/public` ke `711` tanpa
+      mengujinya: yang terbukti jalan di server adalah `755`).
 - [ ] Portal Vendor di ponsel: buat PO, terbitkan, buka tautan sesi kerja di ponsel (HTTPS, kamera, unggah foto).
 - [ ] Versi PHP web 8.4.x (bukan CLI) dan `zend.exception_ignore_args` aktif di php.ini web (R7: CLI dan web dapat berbeda).
 - [ ] Tanggal kedaluwarsa SSL tercatat (H2).
@@ -286,10 +328,30 @@ bawaan global server Hostinger memang READ-COMMITTED dan itu normal; aplikasi me
 `config/database.php` (ADR-0015 butir 9) dan preflight membaca nilai sesi itu lewat koneksi aplikasi. Bila butir 5 masih gagal pada rilis yang memuat kunci
 tersebut (`grep isolation_level ~/apps/aset-staging/releases/<id>/config/database.php`), hentikan dan laporkan; jangan melonggarkan preflight atau mengubah setelan server.
 
-**Berkas statis 403 sesudah deploy** (halaman PHP tampil, CSS/JS/gambar tidak; pemeriksaan `/build/manifest.json` otomatis gagal dan memicu rollback):
-penyebabnya izin 640/750 hasil `umask 027` skrip. Perbaikan sementara untuk rilis aktif: `find ~/apps/aset-staging/current/public -type d -exec chmod 755 {} +` dan
-`find ~/apps/aset-staging/current/public -type f -exec chmod 644 {} +` (rilis berikutnya kembali 640/750). Perbaikan tetap adalah keputusan pemilik (mis. skrip
-mengatur izin hanya untuk `public/` sesudah ekstrak); JANGAN menurunkan `umask` skrip menjadi `022`.
+**404 pada SEMUA jalur sesudah deploy, dengan kepala `server: hcdn`** (termasuk `/up`, `/login`, `/build/manifest.json`; ditemukan pada deploy staging kedua,
+3 Desember 2026, ROADMAP G-359, issue #331): ini halaman statis bawaan hosting, bukan 404 aplikasi. Permintaan tidak pernah sampai ke PHP karena web
+server (grup `apache`, bukan grup berkas Anda) tidak dapat menelusuri rantai folder rilis. Penyebabnya izin 750/640 hasil `umask 027` skrip. Sejak G-359 skrip
+deploy memasang izin yang benar sendiri (`prepare`, `activate`, dan `rollback`), jadi bila ini terulang, dugaan pertama: skrip lama yang berjalan, `~/apps`
+atau `~/apps/aset-staging` kehilangan izin telusur, atau seseorang mengubah izin di server. Diagnosis (hanya baca):
+
+```bash
+curl -sI https://staging-aset.parokisaya.com/up | head -5        # 404 dan "server: hcdn" pada semua jalur = rantai tidak dapat ditelusuri
+namei -l ~/apps/aset-staging/current/public/build/manifest.json  # cari folder yang tidak memberi "other" hak x (kolom ketiga dari kanan)
+```
+
+Perbaikan sementara untuk rilis aktif (sama dengan yang dipasang skrip; aman diulang; TIDAK memakai `chmod -R` pada rilis atau `shared`, itu membuka
+`.env`, `vendor/`, dan cache konfigurasi). Ganti `<id>` dengan nama folder `current` (`readlink ~/apps/aset-staging/current`):
+
+```bash
+cd ~/apps/aset-staging
+chmod 711 releases "releases/<id>" shared shared/storage shared/storage/app
+chmod 755 shared/storage/app/public
+find -P "releases/<id>/public" -type d -exec chmod 755 {} +
+find -P "releases/<id>/public" -type f -exec chmod 644 {} +
+```
+
+JANGAN menurunkan `umask` skrip menjadi `022` (itu melonggarkan semua berkas, termasuk cadangan). Bila hanya CSS/JS/gambar yang 403 sementara halaman PHP tampil,
+penyebabnya izin berkas di `public/` (periksa `find -P releases/<id>/public -type f ! -perm -004`); perbaikannya dua perintah `find` yang sama.
 
 ## 9. Larangan
 
@@ -307,7 +369,8 @@ lama; penanda rilis di respons adalah syarat SEBELUM D.4, belum dikerjakan); R3 
 tengah dapat meninggalkan skema separuh: pulihkan dari cadangan); R7 PHP web dapat berbeda dari CLI; R8 sandi akun latihan lemah dan sudah dipublikasikan;
 R9 `APP_ENV=staging` tidak menjalankan cabang khusus production; R10 kuota disk dan inode (5 rilis berisi `vendor/`); R11 menjalankan ulang run lama:
 DIMITIGASI (job deploy hanya jalan bila commit-nya masih HEAD `main`; menjalankan ulang run commit yang masih HEAD tetap aman); R12 `umask 027` membuat
-berkas statis 640/750 yang mungkin tidak terbaca web server (diuji di bagian 3 langkah 3, dipantau pemeriksaan `/build/manifest.json`); H1 hPanel dapat
+rilis 750/640 yang tidak dapat ditelusuri web server (terbukti pada deploy staging kedua; DIPERBAIKI di G-359: skrip memasang izin eksplisit; yang tersisa:
+folder pembungkus `~/apps` dan `~/apps/aset-staging` diurus manual, bagian 2, dan dipantau pemeriksaan `/build/manifest.json`); H1 hPanel dapat
 membuat ulang `public_html`; H2 perpanjangan SSL lewat tautan belum terbukti; H3 `rm -rf` pada tautan; H4 folder `public_html.hostinger-asli` dibiarkan;
 H5 LiteSpeed menolak tautan (opsi B belum didukung). Catatan: riwayat git repo publik lama memuat nama pengguna hosting dari dokumen rencana awal; itu
 bukan kredensial (akses SSH hanya dengan kunci, tanpa sandi) dan diterima sebagai risiko (ROADMAP G-357).
