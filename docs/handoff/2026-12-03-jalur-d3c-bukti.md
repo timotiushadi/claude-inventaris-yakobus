@@ -107,7 +107,7 @@ Temuan sampingan: di kontainer `php:8.4-cli` TANPA ekstensi `pdo_mysql`, `Sessio
 - `tar --no-same-permissions` supaya hasil ekstrak sebagai root pun mengikuti umask (ditambahkan agar test deterministik di kontainer root; tidak mengubah perilaku non-root).
 - Skrip TIDAK mengubah izin `~/apps` dan `~/apps/aset-staging`; ditangani runbook bagian 2 (`chmod 711`, `namei -l`).
 - `deploy.yml` tidak diubah: `/build/manifest.json` sudah membuktikan rantai dan izin `public/`; `/robots.txt` rute dinamis, tidak menambah bukti tentang izin.
-- Tidak terbukti lokal: perilaku web server hosting (grup `apache`); izin berkas unggahan Laravel di `shared/storage/app/public` (Flysystem 0755/0644 untuk disk publik); bukti akhirnya adalah deploy staging berikutnya dan daftar periksa runbook bagian 7 (`stat` dan `find` pada rilis aktif).
+- Tidak terbukti lokal: perilaku web server hosting (grup `apache`); izin berkas unggahan Laravel di `shared/storage/app/public` (Flysystem 0755/0644 untuk disk publik); bukti akhirnya adalah deploy staging berikutnya dan daftar periksa runbook bagian 7 (`stat` dan `find` pada rilis aktif). Bagian rantai rilis dan `public/` TERPENUHI di deploy sungguhan (bagian 7); yang tersisa hanya izin folder foto yang dibuat PHP web (MINOR-2).
 
 Catatan putaran review Opus (tanpa BLOCKER dan MAJOR):
 
@@ -119,3 +119,48 @@ Catatan putaran review Opus (tanpa BLOCKER dan MAJOR):
 - NIT-2 (diterima): `apply_release_modes` di `prepare` berjalan sesudah migrasi; diterima karena `activate` memasang ulang izin yang sama sebelum menukar `current`, jadi rilis yang aktif tidak pernah tak terbaca.
 - NIT-3: `stat -L -c '%a %n' ~/apps/aset-staging/current` ditambahkan ke daftar periksa runbook bagian 7 (harus `711`).
 - MINOR-5 (`deploy.yml`, komentar usang) sengaja tidak diubah; NIT-4 tanpa tindakan.
+
+## 7. Hasil di CI dan deploy staging sungguhan (3 Desember 2026)
+
+Bukti akhir yang tidak dapat diperoleh lokal. Tanpa `chmod` manual pada rilis baru: izin rilis `20261203100724-78183f4384fb` seluruhnya dipasang `remote.sh`.
+
+### 7.1 CI dan merge
+
+| Langkah | Hasil |
+|---|---|
+| PR #332 (commit bbdd9d7), run `tests` 47074484208 | Keempat job hijau: `lint · typecheck · test`, `migrate · seed (MySQL)`, `concurrency (MySQL)`, `concurrency (MariaDB 11.8)` |
+| Merge (squash) ke `main` | 78183f4, 09:37 UTC; disetujui pemilik sesudah CI hijau |
+| Run `tests` atas `main` 78183f4 (47077941849) | Hijau |
+| Run `deploy-staging` 47082864747 (78183f4, mulai 10:07 UTC) | Hijau: job `build package` dan `deploy to staging` sukses, termasuk langkah "Upload, prepare, activate, and check health" (pemeriksaan kesehatan dari runner untuk `/up`, `/login`, `/build/manifest.json`) |
+
+Run `deploy-staging` sebelumnya tetap merah di riwayat GitHub dan tidak berubah sendiri: 47009459915 (cbc850e, preflight butir 5, diperbaiki #329/#330) dan 47040257543 (b46bb82, 404 pada semua jalur; diperbaiki #331/#332; rollback juga gagal karena itu deploy pertama tanpa rilis sebelumnya).
+
+### 7.2 Pemeriksaan dari luar (koordinator, sesudah deploy)
+
+| Alamat | Hasil |
+|---|---|
+| `/up` | 200 |
+| `/login` | 200, header `X-Robots-Tag: noindex, nofollow` |
+| `/build/manifest.json` | 200 `application/json` |
+| `/robots.txt` | 200 `text/plain` |
+| `/storage/` | 403 (bukan daftar isi folder; butir daftar periksa runbook bagian 7 terpenuhi) |
+
+### 7.3 Pemeriksaan di server (baca-saja)
+
+`current` menunjuk rilis `20261203100724-78183f4384fb`; `shared/previous_release` = `20261203050735-b46bb8268994` (rilis deploy kedua, dasar rollback); dua rilis ada di `releases/`.
+
+| Jalur (relatif terhadap `~/apps/aset-staging`) | Mode |
+|---|---|
+| `current` (folder rilis, lewat tautan), `releases`, `shared`, `shared/storage`, `shared/storage/app` | 711 |
+| `shared/storage/app/public`, `current/public` | 755 |
+| `current/public/index.php`, `current/public/build/manifest.json` | 644 |
+| `shared/.env` | 600 |
+| `current/app`, `current/vendor`, `current/bootstrap/cache` | 750 |
+
+`find -P current/public` mencari folder bukan 755 atau berkas bukan 644: tidak ada hasil. `find -P shared/storage/app/public -type d ! -perm -001` (folder tanpa hak telusur "other"): tidak ada hasil. Sama dengan keadaan yang dibuktikan berfungsi secara manual (bagian 1) dan dengan yang dijamin M1/M2.
+
+### 7.4 Yang masih terbuka
+
+- MINOR-2 (dugaan): foto aset yang diunggah lewat web belum diuji (folder baru buatan PHP web mengikuti umask web yang tidak diketahui). Diperiksa pemilik di uji asap staging: unggah foto aset lalu muat; diagnosis di runbook bagian 7.
+- MINOR-3 (utang): izin `~/apps` dan `~/apps/aset-staging` tidak diperiksa skrip (diatur manual, runbook bagian 2).
+- Bukti `rollback` pada server sungguhan belum ada (hanya test sandbox M7/M8c); rilis 20261203050735 masih tersedia sebagai tujuannya.
