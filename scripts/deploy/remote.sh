@@ -9,11 +9,13 @@
 #
 #   prepare <id>   periksa tautan docroot (di AWAL, sebelum menyentuh apa pun), ekstrak paket, tautkan .env dan
 #                  storage dari shared/, deploy:preflight, optimize, cadangan basis data (bila ada
-#                  shared/.my.cnf), migrate --force, storage:link.
+#                  shared/.my.cnf), migrate --force, storage:link, lalu izin yang dibaca web server (711 rantai,
+#                  755/644 public/; lihat apply_release_modes).
 #                  Rilis BELUM aktif. Gagal = rilis yang setengah jadi dibuang; `current` tidak disentuh.
-#   activate <id>  periksa tautan docroot LAGI, lalu ganti `current` secara ATOMIK (ln + mv -T; tidak pernah ada
-#                  saat `current` hilang). Rilis lama dicatat di shared/previous_release.
-#   rollback       kembalikan `current` ke shared/previous_release secara atomik. HANYA kode: migrasi
+#   activate <id>  periksa tautan docroot LAGI, pasang izin rilis (idempoten), lalu ganti `current` secara ATOMIK
+#                  (ln + mv -T; tidak pernah ada saat `current` hilang). Rilis lama dicatat di shared/previous_release.
+#   rollback       pasang izin rilis tujuan (rilis lama bisa lahir 750/640), lalu kembalikan `current` ke
+#                  shared/previous_release secara atomik. HANYA kode: migrasi
 #                  TIDAK digulung balik (rancang migrasi "tambah dulu, hapus belakangan").
 #   cleanup        simpan 5 rilis terbaru (ditambah target `current` dan previous_release), buang paket
 #                  incoming/ dan sisa *.tmp.
@@ -143,6 +145,48 @@ prune_oldest() {
     done
 }
 
+# ---------------------------------------------------------------- izin yang dibaca web server
+
+# Web server hosting berjalan di grup `apache`, BUKAN di grup berkas pemilik (home berizin `drwx--x--- pemilik apache`):
+# baginya hanya bit "other" yang berlaku di bawah home. Dengan `umask 027` rilis lahir 750/640 dan web server tidak dapat
+# menelusuri rantai ke public/ (jawabannya 404 statis bawaan hosting untuk SEMUA jalur, bukan 403; ROADMAP G-359,
+# issue #331). Karena itu izin rantai dipasang eksplisit, bukan diwarisi dari umask:
+#
+#   711  releases, releases/<id>, shared, shared/storage, shared/storage/app   (hanya menelusuri, tanpa daftar isi)
+#   755  shared/storage/app/public (HANYA folder itu sendiri; isinya memakai izin buatan Laravel)
+#   755/644  seluruh pohon releases/<id>/public (folder / berkas)
+#
+# Selebihnya TETAP tertutup bagi "other" (app/, config/, vendor/, bootstrap/cache yang memuat konfigurasi ter-cache,
+# shared/.env 600, shared/.my.cnf 600, backups/): 711 pada folder induk hanya membiarkan nama anak yang dikenal ditelusuri,
+# sedangkan anaknya sendiri (750) menolak. JANGAN diganti `chmod -R` pada rilis atau shared: itu membuka rahasia.
+# Tautan simbolik tidak pernah diikuti: setiap folder rantai wajib folder biasa, dan find dipakai tanpa -L (tujuan
+# public/storage di shared/ tidak tersentuh oleh find). Idempoten; chmod gagal = die (rilis tidak boleh aktif tanpa izin ini).
+set_dir_mode() {
+    local mode=$1 dir=$2 label=$3
+    [[ -d $dir && ! -L $dir ]] || die "$label bukan folder biasa"
+    chmod "$mode" -- "$dir" || die "chmod $mode pada $label gagal"
+}
+
+apply_release_modes() {
+    local id=$1
+    local release="$releases/$id"
+
+    [[ -d $release && ! -L $release ]] || die "rilis $id tidak ada"
+
+    set_dir_mode 711 "$releases" "releases"
+    set_dir_mode 711 "$release" "releases/$id"
+    set_dir_mode 711 "$shared" "shared"
+    set_dir_mode 711 "$shared/storage" "shared/storage"
+    set_dir_mode 711 "$shared/storage/app" "shared/storage/app"
+    set_dir_mode 755 "$shared/storage/app/public" "shared/storage/app/public"
+
+    # Titik awal find = folder biasa (diperiksa di sini); public/storage adalah tautan simbolik, jadi bukan -type d dan
+    # tidak dimasuki (-P adalah bawaan, ditulis eksplisit supaya tidak diganti -L).
+    set_dir_mode 755 "$release/public" "releases/$id/public"
+    find -P "$release/public" -type d -exec chmod 755 -- {} + || die "chmod 755 pada folder di releases/$id/public gagal"
+    find -P "$release/public" -type f -exec chmod 644 -- {} + || die "chmod 644 pada berkas di releases/$id/public gagal"
+}
+
 # Docroot tidak pernah diubah otomatis: tautan yang salah = gagal. Diperiksa di AWAL prepare (sebelum paket
 # diekstrak, preflight, dan migrasi: docroot yang salah baru ketahuan di activate berarti skema sudah berubah
 # untuk rilis yang tidak pernah aktif) dan lagi di activate (keadaan docroot dapat berubah di antaranya).
@@ -245,7 +289,9 @@ cmd_prepare() {
     mkdir -- "$failed_dir"
 
     info "ekstrak releases/$id"
-    tar -xzf "$package" -C "$failed_dir" --no-same-owner
+    # --no-same-permissions: izin hasil ekstrak SELALU dikurangi umask 027 (juga bila dijalankan sebagai root); izin untuk
+    # web server dipasang sesudahnya oleh apply_release_modes.
+    tar -xzf "$package" -C "$failed_dir" --no-same-owner --no-same-permissions
     mv -T -- "$failed_dir" "$release"
     failed_dir="$release"
 
@@ -271,6 +317,10 @@ cmd_prepare() {
     info "storage:link"
     "$PHP_BIN" artisan storage:link
 
+    # Terakhir, sesudah semua perintah artisan menulis ke rilis: izin yang dibaca web server (lihat apply_release_modes).
+    info "izin rantai dan public/"
+    apply_release_modes "$id"
+
     failed_dir=""
     info "rilis $id siap diaktifkan"
 }
@@ -287,6 +337,9 @@ cmd_activate() {
 
     # Salah tautan = gagal SEBELUM current diganti.
     require_docroot_link
+
+    # Rilis yang akan aktif harus dapat dibaca web server; idempoten (prepare sudah memasangnya) dan gagal = current tetap.
+    apply_release_modes "$id"
 
     local previous
     previous=$(current_release_id)
@@ -316,6 +369,10 @@ cmd_rollback() {
 
     active=$(current_release_id)
     [[ $active != "$previous" ]] || die "rilis sebelumnya sama dengan yang aktif"
+
+    # Rilis buatan sebelum perbaikan izin (G-359) lahir 750/640 dan web server menjawab 404 untuk semuanya: pasang izinnya
+    # sebelum menukar. Gagal = current tetap dan previous_release tidak dihapus.
+    apply_release_modes "$previous"
 
     swap_current "$previous"
     rm -f -- "$shared/previous_release"

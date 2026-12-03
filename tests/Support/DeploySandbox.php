@@ -277,6 +277,8 @@ final class DeploySandbox
             'FAKE_PHP_OLD' => false,
             'FAKE_BACKUP_FILE' => false,
             'FAKE_DUMP_FAIL' => false,
+            'FAKE_LARAVEL_FILES' => false,
+            'FAKE_CHMOD_FAIL' => false,
         ];
     }
 
@@ -299,8 +301,10 @@ final class DeploySandbox
      * (jalur relatif => isi).
      *
      * @param  array<string, string>  $extraFiles
+     * @param  array<string, string>  $fileModes  jalur relatif => mode oktal yang dipasang SEBELUM paket dibuat
+     *                                            (mis. berkas di public/ yang berizin eksekusi di paket)
      */
-    public function stageRelease(string $id = self::RELEASE_ID, array $extraFiles = []): void
+    public function stageRelease(string $id = self::RELEASE_ID, array $extraFiles = [], array $fileModes = []): void
     {
         $files = [
             'artisan' => "#!/usr/bin/env php\n",
@@ -319,13 +323,35 @@ final class DeploySandbox
             file_put_contents($path, $content);
         }
 
+        foreach ($fileModes as $relative => $mode) {
+            $this->shOut(sprintf('chmod %s "$ROOT/stage/%s/%s"', $mode, $id, $relative));
+        }
+
         $this->shOut(sprintf('mkdir -p "$DEPLOY/incoming" && tar -czf "$DEPLOY/incoming/release-%1$s.tar.gz" -C "$ROOT/stage/%1$s" .', $id));
     }
 
-    /** Folder rilis jadi (seolah hasil `prepare`) tanpa menjalankan skrip. */
+    /**
+     * Folder rilis jadi (seolah hasil `prepare`) tanpa menjalankan skrip. Ikut membuat folder storage bersama
+     * (`prepare` selalu membuatnya lebih dulu): `activate` dan `rollback` memasang izin rantai yang menyentuhnya.
+     */
     public function makeRelease(string $id): void
     {
-        $this->shOut(sprintf('mkdir -p "$DEPLOY/releases/%1$s/public" && echo %1$s > "$DEPLOY/releases/%1$s/marker.txt"', $id));
+        $this->shOut(sprintf('mkdir -p "$DEPLOY/releases/%1$s/public" "$DEPLOY/shared/storage/app/public" && echo %1$s > "$DEPLOY/releases/%1$s/marker.txt"', $id));
+    }
+
+    /**
+     * Rilis lama bergaya sebelum perbaikan izin (G-359): semua folder 750 dan berkas 640 (umask 027), termasuk rantai
+     * releases dan shared yang tertutup bagi "other". Dipakai test rollback ke rilis buatan skrip lama.
+     */
+    public function makeLegacyRelease(string $id): void
+    {
+        $this->makeRelease($id);
+        $this->shOut(sprintf(
+            'mkdir -p "$DEPLOY/releases/%1$s/public/build" && : > "$DEPLOY/releases/%1$s/public/index.php" && : > "$DEPLOY/releases/%1$s/public/build/manifest.json" '
+            .'&& find "$DEPLOY/releases/%1$s" -type d -exec chmod 750 {} + && find "$DEPLOY/releases/%1$s" -type f -exec chmod 640 {} + '
+            .'&& chmod 750 "$DEPLOY/releases" "$DEPLOY/shared" "$DEPLOY/shared/storage" "$DEPLOY/shared/storage/app" "$DEPLOY/shared/storage/app/public"',
+            $id,
+        ));
     }
 
     public function setCurrent(string $id): void
@@ -391,6 +417,46 @@ final class DeploySandbox
         return $this->shOut(sprintf('stat -c %%a "$DEPLOY/%s"', $relativeToDeploy));
     }
 
+    /**
+     * Mode oktal (`stat -c %a`) setiap jalur relatif terhadap DEPLOY_PATH, dalam SATU pemanggilan.
+     *
+     * @param  list<string>  $relatives
+     * @return array<string, string> jalur relatif => mode
+     */
+    public function modes(array $relatives): array
+    {
+        $quoted = implode(' ', array_map(fn (string $relative): string => '"$DEPLOY/'.$relative.'"', $relatives));
+        $modes = [];
+
+        foreach (explode("\n", $this->shOut('stat -c "%a %n" '.$quoted)) as $line) {
+            [$mode, $path] = explode(' ', trim($line), 2);
+            $modes[substr($path, strlen($this->deployPath()) + 1)] = $mode;
+        }
+
+        return $modes;
+    }
+
+    /**
+     * Jalur (relatif terhadap DEPLOY_PATH, bukan tautan simbolik) di bawah `$under` yang memuat bit izin "other"
+     * APA PUN (baca, tulis, atau telusur), kecuali pohon di `$prune`. Bagi web server di grup lain, hanya jalur
+     * inilah yang dapat disentuhnya; rahasia tidak boleh ada di antaranya.
+     *
+     * @param  list<string>  $prune  jalur relatif yang dilewati beserta seluruh isinya
+     * @return list<string>
+     */
+    public function otherAccessible(string $under, array $prune = []): array
+    {
+        $pruneExpression = $prune === []
+            ? ''
+            : '\( '.implode(' -o ', array_map(fn (string $path): string => '-path "$DEPLOY/'.$path.'"', $prune)).' \) -prune -o ';
+
+        $out = $this->shOut(sprintf('find "$DEPLOY/%s" %s! -type l -perm /007 -print | sort', $under, $pruneExpression));
+
+        return $out === ''
+            ? []
+            : array_map(fn (string $path): string => substr($path, strlen($this->deployPath()) + 1), explode("\n", $out));
+    }
+
     /** @return list<string> */
     public function logLines(): array
     {
@@ -436,6 +502,25 @@ final class DeploySandbox
         $this->sh('chmod +x "$ROOT"/bin/ln "$ROOT"/bin/mv "$ROOT"/bin/rm');
     }
 
+    /**
+     * `chmod` yang GAGAL (exit 1) bila argumennya memuat nilai `FAKE_CHMOD_FAIL`, selain itu meneruskan ke `chmod`
+     * asli. Berlaku juga bagi `find -exec chmod` (find mencari chmod lewat PATH). Dipakai membuktikan bahwa kegagalan
+     * chmod menghentikan skrip, bukan ditelan.
+     */
+    public function installChmodGuard(): void
+    {
+        file_put_contents($this->native('bin/chmod'), <<<'BASH'
+            #!/usr/bin/env bash
+            if [[ -n ${FAKE_CHMOD_FAIL:-} && "$*" == *"$FAKE_CHMOD_FAIL"* ]]; then
+                echo "chmod palsu gagal: $*" >> "$FAKE_LOG"
+                exit 1
+            fi
+            export PATH="$ORIG_PATH"
+            exec chmod "$@"
+            BASH);
+        $this->sh('chmod +x "$ROOT/bin/chmod"');
+    }
+
     public function installDumper(): void
     {
         file_put_contents($this->native('bin/mariadb-dump'), <<<'BASH'
@@ -473,6 +558,17 @@ final class DeploySandbox
 
             if [[ -n ${FAKE_PHP_FAIL:-} && $args == *"$FAKE_PHP_FAIL"* ]]; then
                 exit 1
+            fi
+
+            # Berkas yang ditulis artisan sungguhan ke dalam rilis (dengan umask skrip deploy yang diwarisi):
+            # `optimize` menulis konfigurasi ter-cache (memuat rahasia) ke bootstrap/cache; `storage:link` membuat
+            # tautan public/storage ke storage/app/public (lewat tautan storage rilis, seperti Laravel).
+            if [[ ${FAKE_LARAVEL_FILES:-} == "1" ]]; then
+                [[ $args == "artisan optimize" ]] && echo "<?php return ['key' => 'RAHASIA'];" > bootstrap/cache/config.php
+                if [[ $args == "artisan storage:link" ]]; then
+                    ln -sfn "$PWD/storage/app/public" public/storage
+                    echo "ditulis artisan" > public/dibuat-artisan.txt
+                fi
             fi
 
             exit 0
