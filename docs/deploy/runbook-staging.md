@@ -245,7 +245,7 @@ echo x | "$PHP_BIN" artisan users:bootstrap-admin --email=uji@parokisaya.com --n
 
 ## 7. Daftar periksa verifikasi (setelah deploy pertama dan setelah perubahan besar)
 
-- [ ] Log `deploy-staging` hijau; `deploy:preflight` mencetak semua butir `OK` (butir 3 `OK` dengan `sesi=0`; butir 10 tanpa `PERINGATAN`).
+- [ ] Log `deploy-staging` hijau; `deploy:preflight` mencetak semua butir `OK` (butir 3 `OK` dengan `sesi=0`; butir 5 `OK` = sesi aplikasi REPEATABLE-READ walau bawaan server READ-COMMITTED; butir 10 tanpa `PERINGATAN`).
 - [ ] Kepala setiap langkah di log `deploy-staging` TIDAK menampilkan jalur server (`DEPLOY_PATH` dan `DOCROOT_PATH` tampil `***`); bila tampak, hentikan
       penggunaan, pindahkan ke secret (bagian 5), dan laporkan.
 - [ ] Berkas statis dilayani publik: `/build/manifest.json` dan satu berkas di `/build/assets/` menjawab 200 di peramban (umask 027 membuat berkas 640/750;
@@ -280,6 +280,11 @@ baru diaktifkan. Yang dilakukan manual:
    public_html.hostinger-asli public_html`. Sesudah perbaikan, ulangi bagian 3 langkah 2 dan 4 sebelum deploy berikutnya (`prepare` menolak docroot yang bukan
    tautan).
 3. Migrasi yang sudah berjalan TIDAK mundur; bila perlu, pulihkan dari `backups/` (uji pemulihan sungguhan masih utang: ROADMAP §17 butir 12.5).
+
+**`deploy:preflight` menolak butir 5** (`transaction_isolation = REPEATABLE-READ (READ-COMMITTED)`; ditemukan pada deploy staging pertama, 3 Desember 2026):
+bawaan global server Hostinger memang READ-COMMITTED dan itu normal; aplikasi memaku isolasi SESI-nya lewat `'isolation_level' => 'REPEATABLE READ'` di
+`config/database.php` (ADR-0015 butir 9) dan preflight membaca nilai sesi itu lewat koneksi aplikasi. Bila butir 5 masih gagal pada rilis yang memuat kunci
+tersebut (`grep isolation_level ~/apps/aset-staging/releases/<id>/config/database.php`), hentikan dan laporkan; jangan melonggarkan preflight atau mengubah setelan server.
 
 **Berkas statis 403 sesudah deploy** (halaman PHP tampil, CSS/JS/gambar tidak; pemeriksaan `/build/manifest.json` otomatis gagal dan memicu rollback):
 penyebabnya izin 640/750 hasil `umask 027` skrip. Perbaikan sementara untuk rilis aktif: `find ~/apps/aset-staging/current/public -type d -exec chmod 755 {} +` dan

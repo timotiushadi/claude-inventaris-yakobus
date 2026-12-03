@@ -59,6 +59,13 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
+            // Isolasi transaksi sesi aplikasi dipaku REPEATABLE READ (issue #329, ADR-0015 butir 9, ROADMAP G-358).
+            // Server Hostinger (MariaDB 11.8.9) mengirim READ-COMMITTED sebagai bawaan global (temuan deploy staging
+            // pertama, 3 Desember 2026), padahal seluruh bukti kunci proyek (gap lock, snapshot, grup test `mysql`)
+            // mengandaikan REPEATABLE-READ. Laravel menjalankan `SET SESSION TRANSACTION ISOLATION LEVEL ...` pada
+            // setiap koneksi (`MySqlConnector::configureConnection`): hanya sesi aplikasi, tanpa hak khusus, dan
+            // tidak mengubah setelan global server. Sengaja ditulis tetap, BUKAN dari env, supaya tidak dapat salah setel.
+            'isolation_level' => 'REPEATABLE READ',
             // Server deploy (jalur D, issue #323) memakai MariaDB dengan
             // `innodb_snapshot_isolation = ON`, yang menolak transaksi (galat 1020)
             // pada pola kunci yang di MySQL sah. Setelan itu dimatikan HANYA untuk

@@ -12,7 +12,8 @@ namespace App\Support\Deploy;
  *   3  MariaDB: `@@session.innodb_snapshot_isolation` = 0 lewat koneksi aplikasi (nilai global hanya dicetak);
  *      MySQL: dilewati
  *   4  `@@innodb_default_row_format` = dynamic
- *   5  `@@transaction_isolation` = REPEATABLE-READ
+ *   5  `@@transaction_isolation` (nilai SESI koneksi aplikasi) = REPEATABLE-READ; sesi dipaku kunci `isolation_level`
+ *      di `config/database.php` (ADR-0015 butir 9), bawaan global server (Hostinger: READ-COMMITTED) tidak menentukan
  *   6a-6d  `APP_KEY` terisi, `APP_DEBUG` false, `APP_ENV` = `--expect-env`, `APP_URL` = `--expect-url`
  *   7  akun latihan (`INVENTORY_DEMO_ACCOUNTS`) mati bila lingkungan production
  *   8a PHP CLI >= 8.4; 8b ekstensi pdo_mysql, exif, fileinfo, mbstring, gd (JPEG, PNG, WebP)
