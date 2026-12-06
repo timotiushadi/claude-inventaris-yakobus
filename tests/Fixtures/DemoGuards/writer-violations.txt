@@ -1,0 +1,27 @@
+// Kontrol positif DS3 (pola terlarang): setiap baris HARUS tertangkap; gabungan semua baris harus mencakup SEMUA pola.
+DB::transaction(fn () => 1);
+DB::beginTransaction();
+DB::table('assets')->update(['location_id' => 1]);
+Asset::unlocking(['location_id'], fn () => 1);
+$asset->forceFill(['location_id' => 1]);
+$asset->saveQuietly();
+$asset->deleteQuietly();
+Asset::withoutEvents(fn () => 1);
+$this->context->runWithout(fn () => 1);
+Asset::withoutGlobalScope(TenantScope::class);
+Asset::query()->withoutGlobalScopes()->get();
+$asset = Asset::query()->lockForUpdate()->find($id);
+$asset = Asset::query()->sharedLock()->find($id);
+$this->lifecycle->completeAfterSubmission($order, $session);
+$this->lifecycle->markInProgressByWorkSession($order, $session);
+$this->files->storeSigned($order, $file);
+$this->files->storeConfirmation($order, $file);
+$this->files->storePayment($order, $file);
+DB::connection('mysql')->table('assets')->get();
+DB::statement('update assets set location_id = 1');
+DB::unprepared('delete from assets');
+DB::insert('insert into assets (id) values (1)');
+$asset->{'create'}(['name_note' => 'x']);
+$asset->$method(['name_note' => 'x']);
+call_user_func([$asset, 'save']);
+call_user_func_array([$asset, 'delete'], []);

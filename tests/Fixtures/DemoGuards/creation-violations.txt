@@ -1,0 +1,13 @@
+// Kontrol positif DS3 (penulisan model langsung) di berkas yang TIDAK punya izin: setiap baris HARUS tertangkap.
+$asset = Asset::query()->create(['name_note' => 'x']);
+$asset = Asset::create(['name_note' => 'x']);
+$asset = new Asset(['name_note' => 'x']);
+$asset = Asset::firstOrCreate(['name_note' => 'x']);
+$loan = $asset->loans()->create(['note' => 'x']);
+Asset::query()->where('id', 1)->update(['name_note' => 'x']);
+Asset::query()->where('id', 1)->delete();
+$asset->save();
+$asset->delete();
+$asset->increment('quantity');
+$tenant->touch();
+Asset::insert([['id' => 1]]);

@@ -1,0 +1,6 @@
+// Kontrol negatif DS1: kode perintah yang sah, tidak boleh tertangkap.
+$result = $seeder->run();
+$this->components->error($e->getMessage());
+$this->components->twoColumnDetail($label, "dibuat {$created}, sudah ada {$existing}");
+return self::FAILURE;
+foreach ($result->all() as $tenantCode => $kinds) {

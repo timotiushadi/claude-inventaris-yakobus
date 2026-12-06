@@ -14,7 +14,8 @@ use Tests\TestCase;
  *  - G2: penulis tidak menulis `user_tenant_roles`/`user_tenant_role_events` sendiri (tanpa `DB::table(`,
  *    `UserTenantRoleEvent`, penulisan massal) dan hanya memanggil `->assignments->grant(`;
  *  - G3: pintu kunci memakai KUNCI UTAMA saja (`lockForUpdate()->find(`), tanpa `where(...)->lockForUpdate()`;
- *  - G4: di seluruh `app/`, hanya kedua perintah dan penulis yang menyebut `InitialAccountProvisioner`.
+ *  - G4: di seluruh `app/`, hanya kedua perintah, penulis, dan pintu data contoh (`DemoGate`, pembaca saja) yang menyebut
+ *    `InitialAccountProvisioner`.
  * Batas: pemindaian teks; rantai dinamis tidak terjaring dan ditutup lewat review.
  */
 class InitialAccountSingleWriterGuardTest extends TestCase
@@ -23,8 +24,16 @@ class InitialAccountSingleWriterGuardTest extends TestCase
 
     private const COMMANDS = ['Console/Commands/BootstrapAdmin.php', 'Console/Commands/StagingAccounts.php'];
 
+    /**
+     * Pintu data contoh staging (jalur D, D.3d, G-360): `DemoGate` HANYA memanggil `InitialAccountProvisioner::demoAccountsAllowed()`
+     * (pembaca pintu akun latihan, satu sumber aturan flag dan lingkungan); ia tidak menulis akun. Ditambahkan SADAR; penjaga
+     * `DemoDataGuardTest::test_ds3_only_the_gate_mentions_the_account_writer_in_the_demo_directory` mengunci bahwa di
+     * `app/Support/DemoData` hanya berkas ini yang menyebut penulis akun.
+     */
+    private const DEMO_GATE = 'Support/DemoData/DemoGate.php';
+
     /** Berkas yang boleh menyebut penulis (kelas pengecualian hanya memakainya di docblock, yang dibuang pemindai). */
-    private const MAY_MENTION_PROVISIONER = [self::PROVISIONER, ...self::COMMANDS];
+    private const MAY_MENTION_PROVISIONER = [self::PROVISIONER, ...self::COMMANDS, self::DEMO_GATE];
 
     private const COMMAND_FORBIDDEN = [
         '/\b(?:User|UserTenantRole|UserTenantRoleEvent|Role|Tenant)\s*::/',
@@ -128,7 +137,7 @@ class InitialAccountSingleWriterGuardTest extends TestCase
         $this->assertSame(1, preg_match_all('/Role::query\(\)->lockForUpdate\(\)->find\(/', $code), 'Tepat satu pintu kunci role.');
     }
 
-    public function test_g4_only_the_commands_and_the_writer_mention_the_writer(): void
+    public function test_g4_only_the_commands_the_writer_and_the_demo_gate_mention_the_writer(): void
     {
         $scanned = [];
         $mentions = [];

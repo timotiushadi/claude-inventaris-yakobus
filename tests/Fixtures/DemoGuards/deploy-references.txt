@@ -1,0 +1,7 @@
+// Kontrol positif DS2 (artefak deploy dan seeder): setiap baris HARUS tertangkap.
+"$PHP_BIN" artisan demo:seed
+run: php artisan demo:seed --force
+"post-install-cmd": ["@php artisan demo:seed"]
+$this->call('demo:seed');
+Artisan::call("demo : seed");
+php artisan DEMO:SEED
