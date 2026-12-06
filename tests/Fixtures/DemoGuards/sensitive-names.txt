@@ -1,0 +1,5 @@
+// Kontrol positif DS4: nama variabel rahasia yang tidak boleh ada di data contoh (sampai PR-2 memakai #[SensitiveParameter]).
+public function sign(string $token): void {}
+public function check(string $passwordHash): void {}
+$secretKey = 'x';
+$tokenHash = hash('sha256', $x);

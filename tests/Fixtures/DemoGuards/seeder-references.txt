@@ -1,0 +1,5 @@
+// Kontrol positif DS2: rujukan terlarang di database/seeders (demo ikut db:seed). Setiap baris HARUS tertangkap.
+$this->call(DemoDataSeeder::class);
+(new \App\Support\DemoData\DemoDataSeeder)->run();
+use App\Support\DemoData\DemoCatalog;
+app(\App\Support\DemoData\DemoGate::class);

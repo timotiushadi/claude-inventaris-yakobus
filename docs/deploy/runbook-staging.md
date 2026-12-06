@@ -270,6 +270,94 @@ unset PW
 echo x | "$PHP_BIN" artisan users:bootstrap-admin --email=uji@parokisaya.com --name='Uji'
 ```
 
+## 6b. Data contoh untuk presentasi (opsional, HANYA staging; jalur D, D.3d, G-360)
+
+Perintah `demo:seed` mengisi data contoh supaya presentasi ke Romo dan staf memakai data yang tampak nyata: ruangan, jenis barang, peminjam eksternal,
+56 aset (SY 40, JP 8, AG 8; satu Input Massal 10 Kursi Umat), perubahan status, pemindahan (termasuk satu koreksi dan satu pemindahan massal), peminjaman
+(satu terlambat 5 hari, dua sudah kembali), jadwal dan catatan pemeliharaan. Tahap Purchase Order, pekerjaan vendor, dan pembayaran BELUM ada (PR kedua).
+Semua aset dan catatan transaksi bertanda `[CONTOH]` di keterangannya.
+
+**Syarat dan sifatnya:**
+
+- Hanya jalan bila `APP_ENV` staging (atau local) DAN `INVENTORY_DEMO_ACCOUNTS=true`: pintu yang SAMA dengan `users:staging-accounts`, dibaca dari dua sumber
+  lingkungan. Di produksi perintah ini ditolak (exit 1, tanpa menulis apa pun), dan `deploy:preflight` sudah menolak menyalakan flag itu di produksi.
+  **JANGAN pernah menjalankannya di produksi atau di database berisi data nyata.**
+- Perintah MENOLAK berjalan (exit 1, tanpa satu tulisan pun) bila di tenant mana pun (termasuk tenant di luar rencana, nonaktif, atau dihapus lunak) ada aset tanpa penanda `[CONTOH]`, atau rencana bentrok dengan data yang sudah
+  ada (ruangan berkode sama tetapi bernama lain, jenis barang atau peminjam nonaktif, akun pelaku tidak ada, kategori mewajibkan foto, `APP_URL` kosong atau bukan
+  `https://`). Tidak ada opsi pintas. Semua temuan dicetak sekaligus; perbaiki lalu jalankan ulang.
+- Akun pelaku: SY memakai `inventaris@parokisaya.com`; JP dan AG memakai `admin@parokisaya.com`. Jalankan `users:staging-accounts` (langkah 3) LEBIH DULU.
+- Alamat QR ruangan dibekukan dari `APP_URL` saat ruangan dibuat; karena itu `APP_URL` wajib benar sebelum perintah dijalankan.
+- Tanggal bisnis (pinjam, rencana kembali, jatuh tempo, pemeliharaan) dihitung relatif terhadap HARI perintah dijalankan, tanpa opsi menyegarkan. **Jalankan paling lama
+  sekitar 7 hari sebelum presentasi**: peminjaman "tepat waktu" berencana kembali paling cepat hari jalan + 9 dan jadwal "bulan ini" jatuh hari jalan + 8, jadi
+  keduanya masih tepat waktu pada hari jalan + 7 (dijaga test DM26). Yang sengaja terlambat tetap terlambat: 1 peminjaman (5 hari saat dijalankan) dan 2 jadwal
+  (4 dan 12 hari). Batas yang tidak terhindarkan: (a) kelompok "jatuh tempo bulan ini" dibatasi hari terakhir bulan berjalan, jadi bila perintah dijalankan di pekan
+  terakhir sebuah bulan jaraknya lebih pendek dari 8 hari; (b) bila presentasi jatuh di BULAN BERIKUTNYA dari hari jalan, kedua jadwal itu tampil "terlambat"
+  (bukan "bulan ini"); jalankan di bulan yang sama dengan presentasi. Tanggal perolehan aset tetap. Lebih lama dari 7 hari, hitungan "terlambat" berubah (mis. pada hari
+  jalan + 14 kelima peminjaman terbuka di ketiga tenant dan 4 dari 6 jadwal SY sudah terlambat).
+- Idempoten: dijalankan ulang tidak menggandakan apa pun (yang sudah ada dilewati, yang setengah jalan diteruskan). **Batasnya:** kunci idempoten aset adalah teks
+  keterangan (`name_note`) persis; bila petugas mengubah keterangan aset contoh, jalan ulang menganggap aset itu belum ada dan membuat yang baru. Jangan mengubah
+  keterangan aset contoh bila perintah akan dijalankan lagi.
+- Hanya satu proses pada satu waktu (kunci `demo:seed`, masa 1800 detik); proses kedua ditolak dengan pesan "sedang berjalan di proses lain". Di staging store cache
+  adalah `database` (`CACHE_STORE=database`), jadi kunci itu satu baris di tabel `cache_locks` yang DITULIS fase periksa (sebelum data apa pun) dan dihapus di akhir;
+  "nol tulisan" pada penolakan fase periksa berarti nol tulisan DATA, bukan nol baris kunci. **Bila proses mati keras** (SSH putus paksa, server restart) kuncinya
+  bertahan sampai masanya habis, dan pesan "sedang berjalan" bisa menyesatkan: tunggu 30 menit lalu jalankan ulang. Melepas lebih awal HANYA bila yakin tidak ada proses
+  `demo:seed` yang berjalan (`pgrep -af 'artisan demo:seed'` tidak mencetak apa pun), dengan perintah yang hanya menyentuh kunci itu:
+  `"$PHP_BIN" artisan tinker --execute 'Cache::lock("demo:seed")->forceRelease();'`. JANGAN memakai `cache:clear` (menghapus seluruh cache aplikasi). Perilaku `forceRelease`
+  pada store `database` belum diuji di server (tidak terbukti lokal); bila ragu, tunggu.
+
+**Menjalankan** (sesudah deploy hijau, `db:seed`, dan akun latihan):
+
+```bash
+export PHP_BIN=/opt/alt/php84/usr/bin/php
+cd ~/apps/aset-staging/current
+"$PHP_BIN" artisan deploy:preflight --expect-env=staging --expect-url=https://staging-aset.parokisaya.com
+"$PHP_BIN" artisan demo:seed
+```
+
+Keluarannya mencantumkan per tenant dan per jenis jumlah "dibuat N, sudah ada M" (jalan pertama: SY 14 ruangan, 25 jenis barang, 3 peminjam, 40 aset, 3 perubahan
+status, 8 pemindahan, 5 peminjaman, 2 pengembalian, 6 jadwal, 4 catatan pemeliharaan; JP dan AG masing-masing 3 ruangan, 8 jenis barang, 1 peminjam, 8 aset, 1 pemindahan,
+1 peminjaman, 1 jadwal, 1 catatan, JP ditambah 1 perubahan status). Bila gagal di tengah, yang sudah tertulis tetap utuh; perbaiki penyebabnya lalu jalankan ulang untuk meneruskan.
+Pada galat basis data hanya SQLSTATE yang dicetak (pesan aslinya memuat nilai yang sedang ditulis).
+
+**Mengulang dari awal (reset):** tidak ada opsi `--reset` (sengaja). `migrate:fresh` MENGHAPUS seluruh data staging (akun, data contoh, dan semua yang diketik petugas), jadi
+dilakukan hanya bila staging memang belum berisi data nyata dan SESUDAH dua pemeriksaan di bawah. **Staging tanpa `shared/.my.cnf` tidak punya cadangan otomatis
+sebelum migrasi** (`remote.sh` hanya memberi PERINGATAN): untuk reset, buat dulu `shared/.my.cnf` (bagian 2 langkah 3) atau jangan reset.
+
+1. Pastikan ini staging dan buat cadangan manual dengan pola yang sama dengan `remote.sh` (`--defaults-extra-file` WAJIB argumen pertama; sandi hanya ada di `.my.cnf`,
+   tidak di argumen; berkas 600; tujuan `backups/`, yang ikut dipangkas ke 7 cadangan terakhir pada deploy berikutnya). Seluruh blok berhenti dengan pesan bila ada
+   syarat yang tidak terpenuhi, dan TIDAK mencetak kata sandi:
+
+```bash
+export PHP_BIN=/opt/alt/php84/usr/bin/php
+(
+  set -euo pipefail
+  umask 077
+  APP="$HOME/apps/aset-staging"
+  [[ "$("$PHP_BIN" "$APP/current/artisan" env)" == *"[staging]"* ]] || { echo 'BUKAN staging: berhenti, jangan reset.'; exit 1; }
+  [[ -f "$APP/shared/.my.cnf" ]] || { echo 'Tanpa shared/.my.cnf tidak ada cadangan: berhenti.'; exit 1; }
+  DB_NAME="$(sed -n 's/^DB_DATABASE=//p' "$APP/shared/.env" | tr -d '"')"
+  [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || { echo 'DB_DATABASE di shared/.env kosong atau tidak sah: berhenti.'; exit 1; }
+  OUT="$APP/backups/sebelum-reset-$(date +%Y%m%d%H%M%S).sql.gz"
+  "$(command -v mariadb-dump || command -v mysqldump)" --defaults-extra-file="$APP/shared/.my.cnf" --single-transaction --quick --no-tablespaces "$DB_NAME" | gzip -c > "$OUT.tmp"
+  mv "$OUT.tmp" "$OUT"
+  gzip -t "$OUT" && stat -c '%a %s %n' "$OUT"   # izin harus 600, ukuran tidak nol
+)
+```
+
+2. Hanya bila blok di atas selesai tanpa pesan galat (periksa kode keluarnya: `echo $?` mencetak 0 sesudah blok), lakukan reset:
+
+```bash
+cd ~/apps/aset-staging/current
+"$PHP_BIN" artisan env                          # HARUS mencetak [staging]; selain itu BERHENTI
+"$PHP_BIN" artisan migrate:fresh --seed --force
+read -r -s -p 'Sandi akun latihan: ' PW; echo
+printf '%s\n' "$PW" | "$PHP_BIN" artisan users:staging-accounts --password-stdin
+unset PW
+"$PHP_BIN" artisan demo:seed
+```
+
+Cadangan dipulihkan dengan `gunzip -c <berkas> | mysql --defaults-extra-file=...` (uji pemulihan sungguhan masih utang: ROADMAP §17 butir 12.5).
+
 ## 7. Daftar periksa verifikasi (setelah deploy pertama dan setelah perubahan besar)
 
 - [ ] Log `deploy-staging` hijau; `deploy:preflight` mencetak semua butir `OK` (butir 3 `OK` dengan `sesi=0`; butir 5 `OK` = sesi aplikasi REPEATABLE-READ walau bawaan server READ-COMMITTED; butir 10 tanpa `PERINGATAN`).
@@ -355,7 +443,8 @@ penyebabnya izin berkas di `public/` (periksa `find -P releases/<id>/public -typ
 
 ## 9. Larangan
 
-- `php artisan migrate:fresh` / `db:wipe` di server (menghapus semua data).
+- `php artisan migrate:fresh` / `db:wipe` di server (menghapus semua data). Satu-satunya pengecualian: reset STAGING di bagian 6b, hanya sesudah cadangan manual berhasil (blok cadangan dan cek `artisan env` = `[staging]`), hanya bila staging belum berisi data nyata; tidak pernah di produksi.
+- `php artisan demo:seed` di produksi atau di database berisi data nyata (perintah menolak sendiri, tetapi jangan mencobanya).
 - Mengedit berkas di `releases/*` atau `current` langsung (rilis baru menimpanya; ubah lewat repo).
 - `DevUserSeeder` (hanya `local`/`testing`), dan kata sandi di `.env` atau di argumen perintah.
 - Menyalakan `INVENTORY_DEMO_ACCOUNTS` di produksi (`deploy:preflight` menolaknya).

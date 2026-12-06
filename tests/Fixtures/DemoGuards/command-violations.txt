@@ -1,0 +1,8 @@
+// Kontrol positif DS1: setiap baris HARUS tertangkap penjaga perintah; gabungan semua baris harus mencakup SEMUA pola.
+$assets = Asset::query()->get();
+$count = DB::table('assets')->count();
+$asset->save();
+$asset->update(['name_note' => 'x']);
+Asset::create(['name_note' => 'x']);
+$borrower = $this->borrowers->firstOrCreate(['name' => 'x']);
+use App\Models\Asset;
