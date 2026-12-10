@@ -9,26 +9,14 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      *
-     * Urutannya mengikuti arah foreign key: kapabilitas dan role harus ada
-     * sebelum dipetakan satu sama lain.
+     * Data acuan dulu (wajib di semua lingkungan), lalu data contoh yang
+     * menolak sendiri di luar local, testing, dan staging (D.4b, G-363).
      */
     public function run(): void
     {
         $this->call([
-            TenantSeeder::class,
-            TenantIdentitySeeder::class,
-            RoleSeeder::class,
-            PermissionSeeder::class,
-            RolePermissionSeeder::class,
-            MasterUnitSeeder::class,
-            MasterStatusSeeder::class,
-            MasterConsumableKeywordSeeder::class,
-            MasterCategorySeeder::class,
-            CategoryCustomFieldSeeder::class,
-            TenantMasterSeeder::class,
-            PartnerSeeder::class,
-            DonorSeeder::class,
-            LocationSeeder::class,
+            ReferenceDataSeeder::class,
+            SampleMasterSeeder::class,
         ]);
     }
 }

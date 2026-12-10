@@ -8,8 +8,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Header `X-Robots-Tag: noindex, nofollow` di SEMUA respons selama `APP_ENV` bukan production (jalur D, D.3,
- * G-357 Q9): situs staging terbuka di internet dan tidak boleh muncul di mesin pencari. Middleware GLOBAL
+ * Header `X-Robots-Tag: noindex, nofollow` di SEMUA respons selama pengindeksan tidak diizinkan
+ * ({@see SearchIndexing::allowed()}: di luar production, DAN di production selama flagnya mati; jalur D, D.3, G-357
+ * Q9, diubah D.4b, G-363): situs staging terbuka di internet dan tidak boleh muncul di mesin pencari. Middleware GLOBAL
  * (dipasang lewat `append`), jadi halaman galat dan jalur tanpa grup `web` ikut kena. Header yang sudah
  * dipasang pihak lain (Portal Vendor memasang `noindex` sendiri di middleware terluar) tidak ditimpa.
  *

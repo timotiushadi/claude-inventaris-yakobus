@@ -59,7 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // membawa data penggunanya ke halaman portal (ADR-0013 butir 12).
         $middleware->prepend(PortalResponseHeaders::class);
 
-        // `noindex` di semua respons selama APP_ENV bukan production (jalur D, D.3, G-357 Q9). Dipasang
+        // `noindex` di semua respons selama `SearchIndexing::allowed()` salah (D.3, G-357 Q9; D.4b). Dipasang
         // `append` (di dalam PortalResponseHeaders), tidak menimpa header yang sudah ada.
         $middleware->append(NoIndexOutsideProduction::class);
         $middleware->group('portal.bare', [

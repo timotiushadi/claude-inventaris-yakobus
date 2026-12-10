@@ -13,6 +13,12 @@ final readonly class PreflightInput
      * @param  array<string, bool>  $extensions  nama ekstensi => dimuat
      * @param  array<string, bool>  $gdFormats  'JPEG Support', 'PNG Support', 'WebP Support' => didukung
      * @param  string  $serverErrorCode  kode galat koneksi (tanpa pesan) bila `$server` null
+     * @param  bool  $sessionSecure  `config('session.secure') === true`
+     * @param  array<string, string>  $logLevels  nama kanal log yang dipakai => levelnya (anggota stack sudah diurai)
+     * @param  array<string, string|null>  $dataSources  label => null (provider dapat dibentuk) atau nama kelas pengecualian
+     * @param  array<string, array{name: string, defined: bool, driver: string|null, visibility: mixed, root: string|null}>  $privateDisks  label berkas privat => disknya (`root` sudah dikanonkan)
+     * @param  string  $publicPath  `public_path()` yang sudah dikanonkan
+     * @param  string  $publicStorageRoot  `storage_path('app/public')` yang sudah dikanonkan
      */
     public function __construct(
         public string $defaultConnection,
@@ -32,5 +38,11 @@ final readonly class PreflightInput
         public array $gdFormats,
         public bool $ssrEnabled,
         public string $exceptionIgnoreArgs,
+        public bool $sessionSecure,
+        public array $logLevels,
+        public array $dataSources,
+        public array $privateDisks,
+        public string $publicPath,
+        public string $publicStorageRoot,
     ) {}
 }

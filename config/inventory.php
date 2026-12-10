@@ -161,4 +161,16 @@ return [
         'enabled' => env('INVENTORY_DEMO_ACCOUNTS', false) === true,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Pengindeksan mesin pencari (jalur D, checkpoint D.4b, G-363, keputusan pemilik P5)
+    |--------------------------------------------------------------------------
+    |
+    | Bawaan MATI: produksi pun mengirim `noindex`. Hanya boolean asli `true` (teks `true` atau `(true)` di env)
+    | bersama `APP_ENV=production` yang membuka pengindeksan (`SearchIndexing::allowed()`, satu-satunya pembaca).
+    */
+    'search_indexing' => [
+        'enabled' => env('SEARCH_INDEXING_ENABLED', false) === true,
+    ],
+
 ];

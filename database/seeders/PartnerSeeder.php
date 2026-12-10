@@ -13,11 +13,20 @@ use Illuminate\Database\Seeder;
  *
  * Tidak menimpa baris yang sudah ada (termasuk yang dibuang), supaya
  * perubahan oleh Admin tidak dikembalikan saat seed diulang.
+ *
+ * Data CONTOH: menolak di luar local, testing, dan staging, juga bila disebut
+ * langsung lewat `db:seed --class=` ({@see SampleMasterSeeder}, D.4b).
  */
 class PartnerSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! SampleMasterSeeder::allowed()) {
+            SampleMasterSeeder::announceSkip($this->command);
+
+            return;
+        }
+
         $partners = [
             [
                 'name' => 'CV Berkah Teknik',

@@ -2,6 +2,8 @@
 
 namespace App\Support\Deploy;
 
+use App\Support\Files\PrivateDiskRule;
+
 /**
  * Evaluator MURNI butir `deploy:preflight` (jalur D, D.3, ADR-0015, G-357): menerima fakta ({@see PreflightInput}),
  * mengembalikan daftar butir berurutan. Tidak membaca konfigurasi, PHP, atau basis data sendiri.
@@ -18,11 +20,19 @@ namespace App\Support\Deploy;
  *   7  akun latihan (`INVENTORY_DEMO_ACCOUNTS`) mati bila lingkungan production
  *   8a PHP >= 8.4 (CLI pada `deploy:preflight`, proses web pada `/up`); 8b ekstensi pdo_mysql, exif, fileinfo, mbstring, gd (JPEG, PNG, WebP)
  *   9  SSR Inertia mati
- * Hanya peringatan atau informasi (tidak menggagalkan): 10 `zend.exception_ignore_args` (utang D.2) dan
- * PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci`. Pemeriksaan web pada `/up` ({@see self::evaluateWeb()}, D.4a) memakai
- * subset butir 1, 3, 5, 8a, dan 10 (di web butir 10 GAGAL).
+ * GAGAL di production, PERINGATAN di lingkungan lain (D.4b, G-363; "production" = `APP_ENV` ATAU `--expect-env`):
+ *   10 `zend.exception_ignore_args` = 1 pada PHP CLI
+ *   11 `session.secure` = true (cookie sesi hanya lewat HTTPS)
+ *   12 setiap kanal log yang dipakai ber-level sah dan bukan `debug` (peka huruf; kosong atau tak dikenal ditolak)
+ * GAGAL di semua lingkungan (D.4b):
+ *   13 keempat provider sumber data dapat dibentuk (ADR-0004)
+ *   14 disk berkas privat terdefinisi, tidak dinyatakan publik, dan root lokalnya di luar `public/` dan
+ *      `storage/app/public`
+ * Hanya informasi: PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci`. Pemeriksaan web pada `/up` ({@see self::evaluateWeb()},
+ * D.4a) memakai subset butir 1, 3, 5, 8a, dan 10 (di web butir 10 GAGAL di semua lingkungan yang diperiksa).
  *
- * Keluaran (label dan detail) tidak pernah memuat kata sandi basis data, `APP_KEY`, atau pesan galat driver.
+ * Keluaran (label dan detail) tidak pernah memuat kata sandi basis data, `APP_KEY`, pesan galat driver atau
+ * pengecualian, maupun jalur root disk (log Actions repo publik; jalur server memuat nama pengguna hosting).
  */
 class PreflightEvaluator
 {
@@ -33,6 +43,14 @@ class PreflightEvaluator
     public const REQUIRED_GD_FORMATS = ['JPEG Support', 'PNG Support', 'WebP Support'];
 
     public const MINIMUM_PHP_VERSION_ID = 80400;
+
+    /**
+     * Level log yang diterima butir 12, persis seperti ditulis. Laravel (`ParsesLogConfiguration`) mencocokkan PEKA
+     * huruf; level kosong atau tak dikenal membuat logger darurat menulis di `debug`.
+     *
+     * @var list<string>
+     */
+    private const ACCEPTED_LOG_LEVELS = ['info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
 
     /**
      * @return list<PreflightCheck>
@@ -53,7 +71,11 @@ class PreflightEvaluator
             $this->phpVersion($input),
             $this->phpExtensions($input),
             $this->ssr($input),
-            $this->exceptionIgnoreArgs($input, false),
+            $this->exceptionIgnoreArgs($input, $this->targetsProduction($input)),
+            $this->sessionSecure($input),
+            $this->logLevel($input),
+            $this->dataSources($input),
+            $this->privateDisks($input),
         ];
 
         if ($input->server?->padAttribute !== null) {
@@ -67,8 +89,9 @@ class PreflightEvaluator
      * Butir yang berlaku bagi PHP WEB pada `/up` (D.4a, G-362, keputusan pemilik P11): SUBSET dari butir di atas,
      * dengan fungsi yang SAMA (tidak ada aturan yang disalin): 1 driver `mysql`, 3 snapshot MariaDB sesi aplikasi,
      * 5 isolasi REPEATABLE-READ sesi aplikasi, 8a PHP >= 8.4, dan 10 `zend.exception_ignore_args` = 1. Satu-satunya
-     * beda dengan CLI: butir 10 di web GAGAL (bukan peringatan), karena kebocoran argumen jejak galat (mis. 15 karakter
-     * awal kata sandi lewat pemeriksaan `uncompromised`) terjadi di proses web yang melayani pengguna sungguhan.
+     * beda dengan CLI: butir 10 di web GAGAL juga di luar production, karena kebocoran argumen jejak galat (mis. 15
+     * karakter awal kata sandi lewat pemeriksaan `uncompromised`) terjadi di proses web yang melayani pengguna
+     * sungguhan.
      *
      * @return list<PreflightCheck>
      */
@@ -79,7 +102,7 @@ class PreflightEvaluator
             $this->snapshotIsolation($input),
             $this->transactionIsolation($input),
             $this->phpVersion($input),
-            $this->exceptionIgnoreArgs($input, true),
+            $this->exceptionIgnoreArgs($input, true, web: true),
         ];
     }
 
@@ -192,12 +215,17 @@ class PreflightEvaluator
         return new PreflightCheck('6d', 'APP_URL sama dengan --expect-url', $ok ? PreflightStatus::Ok : PreflightStatus::Fail, sprintf('APP_URL=%s, diharapkan %s', $input->appUrl, $input->expectUrl));
     }
 
+    /** Lingkungan sebenarnya ATAU yang diharapkan deploy adalah production (butir 7 dan 10-12). */
+    private function targetsProduction(PreflightInput $input): bool
+    {
+        return $input->appEnv === 'production' || $input->expectEnv === 'production';
+    }
+
     private function demoAccounts(PreflightInput $input): PreflightCheck
     {
         $label = 'INVENTORY_DEMO_ACCOUNTS mati di lingkungan production';
-        $production = $input->appEnv === 'production' || $input->expectEnv === 'production';
 
-        if (! $production) {
+        if (! $this->targetsProduction($input)) {
             return new PreflightCheck('7', $label, PreflightStatus::Skipped, 'bukan production');
         }
 
@@ -244,22 +272,105 @@ class PreflightEvaluator
     }
 
     /**
-     * Butir 10. `$strict` (hanya pemeriksaan web, {@see self::evaluateWeb()}) mengubah peringatan menjadi GAGAL. Nilai sah
+     * Butir 10. `$strict` (pemeriksaan web, atau CLI yang menuju production) mengubah peringatan menjadi GAGAL. Nilai sah
      * = yang PHP sendiri baca sebagai boolean benar ({@see self::phpIniBooleanTrue()}), bukan hanya teks '1'.
      */
-    private function exceptionIgnoreArgs(PreflightInput $input, bool $strict): PreflightCheck
+    private function exceptionIgnoreArgs(PreflightInput $input, bool $strict, bool $web = false): PreflightCheck
     {
-        $label = 'zend.exception_ignore_args = 1 pada php.ini '.($strict ? 'web' : 'CLI (utang D.2)');
+        $label = 'zend.exception_ignore_args = 1 pada php.ini '.($web ? 'web' : 'CLI (utang D.2)');
 
         if ($this->phpIniBooleanTrue($input->exceptionIgnoreArgs)) {
             return new PreflightCheck('10', $label, PreflightStatus::Ok);
         }
 
         if ($strict) {
-            return new PreflightCheck('10', $label, PreflightStatus::Fail, 'belum 1: jejak galat di proses web dapat memuat argumen (mis. kata sandi)');
+            return new PreflightCheck('10', $label, PreflightStatus::Fail, sprintf('belum 1: jejak galat di proses %s dapat memuat argumen (mis. kata sandi)', $web ? 'web' : 'CLI'));
         }
 
         return new PreflightCheck('10', $label, PreflightStatus::Warn, 'belum 1: jejak galat dapat memuat argumen (mis. kata sandi); setel di php.ini produksi dan periksa juga php.ini web, karena CLI dan web dapat berbeda');
+    }
+
+    private function sessionSecure(PreflightInput $input): PreflightCheck
+    {
+        $label = 'session.secure = true (SESSION_SECURE_COOKIE)';
+
+        if ($input->sessionSecure) {
+            return new PreflightCheck('11', $label, PreflightStatus::Ok);
+        }
+
+        return new PreflightCheck('11', $label, $this->productionOnlyFailure($input), 'bukan true: cookie sesi dapat terkirim lewat HTTP');
+    }
+
+    /** Detail hanya nama kanal dan `debug` atau `tidak sah`: nilai mentah konfigurasi tidak pernah dicetak. */
+    private function logLevel(PreflightInput $input): PreflightCheck
+    {
+        $label = 'Level log sah dan bukan debug (LOG_LEVEL)';
+        $rejected = [];
+
+        foreach ($input->logLevels as $channel => $level) {
+            if (! in_array($level, self::ACCEPTED_LOG_LEVELS, true)) {
+                $rejected[] = $channel.'='.($level === 'debug' ? 'debug' : 'tidak sah');
+            }
+        }
+
+        if ($rejected === []) {
+            return new PreflightCheck('12', $label, PreflightStatus::Ok);
+        }
+
+        return new PreflightCheck('12', $label, $this->productionOnlyFailure($input), implode(', ', $rejected));
+    }
+
+    private function dataSources(PreflightInput $input): PreflightCheck
+    {
+        $broken = [];
+
+        foreach ($input->dataSources as $label => $exception) {
+            if ($exception !== null) {
+                $broken[] = $label.': '.$exception;
+            }
+        }
+
+        return new PreflightCheck('13', 'Sumber data layar dapat dibentuk (*_DATA_SOURCE)', $broken === [] ? PreflightStatus::Ok : PreflightStatus::Fail, implode(', ', $broken));
+    }
+
+    /** Detail hanya label dan alasan singkat: TIDAK PERNAH nama atau jalur root disk. */
+    private function privateDisks(PreflightInput $input): PreflightCheck
+    {
+        $exposed = [];
+
+        foreach ($input->privateDisks as $label => $disk) {
+            $reason = match (true) {
+                ! $disk['defined'] => 'disk tidak terdefinisi',
+                PrivateDiskRule::declaredPublic($disk['name'], $disk['visibility']) => 'disk dinyatakan publik',
+                $disk['driver'] === 'local' && $disk['root'] !== null && $this->isServedByWeb($disk['root'], $input) => 'root berada di folder publik',
+                default => null,
+            };
+
+            if ($reason !== null) {
+                $exposed[] = $label.': '.$reason;
+            }
+        }
+
+        return new PreflightCheck('14', 'Disk berkas privat tidak terbuka untuk umum', $exposed === [] ? PreflightStatus::Ok : PreflightStatus::Fail, implode(', ', $exposed));
+    }
+
+    /** Sama dengan, atau di dalam, `public/` maupun `storage/app/public` (yang ditautkan ke `public/storage`). */
+    private function isServedByWeb(string $root, PreflightInput $input): bool
+    {
+        $normalize = fn (string $path): string => rtrim(str_replace('\\', '/', $path), '/').'/';
+
+        foreach ([$input->publicPath, $input->publicStorageRoot] as $folder) {
+            if ($folder !== '' && str_starts_with($normalize($root), $normalize($folder))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function productionOnlyFailure(PreflightInput $input): PreflightStatus
+    {
+        return $this->targetsProduction($input) ? PreflightStatus::Fail : PreflightStatus::Warn;
     }
 
     /**

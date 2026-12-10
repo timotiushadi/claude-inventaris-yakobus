@@ -2,6 +2,12 @@
 
 namespace App\Support\Deploy;
 
+use App\Contracts\Dashboard\DashboardDataProvider;
+use App\Contracts\MasterData\AssetUsageProvider;
+use App\Contracts\MasterData\DonorVisibilityProvider;
+use App\Contracts\Task\TaskProvider;
+use App\Providers\AppServiceProvider;
+use App\Support\Transfers\GrantDocumentFiles;
 use Throwable;
 
 /**
@@ -11,10 +17,39 @@ use Throwable;
  * keduanya tanpa server sungguhan.
  *
  * Kegagalan membaca server TIDAK PERNAH membawa pesan pengecualian ke luar: pesan koneksi dapat memuat nama pengguna
- * dan host basis data. Yang dikembalikan hanya kode galat ({@see PreflightInput::$serverErrorCode}).
+ * dan host basis data. Yang dikembalikan hanya kode galat ({@see PreflightInput::$serverErrorCode}). Hal yang sama
+ * berlaku untuk sumber data (D.4b): hanya nama kelas pengecualian yang disimpan.
+ *
+ * Pengumpul TIDAK BOLEH melempar apa pun: `/up` juga memakainya, termasuk fakta yang hanya dinilai `deploy:preflight`.
  */
 class PreflightFactsGatherer
 {
+    /**
+     * Kontrak yang sumber datanya dipilih lewat env (ADR-0004). Aturannya tetap satu sumber di
+     * {@see AppServiceProvider} (`resolve*Provider`): di sini provider hanya dicoba dibentuk.
+     *
+     * @var array<string, class-string>
+     */
+    public const DATA_SOURCE_CONTRACTS = [
+        'dashboard' => DashboardDataProvider::class,
+        'task' => TaskProvider::class,
+        'asset_usage' => AssetUsageProvider::class,
+        'donor_visibility' => DonorVisibilityProvider::class,
+    ];
+
+    /**
+     * Penyimpanan berkas privat: label => kunci konfigurasi nama disk; `null` = {@see GrantDocumentFiles::DISK}
+     * (BA hibah memakai konstanta, bukan konfigurasi).
+     *
+     * @var array<string, string|null>
+     */
+    public const PRIVATE_DISKS = [
+        'maintenance_photo' => 'inventory.maintenance_photo_disk',
+        'purchase_order' => 'inventory.purchase_order_disk',
+        'vendor_photo' => 'inventory.vendor_photo_disk',
+        'grant_document' => null,
+    ];
+
     public function __construct(
         private readonly DatabaseServerProbe $probe,
         private readonly PhpRuntime $php,
@@ -58,7 +93,138 @@ class PreflightFactsGatherer
             gdFormats: $this->php->gdFormats(),
             ssrEnabled: (bool) config('inertia.ssr.enabled'),
             exceptionIgnoreArgs: $this->php->iniValue('zend.exception_ignore_args'),
+            sessionSecure: config('session.secure') === true,
+            logLevels: $this->logLevels(),
+            dataSources: $this->dataSources(),
+            privateDisks: $this->privateDisks(),
+            publicPath: $this->canonicalPath(public_path()),
+            publicStorageRoot: $this->canonicalPath(storage_path('app/public')),
         );
+    }
+
+    /**
+     * Level setiap kanal yang benar-benar dipakai `logging.default`; kanal `stack` diurai ke anggotanya. Kanal tanpa
+     * kunci `level` dilewati. Kunci yang ada tetapi bukan teks (mis. `LOG_LEVEL=null`) dibaca `debug`, seperti
+     * Laravel membaca `$config['level'] ?? 'debug'`.
+     *
+     * @return array<string, string>
+     */
+    private function logLevels(): array
+    {
+        $levels = [];
+        $seen = [];
+        $pending = [config('logging.default')];
+
+        while ($pending !== []) {
+            $channel = array_shift($pending);
+
+            if (! is_string($channel) || $channel === '' || isset($seen[$channel])) {
+                continue;
+            }
+
+            $seen[$channel] = true;
+            $config = config("logging.channels.{$channel}");
+
+            if (! is_array($config)) {
+                continue;
+            }
+
+            if (($config['driver'] ?? null) === 'stack') {
+                $members = $config['channels'] ?? [];
+                array_push($pending, ...array_values(is_string($members) ? explode(',', $members) : (array) $members));
+
+                continue;
+            }
+
+            if (array_key_exists('level', $config)) {
+                $levels[$channel] = is_string($config['level']) ? $config['level'] : 'debug';
+            }
+        }
+
+        return $levels;
+    }
+
+    /**
+     * @return array<string, string|null>
+     */
+    private function dataSources(): array
+    {
+        $results = [];
+
+        foreach (self::DATA_SOURCE_CONTRACTS as $label => $contract) {
+            try {
+                app()->make($contract);
+                $results[$label] = null;
+            } catch (Throwable $e) {
+                // HANYA nama kelas: pesannya dapat memuat nilai konfigurasi atau detail koneksi.
+                $results[$label] = class_basename($e);
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * @return array<string, array{name: string, defined: bool, driver: string|null, visibility: mixed, root: string|null}>
+     */
+    private function privateDisks(): array
+    {
+        $disks = [];
+
+        foreach (self::PRIVATE_DISKS as $label => $configKey) {
+            $name = $configKey === null ? GrantDocumentFiles::DISK : config($configKey);
+            $name = is_string($name) ? $name : '';
+            $config = $name === '' ? null : config("filesystems.disks.{$name}");
+            $driver = is_array($config) ? ($config['driver'] ?? null) : null;
+            $root = is_array($config) ? ($config['root'] ?? null) : null;
+
+            $disks[$label] = [
+                'name' => $name,
+                'defined' => is_array($config),
+                'driver' => is_string($driver) ? $driver : null,
+                'visibility' => is_array($config) ? ($config['visibility'] ?? null) : null,
+                'root' => is_string($root) && $root !== '' ? $this->canonicalPath($root) : null,
+            ];
+        }
+
+        return $disks;
+    }
+
+    /**
+     * Bentuk asli sebuah jalur: `realpath` sejauh jalurnya sudah ada, sisanya (folder yang belum dibuat) ditempel apa
+     * adanya; bila tidak ada satu pun yang terbaca, nilai mentahnya. Di server `storage` setiap rilis adalah tautan ke
+     * `shared/storage`, jadi root disk dan folder publik WAJIB dikanonkan dengan cara yang sama sebelum dibandingkan.
+     * Batas: root yang ditulis lewat tautan docroot terurai ke rilis lama (`current`), sehingga tidak ditandai.
+     */
+    private function canonicalPath(string $path): string
+    {
+        $normalized = str_replace('\\', '/', $path);
+        $current = rtrim($normalized, '/');
+        $missing = [];
+
+        try {
+            while ($current !== '') {
+                // "C:" polos berarti folder kerja drive itu, bukan akarnya.
+                $real = realpath(preg_match('/^[A-Za-z]:$/', $current) === 1 ? $current.'/' : $current);
+
+                if ($real !== false) {
+                    return implode('/', [rtrim(str_replace('\\', '/', $real), '/'), ...$missing]);
+                }
+
+                $separator = strrpos($current, '/');
+
+                if ($separator === false) {
+                    break;
+                }
+
+                array_unshift($missing, substr($current, $separator + 1));
+                $current = substr($current, 0, $separator);
+            }
+        } catch (Throwable) {
+            // mis. open_basedir: peringatan PHP menjadi pengecualian; pakai nilai mentah.
+        }
+
+        return $normalized;
     }
 
     /** Kode galat saja (SQLSTATE atau angka driver), tanpa karakter lain. */

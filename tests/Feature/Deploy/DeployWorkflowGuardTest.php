@@ -280,6 +280,8 @@ class DeployWorkflowGuardTest extends TestCase
         ];
 
         $this->assertGreaterThanOrEqual(4, count($files));
+        // E3 (D.4b): templat .env produksi benar-benar ikut dipindai.
+        $this->assertContains('env.production.example', array_map(basename(...), $files));
 
         foreach ($files as $file) {
             $this->assertSame([], WorkflowGuard::secretViolations((string) file_get_contents($file)), basename($file));

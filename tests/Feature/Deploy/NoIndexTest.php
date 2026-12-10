@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * Jalur D, checkpoint D.3 (G-357 Q9): `noindex` selama APP_ENV bukan production. Staging terbuka di internet
- * (kata sandi akun latihan sudah dipublikasikan, R8) dan tidak boleh muncul di mesin pencari; production tetap
- * seperti sebelumnya. Header lewat middleware GLOBAL (jadi halaman galat dan jalur tanpa grup `web` ikut),
+ * Jalur D, checkpoint D.3 (G-357 Q9), diubah D.4b (G-363, keputusan pemilik P5): `noindex` kecuali APP_ENV persis
+ * production DAN flag `inventory.search_indexing.enabled` menyala (bawaan mati). Staging terbuka di internet
+ * (kata sandi akun latihan sudah dipublikasikan, R8) dan tidak boleh muncul di mesin pencari.
+ * Header lewat middleware GLOBAL (jadi halaman galat dan jalur tanpa grup `web` ikut),
  * `/robots.txt` lewat rute dinamis tanpa sesi (berkas statis `public/robots.txt` sengaja tidak ada).
  */
 class NoIndexTest extends TestCase
@@ -24,13 +25,32 @@ class NoIndexTest extends TestCase
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    public function test_n2_production_responses_do_not_carry_the_header(): void
+    public function test_n2_production_is_noindex_while_the_flag_is_left_at_its_default(): void
     {
         config(['app.env' => 'production']);
 
         $this->get('/login')
             ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('/robots.txt')->getContent());
+    }
+
+    public function test_n11_production_with_the_flag_on_may_be_indexed(): void
+    {
+        config(['app.env' => 'production', 'inventory.search_indexing.enabled' => true]);
+
+        $this->get('/login')
+            ->assertOk()
             ->assertHeaderMissing('X-Robots-Tag');
+        $this->assertSame("User-agent: *\nDisallow:\n", $this->get('/robots.txt')->getContent());
+    }
+
+    public function test_n12_the_flag_alone_never_opens_indexing_outside_production(): void
+    {
+        config(['app.env' => 'staging', 'inventory.search_indexing.enabled' => true]);
+
+        $this->get('/login')->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertSame("User-agent: *\nDisallow: /\n", $this->get('/robots.txt')->getContent());
     }
 
     public function test_n3_every_non_production_environment_is_noindex_including_misspelled_ones(): void
@@ -70,7 +90,7 @@ class NoIndexTest extends TestCase
         $this->assertSame("User-agent: *\nDisallow: /\n", $staging->getContent());
         $staging->assertHeader('X-Robots-Tag', 'noindex, nofollow');
 
-        config(['app.env' => 'production']);
+        config(['app.env' => 'production', 'inventory.search_indexing.enabled' => true]);
         $production = $this->get('/robots.txt');
 
         $production->assertOk()->assertHeaderMissing('X-Robots-Tag');
@@ -102,12 +122,66 @@ class NoIndexTest extends TestCase
         $this->assertSame('robots.txt', $route->uri());
     }
 
-    public function test_n10_the_single_source_allows_indexing_only_for_exactly_production(): void
+    public function test_n10_the_single_source_allows_indexing_only_for_exactly_production_with_the_flag_on(): void
     {
-        foreach (['production' => true, 'staging' => false, 'local' => false, 'Production' => false, 'PRODUCTION' => false, ' production' => false] as $environment => $allowed) {
-            config(['app.env' => $environment]);
+        foreach (['production', 'staging', 'local', 'Production', 'PRODUCTION', ' production'] as $environment) {
+            foreach ([true, false] as $flag) {
+                config(['app.env' => $environment, 'inventory.search_indexing.enabled' => $flag]);
 
-            $this->assertSame($allowed, SearchIndexing::allowed(), "'{$environment}'");
+                $this->assertSame($environment === 'production' && $flag, SearchIndexing::allowed(), "'{$environment}' ".var_export($flag, true));
+            }
+        }
+    }
+
+    public function test_n13_the_config_file_reads_the_environment_flag_strictly(): void
+    {
+        // Berkas config dimuat ulang dengan nilai env yang dipasang test (bukan hasil cache boot).
+        $expected = ['true' => true, '(true)' => true, 'false' => false, '1' => false, 'yes' => false, 'on' => false, 'TRUE ' => false, '' => false];
+
+        foreach ($expected as $raw => $enabled) {
+            $this->assertSame($enabled, $this->loadedFlag((string) $raw), 'SEARCH_INDEXING_ENABLED='.var_export($raw, true));
+        }
+
+        $this->assertFalse($this->loadedFlag(null), 'Tanpa variabel env, bawaan harus mati.');
+    }
+
+    /**
+     * Nilai `inventory.search_indexing.enabled` dari berkas config yang dimuat ulang dengan env tertentu
+     * (null = variabel tidak ada). Env dipulihkan sesudahnya.
+     */
+    private function loadedFlag(?string $raw): bool
+    {
+        $key = 'SEARCH_INDEXING_ENABLED';
+        $envBefore = $_ENV[$key] ?? null;
+        $serverBefore = $_SERVER[$key] ?? null;
+        $putenvBefore = getenv($key);
+
+        try {
+            if ($raw === null) {
+                unset($_ENV[$key], $_SERVER[$key]);
+                putenv($key);
+            } else {
+                $_ENV[$key] = $raw;
+                $_SERVER[$key] = $raw;
+                putenv($key.'='.$raw);
+            }
+
+            /** @var array{search_indexing: array{enabled: bool}} $config */
+            $config = require config_path('inventory.php');
+
+            return $config['search_indexing']['enabled'];
+        } finally {
+            unset($_ENV[$key], $_SERVER[$key]);
+
+            if ($envBefore !== null) {
+                $_ENV[$key] = $envBefore;
+            }
+
+            if ($serverBefore !== null) {
+                $_SERVER[$key] = $serverBefore;
+            }
+
+            $putenvBefore === false ? putenv($key) : putenv($key.'='.$putenvBefore);
         }
     }
 }
