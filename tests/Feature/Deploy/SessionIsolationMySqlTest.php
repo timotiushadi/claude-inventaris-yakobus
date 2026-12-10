@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Issue #329 (ADR-0015 butir 9, ROADMAP G-358): terhadap server sungguhan (job `concurrency (MySQL)` dan
- * `concurrency (MariaDB 11.8)`), sesi koneksi aplikasi harus REPEATABLE-READ walaupun isolasi bawaan GLOBAL server
+ * `concurrency (MariaDB 12.3)`), sesi koneksi aplikasi harus REPEATABLE-READ walaupun isolasi bawaan GLOBAL server
  * READ-COMMITTED (keadaan Hostinger). Bawaan global CI sudah REPEATABLE-READ, jadi test ini sendiri MENGUBAH global
  * (`SET GLOBAL transaction_isolation`) sebentar dan memulihkannya di `finally` sekalipun test gagal; dilewati
  * (skip, dengan alasan) bila akun basis data tidak boleh `SET GLOBAL` (galat 1227, hak akses kurang).

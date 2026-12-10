@@ -10,7 +10,7 @@ use App\Support\Files\PrivateDiskRule;
  *
  * Butir (gagal = perintah exit 1; nomor mengikuti ADR-0015 "Syarat sebelum go-live" dan rencana D.3):
  *   1  koneksi bawaan `mysql` dengan driver `mysql` (driver `mariadb` DILARANG, ADR-0015 butir 3)
- *   2  versi server: MariaDB 11.8.x atau MySQL 8.4.x (versi lain belum didukung, ADR-0015 butir 1)
+ *   2  versi server: MariaDB 12.3.x atau MySQL 8.4.x (versi lain belum didukung, ADR-0015 butir 1 dan amandemen)
  *   3  MariaDB: `@@session.innodb_snapshot_isolation` = 0 lewat koneksi aplikasi (nilai global hanya dicetak);
  *      MySQL: dilewati
  *   4  `@@innodb_default_row_format` = dynamic
@@ -130,7 +130,7 @@ class PreflightEvaluator
 
     private function version(PreflightInput $input): PreflightCheck
     {
-        $label = 'Versi server basis data: MariaDB 11.8.x atau MySQL 8.4.x';
+        $label = 'Versi server basis data: MariaDB 12.3.x atau MySQL 8.4.x';
 
         if ($input->server === null) {
             return $this->unreadable('2', $label, $input);
@@ -138,7 +138,7 @@ class PreflightEvaluator
 
         $version = $input->server->version;
         $ok = $input->server->isMariaDb()
-            ? preg_match('/^11\.8\./', $version) === 1
+            ? preg_match('/^12\.3\./', $version) === 1
             : preg_match('/^8\.4\./', $version) === 1;
 
         return new PreflightCheck('2', $label, $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $version);

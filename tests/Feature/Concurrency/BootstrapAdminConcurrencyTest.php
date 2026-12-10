@@ -25,7 +25,7 @@ use Tests\TestCase;
  * Titik tahan: induk memegang kunci baris `roles` kode `admin`; KEDUA anak tertahan di kunci itu (diamati lewat
  * `waitUntilBlocked`, bukan jeda buta), baru dilepas. Tanpa kunci itu anak tidak pernah tertahan (tes merah di
  * `waitUntilBlocked`); dengan pemeriksaan dipindah ke SEBELUM kunci, keduanya lolos (tes merah di assert).
- * Jalan juga di job MariaDB 11.8 (pola kunci sama; ADR-0015).
+ * Jalan juga di job MariaDB 12.3 (pola kunci sama; ADR-0015).
  */
 #[Group('mysql')]
 class BootstrapAdminConcurrencyTest extends TestCase

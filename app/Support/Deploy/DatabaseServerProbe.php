@@ -8,7 +8,7 @@ use Throwable;
 /**
  * Pembaca keadaan server basis data untuk `deploy:preflight` (jalur D, D.3, ADR-0015). Dibuat sebagai kelas
  * biasa (bukan final) supaya test mengganti hasilnya tanpa server sungguhan (P1-P11); P12 memakai kelas
- * ini apa adanya terhadap MySQL 8.4 dan MariaDB 11.8 di CI.
+ * ini apa adanya terhadap MySQL 8.4 dan MariaDB 12.3 di CI.
  *
  * Memakai koneksi APLIKASI, jadi `@@session.innodb_snapshot_isolation` yang terbaca adalah nilai sesudah init
  * command koneksi `mysql` (`config/database.php`). Melempar bila server tidak dapat dihubungi; pemanggil

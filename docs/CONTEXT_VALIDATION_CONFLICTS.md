@@ -916,6 +916,8 @@ Tiga pemicu yang mungkin: vendor masuk lewat tautan, vendor menekan Mulai pada a
 
 **Penyelesaian:** MariaDB 11.8.x diizinkan untuk produksi dengan syarat di ADR-0015; MySQL 8.4 tetap acuan. Dibuktikan lewat job CI `concurrency (MariaDB 11.8)`.
 
+**Amandemen 10 Desember 2026 (issue #339, G-364):** host menaikkan server ke MariaDB 12.3.4; versi yang diizinkan kini 12.3.x (11.8 dilepas) dan job CI menjadi `concurrency (MariaDB 12.3)`. Status konflik tetap CLOSED; rinci di amandemen ADR-0015.
+
 ## Yang TIDAK Bertentangan
 
 Bagian berikut konsisten di seluruh dokumen dan aman dipakai sebagai dasar begitu C1–C6 selesai.

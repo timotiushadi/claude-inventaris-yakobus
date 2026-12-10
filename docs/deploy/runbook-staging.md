@@ -394,7 +394,7 @@ unset PW
 "$PHP_BIN" artisan demo:seed
 ```
 
-Cadangan dipulihkan dengan `gunzip -c <berkas> | mysql --defaults-extra-file=...` (uji pemulihan sungguhan masih utang: ROADMAP §17 butir 12.5).
+Cadangan dipulihkan dengan `gunzip -c <berkas> | mysql --defaults-extra-file=...` (uji pemulihan sungguhan masih utang: ROADMAP §17 butir 12.5). Pastikan `mysql` di server adalah klien MariaDB (atau pakai `mariadb`): dump `mariadb-dump` modern diawali baris mode sandbox yang ditolak klien MySQL Oracle.
 
 ## 7. Daftar periksa verifikasi (setelah deploy pertama dan setelah perubahan besar)
 
@@ -450,7 +450,7 @@ baru diaktifkan. Yang dilakukan manual:
 2. Bila situs harus segera kembali ke halaman bawaan hPanel selama menunggu: `cd ~/domains/staging-aset.parokisaya.com && unlink public_html && mv
    public_html.hostinger-asli public_html`. Sesudah perbaikan, ulangi bagian 3 langkah 2 dan 4 sebelum deploy berikutnya (`prepare` menolak docroot yang bukan
    tautan).
-3. Migrasi yang sudah berjalan TIDAK mundur; bila perlu, pulihkan dari `backups/` (uji pemulihan sungguhan masih utang: ROADMAP §17 butir 12.5).
+3. Migrasi yang sudah berjalan TIDAK mundur; bila perlu, pulihkan dari `backups/` (uji pemulihan sungguhan masih utang: ROADMAP §17 butir 12.5). Pastikan `mysql` di server adalah klien MariaDB (atau pakai `mariadb`): dump `mariadb-dump` modern diawali baris mode sandbox yang ditolak klien MySQL Oracle.
 
 **`deploy:preflight` menolak butir 5** (`transaction_isolation = REPEATABLE-READ (READ-COMMITTED)`; ditemukan pada deploy staging pertama, 3 Desember 2026):
 bawaan global server Hostinger memang READ-COMMITTED dan itu normal; aplikasi memaku isolasi SESI-nya lewat `'isolation_level' => 'REPEATABLE READ'` di
