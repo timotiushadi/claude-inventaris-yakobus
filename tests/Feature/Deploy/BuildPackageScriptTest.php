@@ -258,6 +258,9 @@ class BuildPackageScriptTest extends TestCase
             'public storage' => ['public/storage/x.txt', 'tidak boleh ikut paket'],
             'docs' => ['docs/x.md', 'tidak diizinkan di tingkat atas: docs'],
             'package json' => ['package.json', 'tidak diizinkan di tingkat atas: package.json'],
+            'penanda rilis di akar' => ['RELEASE_MARKER', 'penanda rilis tidak boleh ikut paket'],
+            'penanda rilis di public (dilayani web server)' => ['public/RELEASE_MARKER', 'penanda rilis tidak boleh ikut paket'],
+            'penanda rilis di config' => ['config/RELEASE_MARKER', 'penanda rilis tidak boleh ikut paket'],
         ];
     }
 
@@ -299,5 +302,23 @@ class BuildPackageScriptTest extends TestCase
         $this->sandbox->shOut('mkdir -p "$ROOT/kosong" && tar -czf "$ROOT/kosong.tar.gz" -C "$ROOT/kosong" .');
         $empty = $this->sandbox->runScript($this->script(), ['verify', $this->sandbox->posixPath('kosong.tar.gz')]);
         $this->assertNotSame(0, $empty['exit']);
+    }
+
+    public function test_s12i_build_never_packs_a_release_marker_from_the_source_and_discards_a_package_that_would(): void
+    {
+        // D.4a (R6): penanda rilis lahir hanya di server. Di akar sumber ia tidak ada di daftar izin (tidak ikut);
+        // di bawah public/ ia ikut tar, ditolak verifikasi, dan paketnya dibuang.
+        $source = $this->tree('src-akar', $this->validFiles() + ['RELEASE_MARKER' => 'abcdef']);
+        $out = $this->sandbox->posixPath('out-akar');
+
+        $this->assertSame(0, $this->sandbox->runScript($this->script(), ['build', DeploySandbox::RELEASE_ID, $out, $source])['exit']);
+        $this->assertNotContains('RELEASE_MARKER', $this->listing("{$out}/release-".DeploySandbox::RELEASE_ID.'.tar.gz'));
+
+        $source = $this->tree('src-public', $this->validFiles() + ['public/RELEASE_MARKER' => 'abcdef']);
+        $result = $this->sandbox->runScript($this->script(), ['build', DeploySandbox::RELEASE_ID, $this->sandbox->posixPath('out-public'), $source]);
+
+        $this->assertNotSame(0, $result['exit']);
+        $this->assertStringContainsString('penanda rilis tidak boleh ikut paket: public/RELEASE_MARKER', $result['output']);
+        $this->assertFalse($this->sandbox->sh('ls "$ROOT/out-public"/release-* >/dev/null 2>&1')['exit'] === 0, 'paket tertinggal');
     }
 }

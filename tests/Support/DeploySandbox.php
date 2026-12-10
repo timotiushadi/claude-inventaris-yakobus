@@ -23,6 +23,9 @@ final class DeploySandbox
 
     public const APP_URL = 'https://staging.example.test';
 
+    /** Penanda rilis bawaan (nonce 32 heksa) yang dipasang `remote()`; `prepare` menolak tanpa penanda sah (D.4a). */
+    public const MARKER = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
+
     private static ?string $bash = null;
 
     private static bool $bashSearched = false;
@@ -234,6 +237,7 @@ final class DeploySandbox
             'DOCROOT_PATH' => $this->docrootPath(),
             'APP_URL' => self::APP_URL,
             'EXPECT_ENV' => false,
+            'RELEASE_MARKER' => self::MARKER,
         ], $recorders);
     }
 

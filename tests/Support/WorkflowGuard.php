@@ -700,9 +700,13 @@ final class WorkflowGuard
     }
 
     /**
-     * W18: pemeriksaan kesehatan dari runner mencakup `/up`, `/login`, dan `/build/manifest.json` (berkas statis
-     * hasil build harus dilayani publik: umask 027 di server dapat membuat statis tak terbaca web server tanpa
-     * memengaruhi halaman PHP), dan kegagalannya memicu rollback.
+     * W18: pemeriksaan kesehatan dari runner (D.3, diperluas D.4a, G-362). (1) Penanda rilis: nonce dibangkitkan di
+     * skrip job deploy dengan `openssl rand -hex 16` (bukan dari konteks workflow, yang dapat ditebak), diteruskan ke
+     * server HANYA lewat env perintah jauh (`"RELEASE_MARKER=$RELEASE_MARKER"`), dan `wait_for_marker` (memanggil
+     * `/up/release`) dipanggil SEBELUM `check_url` `/up`: rilis lama juga menjawab `/up` dengan 200 selama cache jalur
+     * PHP belum kedaluwarsa. (2) Halaman yang diperiksa: `/up`, `/login`, `/build/manifest.json` (berkas statis hasil
+     * build harus dilayani publik: umask 027 di server dapat membuat statis tak terbaca web server tanpa memengaruhi
+     * halaman PHP), dan `/portal/masuk` (rute di luar grup web). (3) Kegagalan memicu rollback kode DAN menggagalkan job.
      *
      * @param  array<string, mixed>  $workflow
      * @return list<string>
@@ -710,14 +714,38 @@ final class WorkflowGuard
     public static function w18(array $workflow): array
     {
         $text = '';
+        $violations = [];
 
         foreach (self::steps(self::jobs($workflow)['deploy'] ?? []) as $step) {
             $text .= "\n".(string) ($step['run'] ?? '');
+
+            if (is_array($step['env'] ?? null) && array_key_exists('RELEASE_MARKER', $step['env'])) {
+                $violations[] = 'RELEASE_MARKER tidak boleh datang dari env langkah atau konteks workflow; harus dibangkitkan di skrip dengan openssl rand -hex 16';
+            }
         }
 
-        $violations = [];
+        if (preg_match('/^\s*RELEASE_MARKER=\$\(openssl rand -hex 16\)\s*$/m', $text) !== 1) {
+            $violations[] = 'penanda rilis tidak dibangkitkan dengan RELEASE_MARKER=$(openssl rand -hex 16) di job deploy';
+        }
 
-        foreach (['/up', '/login', '/build/manifest.json'] as $path) {
+        if (! str_contains($text, '"RELEASE_MARKER=$RELEASE_MARKER"')) {
+            $violations[] = 'penanda rilis tidak diteruskan lewat env ("RELEASE_MARKER=$RELEASE_MARKER") ke remote.sh';
+        }
+
+        if (! str_contains($text, '/up/release?nc=')) {
+            $violations[] = 'pemeriksaan kesehatan tidak membaca /up/release (penanda rilis)';
+        }
+
+        $poll = strpos($text, 'wait_for_marker "$APP_URL" "$RELEASE_MARKER"');
+        $up = strpos($text, 'check_url "$APP_URL/up"');
+
+        if ($poll === false) {
+            $violations[] = 'polling penanda rilis tidak dipanggil (wait_for_marker "$APP_URL" "$RELEASE_MARKER")';
+        } elseif ($up !== false && $poll > $up) {
+            $violations[] = 'polling penanda rilis (/up/release) harus SEBELUM check_url /up';
+        }
+
+        foreach (['/up', '/login', '/build/manifest.json', '/portal/masuk'] as $path) {
             if (! str_contains($text, 'check_url "$APP_URL'.$path.'"')) {
                 $violations[] = "pemeriksaan kesehatan tidak memeriksa {$path}";
             }
@@ -725,6 +753,10 @@ final class WorkflowGuard
 
         if (! str_contains($text, 'remote_script rollback')) {
             $violations[] = 'kegagalan kesehatan tidak memicu rollback';
+        }
+
+        if (preg_match('/^\s*verify_release \|\| exit 1\s*$/m', $text) !== 1) {
+            $violations[] = 'kegagalan pemeriksaan kesehatan tidak menggagalkan job (verify_release || exit 1)';
         }
 
         return $violations;

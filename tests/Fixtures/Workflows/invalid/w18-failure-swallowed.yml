@@ -1,0 +1,21 @@
+# Fixture SALAH (W18): kesehatan gagal memicu rollback, tetapi job tetap hijau (verify_release || true).
+# Diharapkan: kegagalan pemeriksaan kesehatan tidak menggagalkan job
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        run: |
+          RELEASE_MARKER=$(openssl rand -hex 16)
+          remote_script() { remote env "DEPLOY_PATH=$DEPLOY_PATH" "RELEASE_MARKER=$RELEASE_MARKER" bash remote.sh "$@"; }
+          wait_for_marker() { curl "$1/up/release?nc=$RANDOM"; }
+          wait_for_marker "$APP_URL" "$RELEASE_MARKER" && check_url "$APP_URL/up" && check_url "$APP_URL/login" && check_url "$APP_URL/build/manifest.json" && check_url "$APP_URL/portal/masuk"
+          remote_script rollback
+          verify_release || true

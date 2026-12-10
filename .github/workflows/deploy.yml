@@ -119,7 +119,11 @@ jobs:
     name: deploy to staging
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 45 menit (D.4a, G-362). Hitungan terburuk SESUDAH unggah: polling penanda 30 x (curl 15 dtk + jeda 10 dtk) = 12,5 menit;
+    # lalu paling banyak 4 check_url x 12 x (15 + 10) dtk = 20 menit bila tiap halaman baru sehat pada percobaan terakhir;
+    # rollback dan satu /up informatif ~1 menit; jumlah ~34 menit sebelum langkah freshness, unggah, dan prepare (cadangan
+    # dan migrasi), yang tidak dibatasi di sini. HealthStepTest menghitung ulang angka ini dari bawaan fungsi di bawah.
+    timeout-minutes: 45
     permissions: {}
     environment:
       name: Staging
@@ -208,10 +212,14 @@ jobs:
           ssh-keygen -y -f "$SSH_DIR/id_deploy" > /dev/null || { echo "::error::SSH_PRIVATE_KEY bukan kunci pribadi yang sah tanpa frasa sandi"; exit 1; }
           echo "SSH_DIR=$SSH_DIR" >> "$GITHUB_ENV"
 
-      # Satu langkah dengan urutan tetap: unggah, siapkan (docroot, preflight, migrasi), aktifkan, cek kesehatan
-      # dari runner (/up, /login, dan /build/manifest.json: berkas statis hasil build harus dilayani publik, sebab
-      # umask 027 di server dapat membuat berkas statis tak terbaca oleh web server); kesehatan gagal = rollback
-      # KODE (skema tidak mundur) dan job merah.
+      # Satu langkah dengan urutan tetap: unggah, siapkan (penanda rilis, docroot, preflight, migrasi), aktifkan, cek
+      # kesehatan dari runner. Urutan cek (D.4a, W18): PENANDA rilis dulu (`/up/release` harus menjawab nonce deploy ini
+      # TIGA KALI BERTURUT-TURUT: PHP menyimpan cache jalur beberapa menit sesudah `current` berganti dan rilis lama
+      # menjawab `/up` dengan 200 yang sama), baru /up (sisi web: PHP 8.4, zend.exception_ignore_args, driver, isolasi),
+      # /login, /build/manifest.json (berkas statis hasil build harus dilayani publik, sebab umask 027 di server dapat
+      # membuat berkas statis tak terbaca oleh web server), dan /portal/masuk (rute Portal Vendor di luar grup web).
+      # Kesehatan gagal = rollback KODE (skema tidak mundur) dan job merah. Nonce dibangkitkan di sini dengan openssl dan
+      # diteruskan ke server HANYA lewat env perintah jauh (bukan konteks workflow, bukan argumen).
       - name: Upload, prepare, activate, and check health
         if: steps.freshness.outputs.current == 'true'
         env:
@@ -227,13 +235,16 @@ jobs:
           set -euo pipefail
           [[ $RELEASE_ID =~ ^[0-9]{14}-[0-9a-f]{12}$ ]] || { echo "::error::id rilis tidak sah"; exit 1; }
 
+          RELEASE_MARKER=$(openssl rand -hex 16)
+          [[ $RELEASE_MARKER =~ ^[0-9a-f]{32}$ ]] || { echo "::error::penanda rilis tidak terbangkitkan"; exit 1; }
+
           ssh_opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$SSH_DIR/known_hosts" -o IdentitiesOnly=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -i "$SSH_DIR/id_deploy")
           target="$SSH_USER@$SSH_HOST"
 
           # Perintah jauh disusun dengan printf %q (tanpa interpolasi mentah ke shell server).
           remote() { ssh "${ssh_opts[@]}" -p "$SSH_PORT" "$target" "$(printf '%q ' "$@")"; }
           remote_script() {
-            remote env "DEPLOY_PATH=$DEPLOY_PATH" "PHP_BIN=$PHP_BIN" "DOCROOT_PATH=$DOCROOT_PATH" "APP_URL=$APP_URL" EXPECT_ENV=staging bash "$DEPLOY_PATH/incoming/remote.sh" "$@"
+            remote env "DEPLOY_PATH=$DEPLOY_PATH" "PHP_BIN=$PHP_BIN" "DOCROOT_PATH=$DOCROOT_PATH" "APP_URL=$APP_URL" "RELEASE_MARKER=$RELEASE_MARKER" EXPECT_ENV=staging bash "$DEPLOY_PATH/incoming/remote.sh" "$@"
           }
 
           # check_url <url> [percobaan]: bawaan 12 percobaan, jeda 10 detik; "1" = satu percobaan tanpa jeda.
@@ -253,14 +264,42 @@ jobs:
             return 1
           }
 
-          echo "==> unggah paket"
-          remote mkdir -p "$DEPLOY_PATH/incoming"
-          scp "${ssh_opts[@]}" -P "$SSH_PORT" "dist/release-$RELEASE_ID.tar.gz" dist/remote.sh "$target:$DEPLOY_PATH/incoming/"
+          # wait_for_marker <app-url> <penanda> [maks-percobaan] [jeda-detik] [berturut-turut]: tunggu sampai
+          # `/up/release` menjawab penanda deploy INI sebanyak `berturut-turut` kali BERURUTAN (bawaan 3; maksimum 30
+          # percobaan, jeda 10 detik, sekitar 5 menit). Yang dibandingkan ISI jawaban, bukan kode HTTP: rilis lama juga
+          # menjawab 200 di tempat lain. Jawaban lain mengulang hitungan berurutan dari nol. Parameter nonce `nc` acak
+          # menghindari cache di antara runner dan server.
+          wait_for_marker() {
+            local url=$1 marker=$2 attempts=${3:-30} delay=${4:-10} needed=${5:-3} streak=0 attempt body
+            for ((attempt = 1; attempt <= attempts; attempt++)); do
+              body=$(curl --silent --max-time 15 "$url/up/release?nc=$RANDOM$RANDOM$RANDOM" || true)
+              if [[ $body == "$marker" ]]; then
+                streak=$((streak + 1))
+                echo "penanda rilis cocok ($streak dari $needed, percobaan $attempt)"
+                if ((streak >= needed)); then
+                  return 0
+                fi
+              else
+                streak=0
+                echo "penanda rilis belum cocok (percobaan $attempt dari $attempts)"
+              fi
+              if ((attempt < attempts)); then
+                sleep "$delay"
+              fi
+            done
+            return 1
+          }
 
-          remote_script prepare "$RELEASE_ID"
-          remote_script activate "$RELEASE_ID"
-
-          if ! { check_url "$APP_URL/up" && check_url "$APP_URL/login" && check_url "$APP_URL/build/manifest.json"; }; then
+          # verify_release: penanda rilis SEBELUM /up (lihat komentar langkah), lalu halaman lain. Gagal di mana pun =
+          # rollback kode lewat remote_script (skema tidak mundur) dan status 1.
+          verify_release() {
+            if wait_for_marker "$APP_URL" "$RELEASE_MARKER" &&
+              check_url "$APP_URL/up" &&
+              check_url "$APP_URL/login" &&
+              check_url "$APP_URL/build/manifest.json" &&
+              check_url "$APP_URL/portal/masuk"; then
+              return 0
+            fi
             echo "::error::pemeriksaan kesehatan gagal; mengembalikan kode ke rilis sebelumnya (skema basis data tidak mundur)"
             if remote_script rollback; then
               # Hanya informatif: satu percobaan; hasilnya tidak mengubah status job (yang sudah merah).
@@ -268,8 +307,17 @@ jobs:
             else
               echo "::error::rollback gagal (mis. deploy pertama: belum ada rilis sebelumnya); pulihkan manual lewat runbook bagian 8"
             fi
-            exit 1
-          fi
+            return 1
+          }
+
+          echo "==> unggah paket"
+          remote mkdir -p "$DEPLOY_PATH/incoming"
+          scp "${ssh_opts[@]}" -P "$SSH_PORT" "dist/release-$RELEASE_ID.tar.gz" dist/remote.sh "$target:$DEPLOY_PATH/incoming/"
+
+          remote_script prepare "$RELEASE_ID"
+          remote_script activate "$RELEASE_ID"
+
+          verify_release || exit 1
 
       - name: Remote cleanup
         if: always() && steps.freshness.outputs.current == 'true'

@@ -121,6 +121,118 @@ class RemoteDeployScriptTest extends TestCase
         $this->assertSame('artisan deploy:preflight --expect-env=production --expect-url='.DeploySandbox::APP_URL, $this->sandbox->artisanCalls()[0]);
     }
 
+    // ------------------------------------------------------------------ penanda rilis (D.4a, G-362, R5 dan R6)
+
+    /**
+     * @return array<string, array{0: string|false}>
+     */
+    public static function badReleaseMarkers(): array
+    {
+        return [
+            'tidak ada' => [false],
+            'kosong' => [''],
+            'terlalu pendek' => ['abc'],
+            'tiga puluh satu heksa' => [str_repeat('a', 31)],
+            'tiga puluh tiga heksa' => [str_repeat('a', 33)],
+            'huruf besar' => [str_repeat('A', 32)],
+            'bukan heksa' => [str_repeat('g', 32)],
+            'suntikan perintah' => [';rm -rf x;'],
+            'substitusi perintah' => ['$(touch pwned)'],
+            'baris baru di belakang' => [str_repeat('a', 32)."\n"],
+            'spasi di belakang' => [str_repeat('a', 32).' '],
+            'jalur naik' => ['../'.str_repeat('a', 29)],
+        ];
+    }
+
+    #[DataProvider('badReleaseMarkers')]
+    public function test_r5_prepare_refuses_a_missing_or_malformed_release_marker_before_touching_anything(string|false $marker): void
+    {
+        // Docroot sengaja rusak dan shared/.env tidak ada: bila penanda tidak diperiksa LEBIH DULU, pesannya salah satu itu.
+        $this->sandbox->stageRelease();
+        $this->sandbox->makeDocrootFolder();
+        $before = $this->sandbox->releaseIds();
+
+        $result = $this->sandbox->remote('prepare', DeploySandbox::RELEASE_ID, ['RELEASE_MARKER' => $marker]);
+
+        $this->assertNotSame(0, $result['exit']);
+        $this->assertStringContainsString('GAGAL: RELEASE_MARKER wajib 32 karakter heksadesimal huruf kecil', $result['output']);
+        $this->assertStringNotContainsString('docroot', $result['output']);
+        $this->assertStringNotContainsString('shared/.env', $result['output']);
+        $this->assertSame([], $this->sandbox->artisanCalls());
+        $this->assertSame($before, $this->sandbox->releaseIds(), 'releases/ tidak berubah');
+        $this->assertFalse($this->sandbox->exists('shared/storage'), 'shared/ tidak disentuh');
+        $this->assertTrue($this->sandbox->exists('incoming/release-'.DeploySandbox::RELEASE_ID.'.tar.gz'));
+        $this->assertFalse($this->sandbox->exists('../pwned'));
+        $this->assertFalse($this->sandbox->exists('pwned'));
+
+        if (is_string($marker) && $marker !== '') {
+            $this->assertStringNotContainsString(trim($marker), $result['output'], 'nilai penanda tidak dicetak');
+        }
+    }
+
+    public function test_r5b_the_marker_is_not_required_by_activate_rollback_and_cleanup(): void
+    {
+        $this->serverWithActiveRelease('20261202090000-bbbbbbbbbbbb');
+        $this->sandbox->makeRelease('20261201090000-aaaaaaaaaaaa');
+        $this->sandbox->setPrevious('20261201090000-aaaaaaaaaaaa');
+
+        $this->assertSame(0, $this->sandbox->remote('cleanup', null, ['RELEASE_MARKER' => false])['exit']);
+        $this->assertSame(0, $this->sandbox->remote('rollback', null, ['RELEASE_MARKER' => false])['exit']);
+        $this->assertSame(0, $this->sandbox->remote('activate', '20261202090000-bbbbbbbbbbbb', ['RELEASE_MARKER' => false])['exit']);
+    }
+
+    public function test_r6_prepare_writes_the_marker_into_the_release_root_outside_public_and_unreadable_to_others(): void
+    {
+        $this->requireModes();
+        $this->sandbox->writeEnvFile(600);
+        // Paket yang (salah) membawa penanda palsu: harus tertimpa penanda deploy ini.
+        // Dengan izin 755 di paket: berkas lama tidak boleh mempertahankan izinnya.
+        $this->sandbox->stageRelease(DeploySandbox::RELEASE_ID, ['RELEASE_MARKER' => str_repeat('0', 32)."\n"], ['RELEASE_MARKER' => '755']);
+        $id = DeploySandbox::RELEASE_ID;
+
+        $result = $this->sandbox->remote('prepare', $id);
+
+        $this->assertSame(0, $result['exit'], $result['output']);
+        $this->assertSame(DeploySandbox::MARKER."\n", (string) $this->sandbox->sh("cat \"\$DEPLOY/releases/{$id}/RELEASE_MARKER\"")['out']);
+        $this->assertSame('640', $this->sandbox->mode("releases/{$id}/RELEASE_MARKER"));
+
+        // Bukan berkas web: tidak ada penanda di bawah public/, dan tidak terbaca oleh "other" (web server berjalan di grup lain).
+        $this->assertSame('', $this->sandbox->shOut("find \"\$DEPLOY/releases/{$id}/public\" -name RELEASE_MARKER -print"));
+        $this->assertNotContains("releases/{$id}/RELEASE_MARKER", $this->sandbox->otherAccessible("releases/{$id}", ["releases/{$id}/public"]));
+        $this->assertStringNotContainsString(DeploySandbox::MARKER, $result['output'], 'penanda tidak dicetak ke log');
+    }
+
+    public function test_r6c_a_marker_that_arrives_in_the_package_as_a_symbolic_link_is_replaced_not_written_through(): void
+    {
+        $this->requireModes();
+        $this->sandbox->writeEnvFile(600);
+        $id = DeploySandbox::RELEASE_ID;
+        $this->sandbox->stageRelease($id);
+        $this->sandbox->shOut("echo tidak-boleh-berubah > \"\$ROOT/luar.txt\" && cd \"\$ROOT/stage/{$id}\" && ln -s \"\$ROOT/luar.txt\" RELEASE_MARKER && tar -czf \"\$DEPLOY/incoming/release-{$id}.tar.gz\" .");
+
+        $result = $this->sandbox->remote('prepare', $id);
+
+        $this->assertSame(0, $result['exit'], $result['output']);
+        $this->assertSame('tidak-boleh-berubah', $this->sandbox->shOut('cat "$ROOT/luar.txt"'), 'penulisan tidak boleh melewati tautan dari paket');
+        $this->assertSame(0, $this->sandbox->sh("[ -f \"\$DEPLOY/releases/{$id}/RELEASE_MARKER\" ] && [ ! -L \"\$DEPLOY/releases/{$id}/RELEASE_MARKER\" ]")['exit']);
+        $this->assertSame(DeploySandbox::MARKER, $this->sandbox->shOut("cat \"\$DEPLOY/releases/{$id}/RELEASE_MARKER\""));
+        $this->assertSame('640', $this->sandbox->mode("releases/{$id}/RELEASE_MARKER"));
+    }
+
+    public function test_r6b_activating_a_release_keeps_the_marker_closed_to_others(): void
+    {
+        $this->requireModes();
+        $this->sandbox->writeEnvFile(600);
+        $this->sandbox->stageRelease();
+        $id = DeploySandbox::RELEASE_ID;
+
+        $this->assertSame(0, $this->sandbox->remote('prepare', $id)['exit']);
+        $this->assertSame(0, $this->sandbox->remote('activate', $id)['exit']);
+
+        $this->assertSame('640', $this->sandbox->mode("releases/{$id}/RELEASE_MARKER"));
+        $this->assertSame(DeploySandbox::MARKER, $this->sandbox->shOut('cat "$DEPLOY/current/RELEASE_MARKER"'));
+    }
+
     public function test_s2_prepare_without_the_shared_env_fails_before_anything_is_run_or_created(): void
     {
         $this->sandbox->stageRelease();

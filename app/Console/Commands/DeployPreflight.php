@@ -2,22 +2,19 @@
 
 namespace App\Console\Commands;
 
-use App\Support\Deploy\DatabaseServerProbe;
-use App\Support\Deploy\PhpRuntime;
 use App\Support\Deploy\PreflightEvaluator;
-use App\Support\Deploy\PreflightInput;
+use App\Support\Deploy\PreflightFactsGatherer;
 use App\Support\Deploy\PreflightStatus;
-use App\Support\Deploy\ServerFacts;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Throwable;
 
 /**
  * Pemeriksaan prasyarat deploy (jalur D, checkpoint D.3, ADR-0015 "Syarat sebelum go-live", G-357). Dijalankan
  * `scripts/deploy/remote.sh prepare` pada rilis BARU sebelum `optimize` dan `migrate`: gagal (exit 1) berarti
- * deploy berhenti tanpa menyentuh basis data. Aturannya satu-satunya ada di {@see PreflightEvaluator}; perintah
- * ini hanya mengumpulkan fakta dan mencetak hasilnya.
+ * deploy berhenti tanpa menyentuh basis data. Aturannya satu-satunya ada di {@see PreflightEvaluator} dan fakta
+ * dikumpulkan {@see PreflightFactsGatherer} (juga dipakai pemeriksaan kesehatan web `/up`, D.4a); perintah ini hanya
+ * mencetak hasilnya.
  *
  * Keluaran dibaca di log Actions repo PUBLIK: hanya status per butir, nomor, label, dan nilai yang aman
  * (versi server, nama koneksi, setelan). Tidak pernah kata sandi basis data, `APP_KEY`, atau pesan galat
@@ -28,7 +25,7 @@ use Throwable;
 #[Description('Periksa prasyarat server sebelum migrasi: basis data, konfigurasi, dan PHP (jalur D)')]
 class DeployPreflight extends Command
 {
-    public function handle(PreflightEvaluator $evaluator, DatabaseServerProbe $probe, PhpRuntime $php): int
+    public function handle(PreflightEvaluator $evaluator, PreflightFactsGatherer $facts): int
     {
         $expectEnv = trim((string) $this->option('expect-env'));
         $expectUrl = trim((string) $this->option('expect-url'));
@@ -39,19 +36,7 @@ class DeployPreflight extends Command
             return self::FAILURE;
         }
 
-        $connection = (string) config('database.default');
-        $driver = config("database.connections.{$connection}.driver");
-        $server = null;
-        $errorCode = '';
-
-        try {
-            $server = $probe->probe($connection);
-        } catch (Throwable $e) {
-            // Pesan pengecualian TIDAK dicetak dan TIDAK dicatat: dapat memuat pengguna dan host basis data.
-            $errorCode = $this->safeCode($e);
-        }
-
-        $checks = $evaluator->evaluate($this->gatherFacts($php, $connection, is_string($driver) ? $driver : null, $server, $errorCode, $expectEnv, $expectUrl));
+        $checks = $evaluator->evaluate($facts->gather($expectEnv, $expectUrl));
 
         foreach ($checks as $check) {
             $this->line(sprintf(
@@ -74,42 +59,5 @@ class DeployPreflight extends Command
         $this->components->info('Preflight lulus.');
 
         return self::SUCCESS;
-    }
-
-    private function gatherFacts(PhpRuntime $php, string $connection, ?string $driver, ?ServerFacts $server, string $errorCode, string $expectEnv, string $expectUrl): PreflightInput
-    {
-        $extensions = [];
-
-        foreach (PreflightEvaluator::REQUIRED_EXTENSIONS as $extension) {
-            $extensions[$extension] = $php->extensionLoaded($extension);
-        }
-
-        return new PreflightInput(
-            defaultConnection: $connection,
-            driver: $driver,
-            server: $server,
-            serverErrorCode: $errorCode,
-            appKeyPresent: (string) config('app.key') !== '',
-            appDebug: (bool) config('app.debug'),
-            appEnv: (string) config('app.env'),
-            appUrl: (string) config('app.url'),
-            expectEnv: $expectEnv,
-            expectUrl: $expectUrl,
-            demoAccountsEnabled: config('inventory.demo_accounts.enabled') === true,
-            phpVersionId: $php->versionId(),
-            phpVersion: $php->version(),
-            extensions: $extensions,
-            gdFormats: $php->gdFormats(),
-            ssrEnabled: (bool) config('inertia.ssr.enabled'),
-            exceptionIgnoreArgs: $php->iniValue('zend.exception_ignore_args'),
-        );
-    }
-
-    /** Kode galat saja (SQLSTATE atau angka driver), tanpa karakter lain. */
-    private function safeCode(Throwable $e): string
-    {
-        $code = substr((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $e->getCode()), 0, 10);
-
-        return $code === '' ? '0' : $code;
     }
 }

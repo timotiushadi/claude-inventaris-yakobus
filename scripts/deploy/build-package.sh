@@ -8,7 +8,8 @@
 #       (.env, tests/, node_modules/, storage/, cache bootstrap) tidak dapat bocor ke server.
 #   build-package.sh verify <paket.tar.gz>
 #       Memeriksa isi paket: hanya entri daftar izin, berkas wajib ada, tidak ada .env*, .git, public/hot,
-#       public/storage, atau bootstrap/cache selain .gitignore. Gagal = exit 1.
+#       public/storage, RELEASE_MARKER (penanda rilis; hanya dibuat di server), atau bootstrap/cache selain
+#       .gitignore. Gagal = exit 1.
 #
 # Tidak membaca atau menulis rahasia apa pun; dijalankan di runner Actions (repo publik) dan di test.
 set -euo pipefail
@@ -65,6 +66,12 @@ verify_package() {
         fi
         if [[ $path =~ (^|/)\.git(/|$) ]]; then
             echo "komponen .git tidak boleh ikut paket: $path" >&2
+            errors=$((errors + 1))
+        fi
+        # Penanda rilis (D.4a) lahir hanya di server (remote.sh prepare): paket yang membawanya, di mana pun letaknya
+        # (termasuk di bawah public/, yang dilayani web server), ditolak.
+        if [[ $path =~ (^|/)RELEASE_MARKER$ ]]; then
+            echo "penanda rilis tidak boleh ikut paket: $path" >&2
             errors=$((errors + 1))
         fi
 

@@ -21,8 +21,14 @@ jalur server WAJIB secret (bukan variable); workflow juga menyamarkannya (`::add
    server `scripts/deploy/remote.sh`: `prepare` (periksa tautan docroot LEBIH DULU, ekstrak, tautkan `.env` dan `storage`, `deploy:preflight`,
    `optimize`, cadangan basis data bila ada `shared/.my.cnf`, `migrate --force`, `storage:link`, lalu izin yang dibaca web server: 711 pada rantai
    `releases`/rilis/`shared`, 755/644 pada `public/`, sisanya tetap tertutup; ROADMAP G-359) lalu `activate` (periksa docroot lagi, pasang izin yang sama
-   sekali lagi, tukar tautan `current` secara atomik; `rollback` juga memasangnya pada rilis tujuan). Runner memeriksa `/up`, `/login`, dan `/build/manifest.json` (masing-masing 200; yang terakhir membuktikan berkas statis hasil
-   build ikut paket dan dapat dibaca web server); gagal = `rollback` kode ke rilis sebelumnya dan job merah.
+   sekali lagi, tukar tautan `current` secara atomik; `rollback` juga memasangnya pada rilis tujuan). Runner membangkitkan **penanda rilis** (nonce
+   acak 32 heksadesimal per deploy, `openssl rand -hex 16`, bukan id rilis) dan meneruskannya ke `prepare`, yang menulisnya ke `releases/<id>/RELEASE_MARKER`
+   (izin 640, di akar rilis, di luar `public/`; tidak pernah ikut paket). Sesudah `activate`, runner memanggil `/up/release?nc=<acak>` sampai isinya SAMA dengan
+   penanda tiga kali BERTURUT-TURUT (jeda 10 detik, maksimum 30 percobaan, sekitar 5 menit): PHP menyimpan cache jalur beberapa menit sesudah `current`
+   berganti, dan rilis lama menjawab `/up` dengan 200 yang sama, jadi hanya ISI jawaban yang membuktikan kode baru yang melayani (R2, ROADMAP G-362).
+   Baru sesudah itu runner memeriksa `/up`, `/login`, `/build/manifest.json` (membuktikan berkas statis hasil build ikut paket dan dapat dibaca web server),
+   dan `/portal/masuk` (rute Portal Vendor di luar grup web), masing-masing 200; gagal di mana pun, termasuk penanda yang tidak kunjung cocok =
+   `rollback` kode ke rilis sebelumnya dan job merah. `/up` sendiri sejak D.4a memeriksa keadaan PHP web (bagian 2b).
 4. Tata letak di server (`<DEPLOY_PATH>` = `<HOME>/apps/aset-staging`):
 
 ```text
@@ -98,6 +104,38 @@ stat -c %a ~/apps/aset-staging/shared/.my.cnf   # harus 600
 
    Kata sandi yang memuat `"` atau `\` harus di-escape di berkas ini (`\"`, `\\`); paling mudah membuat kata sandi basis data tanpa kedua karakter itu.
    Tanpa berkas ini staging tetap jalan tetapi `prepare` mencetak PERINGATAN "TANPA cadangan basis data" (di produksi berkas ini wajib).
+
+## 2b. Penyetelan PHP web dan cadangan sebelum deploy D.4a (T0, sekali, pemilik)
+
+Sejak D.4a `/up` bukan lagi sekadar "aplikasi hidup": pendengar `DiagnosingHealth` memakai aturan yang SAMA dengan `deploy:preflight` (satu sumber, butir 1, 3, 5,
+8a, 10 mode ketat) atas proses PHP WEB yang melayani permintaan, dan `/up` menjawab 500 bila salah satu gagal. Pesan galat hanya memuat kunci butir (tidak pernah
+pesan driver, pengguna atau host basis data, atau jalur). Tidak aktif di lingkungan `local` dan `testing`. Konsekuensinya: SEBELUM deploy pertama sesudah D.4a,
+pastikan dua hal ini, kalau tidak staging akan merah dan di-rollback.
+
+1. **`zend.exception_ignore_args` harus benar (1, On, yes, atau true) di PHP web.** PHP web (FPM atau LSAPI) dapat memakai `php.ini` yang berbeda dari CLI.
+   Bila salah (kosong, 0, Off), 15 karakter awal sandi dapat bocor ke `storage/logs` lewat jejak pengecualian pemeriksaan sandi bocor (`uncompromised`) di
+   layar web. Urutannya:
+   1. **PERIKSA nilai SAAT INI lebih dulu**, jangan langsung mengubah apa pun: nilai bawaan hosting mungkin sudah benar. Buat berkas sementara
+      `current/public/cek-php.php` (di folder rilis aktif) yang hanya mencetak `PHP_VERSION` dan `ini_get('zend.exception_ignore_args')` dan `php_sapi_name()`,
+      buka lewat peramban, catat hasilnya (harus 8.4.x dan nilai benar), lalu HAPUS berkas itu SEGERA dan pastikan URL-nya menjawab 404. Jangan membiarkan halaman
+      info PHP di server.
+   2. **JANGAN menaruh `.user.ini`, `.htaccess`, atau `php.ini` di docroot sebagai cara memenuhi syarat ini.** `public_html` adalah TAUTAN ke
+      `<DEPLOY_PATH>/current/public`, jadi berkas yang "ditaruh di docroot" sebenarnya tersimpan di `releases/<rilis-lama>/public/` dan HILANG pada rilis berikutnya
+      (rilis baru dibuat dari paket yang tidak membawanya). Akibatnya jebakan "setiap deploy di-rollback": deploy pertama tampak berhasil memperbaiki, deploy
+      kedua menghilangkan setelan, `/up` 500, runner me-rollback ke rilis lama (yang masih membawa berkas itu), dan lingkaran ini berulang.
+   3. Bila nilai SAAT INI bukan benar, pasang setelannya di **hPanel, PHP Configuration** (setelan tingkat domain yang tersimpan di luar folder rilis), lalu
+      ulangi langkah 1 untuk membuktikannya. Buktikan juga bahwa setelan itu **bertahan sesudah deploy berikutnya**: jalur penanda dan `/up` pada deploy itu
+      memeriksanya otomatis (200 = bertahan; 500 pada butir `10` = hilang).
+   4. Cadangan lain (menyetel `ini_set('zend.exception_ignore_args', '1')` paling awal di `public/index.php`) sengaja BELUM diimplementasikan: menunggu keputusan
+      pemilik bila hPanel tidak menyediakan setelannya.
+2. **`shared/.my.cnf` staging (mode 600)** supaya cadangan sebelum migrasi benar-benar berjalan (bagian 2 langkah 3). Bukti pertama `mariadb-dump` di server
+   adalah log `prepare` yang tidak lagi mencetak PERINGATAN "TANPA cadangan basis data". **Uji `.my.cnf` MANUAL di server lebih dulu**, sebelum deploy:
+   `"$(command -v mariadb-dump || command -v mysqldump)" --defaults-extra-file=~/apps/aset-staging/shared/.my.cnf --no-data --no-tablespaces <NAMA_DB> | head -3`
+   harus mencetak awal dump tanpa galat. Alasannya: log GitHub Actions bersifat PUBLIK dan galat `mariadb-dump` (mis. "Access denied for user ...") diteruskan apa
+   adanya ke log itu lewat SSH, sehingga dapat membuka nama pengguna basis data; jangan mengujinya pertama kali lewat deploy.
+3. Sesudah deploy pertama D.4a: log `deploy-staging` memuat baris "penanda rilis cocok (3 dari 3, ...)" dan `/portal/masuk` 200. Bila log menunjukkan
+   "penanda rilis belum cocok" selama beberapa percobaan lalu cocok, itu bukti cache jalur PHP (dugaan lama R2) dan mohon dicatat berapa percobaannya.
+   Bila `/up` 500: lihat `storage/logs` (entri `WebHealthException` berisi butir yang gagal, mis. `10`) dan perbaiki konfigurasinya, bukan kodenya.
 
 ## 3. Docroot menjadi tautan ke `current/public` (sekali)
 
@@ -384,12 +422,15 @@ Cadangan dipulihkan dengan `gunzip -c <berkas> | mysql --defaults-extra-file=...
       Bila yang tampil daftar isi, hentikan penggunaan dan serahkan ke pemilik sebagai keputusan (jangan menurunkan `shared/storage/app/public` ke `711` tanpa
       mengujinya: yang terbukti jalan di server adalah `755`).
 - [ ] Portal Vendor di ponsel: buat PO, terbitkan, buka tautan sesi kerja di ponsel (HTTPS, kamera, unggah foto).
-- [ ] Versi PHP web 8.4.x (bukan CLI) dan `zend.exception_ignore_args` aktif di php.ini web (R7: CLI dan web dapat berbeda).
+- [ ] Versi PHP web 8.4.x (bukan CLI) dan `zend.exception_ignore_args` aktif di php.ini web (R7): sejak D.4a dijaga otomatis oleh `/up` (500 bila salah, bagian 2b);
+      cukup pastikan `https://staging-aset.parokisaya.com/up` 200 dan log deploy memuat "penanda rilis cocok".
+- [ ] `https://staging-aset.parokisaya.com/up/release` menjawab 32 karakter heksadesimal (200, tanpa cookie) pada rilis aktif; isinya TIDAK sama antar deploy dan
+      tidak ada berkas `RELEASE_MARKER` di bawah `current/public/`.
 - [ ] Tanggal kedaluwarsa SSL tercatat (H2).
 
 ## 8. Rollback manual (kode saja)
 
-`deploy-staging` sudah melakukan rollback otomatis bila pemeriksaan kesehatan (`/up`, `/login`, `/build/manifest.json`) gagal; sesudah rollback berhasil
+`deploy-staging` sudah melakukan rollback otomatis bila pemeriksaan kesehatan (penanda rilis, `/up`, `/login`, `/build/manifest.json`, `/portal/masuk`) gagal; sesudah rollback berhasil
 runner memeriksa `/up` satu kali lagi, hanya sebagai informasi (hasilnya tidak mengubah status job yang sudah merah). Manual (skema basis data tidak mundur):
 
 ```bash
@@ -453,9 +494,13 @@ penyebabnya izin berkas di `public/` (periksa `find -P releases/<id>/public -typ
 
 ## Risiko yang diketahui
 
-R1 satu akun SSH untuk staging dan produksi; R2 cache jalur PHP sekitar 2 menit sesudah `current` berganti (pemeriksaan kesehatan dapat lolos oleh rilis
-lama; penanda rilis di respons adalah syarat SEBELUM D.4, belum dikerjakan); R3 rollback hanya kode; R4 DDL MariaDB tidak transaksional (migrasi gagal di
-tengah dapat meninggalkan skema separuh: pulihkan dari cadangan); R7 PHP web dapat berbeda dari CLI; R8 sandi akun latihan lemah dan sudah dipublikasikan;
+R1 satu akun SSH untuk staging dan produksi; R2 cache jalur PHP sekitar 2 menit sesudah `current` berganti: DIMITIGASI sejak D.4a (G-362; pemeriksaan kesehatan menunggu penanda rilis
+tiga kali berturut-turut sebelum `/up`; lamanya cache di server nyata tetap dugaan sampai log deploy pertama menunjukkannya. CATATAN: tiga jawaban cocok berturut-turut hanya HEURISTIK, bukan
+bukti: cache jalur dipegang per proses LSAPI/FPM, jadi proses lain dapat masih melayani rilis lama sesudah tiga jawaban cocok; dan bila `realpath_cache_ttl`
+hosting lebih dari sekitar 300 detik, penanda tidak cocok dalam 30 percobaan (maksimum ~12,5 menit) dan deploy di-rollback walau rilis baru sehat. Catat jumlah
+percobaan yang tercetak di log deploy pertama ("penanda rilis cocok (3 dari 3, percobaan N)") dan sesuaikan jumlah percobaan atau jeda di `deploy.yml` serta
+`timeout-minutes` (W18 dan `HealthStepTest` menghitung ulang) bila perlu); R3 rollback hanya kode; R4 DDL MariaDB tidak transaksional (migrasi gagal di
+tengah dapat meninggalkan skema separuh: pulihkan dari cadangan); R7 PHP web dapat berbeda dari CLI: DIMITIGASI sejak D.4a (`/up` 500 bila `zend.exception_ignore_args`, versi PHP, driver, atau isolasi salah di proses web); R8 sandi akun latihan lemah dan sudah dipublikasikan;
 R9 `APP_ENV=staging` tidak menjalankan cabang khusus production; R10 kuota disk dan inode (5 rilis berisi `vendor/`); R11 menjalankan ulang run lama:
 DIMITIGASI (job deploy hanya jalan bila commit-nya masih HEAD `main`; menjalankan ulang run commit yang masih HEAD tetap aman); R12 `umask 027` membuat
 rilis 750/640 yang tidak dapat ditelusuri web server (terbukti pada deploy staging kedua; DIPERBAIKI di G-359: skrip memasang izin eksplisit; yang tersisa:

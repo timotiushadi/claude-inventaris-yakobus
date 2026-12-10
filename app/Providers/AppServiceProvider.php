@@ -18,6 +18,7 @@ use App\Exceptions\TaskDataSourceException;
 use App\Models\User;
 use App\Support\Authorization\AbilityResolver;
 use App\Support\Dashboard\FixtureDashboardProvider;
+use App\Support\Deploy\WebHealthCheck;
 use App\Support\Help\TourCatalog;
 use App\Support\Invoice\GeminiInvoiceReader;
 use App\Support\Maintenance\VendorCompletionScheduleAdvancer;
@@ -34,9 +35,11 @@ use App\Support\WorkSessions\WorkSessionManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -211,6 +214,10 @@ class AppServiceProvider extends ServiceProvider
         // Pembacaan invoice lewat Gemini (checkpoint 4.2b): batas per petugas per
         // menit, supaya kuota tier gratis tidak habis oleh satu orang.
         RateLimiter::for('invoice-read', fn (Request $request): Limit => Limit::perMinute((int) config('gemini.reads_per_minute', 6))->by((string) $request->user()?->id));
+
+        // Kesehatan sisi web pada `/up` (D.4a, G-362): PHP web >= 8.4, `zend.exception_ignore_args`, driver `mysql`, isolasi sesi.
+        // Aturannya satu sumber dengan `deploy:preflight`; tidak berjalan di lingkungan local dan testing.
+        Event::listen(DiagnosingHealth::class, [WebHealthCheck::class, 'handle']);
 
         $this->configurePortalRateLimits();
         $this->configureDefaults();

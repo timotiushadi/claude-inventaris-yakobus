@@ -6,6 +6,7 @@ use App\Support\Deploy\PreflightEvaluator;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Concerns\RunsDeployPreflight;
 use Tests\Support\FakePhpRuntime;
@@ -291,7 +292,12 @@ class DeployPreflightTest extends TestCase
     {
         $this->usePhp(new FakePhpRuntime(versionId: 80312, version: '8.3.12'));
 
-        $this->assertSame(['8a'], $this->runPreflight()['failed']);
+        $result = $this->runPreflight();
+
+        $this->assertSame(['8a'], $result['failed']);
+        // Label netral: butir yang sama dipakai /up (proses web), jadi tidak boleh berlabel "CLI".
+        $this->assertStringContainsString('PHP >= 8.4', $result['output']);
+        $this->assertStringNotContainsString('PHP CLI', $result['output']);
     }
 
     public function test_p14b_the_php_boundary_is_exactly_8_4_0(): void
@@ -338,6 +344,33 @@ class DeployPreflightTest extends TestCase
         $this->assertSame(0, $result['exit'], $result['output']);
         $this->assertSame('PERINGATAN', $result['status']['10']);
         $this->assertSame([], $result['failed']);
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function ignoreArgsValues(): array
+    {
+        return [
+            'nol' => ['0', 'PERINGATAN'],
+            'Off' => ['Off', 'PERINGATAN'],
+            'false' => ['false', 'PERINGATAN'],
+            'satu' => ['1', 'OK'],
+            'On' => ['On', 'OK'],
+            'yes' => ['yes', 'OK'],
+            'dua' => ['2', 'OK'],
+        ];
+    }
+
+    #[DataProvider('ignoreArgsValues')]
+    public function test_p17b_item_10_reads_the_value_the_way_php_reads_a_boolean(string $value, string $status): void
+    {
+        $this->usePhp(new FakePhpRuntime(exceptionIgnoreArgs: $value));
+
+        $result = $this->runPreflight();
+
+        $this->assertSame(0, $result['exit'], $result['output']);
+        $this->assertSame($status, $result['status']['10']);
     }
 
     public function test_p18_several_wrong_items_are_all_reported_in_one_run(): void

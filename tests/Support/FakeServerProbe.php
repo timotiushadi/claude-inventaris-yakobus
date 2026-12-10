@@ -12,10 +12,15 @@ use Throwable;
  */
 class FakeServerProbe extends DatabaseServerProbe
 {
+    /** Berapa kali probe dipanggil (test lingkungan local/testing membuktikan nol). */
+    public int $calls = 0;
+
     public function __construct(private readonly ServerFacts|Throwable $result) {}
 
     public function probe(?string $connection = null): ServerFacts
     {
+        $this->calls++;
+
         if ($this->result instanceof Throwable) {
             throw $this->result;
         }
