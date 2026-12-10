@@ -29,7 +29,7 @@ class FakeServerProbe extends DatabaseServerProbe
     }
 
     /**
-     * Fakta server bawaan = MariaDB 11.8.9 yang benar; `$overrides` mengganti sebagian (kunci: version, session,
+     * Fakta server bawaan = MariaDB 12.3.4 yang benar; `$overrides` mengganti sebagian (kunci: version, session,
      * global, rowFormat, isolation, pad). `null` eksplisit dipertahankan.
      *
      * @param  array<string, mixed>  $overrides
@@ -39,7 +39,7 @@ class FakeServerProbe extends DatabaseServerProbe
         $value = fn (string $key, mixed $default): mixed => array_key_exists($key, $overrides) ? $overrides[$key] : $default;
 
         return new ServerFacts(
-            version: $value('version', '11.8.9-MariaDB-ubu2404'),
+            version: $value('version', '12.3.4-MariaDB-ubu2404'),
             sessionSnapshotIsolation: $value('session', 0),
             globalSnapshotIsolation: $value('global', 1),
             defaultRowFormat: $value('rowFormat', 'dynamic'),

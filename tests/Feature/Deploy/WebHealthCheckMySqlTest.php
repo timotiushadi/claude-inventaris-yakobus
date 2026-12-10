@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Jalur D, checkpoint D.4a (G-362), H8: pemeriksaan kesehatan web dengan probe SUNGGUHAN terhadap server uji, jalan di
- * job `concurrency (MySQL)` (8.4) dan `concurrency (MariaDB 11.8)` (grup `mysql`). Hanya runtime PHP yang diganti
+ * job `concurrency (MySQL)` (8.4) dan `concurrency (MariaDB 12.3)` (grup `mysql`). Hanya runtime PHP yang diganti
  * (versi 8.4 dan `zend.exception_ignore_args` sesuai kasus), karena CI test utama memakai PHP 8.3 dan php.ini mesin
  * penguji tidak dijamin. Bukti utamanya: koneksi aplikasi (init command dan `isolation_level` di `config/database.php`)
  * benar-benar menghasilkan butir 1, 3, dan 5 yang LULUS di server sungguhan: mutasi "hapus init command" membuat

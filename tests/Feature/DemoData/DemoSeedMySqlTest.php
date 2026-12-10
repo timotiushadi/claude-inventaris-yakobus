@@ -13,7 +13,7 @@ use Tests\Concerns\RequiresMySqlTestDatabase;
 use Tests\TestCase;
 
 /**
- * Data contoh di MySQL (dan MariaDB 11.8 di CI) sungguhan (jalur D, checkpoint D.3d, G-360; katalog DM-M1).
+ * Data contoh di MySQL (dan MariaDB 12.3 di CI) sungguhan (jalur D, checkpoint D.3d, G-360; katalog DM-M1).
  *
  * JUJUR tentang cakupannya: ini TEST ASAP DIALEK, BUKAN bukti urutan kunci. `demo:seed` tidak menambah urutan
  * kunci baru (tiap penulis resmi punya buktinya sendiri), jadi tidak ada penjaga yang dilepas untuk membuktikan
@@ -46,7 +46,7 @@ class DemoSeedMySqlTest extends TestCase
 
     public function test_dm_m1_two_consecutive_runs_on_a_real_server_give_the_planned_numbers_without_duplicates(): void
     {
-        // Koneksi SELALU `mysql` (juga ke server MariaDB 11.8): driver `mariadb` dilarang ADR-0015 dan tidak boleh lolos diam-diam.
+        // Koneksi SELALU `mysql` (juga ke server MariaDB 12.3): driver `mariadb` dilarang ADR-0015 dan tidak boleh lolos diam-diam.
         $this->assertSame('mysql', DB::getDriverName(), 'Test ini hanya bermakna di server sungguhan lewat driver mysql.');
         $this->assertStringEndsWith('_test', (string) DB::getDatabaseName());
 

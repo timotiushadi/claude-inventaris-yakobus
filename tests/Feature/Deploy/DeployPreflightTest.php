@@ -51,26 +51,52 @@ class DeployPreflightTest extends TestCase
         $this->assertSame(['1'], $result['failed']);
     }
 
-    public function test_p2_mariadb_11_4_5_fails_the_version_item_only(): void
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function unsupportedMariaDbVersions(): array
     {
-        $this->useServer(FakeServerProbe::facts(['version' => '11.4.5-MariaDB']));
+        $versions = [
+            '11.4.5-MariaDB', '11.8.9-MariaDB-ubu2404', '11.8.10-MariaDB-log', '12.0.1-MariaDB', '12.2.2-MariaDB',
+            '12.4.1-MariaDB', '12.30.1-MariaDB', '13.0.1-MariaDB', '112.3.4-MariaDB',
+        ];
+
+        return array_combine($versions, array_map(fn (string $version): array => [$version], $versions));
+    }
+
+    #[DataProvider('unsupportedMariaDbVersions')]
+    public function test_p2_an_unsupported_mariadb_version_fails_the_version_item_only(string $version): void
+    {
+        $this->useServer(FakeServerProbe::facts(['version' => $version]));
 
         $result = $this->runPreflight();
 
         $this->assertSame(1, $result['exit']);
-        $this->assertSame(['2'], $result['failed']);
+        $this->assertSame(['2'], $result['failed'], $result['output']);
     }
 
-    public function test_p2b_mariadb_12_and_a_lookalike_version_fail_too(): void
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function supportedMariaDbVersions(): array
     {
-        foreach (['12.0.1-MariaDB', '11.80.1-MariaDB', '111.8.0-MariaDB'] as $version) {
-            $this->useServer(FakeServerProbe::facts(['version' => $version]));
+        $versions = ['12.3.4-MariaDB', '12.3.4-MariaDB-log', '12.3.0-MariaDB-ubu2404', '12.3.10-MariaDB'];
 
-            $this->assertSame(['2'], $this->runPreflight()['failed'], $version);
-        }
+        return array_combine($versions, array_map(fn (string $version): array => [$version], $versions));
     }
 
-    public function test_p3_mariadb_11_8_9_with_session_0_dynamic_and_repeatable_read_passes(): void
+    #[DataProvider('supportedMariaDbVersions')]
+    public function test_p2b_every_mariadb_12_3_release_passes_the_version_item(string $version): void
+    {
+        $this->useServer(FakeServerProbe::facts(['version' => $version]));
+
+        $result = $this->runPreflight();
+
+        $this->assertSame('OK', $result['status']['2'], $result['output']);
+        $this->assertSame([], $result['failed']);
+    }
+
+    public function test_p3_mariadb_12_3_4_with_session_0_dynamic_and_repeatable_read_passes(): void
     {
         $result = $this->runPreflight();
 
@@ -112,14 +138,27 @@ class DeployPreflightTest extends TestCase
         $this->assertSame('OK', $result['status']['2']);
     }
 
-    public function test_p6_mysql_8_0_fails_the_version_item_only(): void
+    /**
+     * `12.3.4` tanpa kata MariaDB dibaca sebagai MySQL, dan MySQL hanya 8.4.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function unsupportedMySqlVersions(): array
     {
-        $this->useServer(FakeServerProbe::mysqlFacts(['version' => '8.0.30']));
+        $versions = ['8.0.30', '8.40.0', '9.0.1', '12.3.4'];
+
+        return array_combine($versions, array_map(fn (string $version): array => [$version], $versions));
+    }
+
+    #[DataProvider('unsupportedMySqlVersions')]
+    public function test_p6_an_unsupported_mysql_version_fails_the_version_item_only(string $version): void
+    {
+        $this->useServer(FakeServerProbe::mysqlFacts(['version' => $version]));
 
         $result = $this->runPreflight();
 
         $this->assertSame(1, $result['exit']);
-        $this->assertSame(['2'], $result['failed']);
+        $this->assertSame(['2'], $result['failed'], $result['output']);
     }
 
     public function test_p7_a_compact_default_row_format_fails_item_4_only(): void

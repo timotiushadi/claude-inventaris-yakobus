@@ -182,19 +182,20 @@ jobs:
         run: php artisan test --compact --group=mysql
 
   # Jalur D (D.1, issue #323): server tujuan (Hostinger Business) memakai
-  # MariaDB 11.8 dengan `innodb_snapshot_isolation = ON`, sedangkan ADR-0006 dan
+  # MariaDB (12.3 sejak 10 Desember 2026, issue #339; sebelumnya 11.8) dengan
+  # `innodb_snapshot_isolation = ON`, sedangkan ADR-0006 dan
   # seluruh bukti urutan kunci memakai MySQL 8.4. Job ini menjalankan migrasi,
   # seed, matriks kewenangan, dan SELURUH test grup `mysql` pada MariaDB.
   # `DB_CONNECTION` sengaja `mysql`, bukan `mariadb`: driver `mariadb` membuat
   # kolom uuid bertipe `uuid` (konvensi proyek CHAR(36)) dan melewati cabang
   # `utf8mb4_bin` pada `work_sessions.token_hash`.
   mariadb:
-    name: concurrency (MariaDB 11.8)
+    name: concurrency (MariaDB 12.3)
     runs-on: ubuntu-latest
 
     services:
       mariadb:
-        image: mariadb:11.8
+        image: mariadb:12.3
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: inventory_yakobus_test
@@ -244,7 +245,7 @@ jobs:
         run: |
           ACTUAL=$(php artisan tinker --execute "\$r = DB::selectOne('select version() as v, @@global.innodb_snapshot_isolation as g, @@session.innodb_snapshot_isolation as s, @@transaction_isolation as i'); echo \$r->v, ' | global=', \$r->g, ' | session=', \$r->s, ' | ', \$r->i;")
           echo "$ACTUAL"
-          echo "$ACTUAL" | grep -q "^11\.8\..*MariaDB.*global=1 | session=0"
+          echo "$ACTUAL" | grep -q "^12\.3\..*MariaDB.*global=1 | session=0"
 
       # Hanya dicetak (ADR-0015): jenis PAD kolasi alias menentukan apakah UNIQUE teks
       # menganggap spasi di ujung sama, dan dicatat sebagai bukti.

@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Jalur D, checkpoint D.3 (G-357), P12: `deploy:preflight` dengan pembaca server dan PHP SUNGGUHAN terhadap
- * server uji, jalan di job `concurrency (MySQL)` (8.4) dan `concurrency (MariaDB 11.8)` (grup `mysql`).
+ * server uji, jalan di job `concurrency (MySQL)` (8.4) dan `concurrency (MariaDB 12.3)` (grup `mysql`).
  *
  * Bukti utamanya: koneksi aplikasi (init command `config/database.php`) benar-benar menurunkan
  * `innodb_snapshot_isolation` sesi ke 0 di MariaDB. Mutasi "hapus init command" membuat butir 3 GAGAL dan job
@@ -30,7 +30,7 @@ class DeployPreflightMySqlTest extends TestCase
 
         $version = (string) DB::selectOne('select version() as v')->v;
         $isMaria = stripos($version, 'mariadb') !== false;
-        $supported = preg_match($isMaria ? '/^11\.8\./' : '/^8\.4\./', $version) === 1;
+        $supported = preg_match($isMaria ? '/^12\.3\./' : '/^8\.4\./', $version) === 1;
 
         $result = $this->runPreflight();
 
@@ -53,7 +53,7 @@ class DeployPreflightMySqlTest extends TestCase
         // Tidak ada kegagalan di luar versi, PHP CLI, dan ekstensi (yang bergantung mesin penguji).
         $this->assertSame([], array_values(array_diff($result['failed'], ['2', '8a', '8b'])), $result['output']);
 
-        // Lingkungan yang seluruhnya didukung (job MariaDB 11.8 dengan PHP 8.4) harus exit 0.
+        // Lingkungan yang seluruhnya didukung (job MariaDB 12.3 dengan PHP 8.4) harus exit 0.
         if ($supported && PHP_VERSION_ID >= 80400 && $result['failed'] === []) {
             $this->assertSame(0, $result['exit'], $result['output']);
         } else {
