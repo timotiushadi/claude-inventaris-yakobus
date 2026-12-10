@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ReleaseMarkerController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordChanged;
@@ -41,6 +42,11 @@ return Application::configure(basePath: dirname(__DIR__))
             // `/robots.txt` dinamis (jalur D, D.3, G-357 Q9): tanpa grup middleware (tanpa sesi dan cookie),
             // dan berupa kontroler agar `route:cache` pada deploy tidak gagal. `public/robots.txt` sengaja tidak ada.
             Route::get('robots.txt', RobotsController::class)->name('robots');
+
+            // Penanda rilis (D.4a, G-362): nonce acak per deploy yang ditulis `remote.sh prepare`; runner memastikan jawaban
+            // `/up` datang dari rilis BARU, bukan rilis lama yang masih di cache jalur PHP. Tanpa grup middleware (tanpa sesi
+            // dan cookie) dan berupa kontroler agar `route:cache` jalan.
+            Route::get('up/release', ReleaseMarkerController::class)->name('up.release');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

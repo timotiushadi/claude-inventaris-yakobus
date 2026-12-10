@@ -1,0 +1,21 @@
+# Fixture SALAH (W18): penanda dibangkitkan dan dipoll, tetapi tidak diteruskan ke remote.sh: server tidak pernah menulisnya dan polling tidak pernah cocok (atau, lebih buruk, cocok dengan penanda lama).
+# Diharapkan: penanda rilis tidak diteruskan lewat env
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        run: |
+          RELEASE_MARKER=$(openssl rand -hex 16)
+          remote_script() { remote env "DEPLOY_PATH=$DEPLOY_PATH" bash remote.sh "$@"; }
+          wait_for_marker() { curl "$1/up/release?nc=$RANDOM"; }
+          wait_for_marker "$APP_URL" "$RELEASE_MARKER" && check_url "$APP_URL/up" && check_url "$APP_URL/login" && check_url "$APP_URL/build/manifest.json" && check_url "$APP_URL/portal/masuk"
+          remote_script rollback
+          verify_release || exit 1

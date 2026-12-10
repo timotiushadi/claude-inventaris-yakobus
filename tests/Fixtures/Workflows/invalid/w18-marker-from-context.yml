@@ -1,0 +1,23 @@
+# Fixture SALAH (W18): penanda berasal dari konteks workflow (github.sha) yang dapat ditebak siapa pun, bukan nonce acak.
+# Diharapkan: RELEASE_MARKER tidak boleh datang dari env langkah
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        env:
+          RELEASE_MARKER: ${{ github.sha }}
+        run: |
+          RELEASE_MARKER=$(openssl rand -hex 16)
+          remote_script() { remote env "DEPLOY_PATH=$DEPLOY_PATH" "RELEASE_MARKER=$RELEASE_MARKER" bash remote.sh "$@"; }
+          wait_for_marker() { curl "$1/up/release?nc=$RANDOM"; }
+          wait_for_marker "$APP_URL" "$RELEASE_MARKER" && check_url "$APP_URL/up" && check_url "$APP_URL/login" && check_url "$APP_URL/build/manifest.json" && check_url "$APP_URL/portal/masuk"
+          remote_script rollback
+          verify_release || exit 1

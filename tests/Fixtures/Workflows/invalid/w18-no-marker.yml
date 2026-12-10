@@ -1,0 +1,19 @@
+# Fixture SALAH (W18): kesehatan memeriksa semua halaman dan rollback, tetapi penanda rilis tidak dibangkitkan, jadi rilis lama yang masih di cache jalur PHP dapat meloloskan /up.
+# Diharapkan: penanda rilis tidak dibangkitkan dengan RELEASE_MARKER=$(openssl rand -hex 16)
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        run: |
+          wait_for_marker "$APP_URL" "$RELEASE_MARKER"
+          check_url "$APP_URL/up" && check_url "$APP_URL/login" && check_url "$APP_URL/build/manifest.json" && check_url "$APP_URL/portal/masuk"
+          remote_script rollback
+          verify_release || exit 1

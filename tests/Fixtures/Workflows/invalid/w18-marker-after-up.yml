@@ -1,0 +1,22 @@
+# Fixture SALAH (W18): penanda rilis dibangkitkan dan dipoll, tetapi SESUDAH /up: /up sudah lolos oleh rilis lama.
+# Diharapkan: polling penanda rilis (/up/release) harus SEBELUM check_url /up
+name: salah
+on:
+  workflow_run:
+    workflows: [tests]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        run: |
+          RELEASE_MARKER=$(openssl rand -hex 16)
+          remote_script() { remote env "DEPLOY_PATH=$DEPLOY_PATH" "RELEASE_MARKER=$RELEASE_MARKER" bash remote.sh "$@"; }
+          wait_for_marker() { curl "$1/up/release?nc=$RANDOM"; }
+          check_url "$APP_URL/up" && check_url "$APP_URL/login" && check_url "$APP_URL/build/manifest.json" && check_url "$APP_URL/portal/masuk"
+          wait_for_marker "$APP_URL" "$RELEASE_MARKER"
+          remote_script rollback
+          verify_release || exit 1

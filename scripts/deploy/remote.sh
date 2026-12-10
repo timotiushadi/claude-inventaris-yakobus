@@ -4,11 +4,16 @@
 # Dijalankan di server lewat SSH oleh .github/workflows/deploy.yml (diunggah bersama paket rilis ke
 # $DEPLOY_PATH/incoming/ pada setiap deploy, jadi selalu versi commit yang sama dengan paketnya):
 #
-#   env DEPLOY_PATH=... PHP_BIN=... DOCROOT_PATH=... APP_URL=... EXPECT_ENV=staging \
+#   env DEPLOY_PATH=... PHP_BIN=... DOCROOT_PATH=... APP_URL=... EXPECT_ENV=staging RELEASE_MARKER=... \
 #     bash remote.sh <prepare|activate|rollback|cleanup> [id-rilis]
 #
-#   prepare <id>   periksa tautan docroot (di AWAL, sebelum menyentuh apa pun), ekstrak paket, tautkan .env dan
-#                  storage dari shared/, deploy:preflight, optimize, cadangan basis data (bila ada
+# RELEASE_MARKER (hanya `prepare`, D.4a, ROADMAP G-362): nonce acak per deploy, 32 heksadesimal huruf kecil, dibangkitkan
+# runner (`openssl rand -hex 16`). Ditulis ke releases/<id>/RELEASE_MARKER (izin 640, DI LUAR public/) dan disajikan rute
+# `GET /up/release`, sehingga runner dapat membuktikan bahwa jawaban datang dari kode rilis BARU (PHP menyimpan cache jalur
+# beberapa menit sesudah `current` berganti; rilis lama menjawab `/up` dengan 200 yang sama). Paket tidak pernah membawanya.
+#
+#   prepare <id>   periksa RELEASE_MARKER dan tautan docroot (di AWAL, sebelum menyentuh apa pun), ekstrak paket, tulis
+#                  penanda rilis, tautkan .env dan storage dari shared/, deploy:preflight, optimize, cadangan basis data (bila ada
 #                  shared/.my.cnf), migrate --force, storage:link, lalu izin yang dibaca web server (711 rantai,
 #                  755/644 public/; lihat apply_release_modes).
 #                  Rilis BELUM aktif. Gagal = rilis yang setengah jadi dibuang; `current` tidak disentuh.
@@ -30,6 +35,8 @@ export LC_ALL=C
 readonly KEEP_RELEASES=5
 readonly KEEP_BACKUPS=7
 readonly RELEASE_ID_PATTERN='^[0-9]{14}-[0-9a-f]{12}$'
+readonly RELEASE_MARKER_PATTERN='^[0-9a-f]{32}$'
+readonly RELEASE_MARKER_FILE='RELEASE_MARKER'
 
 die() {
     echo "GAGAL: $*" >&2
@@ -89,6 +96,12 @@ require_expect_env() {
 require_release_id() {
     local id=${1:-}
     [[ $id =~ $RELEASE_ID_PATTERN ]] || die "id rilis tidak sah (bentuk: YYYYmmddHHMMSS-sha12)"
+}
+
+# Penanda rilis wajib persis 32 heksadesimal huruf kecil (nonce `openssl rand -hex 16`). Nilainya tidak pernah dicetak:
+# pesan galat hanya menyebut aturannya.
+require_release_marker() {
+    [[ ${RELEASE_MARKER:-} =~ $RELEASE_MARKER_PATTERN ]] || die "RELEASE_MARKER wajib 32 karakter heksadesimal huruf kecil"
 }
 
 # Izin berkas tidak lebih longgar dari $2 (oktal), mis. 640: bit apa pun di luar batas = gagal.
@@ -263,6 +276,8 @@ backup_database() {
 cmd_prepare() {
     local id=${1:-}
     require_release_id "$id"
+    # Penanda diperiksa SEBELUM apa pun disentuh (docroot, shared/, ekstrak): rilis tanpa penanda sah tidak boleh lahir.
+    require_release_marker
     require_deploy_path
     require_php
     require_app_url
@@ -294,6 +309,17 @@ cmd_prepare() {
     tar -xzf "$package" -C "$failed_dir" --no-same-owner --no-same-permissions
     mv -T -- "$failed_dir" "$release"
     failed_dir="$release"
+
+    # Penanda rilis (D.4a): di akar rilis, BUKAN di public/ (tidak pernah dilayani web server), izin 640 (umask 027 pada
+    # subshell: 666 dikurangi 027; tanpa chmod). Ditulis sesudah ekstrak supaya apa pun di paket tertimpa; apply_release_modes
+    # tidak menyentuhnya (hanya public/ dan rantai folder).
+    # `rm -f` lebih dulu: berkas (atau tautan simbolik!) bernama sama dari paket tidak boleh mempertahankan izinnya atau
+    # membuat penulisan melewati tautan ke tempat lain.
+    rm -f -- "$release/$RELEASE_MARKER_FILE"
+    (
+        umask 027
+        printf '%s\n' "$RELEASE_MARKER" >"$release/$RELEASE_MARKER_FILE"
+    )
 
     # .env dan storage selalu dari shared/; paket tidak pernah membawanya (ln gagal bila sudah ada .env).
     ln -s -- "$shared/.env" "$release/.env"

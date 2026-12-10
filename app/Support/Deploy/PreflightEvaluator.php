@@ -16,10 +16,11 @@ namespace App\Support\Deploy;
  *      di `config/database.php` (ADR-0015 butir 9), bawaan global server (Hostinger: READ-COMMITTED) tidak menentukan
  *   6a-6d  `APP_KEY` terisi, `APP_DEBUG` false, `APP_ENV` = `--expect-env`, `APP_URL` = `--expect-url`
  *   7  akun latihan (`INVENTORY_DEMO_ACCOUNTS`) mati bila lingkungan production
- *   8a PHP CLI >= 8.4; 8b ekstensi pdo_mysql, exif, fileinfo, mbstring, gd (JPEG, PNG, WebP)
+ *   8a PHP >= 8.4 (CLI pada `deploy:preflight`, proses web pada `/up`); 8b ekstensi pdo_mysql, exif, fileinfo, mbstring, gd (JPEG, PNG, WebP)
  *   9  SSR Inertia mati
  * Hanya peringatan atau informasi (tidak menggagalkan): 10 `zend.exception_ignore_args` (utang D.2) dan
- * PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci`.
+ * PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci`. Pemeriksaan web pada `/up` ({@see self::evaluateWeb()}, D.4a) memakai
+ * subset butir 1, 3, 5, 8a, dan 10 (di web butir 10 GAGAL).
  *
  * Keluaran (label dan detail) tidak pernah memuat kata sandi basis data, `APP_KEY`, atau pesan galat driver.
  */
@@ -52,7 +53,7 @@ class PreflightEvaluator
             $this->phpVersion($input),
             $this->phpExtensions($input),
             $this->ssr($input),
-            $this->exceptionIgnoreArgs($input),
+            $this->exceptionIgnoreArgs($input, false),
         ];
 
         if ($input->server?->padAttribute !== null) {
@@ -60,6 +61,26 @@ class PreflightEvaluator
         }
 
         return $checks;
+    }
+
+    /**
+     * Butir yang berlaku bagi PHP WEB pada `/up` (D.4a, G-362, keputusan pemilik P11): SUBSET dari butir di atas,
+     * dengan fungsi yang SAMA (tidak ada aturan yang disalin): 1 driver `mysql`, 3 snapshot MariaDB sesi aplikasi,
+     * 5 isolasi REPEATABLE-READ sesi aplikasi, 8a PHP >= 8.4, dan 10 `zend.exception_ignore_args` = 1. Satu-satunya
+     * beda dengan CLI: butir 10 di web GAGAL (bukan peringatan), karena kebocoran argumen jejak galat (mis. 15 karakter
+     * awal kata sandi lewat pemeriksaan `uncompromised`) terjadi di proses web yang melayani pengguna sungguhan.
+     *
+     * @return list<PreflightCheck>
+     */
+    public function evaluateWeb(PreflightInput $input): array
+    {
+        return [
+            $this->connection($input),
+            $this->snapshotIsolation($input),
+            $this->transactionIsolation($input),
+            $this->phpVersion($input),
+            $this->exceptionIgnoreArgs($input, true),
+        ];
     }
 
     /**
@@ -187,7 +208,7 @@ class PreflightEvaluator
     {
         $ok = $input->phpVersionId >= self::MINIMUM_PHP_VERSION_ID;
 
-        return new PreflightCheck('8a', 'PHP CLI >= 8.4', $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $input->phpVersion);
+        return new PreflightCheck('8a', 'PHP >= 8.4', $ok ? PreflightStatus::Ok : PreflightStatus::Fail, $input->phpVersion);
     }
 
     private function phpExtensions(PreflightInput $input): PreflightCheck
@@ -222,15 +243,39 @@ class PreflightEvaluator
         return new PreflightCheck('9', 'SSR Inertia mati (inertia.ssr.enabled = false)', $input->ssrEnabled ? PreflightStatus::Fail : PreflightStatus::Ok, $input->ssrEnabled ? 'menyala' : 'mati');
     }
 
-    private function exceptionIgnoreArgs(PreflightInput $input): PreflightCheck
+    /**
+     * Butir 10. `$strict` (hanya pemeriksaan web, {@see self::evaluateWeb()}) mengubah peringatan menjadi GAGAL. Nilai sah
+     * = yang PHP sendiri baca sebagai boolean benar ({@see self::phpIniBooleanTrue()}), bukan hanya teks '1'.
+     */
+    private function exceptionIgnoreArgs(PreflightInput $input, bool $strict): PreflightCheck
     {
-        $label = 'zend.exception_ignore_args = 1 pada php.ini CLI (utang D.2)';
+        $label = 'zend.exception_ignore_args = 1 pada php.ini '.($strict ? 'web' : 'CLI (utang D.2)');
 
-        if ($input->exceptionIgnoreArgs === '1') {
+        if ($this->phpIniBooleanTrue($input->exceptionIgnoreArgs)) {
             return new PreflightCheck('10', $label, PreflightStatus::Ok);
         }
 
+        if ($strict) {
+            return new PreflightCheck('10', $label, PreflightStatus::Fail, 'belum 1: jejak galat di proses web dapat memuat argumen (mis. kata sandi)');
+        }
+
         return new PreflightCheck('10', $label, PreflightStatus::Warn, 'belum 1: jejak galat dapat memuat argumen (mis. kata sandi); setel di php.ini produksi dan periksa juga php.ini web, karena CLI dan web dapat berbeda');
+    }
+
+    /**
+     * Pembacaan boolean php.ini yang sama dengan PHP: `on`, `yes`, `true` (tanpa beda huruf besar-kecil, dengan trim)
+     * dan bilangan bulat bukan nol (mis. '1', '2', '-1') bernilai benar; kosong, '0', `off`, `no`, `false`, dan teks lain
+     * bernilai salah. `ini_get()` memberi '1' untuk `On` di php.ini, tetapi 'On' mentah bila disetel lewat `ini_set`.
+     */
+    private function phpIniBooleanTrue(string $value): bool
+    {
+        $value = strtolower(trim($value));
+
+        if (in_array($value, ['on', 'yes', 'true'], true)) {
+            return true;
+        }
+
+        return preg_match('/^[+-]?[0-9]+$/', $value) === 1 && trim($value, '+-0') !== '';
     }
 
     private function unreadable(string $key, string $label, PreflightInput $input): PreflightCheck
