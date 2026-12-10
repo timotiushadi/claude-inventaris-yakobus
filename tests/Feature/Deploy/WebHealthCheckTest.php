@@ -25,7 +25,8 @@ use Throwable;
  * evaluator `deploy:preflight` (satu sumber aturan). Server basis data dan PHP diganti pembaca buatan, jadi test
  * SQLite tidak butuh MariaDB. Yang dijaga: butir yang SALAH tepat butir itu yang menggagalkan `/up` (500), laporan
  * log hanya memuat kunci butir (tidak pernah pesan driver, `user@host`, atau teks setelan), halaman tidak memuat pesan
- * galat, dan lingkungan `local`/`testing` tidak menjalankan probe sama sekali.
+ * galat, dan lingkungan `local`/`testing` tidak menjalankan probe sama sekali. H11 (D.4b): butir yang hanya milik
+ * `deploy:preflight` (11-14) tidak pernah menjatuhkan `/up`, walau pengumpul faktanya sama.
  */
 class WebHealthCheckTest extends TestCase
 {
@@ -294,6 +295,26 @@ class WebHealthCheckTest extends TestCase
         $this->get('/up')->assertOk();
     }
 
+    public function test_h11_the_command_line_only_items_never_take_the_health_page_down(): void
+    {
+        config([
+            'session.secure' => false,
+            'logging.default' => 'daily',
+            'logging.channels.daily.level' => 'debug',
+            'dashboard.data_source' => 'bogus',
+            'dashboard.task_data_source' => 'bogus',
+            'master_data.asset_usage_data_source' => 'bogus',
+            'master_data.donor_visibility_data_source' => 'bogus',
+            'inventory.maintenance_photo_disk' => 'public',
+        ]);
+        $this->forgetDataSources();
+
+        $this->get('/up')->assertOk();
+
+        $this->assertSame(1, $this->probe->calls, 'pemeriksaan benar-benar berjalan, bukan dilewati');
+        $this->assertSame([], $this->healthLogs());
+    }
+
     public function test_h9b_the_web_subset_is_exactly_items_1_3_5_8a_10(): void
     {
         $input = $this->input();
@@ -303,20 +324,22 @@ class WebHealthCheckTest extends TestCase
         $this->assertSame(['1', '3', '5', '8a', '10'], $keys);
     }
 
-    public function test_h9c_item_10_is_a_warning_on_the_command_line_and_a_failure_on_the_web_from_the_same_rule(): void
+    public function test_h9c_item_10_fails_on_the_web_and_on_the_production_command_line_from_the_same_rule(): void
     {
         $evaluator = new PreflightEvaluator;
-        $input = $this->input(exceptionIgnoreArgs: '0');
+        $status = fn (array $checks): string => array_values(array_filter($checks, fn ($check): bool => $check->key === '10'))[0]->status->value;
 
-        $cli = array_values(array_filter($evaluator->evaluate($input), fn ($check): bool => $check->key === '10'));
-        $web = array_values(array_filter($evaluator->evaluateWeb($input), fn ($check): bool => $check->key === '10'));
+        $staging = $this->input(exceptionIgnoreArgs: '0', environment: 'staging');
+        $this->assertSame('PERINGATAN', $status($evaluator->evaluate($staging)));
+        $this->assertSame('GAGAL', $status($evaluator->evaluateWeb($staging)));
 
-        $this->assertSame('PERINGATAN', $cli[0]->status->value);
-        $this->assertSame('GAGAL', $web[0]->status->value);
+        $production = $this->input(exceptionIgnoreArgs: '0');
+        $this->assertSame('GAGAL', $status($evaluator->evaluate($production)));
+        $this->assertSame('GAGAL', $status($evaluator->evaluateWeb($production)));
 
         $ok = $this->input(exceptionIgnoreArgs: '1');
-        $this->assertSame('OK', array_values(array_filter($evaluator->evaluate($ok), fn ($check): bool => $check->key === '10'))[0]->status->value);
-        $this->assertSame('OK', array_values(array_filter($evaluator->evaluateWeb($ok), fn ($check): bool => $check->key === '10'))[0]->status->value);
+        $this->assertSame('OK', $status($evaluator->evaluate($ok)));
+        $this->assertSame('OK', $status($evaluator->evaluateWeb($ok)));
     }
 
     public function test_h10_the_web_listener_holds_no_rule_of_its_own_only_the_evaluator_does(): void
@@ -332,7 +355,7 @@ class WebHealthCheckTest extends TestCase
         $this->assertSame(['local', 'testing'], WebHealthCheck::SKIPPED_ENVIRONMENTS);
     }
 
-    private function input(string $exceptionIgnoreArgs = '1'): PreflightInput
+    private function input(string $exceptionIgnoreArgs = '1', string $environment = 'production'): PreflightInput
     {
         return new PreflightInput(
             defaultConnection: 'mysql',
@@ -341,9 +364,9 @@ class WebHealthCheckTest extends TestCase
             serverErrorCode: '',
             appKeyPresent: true,
             appDebug: false,
-            appEnv: 'production',
+            appEnv: $environment,
             appUrl: 'https://x.example.test',
-            expectEnv: 'production',
+            expectEnv: $environment,
             expectUrl: 'https://x.example.test',
             demoAccountsEnabled: false,
             phpVersionId: 80427,
@@ -352,6 +375,12 @@ class WebHealthCheckTest extends TestCase
             gdFormats: [],
             ssrEnabled: false,
             exceptionIgnoreArgs: $exceptionIgnoreArgs,
+            sessionSecure: true,
+            logLevels: [],
+            dataSources: [],
+            privateDisks: [],
+            publicPath: '/srv/app/public',
+            publicStorageRoot: '/srv/app/storage/app/public',
         );
     }
 }

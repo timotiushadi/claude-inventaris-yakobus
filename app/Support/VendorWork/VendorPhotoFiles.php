@@ -5,6 +5,7 @@ namespace App\Support\VendorWork;
 use App\Enums\VendorWorkPhotoKind;
 use App\Exceptions\VendorWorkException;
 use App\Http\Middleware\Portal\PortalResponseHeaders;
+use App\Support\Files\PrivateDiskRule;
 use App\Support\PurchaseOrders\PurchaseOrderFiles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -37,7 +38,7 @@ class VendorPhotoFiles
     {
         $disk = (string) config('inventory.vendor_photo_disk');
 
-        if ($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public') {
+        if (PrivateDiskRule::declaredPublic($disk, config("filesystems.disks.{$disk}.visibility"))) {
             throw new LogicException("Disk [{$disk}] bersifat publik; foto pekerjaan vendor wajib di disk privat (DA-8).");
         }
 

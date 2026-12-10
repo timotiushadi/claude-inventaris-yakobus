@@ -2,6 +2,7 @@
 
 namespace App\Support\PurchaseOrders;
 
+use App\Support\Files\PrivateDiskRule;
 use App\Support\Maintenance\MaintenancePhotoFiles;
 use App\Support\PurchaseOrders\Payments\PurchaseOrderPaymentRecorder;
 use Illuminate\Http\UploadedFile;
@@ -37,7 +38,7 @@ class PurchaseOrderFiles
     {
         $disk = (string) config('inventory.purchase_order_disk');
 
-        if ($disk === 'public' || config("filesystems.disks.{$disk}.visibility") === 'public') {
+        if (PrivateDiskRule::declaredPublic($disk, config("filesystems.disks.{$disk}.visibility"))) {
             throw new LogicException("Disk [{$disk}] bersifat publik; berkas Purchase Order wajib di disk privat (DA-8).");
         }
 

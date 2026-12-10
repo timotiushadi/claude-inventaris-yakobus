@@ -157,17 +157,17 @@ class PortalResponseHeadersTest extends TestCase
     /**
      * B4. Halaman aplikasi tidak memuat CSP portal maupun X-Robots-Tag milik portal.
      *
-     * Sejak jalur D (D.3, G-357 Q9) SEMUA respons di luar production memuat `X-Robots-Tag: noindex, nofollow`
-     * dari middleware global `NoIndexOutsideProduction`. Karena itu pemeriksaan "tanpa X-Robots-Tag" dijalankan
-     * di production (header global tidak ada), dan di luar production header-nya harus nilai GLOBAL itu
-     * (`noindex, nofollow`), bukan nilai portal (`noindex` polos).
+     * Sejak jalur D (D.3, G-357 Q9) respons memuat `X-Robots-Tag: noindex, nofollow` dari middleware global
+     * `NoIndexOutsideProduction` selama pengindeksan tidak diizinkan. Karena itu pemeriksaan "tanpa X-Robots-Tag"
+     * dijalankan di production dengan flag pengindeksan menyala (D.4b, G-363: header global tidak ada), dan di luar
+     * production header-nya harus nilai GLOBAL itu (`noindex, nofollow`), bukan nilai portal (`noindex` polos).
      */
     public function test_b4_application_responses_do_not_carry_portal_headers(): void
     {
         // Negatif penyaring: jalur yang MIRIP portal bukan portal (`/portalx`, `/portal.php`) dan `/up`.
         $paths = ['/login', '/dashboard', '/portalx', '/portal.php', '/up'];
 
-        config(['app.env' => 'production']);
+        config(['app.env' => 'production', 'inventory.search_indexing.enabled' => true]);
 
         foreach ($paths as $path) {
             $response = $this->get($path);

@@ -19,7 +19,8 @@ use Illuminate\Console\Command;
  * Keluaran dibaca di log Actions repo PUBLIK: hanya status per butir, nomor, label, dan nilai yang aman
  * (versi server, nama koneksi, setelan). Tidak pernah kata sandi basis data, `APP_KEY`, atau pesan galat
  * driver (pesan pengecualian koneksi dapat memuat nama pengguna dan host); kegagalan koneksi hanya melaporkan
- * kode galat. Tidak butuh tabel (berjalan sebelum migrasi pertama).
+ * kode galat. Sumber data (butir 13) hanya menyebut label dan nama kelas pengecualian, dan disk (butir 14) tidak
+ * pernah menyebut jalur. Tidak butuh tabel (berjalan sebelum migrasi pertama).
  */
 #[Signature('deploy:preflight {--expect-env= : Nilai APP_ENV yang diharapkan (staging atau production)} {--expect-url= : Nilai APP_URL yang diharapkan}')]
 #[Description('Periksa prasyarat server sebelum migrasi: basis data, konfigurasi, dan PHP (jalur D)')]
