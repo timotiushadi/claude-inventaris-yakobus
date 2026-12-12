@@ -210,6 +210,70 @@ class LocationMasterTest extends TestCase
         ])->assertSessionHasNoErrors();
     }
 
+    // -- Saran kode sub-lokasi berurutan (issue #346) ------------------------
+
+    public function test_the_room_code_suggestion_starts_at_01_and_follows_the_first_free_code(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+
+        $this->assertSame('01', Location::nextRoomCodeSuggestion($main->id));
+
+        Location::factory()->room($main)->create(['code' => '01', 'name' => 'Sakristi']);
+        Location::factory()->room($main)->create(['code' => '03', 'name' => 'Gudang']);
+
+        // Celah pertama dipakai lebih dulu, bukan kode tertinggi + 1.
+        $this->assertSame('02', Location::nextRoomCodeSuggestion($main->id));
+    }
+
+    public function test_a_soft_deleted_room_code_still_counts_as_used_and_other_parents_do_not(): void
+    {
+        $gereja = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+        $pastoran = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '40', 'name' => 'Pastoran']);
+        $deleted = Location::factory()->room($gereja)->create(['code' => '01', 'name' => 'Lama']);
+        app(TenantContext::class)->set($this->tenant, remember: false);
+        $deleted->discard();
+        Location::factory()->room($pastoran)->create(['code' => '02', 'name' => 'Ruang Tamu']);
+
+        $this->assertSame('02', Location::nextRoomCodeSuggestion($gereja->id));
+        $this->assertSame('01', Location::nextRoomCodeSuggestion($pastoran->id));
+    }
+
+    public function test_old_multiples_of_ten_do_not_shift_the_new_sequence(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+        Location::factory()->room($main)->create(['code' => '10', 'name' => 'Sakristi']);
+        Location::factory()->room($main)->create(['code' => '20', 'name' => 'Gudang']);
+
+        $this->assertSame('01', Location::nextRoomCodeSuggestion($main->id));
+    }
+
+    public function test_the_suggestion_falls_back_to_99_when_01_to_98_are_all_used(): void
+    {
+        $main = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+
+        app(TenantContext::class)->set($this->tenant, remember: false);
+
+        // Tanpa factory: `unique()->words()` pada state `room()` habis sebelum 98 baris.
+        for ($code = 1; $code <= 98; $code++) {
+            (new Location(['parent_id' => $main->id, 'code' => str_pad((string) $code, 2, '0', STR_PAD_LEFT), 'name' => "Ruang {$code}", 'is_active' => true]))->save();
+        }
+
+        $this->assertSame(Location::CODE_UNKNOWN, Location::nextRoomCodeSuggestion($main->id));
+    }
+
+    public function test_the_room_page_carries_the_sequential_suggestion_per_main_location(): void
+    {
+        $gereja = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '30', 'name' => 'Gereja']);
+        $pastoran = Location::factory()->create(['tenant_id' => $this->tenant->id, 'code' => '40', 'name' => 'Pastoran']);
+        Location::factory()->room($gereja)->create(['code' => '01', 'name' => 'Sakristi']);
+
+        $this->as($this->admin)->get(route('locations.rooms.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('locations/rooms/index')
+                ->where('mainLocations', fn ($list) => collect($list)->pluck('next_room_code', 'code')->all() === ['30' => '02', '40' => '01']));
+    }
+
     public function test_admin_renames_a_room_and_replaces_its_photo(): void
     {
         Storage::fake('public');

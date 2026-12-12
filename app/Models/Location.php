@@ -191,8 +191,10 @@ class Location extends Model implements MasterRecord
 
     /**
      * Saran kode sub-lokasi berikutnya di bawah satu Lokasi Utama --
-     * kelipatan sepuluh pertama yang belum dipakai (FR-03, SCR-E04). Boleh
-     * diubah petugas; ini hanya nilai awal yang ditampilkan form.
+     * kode dua digit berurutan pertama yang belum dipakai, mulai 01 (FR-03,
+     * SCR-E04; keputusan pemilik 12 Desember 2026, issue #346, menggantikan
+     * kelipatan sepuluh). Kode ruangan yang sudah dihapus lunak tetap dihitung
+     * terpakai. Boleh diubah petugas; ini hanya nilai awal yang ditampilkan form.
      */
     public static function nextRoomCodeSuggestion(string $mainLocationId): string
     {
@@ -203,7 +205,7 @@ class Location extends Model implements MasterRecord
             ->pluck('code')
             ->all();
 
-        for ($code = 10; $code <= 90; $code += 10) {
+        for ($code = 1; $code <= 98; $code++) {
             $formatted = str_pad((string) $code, 2, '0', STR_PAD_LEFT);
 
             if (! in_array($formatted, $used, true)) {

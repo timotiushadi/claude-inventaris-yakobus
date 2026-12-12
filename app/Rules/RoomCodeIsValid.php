@@ -8,10 +8,10 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * Kode sub-lokasi Ruangan (FR-03, FR-04, SCR-E04): dua digit, dibangkitkan
- * sistem kelipatan sepuluh tapi boleh diubah petugas ke nilai lain -- jadi
- * hanya format dua digit dan keunikan di bawah Lokasi Utama yang sama
- * (`UNIQUE(parent_id, code)`) yang diperiksa di sini, bukan kelipatan
- * sepuluh (itu murni saran awal form).
+ * sistem berurutan mulai 01 (sebelum 12 Desember 2026: kelipatan sepuluh)
+ * tapi boleh diubah petugas ke nilai lain -- jadi hanya format dua digit dan
+ * keunikan di bawah Lokasi Utama yang sama (`UNIQUE(parent_id, code)`) yang
+ * diperiksa di sini, bukan pola urutannya (itu murni saran awal form).
  */
 class RoomCodeIsValid implements ValidationRule
 {
