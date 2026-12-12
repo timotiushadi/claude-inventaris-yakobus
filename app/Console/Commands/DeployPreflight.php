@@ -20,7 +20,8 @@ use Illuminate\Console\Command;
  * (versi server, nama koneksi, setelan). Tidak pernah kata sandi basis data, `APP_KEY`, atau pesan galat
  * driver (pesan pengecualian koneksi dapat memuat nama pengguna dan host); kegagalan koneksi hanya melaporkan
  * kode galat. Sumber data (butir 13) hanya menyebut label dan nama kelas pengecualian, dan disk (butir 14) tidak
- * pernah menyebut jalur. Tidak butuh tabel (berjalan sebelum migrasi pertama).
+ * pernah menyebut jalur. Berjalan sebelum migrasi pertama, jadi tidak butuh tabel; satu-satunya pembacaan tabel adalah
+ * butir 15 (jejak data contoh, hanya bila menuju production, D.4c) dan ia menganggap tabel yang belum ada sebagai OK.
  */
 #[Signature('deploy:preflight {--expect-env= : Nilai APP_ENV yang diharapkan (staging atau production)} {--expect-url= : Nilai APP_URL yang diharapkan}')]
 #[Description('Periksa prasyarat server sebelum migrasi: basis data, konfigurasi, dan PHP (jalur D)')]
@@ -37,7 +38,7 @@ class DeployPreflight extends Command
             return self::FAILURE;
         }
 
-        $checks = $evaluator->evaluate($facts->gather($expectEnv, $expectUrl));
+        $checks = $evaluator->evaluate($facts->gather($expectEnv, $expectUrl, includeSampleData: true));
 
         foreach ($checks as $check) {
             $this->line(sprintf(

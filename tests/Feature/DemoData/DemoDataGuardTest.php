@@ -27,6 +27,13 @@ class DemoDataGuardTest extends TestCase
 {
     private const COMMAND = 'Console/Commands/DemoSeed.php';
 
+    /**
+     * Pembaca BACA-SAJA jejak data contoh untuk `deploy:preflight` butir 15 (D.4c, G-365). Ditambahkan SADAR: ia memakai
+     * `DemoCatalog::MARKER` sebagai satu sumber penanda; test `test_ds2_the_preflight_probe_only_reads` mengunci bahwa
+     * ia tidak menulis dan tidak menyebut pintu atau penulis data contoh.
+     */
+    private const PREFLIGHT_PROBE = 'Support/Deploy/SampleDataProbe.php';
+
     private const SEEDER = 'Support/DemoData/DemoDataSeeder.php';
 
     private const GATE = 'Support/DemoData/DemoGate.php';
@@ -250,7 +257,8 @@ class DemoDataGuardTest extends TestCase
         }
 
         $this->assertGreaterThan(100, $scanned, 'Pemindaian diam-diam melewatkan app/.');
-        $this->assertSame([self::COMMAND], $mentions, 'Di luar Support/DemoData hanya perintah yang boleh menyebut data contoh.');
+        sort($mentions);
+        $this->assertSame([self::COMMAND, self::PREFLIGHT_PROBE], $mentions, 'Di luar Support/DemoData hanya perintah dan pembaca jejak preflight yang boleh menyebut data contoh.');
 
         $outside = [];
         $databaseScanned = 0;
@@ -277,6 +285,28 @@ class DemoDataGuardTest extends TestCase
                 }
             }
         }
+    }
+
+    public function test_ds2_the_preflight_probe_only_reads(): void
+    {
+        $code = $this->withoutComments((string) file_get_contents(app_path(self::PREFLIGHT_PROBE)));
+
+        $this->assertSame(1, preg_match('/\bDemoCatalog\s*::\s*MARKER\b/', $code), 'Penanda dibaca dari satu sumber.');
+        $this->assertSame(0, preg_match('/\bDemoDataSeeder\b|\bDemoGate\b|\bDemoPlanChecker\b|\bApp\\\\Support\\\\DemoData\\\\Steps\b/', $code), 'Pembaca tidak menyebut penulis atau pintu data contoh.');
+        $this->assertSame(0, preg_match('/->\s*(?:'.self::WRITE_METHODS.')\s*\(/', $code), 'Pembaca tidak menulis (metode).');
+        $this->assertSame(0, preg_match('/\b[A-Z]\w*\s*::\s*(?:'.self::WRITE_METHODS.')\s*\(/', $code), 'Pembaca tidak menulis (statis).');
+
+        foreach (self::WRITER_FORBIDDEN as $label => $pattern) {
+            $this->assertSame(0, preg_match($pattern, $code), "Pembaca memuat pola terlarang: {$label}");
+        }
+
+        // Skema juga tidak boleh disentuh, dan satu-satunya anggota penyedia akun yang boleh disebut adalah `demoEmails`.
+        $this->assertSame(0, preg_match('/\bSchema\s*::\s*(?:drop\w*|create|table|rename\w*)\s*\(/', $code), 'Pembaca tidak mengubah skema.');
+        $this->assertSame(0, preg_match('/\bInitialAccountProvisioner\s*::\s*(?!demoEmails\b)/', $code), 'Pembaca hanya boleh menyebut demoEmails() dari penyedia akun.');
+        $this->assertSame(0, preg_match('/->\s*(?:bootstrapAdmin|provisionStagingAccounts)\b/', $code), 'Pembaca tidak memanggil penulis akun.');
+
+        $facts = $this->withoutComments((string) file_get_contents(app_path('Support/Deploy/SampleDataFacts.php')));
+        $this->assertSame(0, preg_match('/\bInitialAccountProvisioner\b|\bDemoCatalog\b|\bDB\s*::|\bSchema\s*::|::\s*query\s*\(/', $facts), 'Berkas fakta hanya membawa angka.');
     }
 
     public function test_ds2_the_reference_pattern_catches_seeder_calls(): void

@@ -81,6 +81,17 @@ class InitialAccountProvisioner
     ) {}
 
     /**
+     * Surel ketujuh akun latihan staging, satu sumber dengan {@see self::DEMO_ACCOUNTS}. Dibaca (bukan ditulis) oleh
+     * `deploy:preflight` butir 15 untuk memastikan tidak ada akun latihan di produksi (D.4c, G-365).
+     *
+     * @return list<string>
+     */
+    public static function demoEmails(): array
+    {
+        return array_map(fn (array $spec): string => $spec['local'].'@'.self::DEMO_DOMAIN, self::DEMO_ACCOUNTS);
+    }
+
+    /**
      * Pintu akun latihan: flag konfigurasi berupa boolean ASLI `true` DAN lingkungan staging atau local,
      * dibaca dari DUA sumber yang harus sama-sama setuju: `app()->environment()` dan `config('app.env')`.
      * `production` dan `testing` ditolak. Sumber kedua perlu karena opsi `--env=staging` pada baris perintah

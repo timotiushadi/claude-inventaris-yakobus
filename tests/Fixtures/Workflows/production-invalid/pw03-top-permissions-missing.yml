@@ -1,0 +1,17 @@
+# Fixture SALAH (PW3): permissions tingkat atas tidak ada (izin bawaan token lebih luas).
+# Diharapkan: permissions tingkat atas harus ada dan kosong
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate

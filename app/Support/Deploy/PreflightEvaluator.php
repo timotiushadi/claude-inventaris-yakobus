@@ -28,6 +28,10 @@ use App\Support\Files\PrivateDiskRule;
  *   13 keempat provider sumber data dapat dibentuk (ADR-0004)
  *   14 disk berkas privat terdefinisi, tidak dinyatakan publik, dan root lokalnya di luar `public/` dan
  *      `storage/app/public`
+ * GAGAL hanya di production, DILEWATI di lingkungan lain (D.4c, G-365, keputusan pemilik Q2 = B):
+ *   15 tidak ada jejak data contoh staging (akun latihan, aset berpenanda [CONTOH], Mitra atau Donatur contoh);
+ *      tabel yang belum ada (sebelum migrasi pertama) = OK; detail HANYA jumlah, tidak pernah surel atau nama;
+ *      tidak dipakai {@see self::evaluateWeb()}
  * Hanya informasi: PAD_ATTRIBUTE kolasi `utf8mb4_0900_ai_ci`. Pemeriksaan web pada `/up` ({@see self::evaluateWeb()},
  * D.4a) memakai subset butir 1, 3, 5, 8a, dan 10 (di web butir 10 GAGAL di semua lingkungan yang diperiksa).
  *
@@ -76,6 +80,7 @@ class PreflightEvaluator
             $this->logLevel($input),
             $this->dataSources($input),
             $this->privateDisks($input),
+            $this->sampleDataTraces($input),
         ];
 
         if ($input->server?->padAttribute !== null) {
@@ -352,6 +357,31 @@ class PreflightEvaluator
         }
 
         return new PreflightCheck('14', 'Disk berkas privat tidak terbuka untuk umum', $exposed === [] ? PreflightStatus::Ok : PreflightStatus::Fail, implode(', ', $exposed));
+    }
+
+    /**
+     * Butir 15 (D.4c). Hanya di production (APP_ENV atau --expect-env): produksi yang memuat jejak data contoh berarti
+     * `shared/.env` menunjuk basis data staging, atau data staging terbawa, dan akun latihan bersandi lemah yang sudah
+     * dipublikasikan (R8) akan aktif di sana. Tidak terbaca (galat selain "tabel tidak ada") juga GAGAL: lebih baik
+     * deploy berhenti daripada lolos tanpa bukti. Detail HANYA jumlah dan kode galat.
+     */
+    private function sampleDataTraces(PreflightInput $input): PreflightCheck
+    {
+        $label = 'Tidak ada jejak data contoh staging (akun latihan, aset [CONTOH], Mitra dan Donatur contoh)';
+
+        if (! $this->targetsProduction($input)) {
+            return new PreflightCheck('15', $label, PreflightStatus::Skipped, 'bukan production');
+        }
+
+        $facts = $input->sampleData;
+
+        if ($facts === null) {
+            return new PreflightCheck('15', $label, PreflightStatus::Fail, 'jejak data tidak dapat dibaca (kode galat '.($input->sampleDataErrorCode === '' ? 'tidak dikumpulkan' : $input->sampleDataErrorCode).')');
+        }
+
+        $detail = sprintf('akun latihan=%d, aset contoh=%d, mitra dan donatur contoh=%d', $facts->demoAccounts, $facts->sampleAssets, $facts->sampleMasters);
+
+        return new PreflightCheck('15', $label, $facts->total() === 0 ? PreflightStatus::Ok : PreflightStatus::Fail, $detail);
     }
 
     /** Sama dengan, atau di dalam, `public/` maupun `storage/app/public` (yang ditautkan ke `public/storage`). */

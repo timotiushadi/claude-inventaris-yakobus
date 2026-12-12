@@ -19,6 +19,8 @@ final readonly class PreflightInput
      * @param  array<string, array{name: string, defined: bool, driver: string|null, visibility: mixed, root: string|null}>  $privateDisks  label berkas privat => disknya (`root` sudah dikanonkan)
      * @param  string  $publicPath  `public_path()` yang sudah dikanonkan
      * @param  string  $publicStorageRoot  `storage_path('app/public')` yang sudah dikanonkan
+     * @param  SampleDataFacts|null  $sampleData  jumlah jejak data contoh (butir 15, D.4c); null = tidak dikumpulkan atau tidak terbaca
+     * @param  string  $sampleDataErrorCode  kode galat (tanpa pesan) bila pembacaan jejak gagal; kosong bila tidak dikumpulkan
      */
     public function __construct(
         public string $defaultConnection,
@@ -44,5 +46,7 @@ final readonly class PreflightInput
         public array $privateDisks,
         public string $publicPath,
         public string $publicStorageRoot,
+        public ?SampleDataFacts $sampleData = null,
+        public string $sampleDataErrorCode = '',
     ) {}
 }

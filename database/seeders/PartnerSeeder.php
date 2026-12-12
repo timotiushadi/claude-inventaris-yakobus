@@ -19,15 +19,15 @@ use Illuminate\Database\Seeder;
  */
 class PartnerSeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * Mitra contoh (satu-satunya sumber daftarnya). `deploy:preflight` butir 15 (D.4c, G-365) membaca namanya lewat
+     * {@see self::sampleNames()} untuk memastikan produksi tidak memuatnya.
+     *
+     * @return list<array{name: string, role: string, work_category: string|null, bank_account: string, contact_pic: string, address: string}>
+     */
+    public static function samples(): array
     {
-        if (! SampleMasterSeeder::allowed()) {
-            SampleMasterSeeder::announceSkip($this->command);
-
-            return;
-        }
-
-        $partners = [
+        return [
             [
                 'name' => 'CV Berkah Teknik',
                 'role' => Partner::ROLE_VENDOR,
@@ -45,6 +45,23 @@ class PartnerSeeder extends Seeder
                 'address' => 'Jl. Pasar Baru No. 2',
             ],
         ];
+    }
+
+    /** @return list<string> */
+    public static function sampleNames(): array
+    {
+        return array_column(self::samples(), 'name');
+    }
+
+    public function run(): void
+    {
+        if (! SampleMasterSeeder::allowed()) {
+            SampleMasterSeeder::announceSkip($this->command);
+
+            return;
+        }
+
+        $partners = self::samples();
 
         foreach ($partners as $partner) {
             Partner::withTrashed()->firstOrCreate(

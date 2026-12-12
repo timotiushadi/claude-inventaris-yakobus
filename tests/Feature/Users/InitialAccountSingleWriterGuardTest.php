@@ -32,8 +32,15 @@ class InitialAccountSingleWriterGuardTest extends TestCase
      */
     private const DEMO_GATE = 'Support/DemoData/DemoGate.php';
 
+    /**
+     * Pembaca jejak data contoh untuk `deploy:preflight` butir 15 (D.4c, G-365): HANYA memanggil
+     * `InitialAccountProvisioner::demoEmails()` (daftar surel akun latihan, satu sumber) dan tidak menulis akun. Ditambahkan
+     * SADAR; `DemoDataGuardTest::test_ds2_the_preflight_probe_only_reads` mengunci bahwa berkas itu tidak menulis.
+     */
+    private const PREFLIGHT_PROBE = 'Support/Deploy/SampleDataProbe.php';
+
     /** Berkas yang boleh menyebut penulis (kelas pengecualian hanya memakainya di docblock, yang dibuang pemindai). */
-    private const MAY_MENTION_PROVISIONER = [self::PROVISIONER, ...self::COMMANDS, self::DEMO_GATE];
+    private const MAY_MENTION_PROVISIONER = [self::PROVISIONER, ...self::COMMANDS, self::DEMO_GATE, self::PREFLIGHT_PROBE];
 
     private const COMMAND_FORBIDDEN = [
         '/\b(?:User|UserTenantRole|UserTenantRoleEvent|Role|Tenant)\s*::/',

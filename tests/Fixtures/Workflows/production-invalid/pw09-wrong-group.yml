@@ -1,0 +1,24 @@
+# Fixture SALAH (PW9): antrean memakai nama antrean staging.
+# Diharapkan: concurrency.group harus deploy-production
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [gate, build]
+    permissions: {}
+    environment:
+      name: Production
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - env:
+          X: ${{ secrets.X }}
+        run: echo deploy

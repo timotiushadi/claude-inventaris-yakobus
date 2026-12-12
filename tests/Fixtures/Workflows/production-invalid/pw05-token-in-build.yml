@@ -1,0 +1,33 @@
+# Fixture SALAH (PW5): github.token dipakai di job build.
+# Diharapkan: github.token hanya boleh sebagai env GH_TOKEN langkah gate
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    needs: gate
+    permissions:
+      contents: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo build
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [gate, build]
+    permissions: {}
+    environment:
+      name: Production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - env:
+          X: ${{ secrets.X }}
+        run: echo deploy

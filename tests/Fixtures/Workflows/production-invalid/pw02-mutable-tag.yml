@@ -1,0 +1,15 @@
+# Fixture SALAH (PW2): aksi diikat ke tag yang dapat berpindah.
+# Diharapkan: uses tidak diikat ke SHA 40 heksa
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4

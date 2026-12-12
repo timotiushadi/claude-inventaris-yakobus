@@ -1,0 +1,24 @@
+# Fixture SALAH (PW5): nama environment salah huruf (environment baru tanpa penyetuju).
+# Diharapkan: environment job deploy harus persis `Production`
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [gate, build]
+    permissions: {}
+    environment:
+      name: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - env:
+          X: ${{ secrets.X }}
+        run: echo deploy

@@ -1,0 +1,19 @@
+# Fixture SALAH (PW1): sha punya nilai bawaan (jalan tanpa memilih commit).
+# Diharapkan: masukan sha tidak boleh punya default
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+        default: abc
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate

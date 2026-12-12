@@ -1,0 +1,15 @@
+# Fixture SALAH (PW6): konteks disisipkan langsung ke dalam skrip.
+# Diharapkan: `${{` di dalam run
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ${{ inputs.sha }}
