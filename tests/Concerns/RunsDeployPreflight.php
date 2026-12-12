@@ -5,8 +5,10 @@ namespace Tests\Concerns;
 use App\Support\Deploy\DatabaseServerProbe;
 use App\Support\Deploy\PhpRuntime;
 use App\Support\Deploy\PreflightFactsGatherer;
+use App\Support\Deploy\SampleDataProbe;
 use App\Support\Deploy\ServerFacts;
 use Illuminate\Support\Facades\Artisan;
+use Tests\Support\FakeSampleDataProbe;
 use Tests\Support\FakeServerProbe;
 use Throwable;
 
@@ -45,6 +47,13 @@ trait RunsDeployPreflight
             'inventory.vendor_photo_disk' => 'local',
         ]);
         $this->forgetDataSources();
+        // Butir 15 (D.4c) hanya membaca tabel bila menuju production; bawaan test = produksi bersih tanpa basis data nyata.
+        $this->useSampleData(new FakeSampleDataProbe);
+    }
+
+    protected function useSampleData(SampleDataProbe $probe): void
+    {
+        $this->app->instance(SampleDataProbe::class, $probe);
     }
 
     /** Buang provider yang sudah terbentuk, supaya konfigurasi sumber data yang baru benar-benar dibaca lagi. */

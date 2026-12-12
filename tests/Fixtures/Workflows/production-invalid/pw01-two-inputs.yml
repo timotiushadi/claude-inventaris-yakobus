@@ -1,0 +1,20 @@
+# Fixture SALAH (PW1): masukan kedua selain sha.
+# Diharapkan: masukan workflow_dispatch harus persis satu: sha
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+      note:
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate

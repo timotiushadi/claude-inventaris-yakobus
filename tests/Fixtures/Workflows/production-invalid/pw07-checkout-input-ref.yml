@@ -1,0 +1,25 @@
+# Fixture SALAH (PW7): build mengambil masukan mentah, melewati gerbang.
+# Diharapkan: checkout harus ref = needs.gate.outputs.sha
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false

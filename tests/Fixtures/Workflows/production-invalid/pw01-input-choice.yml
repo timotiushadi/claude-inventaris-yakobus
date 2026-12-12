@@ -1,0 +1,19 @@
+# Fixture SALAH (PW1): sha bertipe pilihan, bukan teks bebas.
+# Diharapkan: masukan sha harus bertipe string
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: choice
+        options: [a]
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate

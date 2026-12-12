@@ -1,0 +1,25 @@
+# Fixture SALAH (PW7): build tidak mengambil kode sama sekali.
+# Diharapkan: tidak ada langkah checkout di job build
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate
+  build:
+    runs-on: ubuntu-latest
+    needs: gate
+    permissions:
+      contents: read
+    steps:
+      - run: echo build

@@ -53,9 +53,15 @@ class PreflightFactsGatherer
     public function __construct(
         private readonly DatabaseServerProbe $probe,
         private readonly PhpRuntime $php,
+        private readonly SampleDataProbe $sampleData,
     ) {}
 
-    public function gather(string $expectEnv, string $expectUrl): PreflightInput
+    /**
+     * `$includeSampleData` (hanya `deploy:preflight`, bukan `/up`): baca jejak data contoh (butir 15, D.4c). Dibaca HANYA
+     * bila lingkungan sebenarnya atau yang diharapkan adalah production: di staging dan local tidak ada kueri tambahan,
+     * dan `/up` (pemeriksaan web) tidak pernah menyentuh tabel.
+     */
+    public function gather(string $expectEnv, string $expectUrl, bool $includeSampleData = false): PreflightInput
     {
         $connection = (string) config('database.default');
         $driver = config("database.connections.{$connection}.driver");
@@ -67,6 +73,18 @@ class PreflightFactsGatherer
         } catch (Throwable $e) {
             // Pesan pengecualian TIDAK dicetak dan TIDAK dicatat: dapat memuat pengguna dan host basis data.
             $errorCode = $this->safeCode($e);
+        }
+
+        $sampleData = null;
+        $sampleDataErrorCode = '';
+
+        if ($includeSampleData && ((string) config('app.env') === 'production' || $expectEnv === 'production')) {
+            try {
+                $sampleData = $this->sampleData->probe();
+            } catch (Throwable $e) {
+                // Sama dengan server: pesan pengecualian (dapat memuat pengguna, host, atau SQL) tidak pernah ikut keluar.
+                $sampleDataErrorCode = $this->safeCode($e);
+            }
         }
 
         $extensions = [];
@@ -99,6 +117,8 @@ class PreflightFactsGatherer
             privateDisks: $this->privateDisks(),
             publicPath: $this->canonicalPath(public_path()),
             publicStorageRoot: $this->canonicalPath(storage_path('app/public')),
+            sampleData: $sampleData,
+            sampleDataErrorCode: $sampleDataErrorCode,
         );
     }
 

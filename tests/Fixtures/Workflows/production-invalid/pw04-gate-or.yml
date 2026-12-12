@@ -1,0 +1,18 @@
+# Fixture SALAH (PW4): syarat gerbang memakai OR.
+# Diharapkan: if job gate tidak boleh memuat OR
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' || true
+    steps:
+      - run: echo gate

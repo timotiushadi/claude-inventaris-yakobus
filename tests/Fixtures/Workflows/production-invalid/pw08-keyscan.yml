@@ -1,0 +1,17 @@
+# Fixture SALAH (PW8): kunci host diambil dari jaringan saat deploy.
+# Diharapkan: ssh-keyscan dilarang
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          ssh-keyscan host >> known_hosts
+          ssh -o StrictHostKeyChecking=yes host true

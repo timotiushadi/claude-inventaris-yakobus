@@ -1,0 +1,15 @@
+# Fixture SALAH (PW10): alamat IPv4 server ditulis di workflow.
+# Diharapkan: alamat IPv4
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: ssh deploy@203.0.113.9 true

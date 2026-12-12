@@ -1,0 +1,16 @@
+# Fixture SALAH (PW12): jalur server dicetak ke log publik.
+# Diharapkan: mencetak jalur server
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "jalur: $DEPLOY_PATH"

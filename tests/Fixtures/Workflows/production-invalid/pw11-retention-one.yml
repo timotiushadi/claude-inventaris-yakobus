@@ -1,0 +1,20 @@
+# Fixture SALAH (PW11): artefak hanya hidup 1 hari: menunggu persetujuan lebih dari sehari menghanguskan paket.
+# Diharapkan: retention-days artefak produksi harus persis 3
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bash scripts/deploy/build-package.sh verify dist/x.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-package
+          path: dist/
+          retention-days: 1

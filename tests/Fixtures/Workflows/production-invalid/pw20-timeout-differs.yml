@@ -1,0 +1,401 @@
+# Fixture SALAH (PW20): batas waktu deploy beda dengan staging.
+# Diharapkan: timeout-minutes job deploy beda dengan staging
+name: deploy-production
+
+# Deploy MANUAL ke PRODUKSI (jalur D, checkpoint D.4c, issue #343, ROADMAP G-365, ADR-0015, keputusan pemilik P10 dan P12).
+#
+# Berkas TERPISAH dari `deploy.yml` (staging): staging tidak pernah dapat menjadi produksi karena salah ketik, dan
+# aturan masing-masing dijaga test sendiri (`DeployWorkflowGuardTest` untuk staging, `ProductionWorkflowGuardTest`
+# PW0-PW22 untuk berkas ini). Skrip server (`remote.sh`) dan pembuat paket (`build-package.sh`) TETAP satu berkas
+# bersama; yang berbeda hanya `EXPECT_ENV=production` dan pin nilai di langkah validasi.
+#
+# Cara kerja, tiga job berurutan:
+#   - `gate`   : dipicu `workflow_dispatch` dengan satu masukan `sha` (commit lengkap). Hanya jalan dari cabang `main`.
+#                Syarat: sha itu masih HEAD `main` DAN run terakhir workflow `tests` (push, `main`, repo ini) untuk sha
+#                itu berkesimpulan `success`. Tanpa checkout dan tanpa rahasia (token bawaan hanya `actions: read`).
+#   - `build`  : membangun paket dari sha hasil gerbang (bukan dari masukan mentah). Tanpa environment dan tanpa rahasia.
+#   - `deploy` : environment `Production` (penyetuju wajib = pemilik; persetujuan manual terjadi SEBELUM langkah mana pun
+#                di job ini). Langkah pertama memeriksa lagi bahwa `main` belum bergerak sejak gerbang; bila sudah
+#                bergerak job MERAH (bukan hijau-tanpa-kerja, supaya operator tahu deploy tidak terjadi).
+# Repo ini PUBLIK: masukan `sha` hanya dibaca langkah gerbang (lewat `env:`, tidak pernah `${{ }}` di `run:`). Tidak
+# ada saklar variable; pengamannya penyetuju environment. Jalur server dan kredensial SSH hanya `secrets.*` (W16);
+# nilai `vars.*` yang dipakai hanya `APP_URL` dan `PHP_BIN`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'SHA lengkap (40 karakter) commit di main yang akan dideploy ke produksi'
+        required: true
+        type: string
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gate:
+    name: gate (tests hijau untuk sha ini)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+
+    steps:
+      - name: Check the commit is the head of main and its tests passed
+        id: gate
+        env:
+          SHA: ${{ inputs.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          [[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha harus 40 karakter heksadesimal huruf kecil"; exit 1; }
+          [[ $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::nama repo tidak sah"; exit 1; }
+
+          REMOTE_REFS=$(git ls-remote "https://github.com/$REPO" refs/heads/main) || { echo "::error::git ls-remote gagal; deploy dihentikan"; exit 1; }
+          MAIN_SHA=${REMOTE_REFS%%[[:space:]]*}
+          [[ $MAIN_SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::HEAD main tidak terbaca; deploy dihentikan"; exit 1; }
+          [[ $MAIN_SHA == "$SHA" ]] || { echo "::error::sha bukan HEAD main saat ini; beri sha HEAD main yang terbaru"; exit 1; }
+
+          RUNS=$(gh api -X GET "repos/$REPO/actions/workflows/tests.yml/runs" -f head_sha="$SHA" -f event=push -f branch=main -f per_page=20) || { echo "::error::daftar run tests tidak terbaca; deploy dihentikan"; exit 1; }
+
+          # Run yang dihitung: workflow tests.yml, event push, cabang main, repo ini sendiri (bukan fork), sha ini.
+          # Yang TERAKHIR (nomor run lalu nomor percobaan) menentukan. Hasil: "<kesimpulan> <url>".
+          TESTS_FILTER='
+            [ .workflow_runs[]?
+              | select(.head_sha == $sha
+                  and .event == "push"
+                  and .head_branch == "main"
+                  and .head_repository.full_name == $repo
+                  and ((.path // "") | split("@")[0]) == ".github/workflows/tests.yml") ]
+            | sort_by([.run_number, .run_attempt])
+            | if length == 0 then "none -"
+              else (last | (if .status != "completed" then "pending" else (.conclusion // "none") end) + " " + (.html_url // "-"))
+              end
+          '
+          RESULT=$(jq -r --arg sha "$SHA" --arg repo "$REPO" "$TESTS_FILTER" <<< "$RUNS") || { echo "::error::jawaban daftar run tidak dapat dibaca; deploy dihentikan"; exit 1; }
+          VERDICT=${RESULT%% *}
+          RUN_URL=${RESULT#* }
+          [[ $VERDICT =~ ^[a-z_]+$ ]] || { echo "::error::hasil pemeriksaan tests tidak sah"; exit 1; }
+          [[ $RUN_URL =~ ^https://github\.com/[A-Za-z0-9_./-]+$ ]] || RUN_URL='-'
+          [[ $VERDICT == success ]] || { echo "::error::workflow tests untuk sha ini berstatus $VERDICT; deploy produksi ditolak"; exit 1; }
+
+          {
+            echo "### Gerbang deploy produksi"
+            echo
+            echo "- sha: \`$SHA\`"
+            echo "- run tests: $RUN_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    needs: gate
+    outputs:
+      release_id: ${{ steps.release.outputs.release_id }}
+
+    steps:
+      - name: Checkout the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          persist-credentials: false
+
+      - name: Compute the release id
+        id: release
+        env:
+          HEAD_SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          SHORT_SHA="${HEAD_SHA:0:12}"
+          [[ $SHORT_SHA =~ ^[0-9a-f]{12}$ ]] || { echo "::error::sha commit tidak sah"; exit 1; }
+          echo "release_id=$(date -u +%Y%m%d%H%M%S)-$SHORT_SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, gd, exif, fileinfo, mbstring
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Install PHP dependencies (production)
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
+
+      # .env sementara HANYA untuk membangun frontend (wayfinder memanggil artisan); dihapus sebelum
+      # paket dibuat, dan paket tidak pernah memuat .env (daftar izin + verifikasi di bawah).
+      - name: Prepare a throwaway environment for the frontend build
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Build the frontend
+        env:
+          VITE_APP_NAME: Inventaris Aset Yakobus
+        run: |
+          npm ci
+          npm run build
+
+      - name: Remove the throwaway environment
+        run: rm -f .env
+
+      - name: Build the release package
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.release_id }}
+        run: bash scripts/deploy/build-package.sh build "$RELEASE_ID" dist
+
+      - name: Verify the package contents
+        env:
+          RELEASE_ID: ${{ steps.release.outputs.release_id }}
+        run: bash scripts/deploy/build-package.sh verify "dist/release-$RELEASE_ID.tar.gz"
+
+      - name: Upload the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-package
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
+
+  deploy:
+    name: deploy to production
+    needs: [gate, build]
+    runs-on: ubuntu-latest
+    # 45 menit, hitungan sama dengan deploy.yml (D.4a, G-362): polling penanda 30 x (curl 15 dtk + jeda 10 dtk) = 12,5 menit;
+    # lalu paling banyak 4 check_url x 12 x (15 + 10) dtk = 20 menit; rollback dan satu /up informatif ~1 menit. Waktu menunggu
+    # persetujuan penyetuju environment TIDAK dihitung (job belum mulai). HealthStepTest-style PB4 menghitung ulang angka ini.
+    timeout-minutes: 60
+    permissions: {}
+    environment:
+      name: Production
+      url: ${{ vars.APP_URL }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    steps:
+      # Langkah PERTAMA, sesudah persetujuan dan antrean `concurrency` dan sebelum apa pun yang memakai rahasia: bila
+      # `main` sudah bergerak sejak gerbang (commit baru mendarat selagi menunggu persetujuan), job MERAH, bukan
+      # hijau-tanpa-kerja: operator harus tahu produksi TIDAK berubah dan menjalankan ulang dengan sha terbaru.
+      # Tanpa token (`permissions: {}`, repo publik); gagal membaca = gagal keras. Langkah sesudahnya hanya jalan
+      # bila output `current` bernilai 'true'.
+      - name: Check the gated commit is still the head of main
+        id: freshness
+        env:
+          HEAD_SHA: ${{ needs.gate.outputs.sha }}
+          REPO: ${{ github.repository }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -euo pipefail
+          [[ $HEAD_SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha commit tidak sah"; exit 1; }
+          [[ $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "::error::nama repo tidak sah"; exit 1; }
+          REMOTE_REFS=$(git ls-remote "https://github.com/$REPO" refs/heads/main) || { echo "::error::git ls-remote gagal; deploy dihentikan"; exit 1; }
+          MAIN_SHA=${REMOTE_REFS%%[[:space:]]*}
+          [[ $MAIN_SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::HEAD main tidak terbaca; deploy dihentikan"; exit 1; }
+          if [[ $MAIN_SHA == "$HEAD_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::main bergerak sejak gerbang; jalankan ulang"
+            exit 1
+          fi
+
+      - name: Download the package
+        if: steps.freshness.outputs.current == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-package
+          path: dist
+
+      - name: Verify the package checksum
+        if: steps.freshness.outputs.current == 'true'
+        env:
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+        run: |
+          [[ $RELEASE_ID =~ ^[0-9]{14}-[0-9a-f]{12}$ ]] || { echo "::error::id rilis tidak sah"; exit 1; }
+          cd dist || exit 1
+          sha256sum --check --strict "release-$RELEASE_ID.tar.gz.sha256"
+
+      # DEPLOY_PATH dan DOCROOT_PATH adalah SECRET environment `Production` (bukan variable): lihat penjelasan di deploy.yml.
+      # Tambahan khusus produksi: pin nilai supaya rahasia/variable staging yang salah terpasang di environment
+      # `Production` ditolak SEBELUM menyentuh server (jalur berakhir `aset-production`, APP_URL persis alamat produksi,
+      # dan host pada jalur docroot sama dengan host APP_URL). Pesan galat tidak pernah memuat nilainya.
+      - name: Validate and mask the deployment settings
+        if: steps.freshness.outputs.current == 'true'
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DOCROOT_PATH: ${{ secrets.DOCROOT_PATH }}
+          PHP_BIN: ${{ vars.PHP_BIN }}
+          APP_URL: ${{ vars.APP_URL }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          echo "::add-mask::$DEPLOY_PATH"
+          echo "::add-mask::$DOCROOT_PATH"
+          HOST_USER="${DEPLOY_PATH#/home/}"
+          HOST_USER="${HOST_USER%%/*}"
+          [[ -z $HOST_USER ]] || echo "::add-mask::$HOST_USER"
+
+          [[ $DEPLOY_PATH =~ ^/home/[a-z0-9]+/apps/[a-z0-9-]+$ ]] || { echo "::error::secret DEPLOY_PATH tidak sesuai bentuk /home/<pengguna>/apps/<nama>"; exit 1; }
+          [[ $DOCROOT_PATH =~ ^/home/[a-z0-9]+/domains/[a-z0-9.-]+/public_html$ ]] || { echo "::error::secret DOCROOT_PATH tidak sesuai bentuk /home/<pengguna>/domains/<domain>/public_html"; exit 1; }
+          [[ $PHP_BIN =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "::error::variable PHP_BIN tidak sah"; exit 1; }
+          [[ $APP_URL =~ ^https://[A-Za-z0-9.-]+$ ]] || { echo "::error::variable APP_URL harus berbentuk https://host tanpa jalur"; exit 1; }
+          [[ $SSH_PORT =~ ^[0-9]{2,5}$ ]] || { echo "::error::secret SSH_PORT tidak sah"; exit 1; }
+
+          [[ ${DEPLOY_PATH##*/} == aset-production ]] || { echo "::error::secret DEPLOY_PATH harus berakhir di aset-production (bukan jalur lingkungan lain)"; exit 1; }
+          [[ $APP_URL == https://aset.parokisaya.com ]] || { echo "::error::variable APP_URL bukan alamat produksi yang dipatok"; exit 1; }
+          DOCROOT_HOST="${DOCROOT_PATH#/home/*/domains/}"
+          DOCROOT_HOST="${DOCROOT_HOST%%/*}"
+          [[ $DOCROOT_HOST == "${APP_URL#https://}" ]] || { echo "::error::host pada secret DOCROOT_PATH tidak sama dengan host APP_URL"; exit 1; }
+
+      - name: Configure SSH
+        if: steps.freshness.outputs.current == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          SSH_DIR="$RUNNER_TEMP/ssh"
+          mkdir -p "$SSH_DIR"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$SSH_DIR/id_deploy"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$SSH_DIR/known_hosts"
+          ssh-keygen -y -f "$SSH_DIR/id_deploy" > /dev/null || { echo "::error::SSH_PRIVATE_KEY bukan kunci pribadi yang sah tanpa frasa sandi"; exit 1; }
+          echo "SSH_DIR=$SSH_DIR" >> "$GITHUB_ENV"
+
+      # Satu langkah dengan urutan tetap, sama dengan staging: unggah, siapkan (penanda rilis, docroot, preflight termasuk
+      # butir 15 jejak data contoh, cadangan basis data WAJIB di produksi, migrasi), aktifkan, cek kesehatan dari runner
+      # (penanda rilis tiga kali berturut-turut dulu, lalu /up, /login, /build/manifest.json, /portal/masuk). Kesehatan
+      # gagal = rollback KODE (skema tidak mundur) dan job merah; deploy produksi PERTAMA belum punya rilis sebelumnya,
+      # jadi rollback gagal dan pemulihan manual lewat runbook. Nonce dibangkitkan di sini dengan openssl dan diteruskan ke
+      # server HANYA lewat env perintah jauh (bukan konteks workflow, bukan argumen).
+      - name: Upload, prepare, activate, and check health
+        if: steps.freshness.outputs.current == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DOCROOT_PATH: ${{ secrets.DOCROOT_PATH }}
+          PHP_BIN: ${{ vars.PHP_BIN }}
+          APP_URL: ${{ vars.APP_URL }}
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          [[ $RELEASE_ID =~ ^[0-9]{14}-[0-9a-f]{12}$ ]] || { echo "::error::id rilis tidak sah"; exit 1; }
+
+          RELEASE_MARKER=$(openssl rand -hex 16)
+          [[ $RELEASE_MARKER =~ ^[0-9a-f]{32}$ ]] || { echo "::error::penanda rilis tidak terbangkitkan"; exit 1; }
+
+          ssh_opts=(-o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$SSH_DIR/known_hosts" -o IdentitiesOnly=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -i "$SSH_DIR/id_deploy")
+          target="$SSH_USER@$SSH_HOST"
+
+          # Perintah jauh disusun dengan printf %q (tanpa interpolasi mentah ke shell server).
+          remote() { ssh "${ssh_opts[@]}" -p "$SSH_PORT" "$target" "$(printf '%q ' "$@")"; }
+          remote_script() {
+            remote env "DEPLOY_PATH=$DEPLOY_PATH" "PHP_BIN=$PHP_BIN" "DOCROOT_PATH=$DOCROOT_PATH" "APP_URL=$APP_URL" "RELEASE_MARKER=$RELEASE_MARKER" EXPECT_ENV=production bash "$DEPLOY_PATH/incoming/remote.sh" "$@"
+          }
+
+          # check_url <url> [percobaan]: bawaan 12 percobaan, jeda 10 detik; "1" = satu percobaan tanpa jeda.
+          check_url() {
+            local url=$1 attempts=${2:-12} code attempt
+            for ((attempt = 1; attempt <= attempts; attempt++)); do
+              code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 15 "$url" || true)
+              if [[ $code == 200 ]]; then
+                echo "sehat: $url (percobaan $attempt)"
+                return 0
+              fi
+              echo "belum sehat: $url (kode ${code:-000}, percobaan $attempt dari $attempts)"
+              if ((attempt < attempts)); then
+                sleep 10
+              fi
+            done
+            return 1
+          }
+
+          # wait_for_marker <app-url> <penanda> [maks-percobaan] [jeda-detik] [berturut-turut]: tunggu sampai
+          # `/up/release` menjawab penanda deploy INI sebanyak `berturut-turut` kali BERURUTAN (bawaan 3; maksimum 30
+          # percobaan, jeda 10 detik, sekitar 5 menit). Yang dibandingkan ISI jawaban, bukan kode HTTP: rilis lama juga
+          # menjawab 200 di tempat lain. Jawaban lain mengulang hitungan berurutan dari nol. Parameter nonce `nc` acak
+          # menghindari cache di antara runner dan server.
+          wait_for_marker() {
+            local url=$1 marker=$2 attempts=${3:-30} delay=${4:-10} needed=${5:-3} streak=0 attempt body
+            for ((attempt = 1; attempt <= attempts; attempt++)); do
+              body=$(curl --silent --max-time 15 "$url/up/release?nc=$RANDOM$RANDOM$RANDOM" || true)
+              if [[ $body == "$marker" ]]; then
+                streak=$((streak + 1))
+                echo "penanda rilis cocok ($streak dari $needed, percobaan $attempt)"
+                if ((streak >= needed)); then
+                  return 0
+                fi
+              else
+                streak=0
+                echo "penanda rilis belum cocok (percobaan $attempt dari $attempts)"
+              fi
+              if ((attempt < attempts)); then
+                sleep "$delay"
+              fi
+            done
+            return 1
+          }
+
+          # verify_release: penanda rilis SEBELUM /up (lihat komentar langkah), lalu halaman lain. Gagal di mana pun =
+          # rollback kode lewat remote_script (skema tidak mundur) dan status 1.
+          verify_release() {
+            if wait_for_marker "$APP_URL" "$RELEASE_MARKER" &&
+              check_url "$APP_URL/up" &&
+              check_url "$APP_URL/login" &&
+              check_url "$APP_URL/build/manifest.json" &&
+              check_url "$APP_URL/portal/masuk"; then
+              return 0
+            fi
+            echo "::error::pemeriksaan kesehatan gagal; mengembalikan kode ke rilis sebelumnya (skema basis data tidak mundur)"
+            if remote_script rollback; then
+              # Hanya informatif: satu percobaan; hasilnya tidak mengubah status job (yang sudah merah).
+              check_url "$APP_URL/up" 1 || echo "::warning::sesudah rollback /up belum 200; periksa server (runbook bagian 8)"
+            else
+              echo "::error::rollback gagal (mis. deploy pertama: belum ada rilis sebelumnya); pulihkan manual lewat runbook bagian 8"
+            fi
+            return 1
+          }
+
+          echo "==> unggah paket"
+          remote mkdir -p "$DEPLOY_PATH/incoming"
+          scp "${ssh_opts[@]}" -P "$SSH_PORT" "dist/release-$RELEASE_ID.tar.gz" dist/remote.sh "$target:$DEPLOY_PATH/incoming/"
+
+          remote_script prepare "$RELEASE_ID"
+          remote_script activate "$RELEASE_ID"
+
+          verify_release || exit 1
+
+      - name: Remote cleanup
+        if: always() && steps.freshness.outputs.current == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          if [[ -n ${SSH_DIR:-} && -f "$SSH_DIR/id_deploy" ]]; then
+            ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$SSH_DIR/known_hosts" -o IdentitiesOnly=yes -o ConnectTimeout=20 -i "$SSH_DIR/id_deploy" -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+              "$(printf '%q ' env "DEPLOY_PATH=$DEPLOY_PATH" bash "$DEPLOY_PATH/incoming/remote.sh" cleanup)" || echo "::warning::pembersihan di server gagal (tidak menggagalkan deploy)"
+          fi
+
+      - name: Remove the SSH key
+        if: always() && steps.freshness.outputs.current == 'true'
+        run: |
+          if [[ ${SSH_DIR:-} == "$RUNNER_TEMP/ssh" ]]; then
+            rm -rf "$SSH_DIR"
+          fi

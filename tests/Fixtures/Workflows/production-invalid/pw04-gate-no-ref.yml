@@ -1,0 +1,18 @@
+# Fixture SALAH (PW4): gerbang tidak membatasi cabang main.
+# Diharapkan: if job gate tidak memuat: github.ref == 'refs/heads/main'
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - run: echo gate

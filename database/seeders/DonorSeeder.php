@@ -23,15 +23,15 @@ use Illuminate\Database\Seeder;
  */
 class DonorSeeder extends Seeder
 {
-    public function run(): void
+    /**
+     * Donatur contoh (satu-satunya sumber daftarnya). `deploy:preflight` butir 15 (D.4c, G-365) membaca namanya lewat
+     * {@see self::sampleNames()} untuk memastikan produksi tidak memuatnya.
+     *
+     * @return list<array{name: string, phone: string, address: string|null}>
+     */
+    public static function samples(): array
     {
-        if (! SampleMasterSeeder::allowed()) {
-            SampleMasterSeeder::announceSkip($this->command);
-
-            return;
-        }
-
-        $donors = [
+        return [
             [
                 'name' => 'Keluarga Santoso',
                 'phone' => '081234567890',
@@ -43,6 +43,23 @@ class DonorSeeder extends Seeder
                 'address' => null,
             ],
         ];
+    }
+
+    /** @return list<string> */
+    public static function sampleNames(): array
+    {
+        return array_column(self::samples(), 'name');
+    }
+
+    public function run(): void
+    {
+        if (! SampleMasterSeeder::allowed()) {
+            SampleMasterSeeder::announceSkip($this->command);
+
+            return;
+        }
+
+        $donors = self::samples();
 
         foreach ($donors as $donor) {
             Donor::withTrashed()->firstOrCreate(

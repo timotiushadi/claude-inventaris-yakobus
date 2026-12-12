@@ -287,7 +287,7 @@ cmd_prepare() {
 
     local release="$releases/$id" package="$incoming/release-$id.tar.gz"
 
-    [[ -f $shared/.env ]] || die "shared/.env tidak ada (lihat docs/deploy/runbook-staging.md)"
+    [[ -f $shared/.env ]] || die "shared/.env tidak ada (lihat runbook di docs/deploy/)"
     require_mode_at_most "$shared/.env" 640 "shared/.env"
     [[ -f $package ]] || die "paket rilis tidak ditemukan di incoming/"
     [[ ! -e $release && ! -L $release ]] || die "rilis $id sudah ada"

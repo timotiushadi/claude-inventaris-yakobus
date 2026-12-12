@@ -1,0 +1,20 @@
+# Fixture SALAH (PW1): ada pemicu push selain workflow_dispatch.
+# Diharapkan: pemicu harus HANYA workflow_dispatch
+name: salah
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+        type: string
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    steps:
+      - run: echo gate
