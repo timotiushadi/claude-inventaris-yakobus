@@ -70,7 +70,7 @@ _(baru 24 Sep 2026)_ Custom Field yang sudah dipakai aset **tidak dapat dibuang 
 | Tingkat              | Sifat                                                                           |
 | -------------------- | ------------------------------------------------------------------------------- |
 | Lokasi Utama         | Pengelompokan saja — **tanpa** karakteristik/foto/QR. Kode 2 digit kelipatan 10 |
-| Sub-lokasi (Ruangan) | Entitas berdata: nomor resmi, karakteristik, foto, QR code, riwayat perubahan   |
+| Sub-lokasi (Ruangan) | Entitas berdata: nomor resmi, karakteristik, foto, QR code, riwayat perubahan. Kode 2 digit dibangkitkan sistem berurutan mulai 01 (saran awal; boleh diubah petugas, unik per Lokasi Utama) _(diubah dari kelipatan 10 pada 12 Desember 2026, issue #346)_ |
 
 **Kode Lokasi Utama final**:
 

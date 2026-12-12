@@ -547,7 +547,7 @@ return [
         'name' => 'Nama Ruangan',
         'main_location' => 'Lokasi Utama',
         'code' => 'Kode Sub-lokasi',
-        'code_hint' => 'Dibangkitkan sistem, kelipatan sepuluh — boleh diubah.',
+        'code_hint' => 'Dibangkitkan sistem, berurutan mulai 01 — boleh diubah.',
         'photo' => 'Foto',
         'status' => 'Status',
         'usage' => 'Jml. Aset',
